@@ -1,0 +1,142 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace StarGyre
+{
+    /// <summary>
+    /// Camera and feedback (RSG-T12): a perspective camera looking down the tunnel, trauma-based screen shake,
+    /// hit-stop, a full-screen flash, and URP bloom plus a chromatic-aberration pulse when the player is hit.
+    /// </summary>
+    public sealed class Juice : MonoBehaviour
+    {
+        public static Juice I { get; private set; }
+        public Camera Cam { get; private set; }
+
+        float trauma;
+        float hitStopLeft;
+        float flashAlpha;
+        Color flashColor = Color.white;
+        float aberration;
+        Volume volume;
+        Bloom bloom;
+        ChromaticAberration chroma;
+        Vector3 basePos = new Vector3(0f, 0f, Tunnel.CameraZ);
+        float roll;
+
+        void Awake()
+        {
+            I = this;
+            var camGo = new GameObject("Camera") { tag = "MainCamera" };
+            camGo.transform.SetParent(transform, false);
+            Cam = camGo.AddComponent<Camera>();
+            Cam.fieldOfView = 60f;
+            Cam.nearClipPlane = 0.3f;
+            Cam.farClipPlane = 400f;
+            Cam.clearFlags = CameraClearFlags.SolidColor;
+            Cam.backgroundColor = new Color(0.01f, 0.01f, 0.03f);
+            Cam.allowHDR = true;
+            camGo.AddComponent<AudioListener>();
+            var extra = camGo.AddComponent<UniversalAdditionalCameraData>();
+            extra.renderPostProcessing = true;
+            extra.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
+            camGo.transform.position = basePos;
+
+            var volGo = new GameObject("PostFX");
+            volGo.transform.SetParent(transform, false);
+            volume = volGo.AddComponent<Volume>();
+            volume.isGlobal = true;
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            bloom = profile.Add<Bloom>(true);
+            bloom.intensity.Override(1.35f);
+            bloom.threshold.Override(0.85f);
+            bloom.scatter.Override(0.65f);
+            chroma = profile.Add<ChromaticAberration>(true);
+            chroma.intensity.Override(0f);
+            var vignette = profile.Add<Vignette>(true);
+            vignette.intensity.Override(0.32f);
+            vignette.smoothness.Override(0.5f);
+            volume.sharedProfile = profile;
+
+            var lightGo = new GameObject("Key Light");
+            lightGo.transform.SetParent(transform, false);
+            var light = lightGo.AddComponent<Light>();
+            light.type = LightType.Directional;
+            light.intensity = 1.5f;
+            light.color = new Color(0.95f, 0.92f, 1f);
+            lightGo.transform.rotation = Quaternion.Euler(35f, 20f, 0f);
+            var fillGo = new GameObject("Fill Light");
+            fillGo.transform.SetParent(transform, false);
+            var fill = fillGo.AddComponent<Light>();
+            fill.type = LightType.Directional;
+            fill.intensity = 0.45f;
+            fill.color = new Color(0.45f, 0.55f, 1f);
+            fillGo.transform.rotation = Quaternion.Euler(-30f, -150f, 0f);
+            RenderSettings.ambientMode = AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.36f, 0.36f, 0.44f);
+        }
+
+        public void Shake(float amount) => trauma = Mathf.Clamp01(trauma + amount * Tuning.D.shakeScale);
+
+        public void HitStop(float seconds)
+        {
+            if (!Tuning.D.hitStop) return;
+            hitStopLeft = Mathf.Max(hitStopLeft, seconds);
+        }
+
+        public void Flash(Color c, float alpha)
+        {
+            flashColor = c;
+            flashAlpha = Mathf.Max(flashAlpha, alpha);
+        }
+
+        public void Aberrate(float amount) => aberration = Mathf.Max(aberration, amount);
+
+        /// <summary>A slow camera bank, e.g. during warps.</summary>
+        public float Bank { get; set; }
+
+        public void SetTheme(Theme t)
+        {
+            Cam.backgroundColor = t.Background;
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = t.Fog;
+            RenderSettings.fogStartDistance = 40f;
+            RenderSettings.fogEndDistance = 135f;
+        }
+
+        void Update()
+        {
+            float dt = Time.unscaledDeltaTime;
+            if (Game.I != null && Game.I.Paused) hitStopLeft = 0f;
+            else if (hitStopLeft > 0f)
+            {
+                hitStopLeft -= dt;
+                Time.timeScale = hitStopLeft > 0f ? 0.06f : 1f;
+            }
+            trauma = Mathf.Max(0f, trauma - dt * 1.4f);
+            float s = trauma * trauma;
+            float tt = Time.unscaledTime * 31f;
+            Vector3 off = new Vector3(Mathf.PerlinNoise(tt, 0.1f) - 0.5f, Mathf.PerlinNoise(0.7f, tt) - 0.5f, 0f) * 1.6f * s;
+            roll = Mathf.Lerp(roll, Bank, 1f - Mathf.Exp(-dt * 3f));
+            float twist = (Mathf.PerlinNoise(tt * 0.5f, 5f) - 0.5f) * 6f * s + roll;
+            Cam.transform.position = basePos + off;
+            Cam.transform.rotation = Quaternion.Euler(0f, 0f, twist);
+
+            aberration = Mathf.Max(0f, aberration - dt * 2.2f);
+            chroma.intensity.Override(Mathf.Clamp01(aberration));
+            flashAlpha = Mathf.Max(0f, flashAlpha - dt * 3.5f);
+        }
+
+        void OnGUI()
+        {
+            if (flashAlpha <= 0.001f) return;
+            GUI.depth = -50;
+            Color c = flashColor;
+            c.a = flashAlpha;
+            GUI.color = c;
+            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+        }
+    }
+}

@@ -1,0 +1,118 @@
+using UnityEngine;
+
+namespace StarGyre
+{
+    /// <summary>A level's look: colours, fog and how fast space streams past (RSG-T15).</summary>
+    public sealed class Theme
+    {
+        public Color Background = new Color(0.01f, 0.01f, 0.03f);
+        public Color Fog = new Color(0.02f, 0.02f, 0.06f);
+        public Color Tunnel = new Color(0.25f, 0.4f, 1f);
+        public Color Stars = new Color(0.7f, 0.85f, 1f);
+        public Color Accent = new Color(0.3f, 1f, 0.9f);
+        public float StarSpeed = 55f;
+        public float TunnelSpeed = 22f;
+        public int Music;
+    }
+
+    /// <summary>
+    /// The moving space behind the action (RSG-T12): warp streaks flying out of the vanishing point, tunnel
+    /// rings rushing past, and a faint guide circle on the player's orbit. Streaks are one mesh updated each frame.
+    /// </summary>
+    public sealed class Backdrop : MonoBehaviour
+    {
+        const int StarCount = 320;
+        const int RingCount = 14;
+        const float RingSpacing = 9f;
+        const float TunnelRadius = 13f;
+
+        Vector3[] starPos;
+        float[] starSpeedMul;
+        Vector3[] verts;
+        Mesh starMesh;
+        MeshRenderer starRenderer;
+        Transform[] rings;
+        MeshRenderer[] ringRenderers;
+        MeshRenderer guide;
+        Theme theme = new Theme();
+        float ringScroll;
+        public float SpeedBoost { get; set; } = 1f;
+
+        void Awake()
+        {
+            starPos = new Vector3[StarCount];
+            starSpeedMul = new float[StarCount];
+            for (int i = 0; i < StarCount; i++) Respawn(i, Random.Range(-10f, 140f));
+            verts = new Vector3[StarCount * 4];
+            var idx = new int[StarCount * 6];
+            for (int i = 0; i < StarCount; i++)
+            {
+                int v = i * 4, t = i * 6;
+                idx[t] = v; idx[t + 1] = v + 1; idx[t + 2] = v + 2;
+                idx[t + 3] = v; idx[t + 4] = v + 2; idx[t + 5] = v + 3;
+            }
+            starMesh = new Mesh { name = "stars" };
+            starMesh.MarkDynamic();
+            starMesh.vertices = verts;
+            starMesh.triangles = idx;
+            starMesh.bounds = new Bounds(new Vector3(0, 0, 60), new Vector3(200, 200, 200));
+            GameObject sg = MeshKit.Make("Stars", starMesh, Look.Glow(theme.Stars, 1.4f), transform);
+            starRenderer = sg.GetComponent<MeshRenderer>();
+
+            rings = new Transform[RingCount];
+            ringRenderers = new MeshRenderer[RingCount];
+            Mesh circle = MeshKit.Circle(TunnelRadius, 48);
+            for (int i = 0; i < RingCount; i++)
+            {
+                GameObject r = MeshKit.Make("Ring" + i, circle, Look.Glow(theme.Tunnel, 0.6f), transform);
+                rings[i] = r.transform;
+                ringRenderers[i] = r.GetComponent<MeshRenderer>();
+            }
+            guide = MeshKit.Make("Orbit Guide", MeshKit.Circle(Tunnel.RingRadius, 96), Look.Glow(theme.Accent, 0.35f), transform).GetComponent<MeshRenderer>();
+        }
+
+        void Respawn(int i, float z)
+        {
+            float a = Random.value * Tunnel.TwoPi;
+            float r = Random.Range(2.5f, 30f);
+            starPos[i] = new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, z);
+            starSpeedMul[i] = Random.Range(0.6f, 1.4f);
+        }
+
+        public void SetTheme(Theme t)
+        {
+            theme = t;
+            starRenderer.sharedMaterial = Look.Glow(t.Stars, 1.4f);
+            for (int i = 0; i < RingCount; i++) ringRenderers[i].sharedMaterial = Look.Glow(t.Tunnel, 0.55f);
+            guide.sharedMaterial = Look.Glow(t.Accent, 0.35f);
+        }
+
+        void LateUpdate()
+        {
+            float dt = Time.deltaTime;
+            float speed = theme.StarSpeed * SpeedBoost;
+            Vector3 camUp = Vector3.up;
+            for (int i = 0; i < StarCount; i++)
+            {
+                Vector3 p = starPos[i];
+                p.z -= speed * starSpeedMul[i] * dt;
+                if (p.z < Tunnel.CameraZ + 1f) { Respawn(i, Random.Range(120f, 140f)); p = starPos[i]; }
+                starPos[i] = p;
+                float len = Mathf.Clamp(speed * starSpeedMul[i] * 0.045f, 0.3f, 9f);
+                Vector3 tail = p + Vector3.forward * len;
+                Vector3 radial = new Vector3(p.x, p.y, 0f).normalized;
+                Vector3 side = new Vector3(-radial.y, radial.x, 0f) * 0.045f;
+                int v = i * 4;
+                verts[v] = p - side; verts[v + 1] = p + side; verts[v + 2] = tail + side; verts[v + 3] = tail - side;
+            }
+            starMesh.vertices = verts;
+
+            ringScroll = (ringScroll + theme.TunnelSpeed * SpeedBoost * dt) % RingSpacing;
+            for (int i = 0; i < RingCount; i++)
+            {
+                float z = i * RingSpacing - ringScroll + 2f;
+                rings[i].localPosition = new Vector3(0, 0, z);
+            }
+        }
+    }
+}
