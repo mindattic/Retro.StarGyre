@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StarGyre - a tunnel orbit shooter</title>
+<meta name="description" content="StarGyre: fly around the rim of a 3D tunnel, fire into it, and barrel-roll straight across it. Three sectors, three multi-part bosses, on phone, controller and keyboard.">
+<meta name="theme-color" content="#05070F">
+<meta property="og:title" content="StarGyre">
+<meta property="og:description" content="Orbit the ring. Fire into the tunnel. Roll across it.">
+<meta property="og:image" content="img/gate-engine-beam-00.jpg">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="rings" aria-hidden="true"></div>
+
+<header class="bar">
+  <a class="brand" href="#top">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><circle cx="16" cy="16" r="7.5"/><circle cx="16" cy="16" r="3"/><path class="ship" d="M16 25.5l-3 4h6z"/></svg>
+    <span>STARGYRE</span>
+  </a>
+  <nav aria-label="Sections">
+    <a href="#play">How it plays</a><a href="#controls">Controls</a><a href="#sectors">Sectors</a><a href="#build">Build it</a>
+    <a class="gh" href="https://github.com/mindattic/Retro.StarGyre">GitHub</a>
+  </nav>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="hero-text">
+    <p class="kicker">Tunnel orbit shooter &middot; Unity &middot; phone, controller, keyboard</p>
+    <h1>Orbit the ring.<br>Fire into the tunnel.<br><em>Roll across it.</em></h1>
+    <p class="lede">You fly around the rim of a 3D tunnel while enemies spiral out of the vanishing point. Every shot
+      rides straight down the tunnel, so you aim by moving around the ring. When the ring closes in, barrel-roll
+      straight across to the far side, and on a phone you can do that with a flick of the wrist.</p>
+    <p class="status"><span class="dot"></span>Playable prototype: three sectors, three bosses, built to check the feel.</p>
+  </div>
+  <a class="hero-shot" href="img/gate-engine-beam-00.jpg"><img src="img/gate-engine-beam-00.jpg" width="1600" height="900" alt="The Gate Engine, core exposed, sweeping a beam around the ring while the ship fires twin shots into the tunnel"></a>
+</section>
+
+<section id="play">
+  <h2>Three moves</h2>
+  <div class="moves">
+    <article>
+      <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="24" class="dim"/><path d="M32 8a24 24 0 0 1 22 15" class="hot"/><path d="M51 16l4 8-9 1" class="hot"/></svg>
+      <h3>Orbit</h3>
+      <p>Your ship lives on the ring and always faces the centre. Slide, steer or press A&nbsp;/&nbsp;D to sweep around it, easing in and banking into the turn.</p>
+    </article>
+    <article>
+      <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="24" class="dim"/><circle cx="32" cy="32" r="4" class="dim"/><path d="M32 54V40M28 50l4-12 4 12" class="hot"/></svg>
+      <h3>Fire</h3>
+      <p>Hold to fire. Shots fly down the tunnel toward the vanishing point and hit anything along that line, at any depth. Satellite trios upgrade the gun to twin and then rapid fire.</p>
+    </article>
+    <article>
+      <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="24" class="dim"/><path d="M32 56V8" class="hot dash"/><path d="M28 13l4-6 4 6" class="hot"/></svg>
+      <h3>Barrel roll</h3>
+      <p>Throw the ship straight across the tunnel: 6 o'clock lands at 12. You can't be hit while rolling. It's the way past half-ring walls and the way out of a corner.</p>
+    </article>
+  </div>
+</section>
+
+<section id="controls">
+  <h2>Every device, the same game</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th></th><th>Orbit the ring</th><th>Fire (hold)</th><th>Barrel roll</th></tr></thead>
+    <tbody>
+      <tr><th>Phone</th><td>Slide a finger on the left half</td><td>Hold the right half (FIRE marks the spot)</td><td><strong>Flick the phone</strong>, or tap ROLL</td></tr>
+      <tr><th>Controller</th><td>Left stick or d-pad</td><td>RT</td><td>LT</td></tr>
+      <tr><th>Keyboard</th><td>A / D or arrow keys</td><td>Enter</td><td>Space</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="tuner">
+    <img src="img/title-00.jpg" width="1600" height="900" alt="The title screen with Start, Sector 2, Sector 3 and the Flick Tuner" loading="lazy">
+    <div>
+      <h3>The flick tuner</h3>
+      <p>The flick roll reads the phone's accelerometer, removes gravity, and rolls when a sudden movement crosses a threshold. Every phone and every hand is different, so the tuner graphs that reading live against the threshold and lets you adjust it on the phone: threshold, cooldown, which axis counts, slide sensitivity, orbit speed, roll timing and more. Changes save as you go.</p>
+      <p class="small">Open it from the title or pause screen, with F1 or Select, or with a three-finger tap.</p>
+    </div>
+  </div>
+</section>
+
+<section id="sectors">
+  <h2>Three sectors, three bosses</h2>
+
+  <article class="sector s1">
+    <header><span class="num">01</span><div><h3>Outer Relay</h3><p>Open space. Learn to orbit, shoot and roll.</p></div></header>
+    <p>Waves of drones and weavers spiral in and settle into a turning formation, then peel off to dive at you; shoot them mid-dive for double points. Gunners start firing back. A satellite trio drifts past: hit the glowing centre one to upgrade your gun.</p>
+    <div class="shots">
+      <figure><a href="img/outer-relay-wave-00.jpg"><img src="img/outer-relay-wave-00.jpg" width="1600" height="900" loading="lazy" alt="A wave of drones and weavers spiralling out of the tunnel"></a><figcaption>A wave spirals in</figcaption></figure>
+      <figure><a href="img/relay-warden-00.jpg"><img src="img/relay-warden-00.jpg" width="1600" height="900" loading="lazy" alt="The Relay Warden, a turning station with four turret pods on its rim"></a><figcaption><b>Relay Warden</b>: break the four pods...</figcaption></figure>
+      <figure><a href="img/relay-warden-core-00.jpg"><img src="img/relay-warden-core-00.jpg" width="1600" height="900" loading="lazy" alt="The Relay Warden with its armour open and core exposed"></a><figcaption>...then the armour opens on the core</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="sector s2">
+    <header><span class="num">02</span><div><h3>Shard Drift</h3><p>Asteroids and half-ring walls. Roll or die.</p></div></header>
+    <p>Rocks tumble out of the tunnel: small ones break, big ones take a beating. Half-ring barriers cover the side of the ring you're on, so the fastest way past is a roll to the open side. At the end waits a creature that lives in the tunnel.</p>
+    <div class="shots">
+      <figure><a href="img/half-ring-barrier-00.jpg"><img src="img/half-ring-barrier-00.jpg" width="1600" height="900" loading="lazy" alt="A half-ring barrier closing in, its edges glowing red"></a><figcaption>Half-ring barrier: roll to the open side</figcaption></figure>
+      <figure><a href="img/hollow-maw-volley-00.jpg"><img src="img/hollow-maw-volley-00.jpg" width="1600" height="900" loading="lazy" alt="The Hollow Maw firing a ring of shots with one gap"></a><figcaption><b>Hollow Maw</b>: a ring volley with one gap</figcaption></figure>
+      <figure><a href="img/hollow-maw-swarm-00.jpg"><img src="img/hollow-maw-swarm-00.jpg" width="1600" height="900" loading="lazy" alt="The Hollow Maw's jaw open while a swarm of bats dives out"></a><figcaption>Shoot down its throat when the jaw opens; dodge the bats</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="sector s3">
+    <header><span class="num">03</span><div><h3>Furnace Gate</h3><p>Bulkheads, crossfire, and the engine behind it all.</p></div></header>
+    <p>Bulkheads close in on you, each with one window that shrinks and drifts around the ring: get there in time. Waves come in two rings and shoot on the way in. The Gate Engine hides its reactor behind three shield generators, then fights back with a beam that sweeps the whole ring.</p>
+    <div class="shots">
+      <figure><a href="img/bulkhead-window-00.jpg"><img src="img/bulkhead-window-00.jpg" width="1600" height="900" loading="lazy" alt="A bulkhead covering the tunnel except for one window"></a><figcaption>Bulkhead: make the window</figcaption></figure>
+      <figure><a href="img/furnace-gate-wave-00.jpg"><img src="img/furnace-gate-wave-00.jpg" width="1600" height="900" loading="lazy" alt="A Furnace Gate wave with bruisers and gunners firing back"></a><figcaption>Bruisers and gunners fire back</figcaption></figure>
+      <figure><a href="img/gate-engine-volley-00.jpg"><img src="img/gate-engine-volley-00.jpg" width="1600" height="900" loading="lazy" alt="The Gate Engine firing a ring volley while its shield generators turn"></a><figcaption><b>Gate Engine</b>: take out the shield generators</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="sector bonus">
+    <header><span class="num">&#9733;</span><div><h3>Bonus run</h3><p>Between sectors. Nothing here can hurt you.</p></div></header>
+    <div class="split">
+      <p>Four streams of gold fly a path through the tunnel. Every one you hit scores; get them all for a <b>PERFECT</b> and 10,000 extra. Extra ships come at 25,000 points and then every 50,000.</p>
+      <figure><a href="img/bonus-run-00.jpg"><img src="img/bonus-run-00.jpg" width="1600" height="900" loading="lazy" alt="The bonus run banner over a violet tunnel"></a></figure>
+    </div>
+  </article>
+</section>
+
+<section id="build">
+  <h2>Build it</h2>
+  <p>There's no download yet: this is a feel check, and the next step is playing it on real phones. To build it yourself you need <b>Unity 7000.0.0b1</b> with the Windows and Android build modules.</p>
+<pre><code>git clone https://github.com/mindattic/Retro.StarGyre
+cd Retro.StarGyre
+./build.ps1 -Target Windows   # Build/Windows/StarGyre.exe
+./build.ps1 -Target Android   # Build/Android/StarGyre.apk (ARM64, landscape)</code></pre>
+  <p>Everything in the game is built in code when it starts: the meshes, materials, sound effects and the synth soundtrack, so there are no art or audio files to fetch. A self-test mode (<code>-autoplay 1 -god -shots DIR</code>) flies the game on an autopilot and saves screenshots; every picture on this page came from it.</p>
+</section>
+
+</main>
+
+<footer>
+  <p>StarGyre is an original game by <a href="https://github.com/mindattic">MindAttic</a>: its names, art and music are its own.</p>
+</footer>
+</body>
+</html>
