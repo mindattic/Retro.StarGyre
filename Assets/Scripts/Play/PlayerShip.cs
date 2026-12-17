@@ -13,7 +13,10 @@ namespace StarGyre
         public float Angle { get; private set; } = -Mathf.PI * 0.5f;
         public bool Alive { get; private set; }
         public bool Rolling { get; private set; }
-        public int Power { get; private set; } = 1;      // 1 single, 2 twin, 3 twin + rapid
+        public int Power { get; private set; } = 1;      // 1 single laser, 2 twin laser, 3 plasma (RSG-T68)
+
+        /// <summary>The gun's name for the HUD and banners.</summary>
+        public string WeaponName => Power >= 3 ? "PLASMA" : Power == 2 ? "TWIN LASER" : "LASER";
         public float RollReady01 => Mathf.Clamp01(1f - rollCooldownLeft / Mathf.Max(0.01f, Tuning.D.rollCooldown));
         public bool Invulnerable => !Alive || Rolling || graceLeft > 0f || shieldLeft > 0f;
         public bool Controllable { get; set; } = true;
@@ -145,14 +148,24 @@ namespace StarGyre
             fireTimer -= dt;
             if (Controllable && !Rolling && input.FireHeld && fireTimer <= 0f)
             {
-                fireTimer = t.fireInterval * (Power >= 3 ? 0.7f : 1f);
-                if (Power == 1) game.Shots.FirePlayer(Angle, 1);
+                if (Power >= 3)
+                {
+                    // Plasma (RSG-T68): one heavy ball, a touch slower, hitting for three, with a deeper shot.
+                    fireTimer = t.fireInterval * 1.25f;
+                    game.Shots.FirePlasma(Angle, 3);
+                    AudioHub.I.Play(Sfx.Shot, 0.45f, 0.7f);
+                }
                 else
                 {
-                    game.Shots.FirePlayer(Angle - 0.045f, 1);
-                    game.Shots.FirePlayer(Angle + 0.045f, 1);
+                    fireTimer = t.fireInterval;
+                    if (Power == 1) game.Shots.FirePlayer(Angle, 1);
+                    else
+                    {
+                        game.Shots.FirePlayer(Angle - 0.045f, 1);
+                        game.Shots.FirePlayer(Angle + 0.045f, 1);
+                    }
+                    AudioHub.I.Play(Sfx.Shot, 0.35f);
                 }
-                AudioHub.I.Play(Sfx.Shot, 0.35f);
             }
 
             bool shieldOn = shieldLeft > 0f;

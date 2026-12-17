@@ -47,7 +47,7 @@ namespace StarGyre
             if (Ui.Button(new Rect(x, y + bh + 10, bw * 0.48f, bh * 0.8f), "SECTOR 2", 20)) g.StartCampaign(1);
             if (Ui.Button(new Rect(x + bw * 0.52f, y + bh + 10, bw * 0.48f, bh * 0.8f), "SECTOR 3", 20)) g.StartCampaign(2);
             // The rail sectors (RSG-T52 onward): a row of numbered buttons under the first two.
-            float ry = y + bh * 1.8f + 20, rw = bw * 0.185f;
+            float ry = y + bh * 1.8f + 20, rw = bw / (Levels.Count - 3) * 0.88f;
             for (int i = 0; i < Levels.Count - 3; i++)
                 if (Ui.Button(new Rect(x + i * (bw - rw) / (Levels.Count - 4), ry, rw, bh * 0.75f), (4 + i).ToString(), 20)) g.StartCampaign(3 + i);
             if (Ui.Button(new Rect(x, ry + bh * 0.75f + 10, bw, bh * 0.75f), "FLICK TUNER", 20)) TunerOverlay.Toggle();
@@ -71,6 +71,8 @@ namespace StarGyre
             float rx = w - 24;
             for (int i = 0; i < Mathf.Min(g.Lives, 8); i++) Ui.Circle(new Vector2(rx - 14 - i * 26, 28), 9, Cyan);
             for (int i = 0; i < 3; i++) Ui.Circle(new Vector2(rx - 10 - i * 20, 56), 6, i < p.Power ? Look.Gold : new Color(1, 1, 1, 0.2f));
+            // The gun's name beside its pips (RSG-T68).
+            Ui.Text(new Rect(rx - 220, 46, 150, 22), p.WeaponName, 14, p.Power >= 3 ? new Color(0.55f, 0.8f, 1f) : p.Power == 2 ? new Color(0.45f, 1f, 0.55f) : Dim, TextAnchor.MiddleRight);
 
             // Roll readiness.
             float ready = p.Rolling ? 0f : p.RollReady01;

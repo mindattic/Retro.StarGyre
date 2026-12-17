@@ -6,9 +6,10 @@ namespace StarGyre
     /// What a rail sector flies through (RSG-T52). None keeps the open-space look of sectors 1-3. Battle is the
     /// crystal field with a war going on around it (RSG-T56), Ocean the dive to an ocean planet (RSG-T57), Gut the
     /// inside of the sea eel that swallows you (RSG-T59), Rig the sea of oil platforms (RSG-T61, Ocean's surface
-    /// with the platforms on it).
+    /// with the platforms on it), Graveyard the wreck-strewn aftermath of the Glass Front battle (RSG-T63), Nebula the
+    /// psychedelic cloud the endless worm lives in (RSG-T65).
     /// </summary>
-    public enum Scenery { None, Battle, Ocean, Cavern, Gut, Rig }
+    public enum Scenery { None, Battle, Ocean, Cavern, Gut, Rig, Graveyard, Nebula }
 
     /// <summary>
     /// The ride on a rail (RSG-T52): instead of concentric rings, space itself streams past - drifting dust, rocks
@@ -49,14 +50,31 @@ namespace StarGyre
         Ocean ocean;
         Gut gut;
         Rig rig;
+        Graveyard graveyard;
+        Nebula nebula;
         float scenicBreakIn;
 
         /// <summary>Whether the backdrop's star streaks belong in this view (not inside rock or under water).</summary>
-        public bool StarsVisible => theme.Scenery == Scenery.None || theme.Scenery == Scenery.Battle
+        public bool StarsVisible => theme.Scenery == Scenery.None || theme.Scenery == Scenery.Battle || theme.Scenery == Scenery.Graveyard
                                     || (theme.Scenery == Scenery.Ocean && ocean.StarsVisible);
 
         /// <summary>Multiplies the rail's speed; negative flies backwards (the expulsion, RSG-T60).</summary>
         public float SpeedScale { get; set; } = 1f;
+
+        /// <summary>
+        /// The climb out of the atmosphere (RSG-T62): the whole scene sinks by this much, more the further away it
+        /// is, so the world falls away below as you rocket upward.
+        /// </summary>
+        public float Lift { get; set; }
+
+        /// <summary>
+        /// A fog and sky laid over whatever the scenery sets, weighted 0..1 (the ascent's black smoke and thinning
+        /// air, RSG-T62). Applied after the scenery ticks, so it wins; a theme change leaves it alone.
+        /// </summary>
+        public Color OverrideColor { get; set; }
+        public float OverrideStart { get; set; } = 2f;
+        public float OverrideEnd { get; set; } = 30f;
+        public float OverrideWeight { get; set; }
 
         /// <summary>Degrees added to the camera's bank: the expulsion tumbles you (RSG-T60).</summary>
         public float SpinDeg { get; set; }
@@ -76,7 +94,7 @@ namespace StarGyre
             if (!Active) return Vector3.zero;
             float d = Mathf.Max(0f, z - Tunnel.CameraZ);
             float k = d * d * 0.0016f;
-            return new Vector3(bendX * k, bendY * k, 0f);
+            return new Vector3(bendX * k, bendY * k - Lift * (0.3f + d * 0.02f), 0f);
         }
 
         void Awake()
@@ -126,6 +144,14 @@ namespace StarGyre
             rig.transform.SetParent(transform, false);
             rig.Init(this);
             rig.Show(false);
+            graveyard = new GameObject("Graveyard").AddComponent<Graveyard>();
+            graveyard.transform.SetParent(transform, false);
+            graveyard.Init(this);
+            graveyard.Show(false);
+            nebula = new GameObject("Nebula").AddComponent<Nebula>();
+            nebula.transform.SetParent(transform, false);
+            nebula.Init(this);
+            nebula.Show(false);
         }
 
         public void SetTheme(Theme t)
@@ -152,6 +178,9 @@ namespace StarGyre
             if (t.Scenery == Scenery.Rig) { ocean.SetPhase(OceanPhase.Skim); ocean.SetPhase(OceanPhase.Skim); }
             gut.Show(t.Scenery == Scenery.Gut);
             rig.Show(t.Scenery == Scenery.Rig);
+            graveyard.Show(t.Scenery == Scenery.Graveyard);
+            nebula.Show(t.Scenery == Scenery.Nebula);
+            Lift = 0f;
             SpeedScale = 1f;
             if (SpinDeg != 0f && Juice.I != null) { Juice.I.ShiftRoll(SpinDeg); SpinDeg = 0f; }
             if (!Active)
@@ -290,6 +319,16 @@ namespace StarGyre
             if (theme.Scenery == Scenery.Ocean || theme.Scenery == Scenery.Rig) ocean.Tick(dt, speed);
             if (theme.Scenery == Scenery.Gut) gut.Tick(dt, speed);
             if (theme.Scenery == Scenery.Rig) rig.Tick(dt, speed);
+            if (theme.Scenery == Scenery.Graveyard) graveyard.Tick(dt, speed);
+            if (theme.Scenery == Scenery.Nebula) nebula.Tick(dt, speed);
+            if (OverrideWeight > 0f)
+            {
+                float w = Mathf.Clamp01(OverrideWeight);
+                RenderSettings.fogColor = Color.Lerp(RenderSettings.fogColor, OverrideColor, w);
+                RenderSettings.fogStartDistance = Mathf.Lerp(RenderSettings.fogStartDistance, OverrideStart, w);
+                RenderSettings.fogEndDistance = Mathf.Lerp(RenderSettings.fogEndDistance, OverrideEnd, w);
+                if (Juice.I != null) Juice.I.Cam.backgroundColor = Color.Lerp(Juice.I.Cam.backgroundColor, OverrideColor, w);
+            }
 
             for (int i = 0; i < DustCount && dustRenderer.enabled; i++)
             {

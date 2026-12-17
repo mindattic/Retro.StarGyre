@@ -273,6 +273,128 @@ namespace StarGyre
         }
     }
 
+    /// <summary>
+    /// The ascent (RSG-T62): the tanker sunk, you rocket up through its black smoke, the sea falling away below,
+    /// the air thinning from soot to blue to black, and out into space over the graveyard of the Glass Front war.
+    /// The ship is out of your hands (and can't be hurt) for the climb.
+    /// </summary>
+    public sealed class AscentStep : Step
+    {
+        readonly Theme space;
+        public AscentStep(Theme space) { this.space = space; }
+
+        public override IEnumerator Run(Game g)
+        {
+            Railscape rail = Railscape.I;
+            if (rail == null) yield break;
+            g.Shots.ClearEnemyShots();
+            g.Player.Controllable = false;
+            g.ShowBanner("", "Punch through the smoke!", 2.2f);
+            AudioHub.I.Play(Sfx.Roll, 1f, 0.5f);
+            Color soot = new Color(0.02f, 0.018f, 0.016f);
+            rail.OverrideColor = soot;
+            rail.OverrideStart = 1f;
+            rail.OverrideEnd = 22f;
+
+            // Into the smoke: the sea drops away below as you climb, soot closing in.
+            float t = 0f, puff = 0f;
+            while (t < 2.2f)
+            {
+                t += Time.deltaTime;
+                float u = Mathf.Clamp01(t / 2.2f);
+                rail.OverrideWeight = Tunnel.EaseInOut(u);
+                rail.Lift = 60f * u * u;
+                rail.SpeedScale = Mathf.Lerp(1f, 2.6f, u);
+                Juice.I.Shake(0.06f);
+                puff -= Time.deltaTime;
+                if (puff <= 0f)
+                {
+                    puff = 0.05f;
+                    float a = UnityEngine.Random.value * Tunnel.TwoPi;
+                    Effects.I.Burst(new Vector3(Mathf.Cos(a) * UnityEngine.Random.Range(9f, 16f), Mathf.Sin(a) * UnityEngine.Random.Range(9f, 16f), UnityEngine.Random.Range(2f, 30f)),
+                                    new Color(0.12f, 0.11f, 0.1f), UnityEngine.Random.Range(2f, 4f), 6, false);
+                }
+                yield return null;
+            }
+
+            // Hidden in the soot, the world below gives way to space.
+            g.SwitchTheme(space);
+            rail.SpeedScale = 2.6f;
+            Color sky = new Color(0.12f, 0.28f, 0.6f);
+            t = 0f;
+            while (t < 3.4f)
+            {
+                t += Time.deltaTime;
+                float u = Mathf.Clamp01(t / 3.4f);
+                // Soot thins to high blue sky, then to black.
+                rail.OverrideColor = u < 0.45f ? Color.Lerp(soot, sky, u / 0.45f) : Color.Lerp(sky, space.Background, (u - 0.45f) / 0.55f);
+                rail.OverrideEnd = Mathf.Lerp(22f, 160f, u);
+                rail.OverrideWeight = 1f - Tunnel.EaseInOut(Mathf.Clamp01((u - 0.55f) / 0.45f));
+                rail.SpeedScale = Mathf.Lerp(2.6f, 1f, u);
+                yield return null;
+            }
+            rail.OverrideWeight = 0f;
+            rail.SpeedScale = 1f;
+            g.Player.Controllable = true;
+            g.ShowBanner("", "The graveyard of the Glass Front", 2.4f);
+            yield return g.Wait(1f);
+        }
+    }
+
+    /// <summary>The endless worm's dives (RSG-T65): runs until its time is up and its last dive has passed.</summary>
+    public sealed class WormStep : Step
+    {
+        readonly float seconds; readonly int difficulty;
+        public WormStep(float seconds, int difficulty) { this.seconds = seconds; this.difficulty = difficulty; }
+
+        public override IEnumerator Run(Game g)
+        {
+            g.AddHazard(SpaceWorm.Create(g.HazardRoot, seconds, difficulty));
+            yield return null;
+            while (true)
+            {
+                if (g.ConsumeSkip()) { foreach (Hazard h in g.HazardsView) if (h is SpaceWorm && h != null && !h.Dead) h.Remove(); break; }
+                bool any = false;
+                foreach (Hazard h in g.HazardsView) if (h is SpaceWorm && h != null && !h.Dead) { any = true; break; }
+                if (!any) break;
+                yield return null;
+            }
+            yield return g.Wait(0.8f);
+        }
+    }
+
+    /// <summary>Wreckage jams with one narrow way through (RSG-T63).</summary>
+    public sealed class WreckageStep : Step
+    {
+        readonly List<(float delay, float gapDeg, float drift, bool scissor)> items = new List<(float, float, float, bool)>();
+        readonly float speed;
+        public WreckageStep(float speed = 26f) { this.speed = speed; }
+
+        public WreckageStep Add(float delay, float gapHalfDeg, float drift = 0f, bool scissor = false)
+        { items.Add((delay, gapHalfDeg, drift, scissor)); return this; }
+
+        public override IEnumerator Run(Game g)
+        {
+            foreach (var it in items)
+            {
+                yield return g.Wait(it.delay);
+                if (g.ConsumeSkip()) yield break;
+                // The way through is somewhere you have to travel to, never right where you sit.
+                float from = g.Player.Alive ? g.Player.Angle : 0f;
+                float gap = from + (UnityEngine.Random.value < 0.5f ? -1f : 1f) * UnityEngine.Random.Range(0.9f, 2.4f);
+                g.AddHazard(Wreckage.Create(g.HazardRoot, gap, it.gapDeg, speed, it.drift, it.scissor));
+            }
+            while (true)
+            {
+                bool any = false;
+                foreach (Hazard h in g.HazardsView) if (h is Wreckage && h != null && !h.Dead) { any = true; break; }
+                if (!any) break;
+                yield return null;
+            }
+            yield return g.Wait(0.6f);
+        }
+    }
+
     /// <summary>A sequence of walls (RSG-T24 half-ring barriers, RSG-T25 bulkheads).</summary>
     public sealed class WallStep : Step
     {
@@ -330,7 +452,7 @@ namespace StarGyre
 
     public static class Levels
     {
-        public const int Count = 8;
+        public const int Count = 10;
 
         // Clock positions on the ring, in radians.
         const float Three = 0f, Twelve = Mathf.PI * 0.5f, Nine = Mathf.PI, Six = -Mathf.PI * 0.5f;
@@ -346,6 +468,8 @@ namespace StarGyre
                 case 4: return Tidefall();
                 case 5: return LongGut();
                 case 6: return RigField();
+                case 7: return Graveyard();
+                case 8: return Nebula();
                 default: return DeepHollow();
             }
         }
@@ -460,6 +584,7 @@ namespace StarGyre
                 }
             };
             l.Add(new BannerStep("SECTOR 4", "GLASS FRONT", 2.6f));
+            l.Add(new PowerUpStep());   // shoot it for twin laser, then plasma (RSG-T68)
             l.Add(new BannerStep("", "Two empires at war - you're just passing through", 2.4f));
             l.Add(new CrystalStep(9f, 0.9f, 0.6f, 28f, glass));
             l.Add(new WaveStep(new WaveSpec { Pattern = "DDWWDDWWDDWWDDWW", Streams = 2, SpinTurns = 1.4f, DiveEvery = 2.4f, FireEvery = 2.6f, TimeLimit = 24f }));
@@ -469,6 +594,7 @@ namespace StarGyre
             l.Add(new WaveStep(new WaveSpec { Pattern = "GWGWGWGWGWGWGWGW", Streams = 3, SpinTurns = -1.5f, TwoRings = true, DiveEvery = 2.1f, FireEvery = 2.4f, TimeLimit = 26f }));
             l.Add(new CrystalStep(12f, 0.55f, 0.8f, 32f, glass));
             l.Add(new WaveStep(new WaveSpec { Pattern = "BDDDBDDDBDDDBDDDBDDD", Streams = 4, SpinTurns = 1.2f, TwoRings = true, DiveEvery = 1.9f, FireEvery = 2.3f, FireWhileEntering = true, TimeLimit = 28f }));
+            l.Add(new PowerUpStep(22f, 3f));
             l.Add(new BossStep(() => new GameObject("Relay Warden").AddComponent<RelayWarden>()));
             return l;
         }
@@ -484,6 +610,7 @@ namespace StarGyre
             var l = new LevelDef { Name = "TIDEFALL", Subtitle = "Sector 5", Theme = TidefallTheme(), FlowsOn = true };
             l.Add(new OceanCueStep(OceanPhase.Descent));
             l.Add(new BannerStep("SECTOR 5", "TIDEFALL", 2.6f));
+            l.Add(new PowerUpStep());   // shoot it for twin laser, then plasma (RSG-T68)
             l.Add(new WaveStep(new WaveSpec { Pattern = "WGWGWGWGWGWGWGWG", Streams = 2, SpinTurns = 1.6f, DiveEvery = 2.1f, FireEvery = 2.3f, ShotSpeed = 16f, TimeLimit = 24f }));
             l.Add(new OceanCueStep(OceanPhase.Skim));
             l.Add(new BannerStep("", "Down to the sea", 2f));
@@ -495,6 +622,7 @@ namespace StarGyre
             l.Add(new WaveStep(new WaveSpec { Pattern = "AAHAAHAAHAAH", Streams = 3, SpinTurns = -1.4f, TwoRings = true, DiveEvery = 2.0f, FireEvery = 2.2f, ShotSpeed = 15f, TimeLimit = 28f }));
             l.Add(new CrystalStep(10f, 0.6f, 0.6f, 26f, coral));
             l.Add(new WaveStep(new WaveSpec { Pattern = "HHAAAAHHAAAAHHAAAA", Streams = 4, SpinTurns = 1.6f, TwoRings = true, DiveEvery = 1.8f, FireEvery = 2.0f, ShotSpeed = 15f, FireWhileEntering = true, TimeLimit = 30f }));
+            l.Add(new PowerUpStep(22f, 3f));
             l.Add(new BannerStep("WARNING", "Something huge rises from the deep", 2.4f));
             l.Add(new BossStep(() => new GameObject("Giant Mouth").AddComponent<GiantMouth>()));
             return l;
@@ -528,6 +656,7 @@ namespace StarGyre
             };
             var l = new LevelDef { Name = "LONG GUT", Subtitle = "Sector 6", Theme = gut, FlowsOn = true };
             l.Add(new BannerStep("SECTOR 6", "LONG GUT", 2.6f));
+            l.Add(new PowerUpStep());   // shoot it for twin laser, then plasma (RSG-T68)
             l.Add(new WaveStep(new WaveSpec { Pattern = "EEEEEEEEEEEEEEEE", Streams = 2, SpinTurns = 1.4f, DiveEvery = 2.2f, FireEvery = 99f, TimeLimit = 22f }));
             l.Add(new BannerStep("", "Fat blockages - find the way through", 2.2f));
             l.Add(new BlockageStep().Add(0.3f, 1, 0f).Add(2.4f, 1, 0.25f).Add(2.2f, 2, 0f).Add(2.2f, 1, -0.35f));
@@ -535,17 +664,22 @@ namespace StarGyre
             l.Add(new SatelliteStep());
             l.Add(new WaveStep(new WaveSpec { Pattern = "LUULUULUULUULUUL", Streams = 4, SpinTurns = 1.6f, TwoRings = true, DiveEvery = 1.8f, FireEvery = 2.1f, ShotSpeed = 16f, FireWhileEntering = true, TimeLimit = 28f }));
             l.Add(new BlockageStep().Add(0.2f, 1, 0.4f).Add(1.9f, 2, -0.4f).Add(1.9f, 1, 0.5f).Add(1.7f, 2, -0.5f).Add(1.7f, 1, 0f));
+            l.Add(new PowerUpStep(22f, 3f));
             l.Add(new BannerStep("WARNING", "Something crawls along the walls", 2.4f));
             l.Add(new BossStep(() => new GameObject("Leg Parasite").AddComponent<LegParasite>()));
             l.Add(new ExpelStep(TidefallTheme()));
             return l;
         }
 
-        /// <summary>Level 7 (RSG-T61): back over the sea, into a vast field of oil platforms and its construction crews.</summary>
+        /// <summary>
+        /// Level 7 (RSG-T61, RSG-T62): back over the sea, into a vast field of oil platforms and its construction
+        /// crews; ends at the burning oil tanker, then the climb up through its smoke into space.
+        /// </summary>
         static LevelDef RigField()
         {
             var l = new LevelDef
             {
+                FlowsOn = true,
                 Name = "RIG FIELD",
                 Subtitle = "Sector 7",
                 Theme = new Theme
@@ -559,22 +693,95 @@ namespace StarGyre
                 }
             };
             l.Add(new BannerStep("SECTOR 7", "RIG FIELD", 2.6f));
+            l.Add(new PowerUpStep());   // shoot it for twin laser, then plasma (RSG-T68)
             l.Add(new WaveStep(new WaveSpec { Pattern = "PPPPPPPPPPPPPPPP", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.2f, FireEvery = 2.6f, TimeLimit = 24f }));
             l.Add(new WaveStep(new WaveSpec { Pattern = "RPRPRPRPRPRPRPRP", Streams = 3, SpinTurns = -1.5f, TwoRings = true, DiveEvery = 2.0f, FireEvery = 2.2f, ShotSpeed = 17f, TimeLimit = 26f }));
             l.Add(new SatelliteStep());
             l.Add(new WaveStep(new WaveSpec { Pattern = "CPPCPPCPPCPPCPPC", Streams = 4, SpinTurns = 1.7f, TwoRings = true, DiveEvery = 1.8f, FireEvery = 2.0f, ShotSpeed = 17f, FireWhileEntering = true, TimeLimit = 28f }));
             l.Add(new WaveStep(new WaveSpec { Pattern = "CCRRPPCCRRPPCCRRPP", Streams = 4, SpinTurns = -1.8f, TwoRings = true, DiveEvery = 1.7f, FireEvery = 1.9f, ShotSpeed = 18f, FireWhileEntering = true, TimeLimit = 30f }));
-            l.Add(new BossStep(() => new GameObject("Gate Engine").AddComponent<GateEngine>()));
+            l.Add(new PowerUpStep(22f, 3f));
+            l.Add(new BannerStep("WARNING", "A supertanker, burning", 2.4f));
+            l.Add(new BossStep(() => new GameObject("Oil Tanker").AddComponent<OilTanker>()));
+            l.Add(new AscentStep(GraveyardTheme()));
             return l;
         }
 
-        /// <summary>Level 8: down a winding cavern lit by crystals, its roof and floor closing in; ends at the Hollow Maw.</summary>
+        static Theme GraveyardTheme() => new Theme
+        {
+            Background = new Color(0.008f, 0.01f, 0.025f), Fog = new Color(0.02f, 0.025f, 0.05f),
+            Tunnel = new Color(0.5f, 0.6f, 0.8f), Stars = new Color(0.8f, 0.85f, 1f), Accent = new Color(1f, 0.55f, 0.25f),
+            StarSpeed = 30f, TunnelSpeed = 0f, Music = 0,
+            Scenery = Scenery.Graveyard, OrbitGuide = false,
+            Rock = new Color(0.35f, 0.33f, 0.35f), Dust = new Color(0.8f, 0.75f, 0.7f),
+            RailSpeed = 26f, RailBend = 0.6f, RailSwoop = 0.25f, FogStart = 45f, FogEnd = 160f
+        };
+
+        /// <summary>
+        /// Level 8 (RSG-T63): back in space, through the graveyard of the Glass Front war - both empires' wrecks,
+        /// automated turrets still firing, debris colliding, and jams with one narrow way through.
+        /// </summary>
+        static LevelDef Graveyard()
+        {
+            var l = new LevelDef { Name = "SHIP GRAVEYARD", Subtitle = "Sector 8", Theme = GraveyardTheme() };
+            l.Add(new BannerStep("SECTOR 8", "SHIP GRAVEYARD", 2.6f));
+            l.Add(new PowerUpStep());   // shoot it for twin laser, then plasma (RSG-T68)
+            l.Add(new WaveStep(new WaveSpec { Pattern = "SSSSSSSSSSSSSSSS", Streams = 2, SpinTurns = 1.4f, DiveEvery = 2.2f, FireEvery = 2.6f, TimeLimit = 24f }));
+            l.Add(new BannerStep("", "Wreckage ahead - squeeze through the gap", 2.2f));
+            l.Add(new WreckageStep().Add(0.3f, 22f).Add(2.6f, 20f, 0.2f).Add(2.4f, 18f, 0f, true).Add(2.4f, 18f, -0.3f));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "TSSTSSTSSTSSTSST", Streams = 3, SpinTurns = -1.5f, TwoRings = true, DiveEvery = 2.0f, FireEvery = 2.2f, ShotSpeed = 17f, TimeLimit = 26f }));
+            l.Add(new SatelliteStep());
+            l.Add(new WreckageStep(28f).Add(0.2f, 16f, 0.35f).Add(2.1f, 16f, -0.35f, true).Add(2f, 14f, 0.4f).Add(1.9f, 14f, 0f, true).Add(1.9f, 15f, -0.45f));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "TTSSTTSSTTSSTTSSTT", Streams = 4, SpinTurns = 1.7f, TwoRings = true, DiveEvery = 1.8f, FireEvery = 2.0f, ShotSpeed = 18f, FireWhileEntering = true, TimeLimit = 30f }));
+            l.Add(new PowerUpStep(22f, 3f));
+            l.Add(new BannerStep("WARNING", "Something is salvaging the wrecks", 2.4f));
+            l.Add(new BossStep(() => new GameObject("Wrecker").AddComponent<Wrecker>()));
+            return l;
+        }
+
+        /// <summary>
+        /// Level 9 (RSG-T65, RSG-T66): a psychedelic nebula - lights flashing unseen in the fog, ribbons of light
+        /// that come to look at you - and an endless space worm diving across your path; its mosquito-faced head is
+        /// the boss.
+        /// </summary>
+        static LevelDef Nebula()
+        {
+            var l = new LevelDef
+            {
+                Name = "DREAMING NEBULA",
+                Subtitle = "Sector 10",
+                Theme = new Theme
+                {
+                    Background = new Color(0.04f, 0.01f, 0.06f), Fog = new Color(0.2f, 0.05f, 0.25f),
+                    Tunnel = new Color(1f, 0.4f, 1f), Stars = new Color(1f, 0.8f, 1f), Accent = new Color(0.5f, 1f, 0.9f),
+                    StarSpeed = 0f, TunnelSpeed = 0f, Music = 3,
+                    Scenery = Scenery.Nebula, OrbitGuide = false,
+                    Rock = new Color(0.5f, 0.3f, 0.6f), Dust = new Color(1f, 0.85f, 1f),
+                    RailSpeed = 24f, RailBend = 0.7f, RailSwoop = 0.3f, FogStart = 25f, FogEnd = 130f
+                }
+            };
+            l.Add(new BannerStep("SECTOR 9", "DREAMING NEBULA", 2.6f));
+            l.Add(new PowerUpStep());   // shoot it for twin laser, then plasma (RSG-T68)
+            l.Add(new WaitStep(4f));
+            l.Add(new BannerStep("", "Something is watching", 2.2f));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "WWWWWWWWWWWWWWWW", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.2f, FireEvery = 2.6f, TimeLimit = 24f }));
+            l.Add(new BannerStep("WARNING", "It has no end", 2.2f));
+            l.Add(new WormStep(30f, 1));
+            l.Add(new SatelliteStep());
+            l.Add(new WaveStep(new WaveSpec { Pattern = "GWWGWWGWWGWWGWWG", Streams = 3, SpinTurns = -1.6f, TwoRings = true, DiveEvery = 1.9f, FireEvery = 2.2f, ShotSpeed = 17f, TimeLimit = 26f }));
+            l.Add(new WormStep(36f, 2));
+            l.Add(new PowerUpStep(22f, 3f));
+            l.Add(new BannerStep("WARNING", "Its head comes looking for you", 2.4f));
+            l.Add(new BossStep(() => new GameObject("Worm Head").AddComponent<WormHead>()));
+            return l;
+        }
+
+        /// <summary>Level 10: down a winding cavern lit by crystals, its roof and floor closing in; ends at the Hollow Maw.</summary>
         static LevelDef DeepHollow()
         {
             var l = new LevelDef
             {
                 Name = "DEEP HOLLOW",
-                Subtitle = "Sector 8",
+                Subtitle = "Sector 9",
                 Theme = new Theme
                 {
                     Background = new Color(0.012f, 0.008f, 0.01f), Fog = new Color(0.03f, 0.02f, 0.025f),
@@ -585,7 +792,8 @@ namespace StarGyre
                     RailSpeed = 30f, RailBend = 0.5f, FogStart = 22f, FogEnd = 105f
                 }
             };
-            l.Add(new BannerStep("SECTOR 8", "DEEP HOLLOW", 2.6f));
+            l.Add(new BannerStep("SECTOR 10", "DEEP HOLLOW", 2.6f));
+            l.Add(new PowerUpStep());   // shoot it for twin laser, then plasma (RSG-T68)
             l.Add(new WaveStep(new WaveSpec { Pattern = "GDDGDDGDDGDDGDDG", Streams = 2, SpinTurns = -1.5f, DiveEvery = 2.1f, FireEvery = 2.2f, ShotSpeed = 17f, TimeLimit = 24f }));
             l.Add(new BannerStep("", "The roof is coming down", 1.8f));
             l.Add(new ClusterStep().At(0.3f, Twelve, 150f, 7, 30f).At(2.4f, Six, 150f, 7, 30f).At(2.2f, Twelve, 160f, 8, 32f));
@@ -594,6 +802,7 @@ namespace StarGyre
             l.Add(new AsteroidStep(9f, 0.38f, 0.3f, 34f));
             l.Add(new ClusterStep().At(0.2f, Three, 150f, 7, 32f).At(1.9f, Nine, 150f, 7, 34f).AtPlayer(1.9f, 140f, 7, 34f).At(1.7f, Twelve, 160f, 8, 36f));
             l.Add(new WaveStep(new WaveSpec { Pattern = "WWWWGGGGBBBBWWWWGGGG", Streams = 4, SpinTurns = -1.8f, TwoRings = true, DiveEvery = 1.7f, FireEvery = 1.9f, ShotSpeed = 18f, FireWhileEntering = true, TimeLimit = 30f }));
+            l.Add(new PowerUpStep(22f, 3f));
             l.Add(new BossStep(() => new GameObject("Hollow Maw").AddComponent<HollowMaw>()));
             return l;
         }

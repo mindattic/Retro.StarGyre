@@ -359,7 +359,7 @@ namespace StarGyre
             {
                 Player.PowerUp();
                 AudioHub.I.Play(Sfx.PowerUp, 0.8f);
-                ShowBanner("", Player.Power >= 3 ? "GUN MAXED" : "GUN UPGRADED", 1.4f);
+                ShowBanner("", Player.WeaponName, 1.4f);   // the same ladder as the capsules (RSG-T68)
                 Juice.I.Flash(Look.Gold, 0.25f);
                 foreach (Enemy s in enemies) if (s != null && !s.Dead && s.Kind == EnemyKind.Satellite) s.Leave();
             }
@@ -449,6 +449,8 @@ namespace StarGyre
                         if (kb.digit6Key.wasPressedThisFrame) StartCampaign(5);
                         if (kb.digit7Key.wasPressedThisFrame) StartCampaign(6);
                         if (kb.digit8Key.wasPressedThisFrame) StartCampaign(7);
+                        if (kb.digit9Key.wasPressedThisFrame) StartCampaign(8);
+                        if (kb.digit0Key.wasPressedThisFrame) StartCampaign(9);
                     }
                     break;
                 case Mode.GameOver:

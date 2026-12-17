@@ -10,15 +10,19 @@ namespace StarGyre
     /// </summary>
     public sealed class Shots : MonoBehaviour
     {
-        sealed class PShot { public Transform T; public float Angle, Z; public int Damage; }
+        sealed class PShot { public Transform T; public float Angle, Z; public int Damage; public bool Plasma; }
         sealed class EShot { public Transform T; public Vector3 Pos, Vel; public float Size; }
 
         readonly List<PShot> player = new List<PShot>();
         readonly List<EShot> enemy = new List<EShot>();
         readonly Stack<PShot> pPool = new Stack<PShot>();
+        readonly Stack<PShot> plasmaPool = new Stack<PShot>();
         readonly Stack<EShot> ePool = new Stack<EShot>();
-        Mesh pMesh, eMesh;
-        Material pMat, eMat, eCoreMat;
+        Mesh pMesh, eMesh, plasmaMesh;
+        Material pMat, eMat, eCoreMat, plasmaMat, plasmaCoreMat;
+
+        // Plasma (RSG-T68): a ball wider than a bolt, so it also catches what sits just beside its line.
+        const float PlasmaSpread = 0.07f;
 
         public int PlayerShotCount => player.Count;
 
@@ -29,6 +33,28 @@ namespace StarGyre
             pMat = Look.Glow(Look.PlayerShot, 3.2f);
             eMat = Look.Glow(Look.EnemyShot, 2.6f);
             eCoreMat = Look.Glow(Color.white, 2.4f);
+            plasmaMesh = MeshKit.Ico(0.42f, 1);
+            plasmaMat = Look.Glow(new Color(0.4f, 0.7f, 1f), 3.4f);
+            plasmaCoreMat = Look.Glow(Color.white, 4f);
+        }
+
+        /// <summary>A plasma ball (RSG-T68): the top gun's big blue-white shot.</summary>
+        public void FirePlasma(float angle, int damage)
+        {
+            if (player.Count > 60) return;
+            PShot s = plasmaPool.Count > 0 ? plasmaPool.Pop() : null;
+            if (s == null)
+            {
+                GameObject go = MeshKit.Make("Plasma", plasmaMesh, plasmaMat, transform);
+                MeshKit.Child(go.transform, "Core", MeshKit.Octa(0.22f, 0.22f, 0.22f), plasmaCoreMat, Vector3.zero, Vector3.zero);
+                s = new PShot { T = go.transform, Plasma = true };
+            }
+            s.T.gameObject.SetActive(true);
+            s.Angle = angle;
+            s.Z = 0.6f;
+            s.Damage = damage;
+            Orient(s);
+            player.Add(s);
         }
 
         public void FirePlayer(float angle, int damage)
@@ -77,7 +103,7 @@ namespace StarGyre
         public void ClearAll()
         {
             ClearEnemyShots();
-            foreach (PShot s in player) { s.T.gameObject.SetActive(false); pPool.Push(s); }
+            foreach (PShot s in player) { s.T.gameObject.SetActive(false); (s.Plasma ? plasmaPool : pPool).Push(s); }
             player.Clear();
         }
 
@@ -99,15 +125,24 @@ namespace StarGyre
                 s.Z += speed * dt;
                 Vector3 a = Tunnel.Point(s.Angle, prevZ), b = Tunnel.Point(s.Angle, s.Z);
                 bool spent = s.Z > Tunnel.FarZ - 4f || game.ResolvePlayerShot(s.Angle, prevZ, s.Z, a, b, s.Damage);
+                if (!spent && s.Plasma)
+                {
+                    // The ball's width: try just either side of its line too.
+                    float l = s.Angle - PlasmaSpread, r = s.Angle + PlasmaSpread;
+                    spent = game.ResolvePlayerShot(l, prevZ, s.Z, Tunnel.Point(l, prevZ), Tunnel.Point(l, s.Z), s.Damage)
+                         || game.ResolvePlayerShot(r, prevZ, s.Z, Tunnel.Point(r, prevZ), Tunnel.Point(r, s.Z), s.Damage);
+                }
                 if (spent)
                 {
+                    if (s.Plasma) Effects.I.Sparks(b, new Color(0.6f, 0.85f, 1f), 4);
                     s.T.gameObject.SetActive(false);
-                    pPool.Push(s);
+                    (s.Plasma ? plasmaPool : pPool).Push(s);
                     player[i] = player[player.Count - 1];
                     player.RemoveAt(player.Count - 1);
                     continue;
                 }
                 Orient(s);
+                if (s.Plasma) s.T.localScale = Vector3.one * (1f + Mathf.Sin(s.Z * 0.9f) * 0.15f);
             }
 
             PlayerShip ship = game.Player;

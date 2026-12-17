@@ -7,7 +7,8 @@ namespace StarGyre
         Drone, Weaver, Gunner, Bruiser, Satellite, SatelliteCore, Gold, Bat,
         // Themed kinds (RSG-T58..T61): built in Enemy.Sea.cs, Enemy.Gut.cs and Enemy.Rig.cs, each flying and
         // firing like the core kind its builder sets as its role.
-        Whale, Angler, Germ, Bug, Leech, Pincer, Claw, Crane
+        Whale, Angler, Germ, Bug, Leech, Pincer, Claw, Crane,
+        Turret, Scrap   // the ship graveyard (RSG-T63): Enemy.Wreck.cs
     }
 
     /// <summary>
@@ -50,6 +51,7 @@ namespace StarGyre
         partial void BuildSea(ref bool done);
         partial void BuildGut(ref bool done);
         partial void BuildRig(ref bool done);
+        partial void BuildWreck(ref bool done);
 
         public static Enemy Create(EnemyKind kind, Transform parent)
         {
@@ -116,6 +118,7 @@ namespace StarGyre
                     BuildSea(ref done);
                     if (!done) BuildGut(ref done);
                     if (!done) BuildRig(ref done);
+                    if (!done) BuildWreck(ref done);
                     if (!done)
                     {
                         // A themed kind whose file isn't in yet: a plain drone, so nothing breaks.

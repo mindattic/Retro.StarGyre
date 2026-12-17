@@ -196,7 +196,7 @@ namespace StarGyre
                 if (e != null && !e.Dead && InView(cam, e.Pos)) return true;
             if (g.Boss != null && g.Boss.State == Boss.St.Fight) return true;
             foreach (Hazard h in g.HazardsView)
-                if ((h is Asteroid || h is Crystal) && h != null && !h.Dead && InView(cam, h.transform.position)) return true;
+                if ((h is Asteroid || h is Crystal || h is PowerUp) && h != null && !h.Dead && InView(cam, h.transform.position)) return true;
             return false;
         }
 

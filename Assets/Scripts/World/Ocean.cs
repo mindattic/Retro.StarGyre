@@ -11,9 +11,9 @@ namespace StarGyre
     /// <summary>
     /// The ride down to an ocean planet (RSG-T57). Descent: the planet swells up from below while space is still
     /// around you. Skim: you level out just above a living sea, waves streaming under the ring, spray and rock
-    /// spires flashing by at the sides. Plunge: a tube of glowing struts bends down into the water, the surface
-    /// rises past the camera with a splash, and the view turns teal. Under: bubbles, light shafts from the
-    /// surface far above, kelp swaying on a seabed below, and alien whales, jellyfish and fish schools gliding past.
+    /// spires flashing by at the sides. Plunge: the ship dives straight in - a big splash, the surface rising past
+    /// the camera and a rush of bubbles (no tube, the owner's call: RSG-T67). Under: bubbles, light shafts from the
+    /// surface far above, long seaweed swaying up from the seabed, and alien whales, jellyfish and schools of fish.
     /// Surface runs it back: the ceiling drops past the camera, spray bursts, and the sea is under you again. Skim
     /// never ends on its own, so a sector can keep its sea as long as it likes. The rail can run backwards (a
     /// negative speed): everything recycles at whichever end it leaves by.
@@ -84,7 +84,7 @@ namespace StarGyre
         }
 
         Railscape rail;
-        Transform root, planetGroup, skimGroup, tubeGroup, underGroup;
+        Transform root, planetGroup, skimGroup, underGroup;
         Transform planet, planetSpots;
         Transform[] atmosphere;
         Sheet sea, seabed;
@@ -97,15 +97,13 @@ namespace StarGyre
         Mesh sprayMesh, bubbleMesh;
         MeshRenderer sprayR, bubbleR;
 
-        Thing[] spires, struts, pips, shafts, kelp, whales, jellies, schools;
-        const int StrutCount = 10, StrutSegments = 5, PipCount = 20, FishPerSchool = 7;
-        const float StrutSegLen = 36f;
+        Thing[] spires, shafts, kelp, whales, jellies, schools;
+        const int FishPerSchool = 9, SchoolCount = 9, KelpCount = 24, KelpJoints = 5;
 
         OceanPhase phase;
         float phaseTime, clock, scroll;
         bool splashed;      // plunge: gone under; surface: broken out
         bool seaSettled;    // skim: the sea is already at its height (surfaced into it), so no levelling-out
-        float tubeOpen;     // 0 the tube hugs the ring; 1 it has opened out into the sea
 
         // Blended look.
         Color bg, fog;
@@ -136,7 +134,6 @@ namespace StarGyre
             root = transform;
             planetGroup = Group("Planet");
             skimGroup = Group("Skim");
-            tubeGroup = Group("Tube");
             underGroup = Group("Under");
 
             // The planet: a deep blue sphere, a lumpier paler one just inside it whose bumps show as seas and
@@ -164,7 +161,6 @@ namespace StarGyre
             for (int i = 0; i < BubbleCount; i++) SpawnBubble(i, Random.Range(NearZ, SpawnMax), true);
 
             BuildSpires();
-            BuildTube();
             BuildShafts();
             BuildKelp();
             BuildWhales();
@@ -218,30 +214,6 @@ namespace StarGyre
             t.T.localRotation = Quaternion.Euler(Random.Range(-6f, 6f), Random.Range(0f, 360f), Random.Range(-6f, 6f));
         }
 
-        void BuildTube()
-        {
-            // Longitudinal struts only - no hoops: the tube is lines of light running down into the water.
-            struts = new Thing[StrutCount];
-            Mesh seg = MeshKit.Box(new Vector3(0.35f, 0.35f, StrutSegLen));
-            Material glow = Look.Glow(new Color(0.4f, 0.95f, 1f), 2f);
-            Material dim = Look.Glow(new Color(0.2f, 0.5f, 0.7f), 1.2f);
-            for (int i = 0; i < StrutCount; i++)
-            {
-                var t = new Thing { T = new GameObject("Strut").transform, Phase = i * Tunnel.TwoPi / StrutCount, Joints = new Transform[StrutSegments] };
-                t.T.SetParent(tubeGroup, false);
-                for (int s = 0; s < StrutSegments; s++)
-                    t.Joints[s] = MeshKit.Make("Segment", seg, i % 2 == 0 ? glow : dim, t.T).transform;
-                struts[i] = t;
-            }
-            pips = new Thing[PipCount];
-            Mesh pip = MeshKit.Box(new Vector3(0.6f, 0.6f, 2.2f));
-            for (int i = 0; i < PipCount; i++)
-            {
-                var t = new Thing { T = MeshKit.Make("Pip", pip, Look.Glow(Color.white, 2.6f), tubeGroup).transform, Phase = Random.Range(0, StrutCount), Size = Random.Range(0f, StrutSegLen * StrutSegments) };
-                pips[i] = t;
-            }
-        }
-
         void BuildShafts()
         {
             shafts = new Thing[8];
@@ -264,16 +236,17 @@ namespace StarGyre
 
         void BuildKelp()
         {
-            kelp = new Thing[18];
-            Mesh blade = MeshKit.Box(new Vector3(0.9f, 6.5f, 0.35f));
+            // Long seaweed (RSG-T67): tall ribbons of flat blades, five joints high, swaying.
+            kelp = new Thing[KelpCount];
+            Mesh blade = MeshKit.Box(new Vector3(1.2f, 6.5f, 0.12f));
             Material stalk = Look.Lit(new Color(0.25f, 0.45f, 0.3f), 0.15f);
             Material bulb = Look.Glow(new Color(0.9f, 0.5f, 1f), 2f);
             for (int i = 0; i < kelp.Length; i++)
             {
-                var t = new Thing { T = new GameObject("Kelp").transform, Joints = new Transform[3], Phase = Random.value * 10f };
+                var t = new Thing { T = new GameObject("Kelp").transform, Joints = new Transform[KelpJoints], Phase = Random.value * 10f };
                 t.T.SetParent(underGroup, false);
                 Transform parent = t.T;
-                for (int s = 0; s < 3; s++)
+                for (int s = 0; s < KelpJoints; s++)
                 {
                     var joint = new GameObject("Joint").transform;
                     joint.SetParent(parent, false);
@@ -373,7 +346,7 @@ namespace StarGyre
 
         void BuildSchools()
         {
-            schools = new Thing[4];
+            schools = new Thing[SchoolCount];
             Mesh fish = MeshKit.Pyramid(3, 0.35f, 1.2f);
             for (int i = 0; i < schools.Length; i++)
             {
@@ -421,7 +394,6 @@ namespace StarGyre
             phase = p;
             phaseTime = 0f;
             splashed = p == OceanPhase.Under;
-            tubeOpen = p == OceanPhase.Under ? 1f : 0f;
             // Skimming straight after surfacing (or after a skip past the descent) the sea is already in place.
             seaSettled = p == OceanPhase.Skim && was != OceanPhase.Descent;
             bool below = p == OceanPhase.Under || p == OceanPhase.Surface;
@@ -429,7 +401,6 @@ namespace StarGyre
             sea.R.sharedMaterial = below ? seaBelow : seaTop;
             planetGroup.gameObject.SetActive(p == OceanPhase.Descent || (p == OceanPhase.Skim && !seaSettled));
             skimGroup.gameObject.SetActive(p == OceanPhase.Skim || p == OceanPhase.Plunge);
-            tubeGroup.gameObject.SetActive(p == OceanPhase.Plunge);
             underGroup.gameObject.SetActive(p == OceanPhase.Under || p == OceanPhase.Surface);
             sea.R.enabled = p != OceanPhase.Descent;
         }
@@ -478,7 +449,7 @@ namespace StarGyre
             if (phase == OceanPhase.Plunge)
             {
                 if (!splashed && phaseTime >= SplashAt) Splash();
-                if (phaseTime >= PlungeTime) { SetPhase(OceanPhase.Under); tubeGroup.gameObject.SetActive(true); tubeOpen = 0f; underTube = 0f; }
+                if (phaseTime >= PlungeTime) SetPhase(OceanPhase.Under);
             }
             else if (phase == OceanPhase.Surface)
             {
@@ -504,9 +475,8 @@ namespace StarGyre
                     TickSkim(dt, railSpeed);
                     break;
                 case OceanPhase.Plunge:
-                    TickSkim(dt, railSpeed);
-                    TickTube(dt, railSpeed);
-                    if (splashed) TickUnder(dt, railSpeed);
+                    if (!splashed) TickSkim(dt, railSpeed);
+                    else TickUnder(dt, railSpeed);
                     break;
                 case OceanPhase.Surface:
                     if (splashed) TickSkim(dt, railSpeed);
@@ -514,13 +484,10 @@ namespace StarGyre
                     break;
                 default:
                     TickUnder(dt, railSpeed);
-                    if (tubeGroup.gameObject.activeSelf) TickTube(dt, railSpeed);
                     break;
             }
             TickSea();
         }
-
-        float underTube;    // seconds the tube has lingered after the plunge
 
         void Splash()
         {
@@ -528,13 +495,22 @@ namespace StarGyre
             underGroup.gameObject.SetActive(true);
             sea.Face(true);
             sea.R.sharedMaterial = seaBelow;
-            for (int i = 0; i < 8; i++)
+            // A big splash: white water thrown up all round the ring as the ship goes in...
+            for (int i = 0; i < 22; i++)
             {
-                float a = i * Tunnel.TwoPi / 8f;
-                Effects.I.Burst(new Vector3(Mathf.Cos(a) * 11f, Mathf.Sin(a) * 9f, Random.Range(4f, 18f)), new Color(0.75f, 1f, 1f), 2.5f, 12, false);
+                float a = i * Tunnel.TwoPi / 22f + Random.Range(-0.1f, 0.1f);
+                float r = Random.Range(8f, 15f);
+                Effects.I.Burst(new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r * 0.8f, Random.Range(2f, 24f)), i % 3 == 0 ? Color.white : new Color(0.75f, 1f, 1f), Random.Range(3f, 5f), 14, false);
             }
-            if (Juice.I != null) { Juice.I.Flash(new Color(0.7f, 0.95f, 1f), 0.45f); Juice.I.Shake(0.25f); }
-            if (AudioHub.I != null) AudioHub.I.Play(Sfx.Boom, 0.5f, 0.45f);
+            // ...and a rush of bubbles streaming past the camera.
+            for (int i = 0; i < BubbleCount; i++)
+            {
+                float a = Random.value * Tunnel.TwoPi, r = Random.Range(3f, 20f);
+                bubblePos[i] = new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, Random.Range(NearZ + 2f, 45f));
+                bubbleSize[i] = Random.Range(0.12f, 0.45f);
+            }
+            if (Juice.I != null) { Juice.I.Flash(Color.white, 0.75f); Juice.I.Shake(0.45f); }
+            if (AudioHub.I != null) { AudioHub.I.Play(Sfx.BigBoom, 0.6f, 0.55f); AudioHub.I.Play(Sfx.Boom, 0.5f, 0.4f); }
             // Spray belongs to the air.
             skimGroup.gameObject.SetActive(false);
         }
@@ -620,50 +596,6 @@ namespace StarGyre
             verts[v] = at - side - up; verts[v + 1] = at + side - up; verts[v + 2] = at + side + up + tail; verts[v + 3] = at - side + up + tail;
         }
 
-        void TickTube(float dt, float railSpeed)
-        {
-            // While plunging the struts bend down into the sea ahead; once under they straighten and open out
-            // into the water, then go.
-            float dip = 0f;
-            if (phase == OceanPhase.Plunge) dip = 1f - Tunnel.EaseInOut(phaseTime / PlungeTime);
-            else
-            {
-                underTube += dt;
-                tubeOpen = Tunnel.EaseInOut(underTube / 3.5f);
-                if (underTube > 3.5f) { tubeGroup.gameObject.SetActive(false); return; }
-            }
-            float radius = Mathf.Lerp(11.5f, 48f, tubeOpen);
-            float travel = Mathf.Repeat(scroll, StrutSegLen);   // Repeat, not %, so a backwards rail wraps too
-            for (int i = 0; i < StrutCount; i++)
-            {
-                Thing s = struts[i];
-                float a = s.Phase + clock * 0.08f;
-                Vector2 rim = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radius;
-                for (int g = 0; g < StrutSegments; g++)
-                {
-                    float z0 = g * StrutSegLen - travel + Tunnel.CameraZ, z1 = z0 + StrutSegLen;
-                    Vector3 p0 = new Vector3(rim.x, rim.y + Dip(z0, dip), z0) + B(z0);
-                    Vector3 p1 = new Vector3(rim.x, rim.y + Dip(z1, dip), z1) + B(z1);
-                    Transform seg = s.Joints[g];
-                    seg.localPosition = (p0 + p1) * 0.5f;
-                    seg.localRotation = Quaternion.LookRotation(p1 - p0);
-                }
-            }
-            for (int i = 0; i < PipCount; i++)
-            {
-                Thing p = pips[i];
-                float length = StrutSegLen * StrutSegments;
-                p.Size -= railSpeed * 1.6f * dt;
-                if (p.Size < 0f || p.Size > length) { p.Size = Mathf.Repeat(p.Size, length); p.Phase = Random.Range(0, StrutCount); }
-                float z = p.Size + Tunnel.CameraZ;
-                float a = struts[(int)p.Phase].Phase + clock * 0.08f;
-                p.T.localPosition = new Vector3(Mathf.Cos(a) * radius, Mathf.Sin(a) * radius + Dip(z, dip), z) + B(z);
-            }
-        }
-
-        /// <summary>How far below the straight line the tube runs at depth z: it curves down into the water ahead.</summary>
-        static float Dip(float z, float amount) => -amount * 55f * Mathf.Pow(Mathf.Clamp01((z - 10f) / 150f), 2f);
-
         void TickUnder(float dt, float railSpeed)
         {
             for (int i = 0; i < BubbleCount; i++)
@@ -695,7 +627,7 @@ namespace StarGyre
                 if (left != 0) DressKelp(kp, Reentry(left));
                 kp.T.localPosition = kp.Pos + B(kp.Pos.z);
                 for (int s = 0; s < kp.Joints.Length; s++)
-                    kp.Joints[s].localRotation = Quaternion.Euler(Mathf.Sin(clock * 0.9f + kp.Phase + s * 0.7f) * 8f, 0f, Mathf.Sin(clock * 1.3f + kp.Phase + s) * (10f + s * 6f));
+                    kp.Joints[s].localRotation = Quaternion.Euler(Mathf.Sin(clock * 0.9f + kp.Phase + s * 0.7f) * 6f, 0f, Mathf.Sin(clock * 1.3f + kp.Phase + s * 0.8f) * (6f + s * 3.5f));
             }
 
             foreach (Thing w in whales)
