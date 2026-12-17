@@ -1,0 +1,282 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace StarGyre
+{
+    /// <summary>
+    /// Builds the low-poly, flat-shaded meshes in code (RSG-T29). Every triangle gets its own three vertices, so
+    /// normals come out faceted. Triangles are wound to face away from a given inside point (or along a given
+    /// outward direction), so the shapes don't depend on hand-checked winding.
+    /// </summary>
+    public sealed class MeshKit
+    {
+        readonly List<Vector3> verts = new List<Vector3>();
+        readonly List<int> tris = new List<int>();
+
+        public void Tri(Vector3 a, Vector3 b, Vector3 c, Vector3 outward)
+        {
+            Vector3 n = Vector3.Cross(b - a, c - a);
+            if (Vector3.Dot(n, outward) < 0f) { Vector3 t = b; b = c; c = t; }
+            int i = verts.Count;
+            verts.Add(a); verts.Add(b); verts.Add(c);
+            tris.Add(i); tris.Add(i + 1); tris.Add(i + 2);
+        }
+
+        /// <summary>A triangle facing away from an inside point.</summary>
+        public void TriFrom(Vector3 a, Vector3 b, Vector3 c, Vector3 inside) => Tri(a, b, c, (a + b + c) / 3f - inside);
+
+        public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 outward)
+        {
+            Tri(a, b, c, outward);
+            Tri(a, c, d, outward);
+        }
+
+        public Mesh Build(string name)
+        {
+            var m = new Mesh { name = name };
+            m.SetVertices(verts);
+            m.SetTriangles(tris, 0);
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+            return m;
+        }
+
+        // ---------------------------------------------------------------- shapes
+
+        static readonly Dictionary<string, Mesh> shared = new Dictionary<string, Mesh>();
+
+        static Mesh Cached(string key, System.Func<Mesh> make)
+        {
+            if (shared.TryGetValue(key, out Mesh m) && m != null) return m;
+            m = make();
+            shared[key] = m;
+            return m;
+        }
+
+        /// <summary>A closed polygon (counter-clockwise in XY) extruded along Z by depth, centred on z = 0.</summary>
+        public static Mesh Extrude(string name, IList<Vector2> poly, float depth, float bevelTop = 1f)
+        {
+            var k = new MeshKit();
+            float h = depth * 0.5f;
+            Vector2 c = Vector2.zero;
+            foreach (Vector2 p in poly) c += p;
+            c /= poly.Count;
+            Vector3 cf = new Vector3(c.x, c.y, -h * bevelTop - h * 0.4f), cb = new Vector3(c.x, c.y, h);
+            for (int i = 0; i < poly.Count; i++)
+            {
+                Vector2 p = poly[i], q = poly[(i + 1) % poly.Count];
+                Vector3 pf = new Vector3(p.x, p.y, -h), qf = new Vector3(q.x, q.y, -h);
+                Vector3 pb = new Vector3(p.x, p.y, h), qb = new Vector3(q.x, q.y, h);
+                Vector2 e = q - p;
+                Vector3 outward = new Vector3(e.y, -e.x, 0f);
+                k.Quad(pf, qf, qb, pb, outward);
+                k.Tri(cf, pf, qf, Vector3.back);   // a shallow pyramid on the face toward the camera: facets catch light
+                k.Tri(cb, qb, pb, Vector3.forward);
+            }
+            return k.Build(name);
+        }
+
+        public static Mesh Ship() => Cached("ship", () =>
+        {
+            var k = new MeshKit();
+            Vector3 nose = new Vector3(0f, 1.05f, 0.05f);
+            Vector3 lw = new Vector3(-0.95f, -0.45f, 0f), rw = new Vector3(0.95f, -0.45f, 0f);
+            Vector3 lt = new Vector3(-0.35f, -0.55f, 0f), rt = new Vector3(0.35f, -0.55f, 0f);
+            Vector3 tail = new Vector3(0f, -0.4f, 0f);
+            Vector3 top = new Vector3(0f, -0.15f, -0.32f);   // canopy ridge toward the camera
+            Vector3 bot = new Vector3(0f, -0.15f, 0.22f);
+            Vector3 inside = new Vector3(0f, -0.1f, 0f);
+            Vector3[] rim = { nose, rw, rt, tail, lt, lw };
+            for (int i = 0; i < rim.Length; i++)
+            {
+                Vector3 a = rim[i], b = rim[(i + 1) % rim.Length];
+                k.TriFrom(a, b, top, inside);
+                k.TriFrom(b, a, bot, inside);
+            }
+            return k.Build("ship");
+        });
+
+        public static Mesh Octa(float rx, float ry, float rz) => Cached($"octa{rx}{ry}{rz}", () =>
+        {
+            var k = new MeshKit();
+            Vector3[] eq = { new Vector3(rx, 0, 0), new Vector3(0, ry, 0), new Vector3(-rx, 0, 0), new Vector3(0, -ry, 0) };
+            Vector3 f = new Vector3(0, 0, -rz), b = new Vector3(0, 0, rz);
+            for (int i = 0; i < 4; i++)
+            {
+                k.TriFrom(eq[i], eq[(i + 1) % 4], f, Vector3.zero);
+                k.TriFrom(eq[i], eq[(i + 1) % 4], b, Vector3.zero);
+            }
+            return k.Build("octa");
+        });
+
+        public static Mesh Star(int points, float outer, float inner, float depth) => Cached($"star{points}{outer}{inner}{depth}", () =>
+        {
+            var poly = new List<Vector2>();
+            for (int i = 0; i < points * 2; i++)
+            {
+                float a = Mathf.PI * 0.5f + i * Mathf.PI / points;
+                float r = (i % 2 == 0) ? outer : inner;
+                poly.Add(new Vector2(Mathf.Cos(a) * r, Mathf.Sin(a) * r));
+            }
+            return Extrude("star", poly, depth);
+        });
+
+        public static Mesh Prism(int sides, float radius, float depth, float twist = 0f) => Cached($"prism{sides}{radius}{depth}{twist}", () =>
+        {
+            var poly = new List<Vector2>();
+            for (int i = 0; i < sides; i++)
+            {
+                float a = twist + i * Tunnel.TwoPi / sides;
+                poly.Add(new Vector2(Mathf.Cos(a) * radius, Mathf.Sin(a) * radius));
+            }
+            return Extrude("prism", poly, depth);
+        });
+
+        public static Mesh Pyramid(int sides, float radius, float height) => Cached($"pyr{sides}{radius}{height}", () =>
+        {
+            var k = new MeshKit();
+            Vector3 apex = new Vector3(0, height, 0), basec = Vector3.zero;
+            Vector3 inside = new Vector3(0, height * 0.3f, 0);
+            for (int i = 0; i < sides; i++)
+            {
+                float a0 = i * Tunnel.TwoPi / sides, a1 = (i + 1) * Tunnel.TwoPi / sides;
+                Vector3 p = new Vector3(Mathf.Cos(a0) * radius, 0, Mathf.Sin(a0) * radius);
+                Vector3 q = new Vector3(Mathf.Cos(a1) * radius, 0, Mathf.Sin(a1) * radius);
+                k.TriFrom(p, q, apex, inside);
+                k.TriFrom(p, q, basec, inside);
+            }
+            return k.Build("pyramid");
+        });
+
+        public static Mesh Box(Vector3 size) => Cached($"box{size}", () =>
+        {
+            var k = new MeshKit();
+            Vector3 h = size * 0.5f;
+            Vector3[] c =
+            {
+                new Vector3(-h.x, -h.y, -h.z), new Vector3(h.x, -h.y, -h.z), new Vector3(h.x, h.y, -h.z), new Vector3(-h.x, h.y, -h.z),
+                new Vector3(-h.x, -h.y, h.z), new Vector3(h.x, -h.y, h.z), new Vector3(h.x, h.y, h.z), new Vector3(-h.x, h.y, h.z)
+            };
+            int[,] faces = { { 0, 1, 2, 3 }, { 5, 4, 7, 6 }, { 4, 0, 3, 7 }, { 1, 5, 6, 2 }, { 3, 2, 6, 7 }, { 4, 5, 1, 0 } };
+            for (int f = 0; f < 6; f++)
+            {
+                Vector3 a = c[faces[f, 0]], b = c[faces[f, 1]], cc = c[faces[f, 2]], d = c[faces[f, 3]];
+                k.Quad(a, b, cc, d, (a + b + cc + d) * 0.25f);
+            }
+            return k.Build("box");
+        });
+
+        /// <summary>A low-poly sphere (icosahedron, optionally subdivided once), optionally lumpy.</summary>
+        public static Mesh Ico(float radius, int subdiv, float jitter = 0f, int seed = 0) => Cached($"ico{radius}{subdiv}{jitter}{seed}", () =>
+        {
+            float t = (1f + Mathf.Sqrt(5f)) / 2f;
+            var v = new List<Vector3>
+            {
+                new Vector3(-1, t, 0), new Vector3(1, t, 0), new Vector3(-1, -t, 0), new Vector3(1, -t, 0),
+                new Vector3(0, -1, t), new Vector3(0, 1, t), new Vector3(0, -1, -t), new Vector3(0, 1, -t),
+                new Vector3(t, 0, -1), new Vector3(t, 0, 1), new Vector3(-t, 0, -1), new Vector3(-t, 0, 1)
+            };
+            var f = new List<int>
+            {
+                0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8,
+                3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1
+            };
+            for (int i = 0; i < v.Count; i++) v[i] = v[i].normalized;
+            for (int s = 0; s < subdiv; s++)
+            {
+                var mid = new Dictionary<long, int>();
+                var nf = new List<int>();
+                int Mid(int a, int b)
+                {
+                    long key = a < b ? ((long)a << 32) | (uint)b : ((long)b << 32) | (uint)a;
+                    if (mid.TryGetValue(key, out int idx)) return idx;
+                    v.Add(((v[a] + v[b]) * 0.5f).normalized);
+                    mid[key] = v.Count - 1;
+                    return v.Count - 1;
+                }
+                for (int i = 0; i < f.Count; i += 3)
+                {
+                    int a = f[i], b = f[i + 1], c = f[i + 2];
+                    int ab = Mid(a, b), bc = Mid(b, c), ca = Mid(c, a);
+                    nf.AddRange(new[] { a, ab, ca, b, bc, ab, c, ca, bc, ab, bc, ca });
+                }
+                f = nf;
+            }
+            var rng = new System.Random(seed);
+            for (int i = 0; i < v.Count; i++)
+            {
+                float j = 1f + (jitter > 0f ? ((float)rng.NextDouble() * 2f - 1f) * jitter : 0f);
+                v[i] = v[i] * radius * j;
+            }
+            var k = new MeshKit();
+            for (int i = 0; i < f.Count; i += 3) k.TriFrom(v[f[i]], v[f[i + 1]], v[f[i + 2]], Vector3.zero);
+            return k.Build("ico");
+        });
+
+        /// <summary>A ring segment in XY (angles in radians from +X, counter-clockwise), thickness along Z.</summary>
+        public static Mesh Arc(float inner, float outer, float start, float sweep, int segments, float depth)
+        {
+            var k = new MeshKit();
+            float h = depth * 0.5f;
+            for (int i = 0; i < segments; i++)
+            {
+                float a0 = start + sweep * i / segments, a1 = start + sweep * (i + 1) / segments;
+                Vector3 d0 = new Vector3(Mathf.Cos(a0), Mathf.Sin(a0), 0f), d1 = new Vector3(Mathf.Cos(a1), Mathf.Sin(a1), 0f);
+                Vector3 i0f = d0 * inner + Vector3.back * h, i1f = d1 * inner + Vector3.back * h;
+                Vector3 o0f = d0 * outer + Vector3.back * h, o1f = d1 * outer + Vector3.back * h;
+                Vector3 i0b = d0 * inner + Vector3.forward * h, i1b = d1 * inner + Vector3.forward * h;
+                Vector3 o0b = d0 * outer + Vector3.forward * h, o1b = d1 * outer + Vector3.forward * h;
+                k.Quad(i0f, o0f, o1f, i1f, Vector3.back);
+                k.Quad(i0b, o0b, o1b, i1b, Vector3.forward);
+                Vector3 mid = (d0 + d1).normalized;
+                k.Quad(o0f, o1f, o1b, o0b, mid);
+                k.Quad(i0f, i1f, i1b, i0b, -mid);
+                if (i == 0) k.Quad(i0f, o0f, o0b, i0b, new Vector3(Mathf.Sin(a0), -Mathf.Cos(a0), 0f));
+                if (i == segments - 1) k.Quad(i1f, o1f, o1b, i1b, new Vector3(-Mathf.Sin(a1), Mathf.Cos(a1), 0f));
+            }
+            return k.Build("arc");
+        }
+
+        /// <summary>Circle outlines as line segments (unlit, for tunnel rings and guides).</summary>
+        public static Mesh Circle(float radius, int segments) => Cached($"circle{radius}{segments}", () =>
+        {
+            var m = new Mesh { name = "circle" };
+            var v = new Vector3[segments];
+            var idx = new int[segments * 2];
+            for (int i = 0; i < segments; i++)
+            {
+                float a = i * Tunnel.TwoPi / segments;
+                v[i] = new Vector3(Mathf.Cos(a) * radius, Mathf.Sin(a) * radius, 0f);
+                idx[i * 2] = i;
+                idx[i * 2 + 1] = (i + 1) % segments;
+            }
+            m.vertices = v;
+            m.SetIndices(idx, MeshTopology.Lines, 0);
+            m.RecalculateBounds();
+            return m;
+        });
+
+        // ---------------------------------------------------------------- objects
+
+        public static GameObject Make(string name, Mesh mesh, Material mat, Transform parent = null)
+        {
+            var go = new GameObject(name);
+            if (parent != null) go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = mat;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            return go;
+        }
+
+        public static GameObject Child(Transform parent, string name, Mesh mesh, Material mat, Vector3 localPos, Vector3 localEuler, float scale = 1f)
+        {
+            GameObject go = Make(name, mesh, mat, parent);
+            go.transform.localPosition = localPos;
+            go.transform.localEulerAngles = localEuler;
+            go.transform.localScale = Vector3.one * scale;
+            return go;
+        }
+    }
+}

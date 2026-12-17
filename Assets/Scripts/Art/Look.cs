@@ -1,0 +1,81 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace StarGyre
+{
+    /// <summary>
+    /// Materials for the flat-shaded neon look (RSG-T29). Two base materials ship in Resources (made by the
+    /// editor build script so their URP shaders are included in players): a lit one for hulls and an unlit
+    /// one for glowing trim, shots and effects. HDR colours on the unlit one are what the bloom picks up.
+    /// </summary>
+    public static class Look
+    {
+        static Material litBase, litEmissiveBase, glowBase;
+        static readonly Dictionary<long, Material> cache = new Dictionary<long, Material>();
+        static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+        static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
+
+        static void Ensure()
+        {
+            if (litBase != null) return;
+            litBase = Resources.Load<Material>("Materials/flat-lit-00");
+            litEmissiveBase = Resources.Load<Material>("Materials/flat-lit-glow-00");
+            glowBase = Resources.Load<Material>("Materials/glow-unlit-00");
+            if (litBase == null) litBase = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            if (litEmissiveBase == null) litEmissiveBase = litBase;
+            if (glowBase == null) glowBase = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+        }
+
+        static long KeyOf(Color c, float glow, int kind)
+        {
+            int r = Mathf.RoundToInt(Mathf.Clamp01(c.r) * 255), g = Mathf.RoundToInt(Mathf.Clamp01(c.g) * 255), b = Mathf.RoundToInt(Mathf.Clamp01(c.b) * 255);
+            int a = Mathf.RoundToInt(Mathf.Clamp01(c.a) * 255);
+            int gl = Mathf.RoundToInt(Mathf.Clamp(glow, 0f, 60f) * 10f);
+            return ((long)kind << 50) | ((long)gl << 32) | ((long)r << 24) | ((long)g << 16) | ((long)b << 8) | (long)a;
+        }
+
+        /// <summary>A lit hull colour, with an optional self-glow (emission) of the same hue.</summary>
+        public static Material Lit(Color c, float emission = 0f)
+        {
+            Ensure();
+            long k = KeyOf(c, emission, 1);
+            if (cache.TryGetValue(k, out Material m) && m != null) return m;
+            m = new Material(emission > 0f ? litEmissiveBase : litBase) { name = "lit-" + k };
+            m.SetColor(BaseColor, c);
+            if (emission > 0f)
+            {
+                m.EnableKeyword("_EMISSION");
+                m.SetColor(EmissionColor, c * emission);
+            }
+            else m.SetColor(EmissionColor, Color.black);
+            cache[k] = m;
+            return m;
+        }
+
+        /// <summary>An unlit glowing colour; intensity above 1 blooms.</summary>
+        public static Material Glow(Color c, float intensity = 2f)
+        {
+            Ensure();
+            long k = KeyOf(c, intensity, 2);
+            if (cache.TryGetValue(k, out Material m) && m != null) return m;
+            m = new Material(glowBase) { name = "glow-" + k };
+            Color hdr = c * intensity;
+            hdr.a = c.a;
+            m.SetColor(BaseColor, hdr);
+            cache[k] = m;
+            return m;
+        }
+
+        /// <summary>The bright white used for hit flashes.</summary>
+        public static Material Flash => Glow(Color.white, 3f);
+
+        // The palette: original, neon on deep space.
+        public static readonly Color Ship = new Color(0.82f, 0.86f, 0.95f);
+        public static readonly Color ShipTrim = new Color(0.25f, 0.95f, 1f);
+        public static readonly Color ShipEngine = new Color(1f, 0.55f, 0.15f);
+        public static readonly Color PlayerShot = new Color(0.4f, 1f, 0.95f);
+        public static readonly Color EnemyShot = new Color(1f, 0.25f, 0.55f);
+        public static readonly Color Gold = new Color(1f, 0.82f, 0.25f);
+        public static readonly Color Danger = new Color(1f, 0.18f, 0.2f);
+    }
+}
