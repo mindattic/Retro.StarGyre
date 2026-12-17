@@ -1,0 +1,191 @@
+using System.IO;
+using System.Reflection;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace StarGyre.EditorTools
+{
+    /// <summary>
+    /// Project setup and batch builds (RSG-T4, RSG-T5, RSG-T32, RSG-T33). Unity 7 has no built-in pipeline, so this
+    /// makes the URP asset (HDR on for bloom), the two base materials the game clones at runtime (kept in Resources
+    /// so their shaders ship), the one empty scene the game boots into, and the player settings: landscape only,
+    /// Input System, an Android ARM64 IL2CPP build.
+    /// </summary>
+    public static class BuildScript
+    {
+        const string ScenePath = "Assets/Scenes/Main.unity";
+        const string PipelinePath = "Assets/Settings/StarGyreURP.asset";
+        const string RendererPath = "Assets/Settings/StarGyreURP_Renderer.asset";
+        const string MaterialDir = "Assets/Resources/Materials";
+
+        [MenuItem("StarGyre/Setup Project")]
+        public static void Setup()
+        {
+            EnsurePipeline();
+            EnsureMaterials();
+            EnsureScene();
+            ApplyPlayerSettings();
+            AssetDatabase.SaveAssets();
+            Debug.Log("[StarGyre] project set up");
+        }
+
+        public static void SetupAndExit()
+        {
+            Setup();
+            if (Application.isBatchMode) EditorApplication.Exit(0);
+        }
+
+        [MenuItem("StarGyre/Build Windows")]
+        public static void BuildWindows() => Build(BuildTarget.StandaloneWindows64, "Build/Windows/StarGyre.exe");
+
+        [MenuItem("StarGyre/Build Android APK")]
+        public static void BuildAndroid()
+        {
+            EditorUserBuildSettings.buildAppBundle = false;
+            Build(BuildTarget.Android, "Build/Android/StarGyre.apk");
+        }
+
+        static void Build(BuildTarget target, string outPath)
+        {
+            Setup();
+            Directory.CreateDirectory(Path.GetDirectoryName(outPath));
+            var options = new BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = outPath,
+                target = target,
+                options = BuildOptions.None
+            };
+            BuildReport report = BuildPipeline.BuildPlayer(options);
+            Debug.Log("[StarGyre] build " + report.summary.result + " -> " + outPath + " (" + report.summary.totalSize + " bytes)");
+            if (Application.isBatchMode) EditorApplication.Exit(report.summary.result == BuildResult.Succeeded ? 0 : 1);
+        }
+
+        static void EnsurePipeline()
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(PipelinePath);
+            if (asset == null)
+            {
+                Directory.CreateDirectory("Assets/Settings");
+                var data = ScriptableObject.CreateInstance<UniversalRendererData>();
+                AssetDatabase.CreateAsset(data, RendererPath);
+                asset = UniversalRenderPipelineAsset.Create(data);
+                AssetDatabase.CreateAsset(asset, PipelinePath);
+            }
+            asset.supportsHDR = true;
+            asset.msaaSampleCount = 1;
+            EnsurePostProcessData(asset);
+            EditorUtility.SetDirty(asset);
+            GraphicsSettings.defaultRenderPipeline = asset;
+            int current = QualitySettings.GetQualityLevel();
+            for (int i = 0; i < QualitySettings.names.Length; i++)
+            {
+                QualitySettings.SetQualityLevel(i, false);
+                QualitySettings.renderPipeline = asset;
+            }
+            QualitySettings.SetQualityLevel(current, false);
+        }
+
+        /// <summary>
+        /// Post-processing (bloom) needs the renderer's PostProcessData; a renderer made with CreateInstance may not
+        /// have it, so point it at URP's own default when it's missing. Found by reflection to stay version-tolerant.
+        /// </summary>
+        static void EnsurePostProcessData(UniversalRenderPipelineAsset asset)
+        {
+            var data = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(RendererPath);
+            if (data == null) return;
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+            FieldInfo field = typeof(UniversalRendererData).GetField("postProcessData", flags)
+                              ?? typeof(UniversalRendererData).GetField("m_PostProcessData", flags);
+            if (field == null) { Debug.Log("[StarGyre] no postProcessData field; assuming URP handles it"); return; }
+            if (field.GetValue(data) as Object != null) return;
+            string[] guids = AssetDatabase.FindAssets("t:PostProcessData", new[] { "Packages/com.unity.render-pipelines.universal" });
+            foreach (string g in guids)
+            {
+                var ppd = AssetDatabase.LoadAssetAtPath<Object>(AssetDatabase.GUIDToAssetPath(g));
+                if (ppd != null && field.FieldType.IsInstanceOfType(ppd))
+                {
+                    field.SetValue(data, ppd);
+                    EditorUtility.SetDirty(data);
+                    Debug.Log("[StarGyre] post-process data: " + AssetDatabase.GUIDToAssetPath(g));
+                    return;
+                }
+            }
+            Debug.LogWarning("[StarGyre] PostProcessData asset not found; bloom may not render");
+        }
+
+        static void EnsureMaterials()
+        {
+            Directory.CreateDirectory(MaterialDir);
+            MakeMaterial("flat-lit-00", "Universal Render Pipeline/Lit", m =>
+            {
+                m.SetFloat("_Smoothness", 0.38f);
+                m.SetFloat("_Metallic", 0.15f);
+            });
+            MakeMaterial("flat-lit-glow-00", "Universal Render Pipeline/Lit", m =>
+            {
+                m.SetFloat("_Smoothness", 0.38f);
+                m.SetFloat("_Metallic", 0.15f);
+                m.EnableKeyword("_EMISSION");
+                m.SetColor("_EmissionColor", new Color(0.5f, 0.5f, 0.5f));
+                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            });
+            MakeMaterial("glow-unlit-00", "Universal Render Pipeline/Unlit", m => { });
+        }
+
+        static void MakeMaterial(string name, string shaderName, System.Action<Material> setup)
+        {
+            string path = MaterialDir + "/" + name + ".mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m != null) return;
+            Shader shader = Shader.Find(shaderName);
+            if (shader == null) { Debug.LogError("[StarGyre] shader missing: " + shaderName); return; }
+            m = new Material(shader);
+            setup(m);
+            AssetDatabase.CreateAsset(m, path);
+        }
+
+        static void EnsureScene()
+        {
+            if (!File.Exists(ScenePath))
+            {
+                var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                // Fog on in the scene so the linear-fog shader variants survive build stripping.
+                RenderSettings.fog = true;
+                RenderSettings.fogMode = FogMode.Linear;
+                RenderSettings.fogStartDistance = 40f;
+                RenderSettings.fogEndDistance = 135f;
+                Directory.CreateDirectory("Assets/Scenes");
+                EditorSceneManager.SaveScene(scene, ScenePath);
+            }
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+        }
+
+        static void ApplyPlayerSettings()
+        {
+            PlayerSettings.companyName = "MindAttic";
+            PlayerSettings.productName = "StarGyre";
+            PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+            PlayerSettings.defaultScreenWidth = 1280;
+            PlayerSettings.defaultScreenHeight = 720;
+            PlayerSettings.resizableWindow = true;
+            PlayerSettings.runInBackground = true;
+
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
+            PlayerSettings.allowedAutorotateToPortrait = false;
+            PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+            PlayerSettings.allowedAutorotateToLandscapeLeft = true;
+            PlayerSettings.allowedAutorotateToLandscapeRight = true;
+
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.mindattic.stargyre");
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            PlayerSettings.bundleVersion = "0.1.0";
+        }
+    }
+}

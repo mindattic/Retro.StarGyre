@@ -1,0 +1,35 @@
+using UnityEngine;
+
+namespace StarGyre
+{
+    /// <summary>
+    /// Builds the whole game at start-up (RSG-T4): the scene holds nothing, so there is no hand-made scene or
+    /// prefab state to drift. Order matters only for Awake: input, audio, camera and effects come first.
+    /// </summary>
+    public static class Boot
+    {
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Start()
+        {
+            if (Object.FindAnyObjectByType<Game>() != null) return;
+            System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+            System.Threading.Thread.CurrentThread.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+            Application.targetFrameRate = 60;
+            QualitySettings.vSyncCount = 0;
+            Screen.sleepTimeout = SleepTimeout.NeverSleep;
+
+            var root = new GameObject("StarGyre");
+            root.AddComponent<GameInput>();
+            root.AddComponent<AudioHub>();
+            root.AddComponent<Juice>();
+            root.AddComponent<Effects>();
+            var space = new GameObject("Backdrop");
+            space.transform.SetParent(root.transform, false);
+            space.AddComponent<Backdrop>();
+            root.AddComponent<Game>();
+            root.AddComponent<Hud>();
+            root.AddComponent<TunerOverlay>();
+            SelfTest.Install(root);
+        }
+    }
+}
