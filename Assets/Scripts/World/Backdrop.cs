@@ -16,13 +16,14 @@ namespace StarGyre
     }
 
     /// <summary>
-    /// The moving space behind the action (RSG-T12): warp streaks flying out of the vanishing point, tunnel
-    /// rings rushing past, and a faint guide circle on the player's orbit. Streaks are one mesh updated each frame.
+    /// The moving space behind the action (RSG-T12): warp streaks flying out of the vanishing point and a faint
+    /// guide circle on the player's orbit. Streaks are one mesh updated each frame. It all happens in open space
+    /// (RSG-T49): no corridor rings; RingCount stays as the switch should a tunnel sector ever want them back.
     /// </summary>
     public sealed class Backdrop : MonoBehaviour
     {
         const int StarCount = 320;
-        const int RingCount = 14;
+        const int RingCount = 0;    // open space (RSG-T49)
         const float RingSpacing = 9f;
         const float TunnelRadius = 13f;
 
