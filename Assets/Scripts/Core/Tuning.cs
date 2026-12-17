@@ -1,0 +1,72 @@
+using System;
+using UnityEngine;
+
+namespace StarGyre
+{
+    /// <summary>
+    /// Every number that shapes the feel, kept out of code so it can be dialled live on a phone through the
+    /// tuner overlay (RSG-T10) and saved between runs. Defaults are the starting point for the feel check.
+    /// </summary>
+    [Serializable]
+    public sealed class TuningData
+    {
+        // Orbit (RSG-T7, RSG-T8)
+        public float orbitSpeed = 4.6f;          // rad/s at full key/stick input
+        public float orbitAccel = 38f;           // rad/s^2 - how fast the ship reaches orbitSpeed
+        public float slideSensitivity = 7.0f;    // radians per full screen width of finger slide
+        // Fire (RSG-T11)
+        public float fireInterval = 0.11f;       // seconds between shots while fire is held
+        public float shotSpeed = 95f;
+        // Barrel roll (RSG-T9)
+        public float rollDuration = 0.34f;
+        public float rollCooldown = 0.85f;
+        public float rollGrace = 0.18f;          // extra invulnerable time after landing
+        // Phone flick (RSG-T10)
+        public float flickThreshold = 1.15f;     // g of sudden acceleration (gravity removed)
+        public float flickCooldown = 0.45f;
+        public int flickAxis = 0;                // 0 any direction, 1 screen plane (x/y), 2 depth (z)
+        public float flickGravityTime = 0.22f;   // seconds the gravity estimate takes to settle
+        public bool flickEnabled = true;
+        // Juice (RSG-T12)
+        public float shakeScale = 1f;
+        public bool hitStop = true;
+    }
+
+    public static class Tuning
+    {
+        const string Key = "stargyre.tuning.v1";
+        static TuningData data;
+
+        public static TuningData D
+        {
+            get
+            {
+                if (data == null) Load();
+                return data;
+            }
+        }
+
+        public static void Load()
+        {
+            data = new TuningData();
+            string json = PlayerPrefs.GetString(Key, "");
+            if (!string.IsNullOrEmpty(json))
+            {
+                try { JsonUtility.FromJsonOverwrite(json, data); }
+                catch (Exception e) { Debug.LogWarning("[StarGyre] tuning reset: " + e.Message); data = new TuningData(); }
+            }
+        }
+
+        public static void Save()
+        {
+            PlayerPrefs.SetString(Key, JsonUtility.ToJson(D));
+            PlayerPrefs.Save();
+        }
+
+        public static void ResetDefaults()
+        {
+            data = new TuningData();
+            Save();
+        }
+    }
+}
