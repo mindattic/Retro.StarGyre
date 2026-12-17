@@ -5,6 +5,25 @@ out of the vanishing point, and barrel-roll straight across the tunnel to escape
 three levels, each ending in a multi-part boss, to find out whether the controls and pacing feel right before
 going further.
 
+**Site:** https://mindattic.github.io/Retro.StarGyre/
+
+![The Gate Engine sweeping its beam around the ring](docs/img/gate-engine-beam-00.jpg)
+
+## Screenshots
+
+Captured from the Windows build by the self-test autopilot (see below).
+
+| | |
+|---|---|
+| ![Relay Warden with its four pods](docs/img/relay-warden-00.jpg) | ![Relay Warden with its core exposed](docs/img/relay-warden-core-00.jpg) |
+| Sector 1: the **Relay Warden** turns its four turret pods on you | ...then opens its armour once the pods are gone |
+| ![A half-ring barrier](docs/img/half-ring-barrier-00.jpg) | ![The Hollow Maw's ring volley](docs/img/hollow-maw-volley-00.jpg) |
+| Sector 2: a half-ring barrier, rolled across to the open side | The **Hollow Maw** fires a ring of shots with one gap |
+| ![A bulkhead with one window](docs/img/bulkhead-window-00.jpg) | ![The Gate Engine's volley](docs/img/gate-engine-volley-00.jpg) |
+| Sector 3: a bulkhead closing down to one window | The **Gate Engine** behind its shield generators |
+| ![The bonus run](docs/img/bonus-run-00.jpg) | ![The title screen](docs/img/title-00.jpg) |
+| The bonus run between sectors | Title and sector select |
+
 ## Controls
 
 The same three moves on every device:
