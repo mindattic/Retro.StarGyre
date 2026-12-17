@@ -1,0 +1,69 @@
+# StarGyre
+
+A tunnel orbit shooter in Unity 7. You fly around the rim of a 3D tunnel, fire into it at enemies spiralling
+out of the vanishing point, and barrel-roll straight across the tunnel to escape. This build is a **feel check**:
+three levels, each ending in a multi-part boss, to find out whether the controls and pacing feel right before
+going further.
+
+## Controls
+
+The same three moves on every device:
+
+| | Orbit the ring | Fire (hold) | Barrel roll |
+|---|---|---|---|
+| **Phone** | slide a finger on the left half | hold anywhere on the right half (FIRE button) | **flick the phone**, or tap ROLL |
+| **Controller** | left stick or d-pad | RT | LT |
+| **Keyboard** | A / D (or arrows) | Enter | Space |
+
+The barrel roll throws the ship straight across the tunnel (3 o'clock lands at 9). You can't be hit during the
+roll or for a moment after it, and then it needs a short cooldown (the ROLL bar on the HUD).
+
+Pause with Esc or Start, or the II button on a phone. **Flick tuner:** F1, Select, a three-finger tap, or the button
+on the title and pause screens. It graphs the accelerometer against the flick threshold and lets you tune every
+feel number live. Changes are saved on the device.
+
+## Levels
+
+1. **Outer Relay** - open space; teaches orbiting, shooting, the satellite trio and the roll. Boss: **Relay Warden**,
+   four turret pods around an armoured core.
+2. **Shard Drift** - asteroid runs and half-ring barriers you roll across. Boss: **Hollow Maw**, a tunnel creature
+   whose jaw opens to expose its throat; it lunges and looses bat swarms.
+3. **Furnace Gate** - closing bulkheads with windows at 3, 9 and 12 o'clock, then moving ones. Boss: **Gate
+   Engine**, three shield generators, then a reactor with a telegraphed sweeping beam.
+
+A bonus run between levels: shoot every gold star for a perfect bonus. Shooting the glowing centre satellite of a
+trio upgrades your gun (single, twin, then twin and faster).
+
+## Build and run
+
+- `.\build.ps1` builds the Windows player to `Build\Windows\StarGyre.exe`.
+- `.\build.ps1 -Target Android` builds a landscape APK to `Build\Android\StarGyre.apk`.
+- `.\build.ps1 -Target Setup` only sets the project up.
+- `run.bat` / `run.ps1` is the standard MindAttic run menu; `/release` deploys to `R:\Apps\Retro.StarGyre`.
+
+On the title screen, keys 1, 2 and 3 start at that level. F2 skips the current step of a level (wave, walls, boss).
+
+### Self-test run
+
+The player runs unattended for checking a build:
+
+```
+StarGyre.exe -autoplay 2 -god -shots C:\temp\shots -shotEvery 4 -quitAfter 90
+```
+
+The autopilot orbits toward targets, fires, and rolls out of walls. `-timeScale 2` runs it faster.
+
+## How it's made
+
+Everything is built in code at start-up: the scene is empty, and `Boot.cs` creates the game. Meshes are generated
+low-poly and flat-shaded (`Art/MeshKit.cs`), and sound and music are synthesised (`Audio/AudioHub.cs`). Original
+names, art and music throughout.
+
+- `Core/` - tunnel coordinates, tuning, input (including `FlickDetector`), camera and juice.
+- `Play/` - player ship, shots, enemies, hazards (asteroids, walls) and wave specs.
+- `Bosses/` - the boss framework (`Boss.cs`) and the three bosses.
+- `Flow/` - `Levels.cs` (level data as steps) and `Game.cs` (the director).
+- `UI/` - HUD, menus and the flick tuner.
+
+One idea holds it together. A shot fired from angle *a* travels the line from the ring to the vanishing point, so
+anything placed on that cone at angle *a* is in the line of fire at any depth (`Tunnel.Point`).
