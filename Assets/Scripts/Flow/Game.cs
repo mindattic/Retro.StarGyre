@@ -1,0 +1,475 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace StarGyre
+{
+    /// <summary>
+    /// The director (RSG-T22..T27): owns the play field, runs a level's steps in order, the bonus round between
+    /// levels, deaths, lives and score, and the title / pause / game over / victory states the HUD draws.
+    /// Every moving thing is ticked from here in a fixed order, so hit checks always see one consistent frame.
+    /// </summary>
+    public sealed class Game : MonoBehaviour
+    {
+        public enum Mode { Title, Playing, GameOver, Victory }
+
+        public static Game I { get; private set; }
+
+        public Mode State { get; private set; } = Mode.Title;
+        public bool Paused { get; private set; }
+        public PlayerShip Player { get; private set; }
+        public Shots Shots { get; private set; }
+        public Boss Boss { get; private set; }
+        public int Score { get; private set; }
+        public int HiScore { get; private set; }
+        public int Lives { get; private set; }
+        public int LevelIndex { get; private set; }
+        public LevelDef Level { get; private set; }
+        public bool InBonus { get; private set; }
+        public int BonusHits { get; private set; }
+        public int BonusTotal { get; private set; }
+
+        // Banner the HUD shows.
+        public string BannerTitle { get; private set; } = "";
+        public string BannerSub { get; private set; } = "";
+        public float BannerLeft { get; private set; }
+        public float BannerLength { get; private set; } = 1f;
+
+        // Floating score pop-ups.
+        public readonly List<(Vector3 pos, string text, float life)> Popups = new List<(Vector3, string, float)>();
+
+        readonly List<Enemy> enemies = new List<Enemy>();
+        readonly List<Hazard> hazards = new List<Hazard>();
+        public IReadOnlyList<Enemy> EnemiesView => enemies;
+        public IReadOnlyList<Hazard> HazardsView => hazards;
+        Transform enemyRoot, hazardRoot, bossRoot;
+        Backdrop backdrop;
+        Coroutine campaign;
+        int nextExtraLife;
+        bool skipRequested;
+        float respawnAt = -1f;
+
+        const int StartLives = 3;
+        const int FirstExtraLife = 25000, ExtraLifeEvery = 50000;
+        const string HiKey = "stargyre.hiscore";
+
+        void Awake()
+        {
+            I = this;
+            enemyRoot = new GameObject("Enemies").transform; enemyRoot.SetParent(transform, false);
+            hazardRoot = new GameObject("Hazards").transform; hazardRoot.SetParent(transform, false);
+            bossRoot = new GameObject("Boss").transform; bossRoot.SetParent(transform, false);
+            Shots = new GameObject("Shots").AddComponent<Shots>();
+            Shots.transform.SetParent(transform, false);
+            Player = PlayerShip.Create(transform);
+            HiScore = PlayerPrefs.GetInt(HiKey, 0);
+        }
+
+        void Start()
+        {
+            backdrop = FindAnyObjectByType<Backdrop>();
+            ToTitle();
+        }
+
+        // ---------------------------------------------------------------- states
+
+        public void ToTitle()
+        {
+            StopCampaign();
+            ClearField();
+            Paused = false;
+            Time.timeScale = 1f;
+            State = Mode.Title;
+            Player.Hide();
+            ApplyTheme(Levels.TitleTheme);
+            GameInput.I.UiCapturesTouch = true;
+        }
+
+        public void StartCampaign(int level)
+        {
+            StopCampaign();
+            ClearField();
+            Score = 0;
+            Lives = StartLives;
+            nextExtraLife = FirstExtraLife;
+            Paused = false;
+            Time.timeScale = 1f;
+            State = Mode.Playing;
+            GameInput.I.UiCapturesTouch = false;
+            Player.Controllable = true;
+            Player.Spawn(true);
+            AudioHub.I.Play(Sfx.Select, 0.6f);
+            campaign = StartCoroutine(Campaign(Mathf.Clamp(level, 0, Levels.Count - 1)));
+        }
+
+        public void SetPaused(bool p)
+        {
+            if (State != Mode.Playing) return;
+            Paused = p;
+            Time.timeScale = p ? 0f : 1f;
+            GameInput.I.UiCapturesTouch = p;
+            AudioHub.I.DuckMusic(p);
+        }
+
+        void StopCampaign()
+        {
+            if (campaign != null) StopCoroutine(campaign);
+            campaign = null;
+        }
+
+        void ClearField()
+        {
+            foreach (Enemy e in enemies) if (e != null) e.Despawn();
+            enemies.Clear();
+            foreach (Hazard h in hazards) if (h != null) h.Remove();
+            hazards.Clear();
+            if (Boss != null) { Boss.Cleanup(); Boss = null; }
+            Shots.ClearAll();
+            Effects.I.Clear();
+            Popups.Clear();
+            BannerLeft = 0f;
+            InBonus = false;
+            respawnAt = -1f;
+        }
+
+        void ApplyTheme(Theme t)
+        {
+            Juice.I.SetTheme(t);
+            if (backdrop != null) backdrop.SetTheme(t);
+            AudioHub.I.PlayMusic(t.Music);
+        }
+
+        IEnumerator Campaign(int start)
+        {
+            for (int i = start; i < Levels.Count; i++)
+            {
+                LevelIndex = i;
+                Level = Levels.Get(i);
+                ApplyTheme(Level.Theme);
+                foreach (Step s in Level.Steps)
+                {
+                    skipRequested = false;
+                    yield return s.Run(this);
+                }
+                yield return Wait(1.2f);
+                ShowBanner("SECTOR CLEAR", Level.Name, 2.6f);
+                AudioHub.I.Play(Sfx.ExtraLife, 0.6f);
+                yield return Wait(3f);
+                if (i < Levels.Count - 1) yield return BonusRound();
+            }
+            State = Mode.Victory;
+            SaveHi();
+            Player.Controllable = false;
+            ShowBanner("STARGYRE CLEARED", "Score " + Score.ToString("N0", System.Globalization.CultureInfo.InvariantCulture), 999f);
+            campaign = null;
+        }
+
+        IEnumerator BonusRound()
+        {
+            InBonus = true;
+            BonusHits = 0;
+            BonusTotal = 0;
+            ApplyTheme(Levels.BonusTheme);
+            Shots.ClearEnemyShots();
+            ShowBanner("BONUS RUN", "Shoot the gold - nothing here can hurt you", 2.4f);
+            yield return Wait(2f);
+            for (int g = 0; g < 4; g++)
+            {
+                float a = UnityEngine.Random.value * Tunnel.TwoPi;
+                float dir = g % 2 == 0 ? 1f : -1f;
+                var run = new WaveRun(new WaveSpec { Bonus = true });
+                for (int i = 0; i < 6; i++)
+                {
+                    Enemy e = Enemy.Create(EnemyKind.Gold, enemyRoot);
+                    e.Enter(run, a + i * 0.09f * dir, 1.3f * dir, 3.4f, 3.5f);
+                    enemies.Add(e);
+                    BonusTotal++;
+                    yield return Wait(0.11f);
+                }
+                yield return Wait(2.2f);
+            }
+            while (CountAlive(EnemyKind.Gold) > 0) yield return null;
+            yield return Wait(0.6f);
+            bool perfect = BonusHits == BonusTotal;
+            int bonus = BonusHits * 300 + (perfect ? 10000 : 0);
+            AddScore(bonus, null);
+            ShowBanner(perfect ? "PERFECT" : "BONUS", BonusHits + " / " + BonusTotal + "   +" + bonus.ToString("N0", System.Globalization.CultureInfo.InvariantCulture), 2.6f);
+            if (perfect) AudioHub.I.Play(Sfx.ExtraLife, 0.7f);
+            yield return Wait(3f);
+            InBonus = false;
+        }
+
+        // ---------------------------------------------------------------- steps call these
+
+        public IEnumerator Wait(float seconds)
+        {
+            float t = 0f;
+            while (t < seconds) { t += Time.deltaTime; yield return null; }
+        }
+
+        public bool ConsumeSkip()
+        {
+            if (!skipRequested) return false;
+            skipRequested = false;
+            return true;
+        }
+
+        public void ShowBanner(string title, string sub, float seconds)
+        {
+            BannerTitle = title;
+            BannerSub = sub;
+            BannerLeft = BannerLength = seconds;
+        }
+
+        public IEnumerator RunWave(WaveSpec spec)
+        {
+            var run = new WaveRun(spec);
+            int n = spec.Pattern.Length;
+            float baseAngle = UnityEngine.Random.value * Tunnel.TwoPi;
+            int streams = Mathf.Max(1, spec.Streams);
+            for (int i = 0; i < n; i++)
+            {
+                int stream = i % streams;
+                float entry = baseAngle + stream * Tunnel.TwoPi / streams;
+                float sign = stream % 2 == 0 ? 1f : -1f;
+                Enemy e = Enemy.Create(WaveSpec.KindOf(spec.Pattern[i]), enemyRoot);
+                bool inner = spec.TwoRings && i % 2 == 1;
+                e.SlotAngle = baseAngle + i * Tunnel.TwoPi / n;
+                e.SlotZ = inner ? spec.HoldZ + 5f : spec.HoldZ;
+                e.SlotScale = inner ? 0.82f : 1f;
+                e.Enter(run, entry, spec.SpinTurns * sign, spec.EnterTime, spec.SwoopZ);
+                enemies.Add(e);
+                run.Members.Add(e);
+                if (stream == streams - 1) yield return Wait(spec.SpawnGap);
+            }
+
+            float t = 0f, dive = spec.DiveEvery;
+            while (run.Alive > 0 && t < spec.TimeLimit)
+            {
+                if (ConsumeSkip()) break;
+                float dt = Time.deltaTime;
+                t += dt;
+                run.FormationRot += spec.FormationSpin * dt;
+                run.Breath = Mathf.Sin(t * 1.3f);
+                dive -= dt;
+                if (dive <= 0f && Player.Alive)
+                {
+                    dive = spec.DiveEvery * UnityEngine.Random.Range(0.7f, 1.3f);
+                    var holders = run.Members.FindAll(m => m != null && !m.Dead && m.State == Enemy.Phase.Hold);
+                    if (holders.Count > 0) holders[UnityEngine.Random.Range(0, holders.Count)].TryDive(this);
+                }
+                yield return null;
+            }
+            foreach (Enemy e in run.Members) if (e != null && !e.Dead) e.Leave();
+            float wait = 0f;
+            while (run.Alive > 0 && wait < 2.5f) { wait += Time.deltaTime; yield return null; }
+        }
+
+        public IEnumerator RunBoss(Func<Boss> make)
+        {
+            Shots.ClearEnemyShots();
+            Boss = make();
+            Boss.transform.SetParent(bossRoot, false);
+            Boss.Init(this);
+            ShowBanner("WARNING", Boss.Title, 2.6f);
+            Juice.I.Flash(Look.Danger, 0.2f);
+            while (Boss.State != Boss.St.Done)
+            {
+                if (ConsumeSkip()) break;
+                yield return null;
+            }
+            Boss.Cleanup();
+            Boss = null;
+            Shots.ClearEnemyShots();
+        }
+
+        public void SpawnSatellite(EnemyKind kind, float angle, float z)
+        {
+            Enemy e = Enemy.Create(kind, enemyRoot);
+            e.Hover(angle, z, 7f);
+            enemies.Add(e);
+        }
+
+        public int SatellitesAlive => CountAlive(EnemyKind.Satellite) + CountAlive(EnemyKind.SatelliteCore);
+
+        int CountAlive(EnemyKind k)
+        {
+            int n = 0;
+            foreach (Enemy e in enemies) if (e != null && !e.Dead && e.Kind == k) n++;
+            return n;
+        }
+
+        public void SpawnBat(Vector3 at, float angle)
+        {
+            Enemy e = Enemy.Create(EnemyKind.Bat, enemyRoot);
+            e.DiveFrom(at, angle);
+            enemies.Add(e);
+        }
+
+        public void SpawnAsteroid(float angle, bool big, float speed) => hazards.Add(Asteroid.Create(hazardRoot, angle, big, speed));
+
+        public void SpawnWall(float centre, float halfStart, float halfEnd, float speed, float rot, Color color)
+            => hazards.Add(ArcWall.Create(hazardRoot, centre, halfStart, halfEnd, speed, rot, color));
+
+        public int WallsAlive
+        {
+            get
+            {
+                int n = 0;
+                foreach (Hazard h in hazards) if (h != null && !h.Dead && h is ArcWall) n++;
+                return n;
+            }
+        }
+
+        // ---------------------------------------------------------------- scoring and damage
+
+        public void AddScore(int points, Vector3? at)
+        {
+            if (State != Mode.Playing) return;
+            Score += points;
+            if (at.HasValue) Popups.Add((at.Value, points.ToString(), 0.8f));
+            while (Score >= nextExtraLife)
+            {
+                Lives++;
+                nextExtraLife += ExtraLifeEvery;
+                AudioHub.I.Play(Sfx.ExtraLife, 0.8f);
+                ShowBanner("", "EXTRA SHIP", 1.6f);
+            }
+            if (Score > HiScore) HiScore = Score;
+        }
+
+        public void OnEnemyKilled(Enemy e)
+        {
+            if (e.Kind == EnemyKind.SatelliteCore)
+            {
+                Player.PowerUp();
+                AudioHub.I.Play(Sfx.PowerUp, 0.8f);
+                ShowBanner("", Player.Power >= 3 ? "GUN MAXED" : "GUN UPGRADED", 1.4f);
+                Juice.I.Flash(Look.Gold, 0.25f);
+                foreach (Enemy s in enemies) if (s != null && !s.Dead && s.Kind == EnemyKind.Satellite) s.Leave();
+            }
+            if (e.Kind == EnemyKind.Gold) BonusHits++;
+        }
+
+        public void PlayerHit()
+        {
+            if (!Player.Alive || Player.Invulnerable || InBonus || SelfTest.God) return;
+            Player.Kill();
+            Lives--;
+            Shots.ClearEnemyShots();
+            if (Lives <= 0) StartCoroutine(GameOverSoon());
+            else respawnAt = Time.time + 1.6f;
+        }
+
+        IEnumerator GameOverSoon()
+        {
+            yield return Wait(1.6f);
+            StopCampaign();
+            State = Mode.GameOver;
+            SaveHi();
+            ShowBanner("GAME OVER", "Score " + Score.ToString("N0", System.Globalization.CultureInfo.InvariantCulture), 999f);
+            GameInput.I.UiCapturesTouch = true;
+        }
+
+        void SaveHi()
+        {
+            PlayerPrefs.SetInt(HiKey, HiScore);
+            PlayerPrefs.Save();
+        }
+
+        /// <summary>Shots call this each frame with the swept segment; true when something stopped the shot.</summary>
+        public bool ResolvePlayerShot(float angle, float prevZ, float z, Vector3 a, Vector3 b, int damage)
+        {
+            Enemy hit = null;
+            float best = float.MaxValue;
+            foreach (Enemy e in enemies)
+            {
+                if (e == null || e.Dead) continue;
+                float d = Tunnel.SegmentDistance(a, b, e.Pos);
+                if (d < e.Radius + 0.18f && e.Pos.z < best) { best = e.Pos.z; hit = e; }
+            }
+            if (hit != null) { hit.Hit(damage, this); return true; }
+
+            foreach (Hazard h in hazards)
+            {
+                if (h == null || h.Dead) continue;
+                if (h.ShotHits(angle, prevZ, z, a, b, damage, this)) return true;
+            }
+
+            if (Boss != null && Boss.State != Boss.St.Done)
+            {
+                float plane = Boss.CurrentZ - 1.5f;
+                if (prevZ < plane && z >= plane) return Boss.TakeShot(angle, damage, Tunnel.Point(angle, plane));
+            }
+            return false;
+        }
+
+        // ---------------------------------------------------------------- frame
+
+        void Update()
+        {
+            GameInput input = GameInput.I;
+            if (input.TunerTogglePressed) TunerOverlay.Toggle();
+
+            if (BannerLeft > 0f && BannerLength < 900f) BannerLeft -= Time.deltaTime;
+            for (int i = Popups.Count - 1; i >= 0; i--)
+            {
+                var p = Popups[i];
+                p.life -= Time.unscaledDeltaTime;
+                if (p.life <= 0f) Popups.RemoveAt(i); else Popups[i] = p;
+            }
+
+            switch (State)
+            {
+                case Mode.Title:
+                    if (input.ConfirmPressed) StartCampaign(0);
+                    Keyboard kb = Keyboard.current;
+                    if (kb != null)
+                    {
+                        if (kb.digit1Key.wasPressedThisFrame) StartCampaign(0);
+                        if (kb.digit2Key.wasPressedThisFrame) StartCampaign(1);
+                        if (kb.digit3Key.wasPressedThisFrame) StartCampaign(2);
+                    }
+                    break;
+                case Mode.GameOver:
+                case Mode.Victory:
+                    TickField(Time.deltaTime);
+                    if (input.ConfirmPressed || input.TapPressed) ToTitle();
+                    break;
+                case Mode.Playing:
+                    if (input.PausePressed && !TunerOverlay.Visible) { SetPaused(!Paused); break; }
+                    if (Paused) break;
+                    if (input.DevSkipPressed) skipRequested = true;
+                    TickField(Time.deltaTime);
+                    if (respawnAt > 0f && Time.time >= respawnAt)
+                    {
+                        respawnAt = -1f;
+                        Player.Spawn(false);
+                    }
+                    break;
+            }
+        }
+
+        void TickField(float dt)
+        {
+            Player.Tick(dt, this);
+            Shots.Tick(dt, this);
+            for (int i = enemies.Count - 1; i >= 0; i--)
+            {
+                Enemy e = enemies[i];
+                if (e == null || e.Dead) { enemies.RemoveAt(i); continue; }
+                e.Tick(dt, this);
+            }
+            for (int i = hazards.Count - 1; i >= 0; i--)
+            {
+                Hazard h = hazards[i];
+                if (h == null || h.Dead) { hazards.RemoveAt(i); continue; }
+                h.Tick(dt, this);
+            }
+            if (Boss != null) Boss.Tick(dt);
+            if (backdrop != null) backdrop.SpeedBoost = Mathf.Lerp(backdrop.SpeedBoost, Player.Rolling ? 2.2f : 1f, 1f - Mathf.Exp(-dt * 6f));
+        }
+    }
+}

@@ -1,0 +1,237 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace StarGyre
+{
+    /// <summary>What a wave is made of and how it behaves (RSG-T15). Pattern letters: D drone, W weaver, G gunner, B bruiser.</summary>
+    public sealed class WaveSpec
+    {
+        public string Pattern = "DDDDDDDD";
+        public int Streams = 2;
+        public float SpawnGap = 0.14f;
+        public float SpinTurns = 1.1f;
+        public float EnterTime = 2.7f;
+        public float SwoopZ = 4.5f;
+        public float HoldZ = 10f;
+        public bool TwoRings;
+        public float FormationSpin = 0.22f;
+        public float DiveEvery = 2.6f;
+        public float DiveTime = 1.9f;
+        public float FireEvery = 2.8f;
+        public float ShotSpeed = 15f;
+        public bool FireWhileEntering;
+        public float TimeLimit = 20f;
+        public bool Bonus;
+
+        public static EnemyKind KindOf(char c)
+        {
+            switch (char.ToUpperInvariant(c))
+            {
+                case 'W': return EnemyKind.Weaver;
+                case 'G': return EnemyKind.Gunner;
+                case 'B': return EnemyKind.Bruiser;
+                case '*': return EnemyKind.Gold;
+                default: return EnemyKind.Drone;
+            }
+        }
+    }
+
+    /// <summary>A wave in play: its members and the shared formation motion.</summary>
+    public sealed class WaveRun
+    {
+        public readonly WaveSpec Spec;
+        public readonly List<Enemy> Members = new List<Enemy>();
+        public float FormationRot;
+        public float Breath;
+        public int Killed;
+        public WaveRun(WaveSpec spec) { Spec = spec; }
+
+        public int Alive
+        {
+            get
+            {
+                int n = 0;
+                foreach (Enemy e in Members) if (e != null && !e.Dead) n++;
+                return n;
+            }
+        }
+    }
+
+    /// <summary>Something that isn't an enemy but still kills: asteroids and walls (RSG-T24, RSG-T25).</summary>
+    public abstract class Hazard : MonoBehaviour
+    {
+        public bool Dead { get; protected set; }
+        public abstract void Tick(float dt, Game game);
+        /// <summary>True if the shot is stopped here.</summary>
+        public abstract bool ShotHits(float angle, float prevZ, float z, Vector3 a, Vector3 b, int damage, Game game);
+        public void Remove() { Dead = true; Destroy(gameObject); }
+    }
+
+    /// <summary>A tumbling rock riding out from the centre along its angle. Small ones break; big ones take a beating.</summary>
+    public sealed class Asteroid : Hazard
+    {
+        float angle, z, speed, radius;
+        int hp, points;
+        Vector3 spin;
+        Transform model;
+
+        public static Asteroid Create(Transform parent, float angle, bool big, float speed)
+        {
+            var go = new GameObject(big ? "Big Rock" : "Rock");
+            go.transform.SetParent(parent, false);
+            var a = go.AddComponent<Asteroid>();
+            a.angle = angle;
+            a.z = Tunnel.FarZ - 3f;
+            a.speed = speed;
+            a.radius = big ? 1.25f : 0.7f;
+            a.hp = big ? 9 : 2;
+            a.points = big ? 600 : 150;
+            Color c = big ? new Color(0.48f, 0.42f, 0.4f) : new Color(0.58f, 0.5f, 0.44f);
+            a.model = MeshKit.Child(go.transform, "Rock", MeshKit.Ico(a.radius, 1, 0.28f, Random.Range(0, 6)), Look.Lit(c), Vector3.zero, Random.rotation.eulerAngles).transform;
+            MeshKit.Child(a.model, "Vein", MeshKit.Octa(a.radius * 0.35f, a.radius * 0.2f, a.radius * 0.6f), Look.Glow(new Color(0.4f, 1f, 0.8f), 1.6f), Vector3.zero, Vector3.zero);
+            a.spin = Random.insideUnitSphere * 140f;
+            go.transform.position = Tunnel.Point(angle, a.z);
+            return a;
+        }
+
+        public override void Tick(float dt, Game game)
+        {
+            z -= speed * dt;
+            angle += Mathf.Sin(z * 0.05f) * 0.15f * dt;
+            transform.position = Tunnel.Point(angle, z);
+            model.Rotate(spin * dt, Space.Self);
+            PlayerShip ship = game.Player;
+            if (ship.Alive && !ship.Invulnerable && Mathf.Abs(z) < radius + 0.4f && Vector3.Distance(transform.position, ship.Position) < radius + 0.45f)
+            {
+                game.PlayerHit();
+                Effects.I.Burst(transform.position, new Color(0.7f, 0.6f, 0.5f), 1.5f);
+                Remove();
+                return;
+            }
+            if (z < -6f) Remove();
+        }
+
+        public override bool ShotHits(float a, float prevZ, float zz, Vector3 p0, Vector3 p1, int damage, Game game)
+        {
+            if (Tunnel.SegmentDistance(p0, p1, transform.position) > radius + 0.15f) return false;
+            hp -= damage;
+            if (hp <= 0)
+            {
+                Effects.I.Burst(transform.position, new Color(0.75f, 0.65f, 0.55f), radius * 1.6f, 18);
+                AudioHub.I.Play(Sfx.Boom, 0.5f, radius > 1f ? 0.8f : 1.1f);
+                game.AddScore(points, transform.position);
+                Remove();
+            }
+            else
+            {
+                Effects.I.Sparks(Vector3.Lerp(p0, p1, 0.5f), new Color(1f, 0.8f, 0.5f), 3);
+                AudioHub.I.Play(Sfx.Hit, 0.3f, 0.7f);
+            }
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// A wall flying out of the tunnel that covers part of the ring (RSG-T24, RSG-T25). A half-ring barrier covers
+    /// 180 degrees, so the fastest way past is a barrel roll to the open side; a bulkhead covers all but a window,
+    /// which can shrink as it closes in and drift around the ring. It kills a player inside its arc as it passes
+    /// Z = 0, and blocks shots.
+    /// </summary>
+    public sealed class ArcWall : Hazard
+    {
+        float z, speed, centre, rotSpeed, halfStart, halfEnd;
+        float half;
+        bool passed;
+        Transform pivot;
+        Transform edgeA, edgeB;
+        Color color;
+        MeshFilter slab;
+
+        /// <summary>
+        /// centre: middle of the solid part; halfWidth: solid half-angle at the player (halfStart while far away);
+        /// rotSpeed: how fast the whole wall turns.
+        /// </summary>
+        public static ArcWall Create(Transform parent, float centre, float halfStart, float halfEnd, float speed, float rotSpeed, Color color)
+        {
+            var go = new GameObject("Wall");
+            go.transform.SetParent(parent, false);
+            var w = go.AddComponent<ArcWall>();
+            w.centre = centre;
+            w.halfStart = halfStart;
+            w.halfEnd = halfEnd;
+            w.half = halfStart;
+            w.speed = speed;
+            w.rotSpeed = rotSpeed;
+            w.color = color;
+            w.z = Tunnel.FarZ - 2f;
+            w.pivot = new GameObject("Pivot").transform;
+            w.pivot.SetParent(go.transform, false);
+            GameObject s = MeshKit.Make("Slab", null, Look.Lit(color, 0.7f), w.pivot);
+            w.slab = s.GetComponent<MeshFilter>();
+            w.edgeA = MeshKit.Make("Edge A", MeshKit.Box(new Vector3(0.06f, 1f, 0.5f)), Look.Glow(Look.Danger, 3f), w.pivot).transform;
+            w.edgeB = MeshKit.Make("Edge B", MeshKit.Box(new Vector3(0.06f, 1f, 0.5f)), Look.Glow(Look.Danger, 3f), w.pivot).transform;
+            w.Rebuild();
+            return w;
+        }
+
+        int builtKey = -1;
+
+        void Rebuild()
+        {
+            int key = Mathf.RoundToInt(half * 60f);
+            if (key == builtKey) return;
+            builtKey = key;
+            if (slab.sharedMesh != null) Destroy(slab.sharedMesh);
+            int segs = Mathf.Max(4, Mathf.RoundToInt(half * 2f * 9f));
+            // Unit-scale ring segment: inner 0.18 .. outer 1.3 of the cone radius, so it covers the ring with margin.
+            slab.sharedMesh = MeshKit.Arc(0.18f, 1.3f, -half, half * 2f, segs, 0.06f);
+            float mid = (0.18f + 1.3f) * 0.5f, len = 1.3f - 0.18f;
+            edgeA.localPosition = new Vector3(Mathf.Cos(-half) * mid, Mathf.Sin(-half) * mid, -0.04f);
+            edgeA.localRotation = Quaternion.Euler(0, 0, -half * Mathf.Rad2Deg - 90f);
+            edgeA.localScale = new Vector3(1f, len, 0.2f);
+            edgeB.localPosition = new Vector3(Mathf.Cos(half) * mid, Mathf.Sin(half) * mid, -0.04f);
+            edgeB.localRotation = Quaternion.Euler(0, 0, half * Mathf.Rad2Deg - 90f);
+            edgeB.localScale = new Vector3(1f, len, 0.2f);
+        }
+
+        public float Z => z;
+        public bool Covers(float angle) => Mathf.Abs(Tunnel.Delta(centre, angle)) < half;
+
+        public override void Tick(float dt, Game game)
+        {
+            float prev = z;
+            z -= speed * dt;
+            centre = Tunnel.Wrap(centre + rotSpeed * dt);
+            float closing = Mathf.Clamp01(1f - (z - 18f) / (Tunnel.FarZ - 20f));
+            half = Mathf.Lerp(halfStart, halfEnd, Tunnel.EaseInOut(closing));
+            Rebuild();
+            float scale = Mathf.Max(0.05f, Tunnel.ConeRadius(Mathf.Max(0f, z)));
+            transform.position = new Vector3(0f, 0f, z);
+            transform.localScale = new Vector3(scale, scale, scale * 4f);
+            pivot.localRotation = Quaternion.Euler(0, 0, centre * Mathf.Rad2Deg);
+
+            PlayerShip ship = game.Player;
+            if (!passed && prev > 0.3f && z <= 0.3f)
+            {
+                passed = true;
+                bool inside = ship.Alive && Mathf.Abs(Tunnel.Delta(centre, ship.Angle)) < half;
+                if (inside && !ship.Invulnerable) game.PlayerHit();
+                else if (ship.Alive)
+                {
+                    AudioHub.I.Play(Sfx.WallPass, 0.7f);
+                    game.AddScore(250, ship.Position);
+                    Juice.I.Shake(0.12f);
+                }
+            }
+            if (z < -12f) Remove();
+        }
+
+        public override bool ShotHits(float angle, float prevZ, float zz, Vector3 a, Vector3 b, int damage, Game game)
+        {
+            if (!(prevZ <= z && zz >= z)) return false;
+            if (Mathf.Abs(Tunnel.Delta(centre, angle)) >= half) return false;
+            Effects.I.Sparks(Tunnel.Point(angle, z), color, 2);
+            return true;
+        }
+    }
+}
