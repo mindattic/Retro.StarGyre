@@ -7,9 +7,10 @@ namespace StarGyre
     /// crystal field with a war going on around it (RSG-T56), Ocean the dive to an ocean planet (RSG-T57), Gut the
     /// inside of the sea eel that swallows you (RSG-T59), Rig the sea of oil platforms (RSG-T61, Ocean's surface
     /// with the platforms on it), Graveyard the wreck-strewn aftermath of the Glass Front battle (RSG-T63), Nebula the
-    /// psychedelic cloud the endless worm lives in (RSG-T65).
+    /// psychedelic cloud the endless worm lives in (RSG-T65); Ice, Lava, Jungle, Facility and Labyrinth
+    /// the planet and station sectors (RSG-T70..T74).
     /// </summary>
-    public enum Scenery { None, Battle, Ocean, Cavern, Gut, Rig, Graveyard, Nebula }
+    public enum Scenery { None, Battle, Ocean, Cavern, Gut, Rig, Graveyard, Nebula, Ice, Lava, Jungle, Facility, Labyrinth }
 
     /// <summary>
     /// The ride on a rail (RSG-T52): instead of concentric rings, space itself streams past - drifting dust, rocks
@@ -52,6 +53,11 @@ namespace StarGyre
         Rig rig;
         Graveyard graveyard;
         Nebula nebula;
+        Ice ice;
+        Lava lava;
+        Jungle jungle;
+        Facility facility;
+        Labyrinth labyrinth;
         float scenicBreakIn;
 
         /// <summary>Whether the backdrop's star streaks belong in this view (not inside rock or under water).</summary>
@@ -152,6 +158,26 @@ namespace StarGyre
             nebula.transform.SetParent(transform, false);
             nebula.Init(this);
             nebula.Show(false);
+            ice = new GameObject("Ice").AddComponent<Ice>();
+            ice.transform.SetParent(transform, false);
+            ice.Init(this);
+            ice.Show(false);
+            lava = new GameObject("Lava").AddComponent<Lava>();
+            lava.transform.SetParent(transform, false);
+            lava.Init(this);
+            lava.Show(false);
+            jungle = new GameObject("Jungle").AddComponent<Jungle>();
+            jungle.transform.SetParent(transform, false);
+            jungle.Init(this);
+            jungle.Show(false);
+            facility = new GameObject("Facility").AddComponent<Facility>();
+            facility.transform.SetParent(transform, false);
+            facility.Init(this);
+            facility.Show(false);
+            labyrinth = new GameObject("Labyrinth").AddComponent<Labyrinth>();
+            labyrinth.transform.SetParent(transform, false);
+            labyrinth.Init(this);
+            labyrinth.Show(false);
         }
 
         public void SetTheme(Theme t)
@@ -180,6 +206,11 @@ namespace StarGyre
             rig.Show(t.Scenery == Scenery.Rig);
             graveyard.Show(t.Scenery == Scenery.Graveyard);
             nebula.Show(t.Scenery == Scenery.Nebula);
+            ice.Show(t.Scenery == Scenery.Ice);
+            lava.Show(t.Scenery == Scenery.Lava);
+            jungle.Show(t.Scenery == Scenery.Jungle);
+            facility.Show(t.Scenery == Scenery.Facility);
+            labyrinth.Show(t.Scenery == Scenery.Labyrinth);
             Lift = 0f;
             SpeedScale = 1f;
             if (SpinDeg != 0f && Juice.I != null) { Juice.I.ShiftRoll(SpinDeg); SpinDeg = 0f; }
@@ -321,6 +352,11 @@ namespace StarGyre
             if (theme.Scenery == Scenery.Rig) rig.Tick(dt, speed);
             if (theme.Scenery == Scenery.Graveyard) graveyard.Tick(dt, speed);
             if (theme.Scenery == Scenery.Nebula) nebula.Tick(dt, speed);
+            if (theme.Scenery == Scenery.Ice) ice.Tick(dt, speed);
+            if (theme.Scenery == Scenery.Lava) lava.Tick(dt, speed);
+            if (theme.Scenery == Scenery.Jungle) jungle.Tick(dt, speed);
+            if (theme.Scenery == Scenery.Facility) facility.Tick(dt, speed);
+            if (theme.Scenery == Scenery.Labyrinth) labyrinth.Tick(dt, speed);
             if (OverrideWeight > 0f)
             {
                 float w = Mathf.Clamp01(OverrideWeight);

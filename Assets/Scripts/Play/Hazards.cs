@@ -41,6 +41,16 @@ namespace StarGyre
                 case 'R': return EnemyKind.Crane;
                 case 'T': return EnemyKind.Turret;   // the ship graveyard (RSG-T63)
                 case 'S': return EnemyKind.Scrap;
+                case 'F': return EnemyKind.Frost;
+                case 'I': return EnemyKind.Glacier;
+                case 'M': return EnemyKind.Ember;
+                case 'V': return EnemyKind.Magmite;
+                case 'J': return EnemyKind.Wasp;
+                case 'O': return EnemyKind.Spore;
+                case 'N': return EnemyKind.Sentry;
+                case 'K': return EnemyKind.Mech;
+                case 'Q': return EnemyKind.Guard;
+                case 'X': return EnemyKind.Mine;
                 default: return EnemyKind.Drone;
             }
         }

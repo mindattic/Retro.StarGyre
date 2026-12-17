@@ -437,6 +437,7 @@ namespace StarGyre
             switch (State)
             {
                 case Mode.Title:
+                    if (Hud.SelectOpen) break;   // the sector-select grid takes the keys (RSG-T69)
                     if (input.ConfirmPressed) StartCampaign(0);
                     Keyboard kb = Keyboard.current;
                     if (kb != null)

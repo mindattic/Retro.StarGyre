@@ -8,7 +8,9 @@ namespace StarGyre
         // Themed kinds (RSG-T58..T61): built in Enemy.Sea.cs, Enemy.Gut.cs and Enemy.Rig.cs, each flying and
         // firing like the core kind its builder sets as its role.
         Whale, Angler, Germ, Bug, Leech, Pincer, Claw, Crane,
-        Turret, Scrap   // the ship graveyard (RSG-T63): Enemy.Wreck.cs
+        Turret, Scrap,  // the ship graveyard (RSG-T63): Enemy.Wreck.cs
+        // RSG-T70..T74: Enemy.Ice.cs, Enemy.Lava.cs, Enemy.Jungle.cs, Enemy.Facility.cs, Enemy.Labyrinth.cs
+        Frost, Glacier, Ember, Magmite, Wasp, Spore, Sentry, Mech, Guard, Mine
     }
 
     /// <summary>
@@ -52,6 +54,11 @@ namespace StarGyre
         partial void BuildGut(ref bool done);
         partial void BuildRig(ref bool done);
         partial void BuildWreck(ref bool done);
+        partial void BuildIce(ref bool done);
+        partial void BuildLava(ref bool done);
+        partial void BuildJungle(ref bool done);
+        partial void BuildFacility(ref bool done);
+        partial void BuildLabyrinth(ref bool done);
 
         public static Enemy Create(EnemyKind kind, Transform parent)
         {
@@ -119,6 +126,11 @@ namespace StarGyre
                     if (!done) BuildGut(ref done);
                     if (!done) BuildRig(ref done);
                     if (!done) BuildWreck(ref done);
+                    if (!done) BuildIce(ref done);
+                    if (!done) BuildLava(ref done);
+                    if (!done) BuildJungle(ref done);
+                    if (!done) BuildFacility(ref done);
+                    if (!done) BuildLabyrinth(ref done);
                     if (!done)
                     {
                         // A themed kind whose file isn't in yet: a plain drone, so nothing breaks.
@@ -352,6 +364,7 @@ namespace StarGyre
                 game.AddScore(pts, transform.position);
                 game.OnEnemyKilled(this);
             }
+            if (Kind == EnemyKind.Spore) SporeBurst(game);   // the pod bursts into a ring of seeds (RSG-T72)
             Destroy(gameObject);
         }
 

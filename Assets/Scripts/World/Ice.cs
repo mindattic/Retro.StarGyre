@@ -1,0 +1,252 @@
+using UnityEngine;
+
+namespace StarGyre
+{
+    /// <summary>
+    /// The ice planet (RSG-T70): flying low over a frozen sea through a canyon of ice. Floes of pale ice drift
+    /// past below the ring with cyan cracks glowing between them; tall spires and canyon walls stand at the sides;
+    /// a blizzard streams through (one dynamic speck mesh, blown sideways by a gusting wind); aurora curtains hang
+    /// in the sky far ahead and ripple. All scenery: nothing collides or can be shot, and it keeps out of the
+    /// middle of the view. Positions are kept straight and drawn through the rail's bend; the rail may run
+    /// backwards, so everything recycles at whichever end it leaves. While shown it owns the fog and the camera
+    /// background: a cold polar dusk.
+    /// </summary>
+    public sealed class Ice : MonoBehaviour
+    {
+        const int FloeCount = 34;
+        const int CrackCount = 22;
+        const int SpireCount = 26;
+        const int CurtainCount = 3, PanelsPerCurtain = 12;
+        const int SnowCount = 320;
+        const float SeaY = -12f;
+        const float ClearRadius = 16f;
+        const float FarMin = 115f, FarMax = 165f, NearMin = -12f, NearMax = 4f;
+        const float BackLimit = Tunnel.CameraZ - 14f, FrontLimit = 175f;
+
+        static readonly Color IceColor = new Color(0.72f, 0.84f, 0.95f);
+        static readonly Color DeepIce = new Color(0.42f, 0.58f, 0.78f);
+        static readonly Color CrackColor = new Color(0.35f, 0.95f, 1f);
+        static readonly Color FogColor = new Color(0.3f, 0.4f, 0.54f);
+        static readonly Color Background = new Color(0.14f, 0.2f, 0.33f);
+        static readonly Color[] AuroraColors =
+        {
+            new Color(0.3f, 1f, 0.65f), new Color(0.35f, 0.85f, 1f), new Color(0.75f, 0.45f, 1f)
+        };
+
+        sealed class Thing
+        {
+            public Transform T;
+            public Vector3 Pos;
+            public float Phase;
+        }
+
+        Railscape rail;
+        Thing[] floes, cracks, spires;
+        Transform[] panels;
+        float[] panelPhase;
+        Vector3[] snowPos, snowVerts;
+        float[] snowSize;
+        Mesh snowMesh;
+        float clock, sign = 1f, gust;
+
+        public void Init(Railscape rail)
+        {
+            this.rail = rail;
+            Mesh slab = MeshKit.Box(Vector3.one);
+
+            floes = new Thing[FloeCount];
+            for (int i = 0; i < FloeCount; i++)
+            {
+                Color c = Shade(i % 3 == 0 ? DeepIce : IceColor, 0.08f);
+                var t = new Thing { T = MeshKit.Make("Floe", slab, Look.Lit(c, 0.12f), transform).transform };
+                t.T.localScale = new Vector3(Random.Range(6f, 15f), Random.Range(0.4f, 1.1f), Random.Range(6f, 16f));
+                floes[i] = t;
+                PlaceFloe(t, Random.Range(NearMin, FarMax));
+            }
+
+            cracks = new Thing[CrackCount];
+            for (int i = 0; i < CrackCount; i++)
+            {
+                var t = new Thing { T = MeshKit.Make("Crack", slab, Look.Glow(CrackColor, 1.6f), transform).transform, Phase = Random.value * 10f };
+                t.T.localScale = new Vector3(Random.Range(0.12f, 0.3f), 0.08f, Random.Range(10f, 26f));
+                cracks[i] = t;
+                PlaceCrack(t, Random.Range(NearMin, FarMax));
+            }
+
+            spires = new Thing[SpireCount];
+            for (int i = 0; i < SpireCount; i++)
+            {
+                // Spires are pyramids rising off the sea; every third is a broad slab of canyon wall instead.
+                bool wall = i % 3 == 0;
+                GameObject go = wall
+                    ? MeshKit.Make("Canyon Wall", MeshKit.Prism(5, 1f, 1f, 0.3f), Look.Lit(Shade(DeepIce, 0.1f), 0.08f), transform)
+                    : MeshKit.Make("Spire", MeshKit.Pyramid(5, 1f, 1f), Look.Lit(Shade(IceColor, 0.1f), 0.18f), transform);
+                var t = new Thing { T = go.transform, Phase = wall ? 1f : 0f };
+                spires[i] = t;
+                PlaceSpire(t, Random.Range(NearMin, FarMax));
+            }
+
+            // Aurora: three curtains of tall thin glowing panels far ahead in the sky.
+            panels = new Transform[CurtainCount * PanelsPerCurtain];
+            panelPhase = new float[panels.Length];
+            Mesh panel = MeshKit.Box(new Vector3(1f, 1f, 0.05f));
+            for (int c = 0; c < CurtainCount; c++)
+                for (int k = 0; k < PanelsPerCurtain; k++)
+                {
+                    int i = c * PanelsPerCurtain + k;
+                    panels[i] = MeshKit.Make("Aurora", panel, Look.Glow(AuroraColors[c], 0.55f + 0.1f * (k % 3)), transform).transform;
+                    panelPhase[i] = c * 2.1f + k * 0.45f;
+                }
+
+            snowPos = new Vector3[SnowCount];
+            snowSize = new float[SnowCount];
+            snowVerts = new Vector3[SnowCount * 4];
+            var idx = new int[SnowCount * 6];
+            for (int i = 0; i < SnowCount; i++)
+            {
+                int v = i * 4, q = i * 6;
+                idx[q] = v; idx[q + 1] = v + 1; idx[q + 2] = v + 2;
+                idx[q + 3] = v; idx[q + 4] = v + 2; idx[q + 5] = v + 3;
+                SpawnSnow(i, Random.Range(NearMin, FarMax));
+            }
+            snowMesh = new Mesh { name = "snow" };
+            snowMesh.MarkDynamic();
+            snowMesh.vertices = snowVerts;
+            snowMesh.triangles = idx;
+            snowMesh.bounds = new Bounds(new Vector3(0, 0, 70), new Vector3(260, 200, 220));
+            MeshKit.Make("Blizzard", snowMesh, Look.Glow(new Color(0.9f, 0.96f, 1f), 0.9f), transform);
+
+            Show(false);
+        }
+
+        static Color Shade(Color c, float spread)
+        {
+            float k = 1f + Random.Range(-spread, spread);
+            return new Color(Mathf.Clamp01(c.r * k), Mathf.Clamp01(c.g * k), Mathf.Clamp01(c.b * k));
+        }
+
+        // ---------------------------------------------------------------- placing
+
+        float EntryZ() => sign >= 0f ? Random.Range(FarMin, FarMax) : Random.Range(NearMin, NearMax);
+
+        static float Side(float min, float max) => (Random.value < 0.5f ? -1f : 1f) * Random.Range(min, max);
+
+        void PlaceFloe(Thing t, float z)
+        {
+            t.Pos = new Vector3(Random.Range(-70f, 70f), SeaY - Random.Range(0f, 0.6f), z);
+            t.T.localRotation = Quaternion.Euler(Random.Range(-2f, 2f), Random.Range(0f, 360f), Random.Range(-2f, 2f));
+        }
+
+        void PlaceCrack(Thing t, float z)
+        {
+            t.Pos = new Vector3(Random.Range(-60f, 60f), SeaY + 0.35f, z);
+            t.T.localRotation = Quaternion.Euler(0f, Random.Range(-40f, 40f), 0f);
+        }
+
+        void PlaceSpire(Thing t, float z)
+        {
+            bool wall = t.Phase > 0.5f;
+            float h = wall ? Random.Range(14f, 30f) : Random.Range(16f, 48f);
+            float w = wall ? Random.Range(5f, 9f) : Random.Range(2.2f, 5f);
+            // Spires stand well off to the sides so they frame the canyon without covering the ring.
+            float x = wall ? Side(24f, 38f) : Side(ClearRadius + 2f, 70f);
+            t.Pos = new Vector3(x, SeaY, z);
+            t.T.localScale = wall ? new Vector3(w, w * Random.Range(1.6f, 2.6f), h) : new Vector3(w, h, w);
+            t.T.localRotation = wall ? Quaternion.Euler(-90f, 0f, Random.Range(0f, 360f)) : Quaternion.Euler(Random.Range(-6f, 6f), Random.Range(0f, 360f), Random.Range(-6f, 6f));
+        }
+
+        void SpawnSnow(int i, float z)
+        {
+            snowPos[i] = new Vector3(Random.Range(-45f, 45f), Random.Range(-14f, 32f), z);
+            snowSize[i] = Random.Range(0.05f, 0.14f);
+        }
+
+        // ---------------------------------------------------------------- running
+
+        public void Show(bool on)
+        {
+            gameObject.SetActive(on);
+            if (on) clock = 0f;
+        }
+
+        bool OutOfRange(float z) => z < BackLimit || z > FrontLimit;
+
+        Vector3 Drawn(Vector3 p) => p + rail.Bend(Mathf.Min(p.z, 130f));
+
+        public void Tick(float dt, float railSpeed)
+        {
+            clock += dt;
+            if (railSpeed != 0f) sign = Mathf.Sign(railSpeed);
+
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = FogColor;
+            RenderSettings.fogStartDistance = 30f;
+            RenderSettings.fogEndDistance = 170f;
+            if (Juice.I != null) Juice.I.Cam.backgroundColor = Background;
+
+            float move = railSpeed * dt;
+            for (int i = 0; i < floes.Length; i++)
+            {
+                Thing t = floes[i];
+                t.Pos.z -= move;
+                if (OutOfRange(t.Pos.z)) PlaceFloe(t, EntryZ());
+                // A gentle swell rocks the floes.
+                Vector3 p = t.Pos;
+                p.y += Mathf.Sin(clock * 0.9f + i) * 0.15f;
+                t.T.localPosition = Drawn(p);
+            }
+            for (int i = 0; i < cracks.Length; i++)
+            {
+                Thing t = cracks[i];
+                t.Pos.z -= move;
+                if (OutOfRange(t.Pos.z)) PlaceCrack(t, EntryZ());
+                t.T.localPosition = Drawn(t.Pos);
+            }
+            for (int i = 0; i < spires.Length; i++)
+            {
+                Thing t = spires[i];
+                t.Pos.z -= move;
+                if (OutOfRange(t.Pos.z)) PlaceSpire(t, EntryZ());
+                t.T.localPosition = Drawn(t.Pos);
+            }
+
+            // The aurora hangs far off in the sky: it ripples but never comes closer.
+            for (int c = 0; c < CurtainCount; c++)
+                for (int k = 0; k < PanelsPerCurtain; k++)
+                {
+                    int i = c * PanelsPerCurtain + k;
+                    float ph = panelPhase[i];
+                    float x = (k - PanelsPerCurtain * 0.5f) * 7f + c * 18f - 18f + Mathf.Sin(clock * 0.35f + ph) * 3f;
+                    float z = 150f + c * 8f + Mathf.Sin(clock * 0.27f + ph * 1.3f) * 6f;
+                    float h = 18f + 8f * Mathf.Sin(clock * 0.6f + ph * 0.7f) + c * 3f;
+                    panels[i].localPosition = Drawn(new Vector3(x, 42f + c * 6f + h * 0.5f, z));
+                    panels[i].localScale = new Vector3(6.5f, h, 1f);
+                    panels[i].localRotation = Quaternion.Euler(0f, Mathf.Sin(clock * 0.4f + ph) * 25f, 0f);
+                }
+
+            // A gusting wind drives the blizzard sideways as well as past.
+            gust = Mathf.Lerp(gust, (Mathf.PerlinNoise(clock * 0.25f, 4.2f) - 0.35f) * 30f, 1f - Mathf.Exp(-dt * 1.5f));
+            for (int i = 0; i < SnowCount; i++)
+            {
+                Vector3 p = snowPos[i];
+                p.z -= railSpeed * 1.2f * dt;
+                p.x += gust * dt;
+                p.y -= 2.5f * dt;
+                if (OutOfRange(p.z)) { SpawnSnow(i, EntryZ()); p = snowPos[i]; }
+                else if (p.y < SeaY) p.y = 32f;     // settled on the ice: blow in again from above
+                if (p.x > 45f) p.x -= 90f; else if (p.x < -45f) p.x += 90f;
+                snowPos[i] = p;
+                Vector3 at = Drawn(p);
+                float s = snowSize[i];
+                // A short streak along the way it's blowing.
+                Vector3 tail = new Vector3(-gust * 0.02f, 0.05f, Mathf.Clamp(Mathf.Abs(railSpeed) * 0.03f, 0.2f, 1.8f) * sign);
+                Vector3 side = new Vector3(s, 0f, 0f), up = new Vector3(0f, s, 0f);
+                int v = i * 4;
+                snowVerts[v] = at - side - up; snowVerts[v + 1] = at + side - up;
+                snowVerts[v + 2] = at + side + up + tail; snowVerts[v + 3] = at - side + up + tail;
+            }
+            snowMesh.vertices = snowVerts;
+        }
+    }
+}

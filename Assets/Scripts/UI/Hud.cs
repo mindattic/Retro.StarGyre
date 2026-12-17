@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace StarGyre
 {
@@ -11,6 +12,93 @@ namespace StarGyre
     {
         static readonly Color Cyan = new Color(0.45f, 1f, 0.95f);
         static readonly Color Dim = new Color(1f, 1f, 1f, 0.7f);
+
+        // ---------------------------------------------------------------- sector select (RSG-T69)
+
+        /// <summary>The sector-select grid is open on the title (Game leaves Enter to it then).</summary>
+        public static bool SelectOpen { get; private set; }
+        int cursor;
+        string[] sectorNames;
+        Color[] sectorColors;
+        const int SelectColumns = 5;
+
+        void EnsureSectors()
+        {
+            if (sectorNames != null && sectorNames.Length == Levels.Count) return;
+            sectorNames = new string[Levels.Count];
+            sectorColors = new Color[Levels.Count];
+            for (int i = 0; i < Levels.Count; i++)
+            {
+                LevelDef l = Levels.Get(i);
+                sectorNames[i] = l.Name;
+                sectorColors[i] = l.Theme.Accent;
+            }
+        }
+
+        void Update()
+        {
+            Game g = Game.I;
+            if (g == null || g.State != Game.Mode.Title) { SelectOpen = false; return; }
+            if (!SelectOpen)
+            {
+                // Tab or a pad's Y opens the grid from the title.
+                if ((Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame)
+                    || (Gamepad.current != null && Gamepad.current.buttonNorth.wasPressedThisFrame)) { SelectOpen = true; cursor = 0; }
+                return;
+            }
+            // Arrow keys / d-pad move the highlight round the grid; Enter or A starts it; Esc or B goes back.
+            int dx = 0, dy = 0;
+            bool go = false, back = false;
+            Keyboard kb = Keyboard.current;
+            if (kb != null)
+            {
+                if (kb.leftArrowKey.wasPressedThisFrame || kb.aKey.wasPressedThisFrame) dx--;
+                if (kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame) dx++;
+                if (kb.upArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame) dy--;
+                if (kb.downArrowKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame) dy++;
+                if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame) go = true;
+                if (kb.escapeKey.wasPressedThisFrame) back = true;
+            }
+            Gamepad pad = Gamepad.current;
+            if (pad != null)
+            {
+                if (pad.dpad.left.wasPressedThisFrame) dx--;
+                if (pad.dpad.right.wasPressedThisFrame) dx++;
+                if (pad.dpad.up.wasPressedThisFrame) dy--;
+                if (pad.dpad.down.wasPressedThisFrame) dy++;
+                if (pad.buttonSouth.wasPressedThisFrame || pad.startButton.wasPressedThisFrame) go = true;
+                if (pad.buttonEast.wasPressedThisFrame) back = true;
+            }
+            cursor = Mathf.Clamp(cursor + dx + dy * SelectColumns, 0, Levels.Count - 1);
+            if (back) SelectOpen = false;
+            else if (go) { SelectOpen = false; g.StartCampaign(cursor); }
+        }
+
+        void SectorSelect(Game g, float w, float h)
+        {
+            EnsureSectors();
+            Ui.Text(new Rect(0, h * 0.07f, w, 70), "SECTOR SELECT", 52, Cyan);
+            int n = Levels.Count, rows = (n + SelectColumns - 1) / SelectColumns;
+            float gap = 14f, cw = Mathf.Min(230f, (w - 80f - gap * (SelectColumns - 1)) / SelectColumns), ch = 96f;
+            float gx = (w - (cw * SelectColumns + gap * (SelectColumns - 1))) * 0.5f, gy = h * 0.2f;
+            for (int i = 0; i < n; i++)
+            {
+                int c = i % SelectColumns, r = i / SelectColumns;
+                Rect card = new Rect(gx + c * (cw + gap), gy + r * (ch + gap), cw, ch);
+                bool sel = i == cursor;
+                if (Ui.Button(card, "", 18, sel)) { SelectOpen = false; g.StartCampaign(i); }
+                Color accent = sectorColors[i];
+                // A strip of the sector's colour, its number and its name.
+                GUI.color = new Color(accent.r, accent.g, accent.b, sel ? 0.95f : 0.6f);
+                GUI.DrawTexture(new Rect(card.x, card.y, card.width, 6f), Texture2D.whiteTexture);
+                GUI.color = Color.white;
+                Ui.Text(new Rect(card.x, card.y + 10, card.width, 40), (i + 1).ToString(), 30, sel ? Cyan : Color.white);
+                Ui.Text(new Rect(card.x + 6, card.y + 52, card.width - 12, 34), sectorNames[i], 16, sel ? Color.white : Dim);
+            }
+            float by = gy + rows * (ch + gap) + 16;
+            if (Ui.Button(new Rect((w - 220) * 0.5f, by, 220, 48), "BACK", 22)) SelectOpen = false;
+            Ui.Text(new Rect(0, by + 58, w, 28), GameInput.I.TouchUi ? "Tap a sector to start there" : "Arrows / d-pad to choose  ·  Enter / A to start  ·  Esc / B to go back", 16, Dim, TextAnchor.MiddleCenter, FontStyle.Normal);
+        }
 
         void OnGUI()
         {
@@ -37,6 +125,7 @@ namespace StarGyre
 
         void Title(Game g, float w, float h)
         {
+            if (SelectOpen) { SectorSelect(g, w, h); return; }
             float pulse = 0.85f + Mathf.Sin(Time.unscaledTime * 2.2f) * 0.15f;
             Ui.Text(new Rect(0, h * 0.1f, w, 110), "STARGYRE", 96, new Color(Cyan.r, Cyan.g, Cyan.b, pulse));
             Ui.Text(new Rect(0, h * 0.1f + 100, w, 36), "orbit the ring  -  fire into the tunnel  -  roll across it", 22, Dim, TextAnchor.MiddleCenter, FontStyle.Normal);
@@ -44,13 +133,10 @@ namespace StarGyre
 
             float bw = 300, bh = 56, x = (w - bw) * 0.5f, y = h * 0.44f;
             if (Ui.Button(new Rect(x, y, bw, bh), "START", 30, true)) g.StartCampaign(0);
-            if (Ui.Button(new Rect(x, y + bh + 10, bw * 0.48f, bh * 0.8f), "SECTOR 2", 20)) g.StartCampaign(1);
-            if (Ui.Button(new Rect(x + bw * 0.52f, y + bh + 10, bw * 0.48f, bh * 0.8f), "SECTOR 3", 20)) g.StartCampaign(2);
-            // The rail sectors (RSG-T52 onward): a row of numbered buttons under the first two.
-            float ry = y + bh * 1.8f + 20, rw = bw / (Levels.Count - 3) * 0.88f;
-            for (int i = 0; i < Levels.Count - 3; i++)
-                if (Ui.Button(new Rect(x + i * (bw - rw) / (Levels.Count - 4), ry, rw, bh * 0.75f), (4 + i).ToString(), 20)) g.StartCampaign(3 + i);
-            if (Ui.Button(new Rect(x, ry + bh * 0.75f + 10, bw, bh * 0.75f), "FLICK TUNER", 20)) TunerOverlay.Toggle();
+            // Every sector is a card on the select screen (RSG-T69).
+            if (Ui.Button(new Rect(x, y + bh + 10, bw, bh * 0.85f), GameInput.I.TouchUi ? "SECTOR SELECT" : "SECTOR SELECT  (Tab / Y)", 22)) { SelectOpen = true; cursor = 0; }
+            float ry = y + bh * 1.85f + 20;
+            if (Ui.Button(new Rect(x, ry, bw, bh * 0.75f), "FLICK TUNER", 20)) TunerOverlay.Toggle();
 
             string controls =
                 "<b>PHONE</b>  hold the left or right side to orbit  ·  swipe across the ring to barrel roll  ·  the gun fires by itself\n" +

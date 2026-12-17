@@ -363,6 +363,40 @@ namespace StarGyre
         }
     }
 
+    /// <summary>
+    /// Any hazard on a schedule (RSG-T70..T74): each entry waits its delay, then makes its hazard; the step ends
+    /// once every hazard it made has passed. The planet and station sectors build their own obstacles with it.
+    /// </summary>
+    public sealed class HazardStep : Step
+    {
+        readonly List<(float delay, Func<Game, Hazard> make)> items = new List<(float, Func<Game, Hazard>)>();
+        readonly List<Hazard> made = new List<Hazard>();
+
+        public HazardStep Add(float delay, Func<Game, Hazard> make) { items.Add((delay, make)); return this; }
+
+        public override IEnumerator Run(Game g)
+        {
+            made.Clear();
+            foreach (var it in items)
+            {
+                yield return g.Wait(it.delay);
+                if (g.ConsumeSkip()) yield break;
+                Hazard h = it.make(g);
+                if (h == null) continue;
+                g.AddHazard(h);
+                made.Add(h);
+            }
+            while (true)
+            {
+                bool any = false;
+                foreach (Hazard h in made) if (h != null && !h.Dead) { any = true; break; }
+                if (!any || g.ConsumeSkip()) break;
+                yield return null;
+            }
+            yield return g.Wait(0.6f);
+        }
+    }
+
     /// <summary>Wreckage jams with one narrow way through (RSG-T63).</summary>
     public sealed class WreckageStep : Step
     {
@@ -452,7 +486,7 @@ namespace StarGyre
 
     public static class Levels
     {
-        public const int Count = 10;
+        public const int Count = 15;
 
         // Clock positions on the ring, in radians.
         const float Three = 0f, Twelve = Mathf.PI * 0.5f, Nine = Mathf.PI, Six = -Mathf.PI * 0.5f;
@@ -470,7 +504,12 @@ namespace StarGyre
                 case 6: return RigField();
                 case 7: return Graveyard();
                 case 8: return Nebula();
-                default: return DeepHollow();
+                case 9: return DeepHollow();
+                case 10: return Frostfall();
+                case 11: return Caldera();
+                case 12: return Verdance();
+                case 13: return BlackLab();
+                default: return IronCitadel();
             }
         }
 
@@ -804,6 +843,190 @@ namespace StarGyre
             l.Add(new WaveStep(new WaveSpec { Pattern = "WWWWGGGGBBBBWWWWGGGG", Streams = 4, SpinTurns = -1.8f, TwoRings = true, DiveEvery = 1.7f, FireEvery = 1.9f, ShotSpeed = 18f, FireWhileEntering = true, TimeLimit = 30f }));
             l.Add(new PowerUpStep(22f, 3f));
             l.Add(new BossStep(() => new GameObject("Hollow Maw").AddComponent<HollowMaw>()));
+            return l;
+        }
+
+        // ---------------------------------------------------------------- planets and stations (RSG-T70..T74)
+
+        static float Rnd => UnityEngine.Random.value * Tunnel.TwoPi;
+        static float Away(Game g, float min, float max)
+            => (g.Player.Alive ? g.Player.Angle : 0f) + (UnityEngine.Random.value < 0.5f ? -1f : 1f) * UnityEngine.Random.Range(min, max);
+
+        /// <summary>Level 11 (RSG-T70): low over an ice planet - frozen sea, spires, blizzard, aurora; ends at the Rime Bloom.</summary>
+        static LevelDef Frostfall()
+        {
+            Color ice = new Color(0.72f, 0.84f, 0.95f);
+            var l = new LevelDef
+            {
+                Name = "FROSTFALL", Subtitle = "Sector 11",
+                Theme = new Theme
+                {
+                    Background = new Color(0.14f, 0.2f, 0.33f), Fog = new Color(0.3f, 0.4f, 0.54f),
+                    Tunnel = ice, Stars = Color.white, Accent = new Color(0.35f, 0.95f, 1f),
+                    StarSpeed = 0f, TunnelSpeed = 0f, Music = 3,
+                    Scenery = Scenery.Ice, OrbitGuide = false,
+                    RailSpeed = 26f, RailBend = 0.6f, RailSwoop = 0.2f, FogStart = 30f, FogEnd = 170f
+                }
+            };
+            l.Add(new BannerStep("SECTOR 11", "FROSTFALL", 2.6f));
+            l.Add(new PowerUpStep());
+            l.Add(new WaveStep(new WaveSpec { Pattern = "FFFFFFFFFFFFFFFF", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.1f, FireEvery = 2.5f, TimeLimit = 24f }));
+            l.Add(new BannerStep("", "Ice shards - break them or slip between", 2f));
+            l.Add(new CrystalStep(11f, 0.6f, 0.7f, 30f, ice));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "FFIFFIFFIFFIFFIF", Streams = 3, SpinTurns = -1.6f, TwoRings = true, DiveEvery = 1.9f, FireEvery = 2.2f, ShotSpeed = 17f, TimeLimit = 26f }));
+            l.Add(new SatelliteStep());
+            l.Add(new CrystalStep(10f, 0.45f, 0.8f, 33f, ice));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "IIFFFFIIFFFFIIFFFF", Streams = 4, SpinTurns = 1.7f, TwoRings = true, DiveEvery = 1.7f, FireEvery = 2.0f, ShotSpeed = 18f, FireWhileEntering = true, TimeLimit = 30f }));
+            l.Add(new PowerUpStep(22f, 3f));
+            l.Add(new BannerStep("WARNING", "The ice is blooming", 2.4f));
+            l.Add(new BossStep(() => new GameObject("Rime Bloom").AddComponent<IceBoss>()));
+            return l;
+        }
+
+        /// <summary>Level 12 (RSG-T71): over a lava sea under erupting volcanoes that rain bombs; ends at the Caldera.</summary>
+        static LevelDef Caldera()
+        {
+            var l = new LevelDef
+            {
+                Name = "CALDERA", Subtitle = "Sector 12",
+                Theme = new Theme
+                {
+                    Background = new Color(0.08f, 0.02f, 0.01f), Fog = new Color(0.28f, 0.07f, 0.03f),
+                    Tunnel = new Color(1f, 0.45f, 0.1f), Stars = new Color(1f, 0.7f, 0.4f), Accent = new Color(1f, 0.6f, 0.15f),
+                    StarSpeed = 0f, TunnelSpeed = 0f, Music = 2,
+                    Scenery = Scenery.Lava, OrbitGuide = false,
+                    RailSpeed = 30f, RailBend = 0.6f, RailSwoop = 0.4f, FogStart = 25f, FogEnd = 150f
+                }
+            };
+            l.Add(new BannerStep("SECTOR 12", "CALDERA", 2.6f));
+            l.Add(new PowerUpStep());
+            l.Add(new WaveStep(new WaveSpec { Pattern = "MMMMMMMMMMMMMMMM", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.1f, FireEvery = 2.4f, TimeLimit = 24f }));
+            l.Add(new BannerStep("", "Eruption! Watch where the bombs fall", 2.2f));
+            l.Add(new HazardStep()
+                .Add(0.3f, g => LavaBomb.Lob(g.HazardRoot, new Vector3(-30f, 25f, 60f), g.Player.Angle, 2.2f))
+                .Add(0.6f, g => LavaBomb.Lob(g.HazardRoot, new Vector3(30f, 25f, 60f), Away(g, 0.6f, 1.2f), 2.2f))
+                .Add(0.9f, g => LavaBomb.Create(g.HazardRoot, Rnd, 30f, true))
+                .Add(0.8f, g => LavaBomb.Lob(g.HazardRoot, new Vector3(0f, 35f, 70f), g.Player.Angle, 2f, true))
+                .Add(0.7f, g => LavaBomb.Create(g.HazardRoot, Away(g, 0.3f, 0.9f), 32f))
+                .Add(0.7f, g => LavaBomb.Lob(g.HazardRoot, new Vector3(-25f, 30f, 55f), g.Player.Angle, 1.9f)));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "MMVMMVMMVMMVMMVM", Streams = 3, SpinTurns = -1.6f, TwoRings = true, DiveEvery = 1.9f, FireEvery = 2.2f, ShotSpeed = 17f, TimeLimit = 26f }));
+            l.Add(new SatelliteStep());
+            l.Add(new HazardStep()
+                .Add(0.2f, g => LavaBomb.Lob(g.HazardRoot, new Vector3(-30f, 25f, 60f), g.Player.Angle, 1.8f, true))
+                .Add(0.5f, g => LavaBomb.Lob(g.HazardRoot, new Vector3(30f, 25f, 60f), g.Player.Angle + 0.5f, 1.8f))
+                .Add(0.5f, g => LavaBomb.Lob(g.HazardRoot, new Vector3(30f, 25f, 60f), g.Player.Angle - 0.5f, 1.8f))
+                .Add(0.7f, g => LavaBomb.Create(g.HazardRoot, Rnd, 34f, true))
+                .Add(0.5f, g => LavaBomb.Lob(g.HazardRoot, new Vector3(0f, 35f, 70f), g.Player.Angle, 1.7f))
+                .Add(0.5f, g => LavaBomb.Lob(g.HazardRoot, new Vector3(-30f, 25f, 60f), Away(g, 0.5f, 1f), 1.7f, true)));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "VVMMMMVVMMMMVVMMMM", Streams = 4, SpinTurns = 1.7f, TwoRings = true, DiveEvery = 1.7f, FireEvery = 2.0f, ShotSpeed = 18f, FireWhileEntering = true, TimeLimit = 30f }));
+            l.Add(new PowerUpStep(22f, 3f));
+            l.Add(new BannerStep("WARNING", "The mountain wakes", 2.4f));
+            l.Add(new BossStep(() => new GameObject("The Caldera").AddComponent<LavaBoss>()));
+            return l;
+        }
+
+        /// <summary>Level 13 (RSG-T72): down a river gorge through an alien jungle; ends at its monstrous bloom.</summary>
+        static LevelDef Verdance()
+        {
+            var l = new LevelDef
+            {
+                Name = "VERDANCE", Subtitle = "Sector 13",
+                Theme = new Theme
+                {
+                    Background = new Color(0.02f, 0.06f, 0.05f), Fog = new Color(0.08f, 0.2f, 0.15f),
+                    Tunnel = new Color(0.4f, 1f, 0.5f), Stars = new Color(0.8f, 1f, 0.7f), Accent = new Color(1f, 0.4f, 0.9f),
+                    StarSpeed = 0f, TunnelSpeed = 0f, Music = 1,
+                    Scenery = Scenery.Jungle, OrbitGuide = false,
+                    RailSpeed = 26f, RailBend = 0.7f, RailSwoop = 0.35f, FogStart = 20f, FogEnd = 130f
+                }
+            };
+            l.Add(new BannerStep("SECTOR 13", "VERDANCE", 2.6f));
+            l.Add(new PowerUpStep());
+            l.Add(new WaveStep(new WaveSpec { Pattern = "JJJJJJJJJJJJJJJJ", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.0f, FireEvery = 2.5f, TimeLimit = 24f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "JOJJOJJOJJOJJOJJ", Streams = 3, SpinTurns = -1.6f, TwoRings = true, DiveEvery = 1.9f, FireEvery = 2.2f, ShotSpeed = 16f, TimeLimit = 26f }));
+            l.Add(new SatelliteStep());
+            l.Add(new BannerStep("", "Thorn walls - fly the gap", 2f));
+            l.Add(new HazardStep()
+                .Add(0.3f, g => ThornWall.Create(g.HazardRoot, Rnd, Mathf.PI, 2, 26f, 0.2f))
+                .Add(2.4f, g => ThornWall.Create(g.HazardRoot, Rnd, Mathf.PI, 1, 26f, -0.3f))
+                .Add(2.3f, g => ThornWall.Create(g.HazardRoot, Rnd, Mathf.PI, 1, 28f, 0.35f, 18f)));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "OOJJJJOOJJJJOOJJJJ", Streams = 4, SpinTurns = 1.7f, TwoRings = true, DiveEvery = 1.7f, FireEvery = 2.0f, ShotSpeed = 17f, FireWhileEntering = true, TimeLimit = 30f }));
+            l.Add(new PowerUpStep(22f, 3f));
+            l.Add(new BannerStep("WARNING", "Something in the canopy is hungry", 2.4f));
+            l.Add(new BossStep(() => new GameObject("Thornmother").AddComponent<Thornmother>()));
+            return l;
+        }
+
+        /// <summary>Level 14 (RSG-T73): through a secret research facility's halls and laser gates; ends at the Warden.</summary>
+        static LevelDef BlackLab()
+        {
+            var l = new LevelDef
+            {
+                Name = "BLACK LAB", Subtitle = "Sector 14",
+                Theme = new Theme
+                {
+                    Background = new Color(0.025f, 0.035f, 0.055f), Fog = new Color(0.07f, 0.1f, 0.15f),
+                    Tunnel = new Color(0.62f, 0.68f, 0.76f), Stars = Color.white, Accent = new Color(0.35f, 1f, 0.4f),
+                    StarSpeed = 0f, TunnelSpeed = 0f, Music = 4,
+                    Scenery = Scenery.Facility, OrbitGuide = false,
+                    RailSpeed = 28f, RailBend = 0.4f, RailSwoop = 0.15f, FogStart = 15f, FogEnd = 118f
+                }
+            };
+            l.Add(new BannerStep("SECTOR 14", "BLACK LAB", 2.6f));
+            l.Add(new PowerUpStep());
+            l.Add(new WaveStep(new WaveSpec { Pattern = "NNNNNNNNNNNNNNNN", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.0f, FireEvery = 2.4f, TimeLimit = 24f }));
+            l.Add(new BannerStep("", "Security lasers - time it", 2f));
+            l.Add(new HazardStep()
+                .Add(0.3f, g => LaserGate.Create(g.HazardRoot, Rnd, 2, 22f))
+                .Add(2.4f, g => LaserGate.Create(g.HazardRoot, Rnd, 3, 22f, 0.3f))
+                .Add(2.4f, g => LaserGate.Create(g.HazardRoot, Rnd, 4, 24f, -0.4f, 1.4f)));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "NNKNNKNNKNNKNNKN", Streams = 3, SpinTurns = -1.6f, TwoRings = true, DiveEvery = 1.9f, FireEvery = 2.2f, ShotSpeed = 17f, TimeLimit = 26f }));
+            l.Add(new SatelliteStep());
+            l.Add(new HazardStep()
+                .Add(0.2f, g => LaserGate.Create(g.HazardRoot, Rnd, 4, 24f, 0.5f, 1.4f))
+                .Add(2.1f, g => LaserGate.Create(g.HazardRoot, Rnd, 5, 24f, -0.5f, 1.3f, 0.55f))
+                .Add(2.1f, g => LaserGate.Create(g.HazardRoot, Rnd, 6, 26f, 0.6f, 1.2f, 0.55f)));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "KKNNNNKKNNNNKKNNNN", Streams = 4, SpinTurns = 1.7f, TwoRings = true, DiveEvery = 1.7f, FireEvery = 2.0f, ShotSpeed = 18f, FireWhileEntering = true, TimeLimit = 30f }));
+            l.Add(new PowerUpStep(22f, 3f));
+            l.Add(new BannerStep("WARNING", "Intruder alert", 2.4f));
+            l.Add(new BossStep(() => new GameObject("The Warden").AddComponent<FacilityBoss>()));
+            return l;
+        }
+
+        /// <summary>Level 15 (RSG-T74): the labyrinth inside the Iron Citadel battle station; ends at its reactor core.</summary>
+        static LevelDef IronCitadel()
+        {
+            var l = new LevelDef
+            {
+                Name = "IRON CITADEL", Subtitle = "Sector 15",
+                Theme = new Theme
+                {
+                    Background = new Color(0.008f, 0.008f, 0.012f), Fog = new Color(0.035f, 0.036f, 0.045f),
+                    Tunnel = new Color(0.28f, 0.3f, 0.34f), Stars = Color.white, Accent = new Color(1f, 0.12f, 0.1f),
+                    StarSpeed = 0f, TunnelSpeed = 0f, Music = 2,
+                    Scenery = Scenery.Labyrinth, OrbitGuide = false,
+                    RailSpeed = 28f, RailBend = 0.4f, RailSwoop = 0.2f, FogStart = 18f, FogEnd = 125f
+                }
+            };
+            l.Add(new BannerStep("SECTOR 15", "IRON CITADEL", 2.6f));
+            l.Add(new PowerUpStep());
+            l.Add(new WaveStep(new WaveSpec { Pattern = "QQQQQQQQQQQQQQQQ", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.0f, FireEvery = 2.3f, TimeLimit = 24f }));
+            l.Add(new BannerStep("", "Bulkheads - find the open door", 2f));
+            l.Add(new HazardStep()
+                .Add(0.3f, g => { float a = Away(g, 1.2f, 2.4f); return MazeWall.Create(g.HazardRoot, new[] { a, a + 2.6f }, 22f, 26f, 0f); })
+                .Add(2.5f, g => { float a = Away(g, 1.4f, 2.6f); return MazeWall.Create(g.HazardRoot, new[] { a, a + 2.6f }, 22f, 26f, 0.2f, 0); })
+                .Add(2.5f, g => MazeWall.Create(g.HazardRoot, new[] { Away(g, 1.6f, 2.8f) }, 22f, 26f, -0.2f)));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "QQXQQXQQXQQXQQXQ", Streams = 3, SpinTurns = -1.6f, TwoRings = true, DiveEvery = 1.9f, FireEvery = 2.1f, ShotSpeed = 18f, TimeLimit = 26f }));
+            l.Add(new SatelliteStep());
+            l.Add(new HazardStep()
+                .Add(0.2f, g => { float a = Away(g, 1.4f, 2.8f); return MazeWall.Create(g.HazardRoot, new[] { a, a + 2.6f }, 20f, 28f, 0.25f, 0); })
+                .Add(2.2f, g => MazeWall.Create(g.HazardRoot, new[] { Away(g, 1.8f, 3f) }, 20f, 28f, -0.25f))
+                .Add(2.2f, g => { float a = Away(g, 1.4f, 2.8f); return MazeWall.Create(g.HazardRoot, new[] { a, a + 2.4f }, 18f, 30f, 0.3f, 0); })
+                .Add(2.1f, g => MazeWall.Create(g.HazardRoot, new[] { Away(g, 2f, 3.1f) }, 18f, 30f, 0f)));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "XXQQQQXXQQQQXXQQQQ", Streams = 4, SpinTurns = 1.8f, TwoRings = true, DiveEvery = 1.7f, FireEvery = 1.9f, ShotSpeed = 18f, FireWhileEntering = true, TimeLimit = 30f }));
+            l.Add(new PowerUpStep(22f, 3f));
+            l.Add(new BannerStep("WARNING", "The core is waking", 2.4f));
+            l.Add(new BossStep(() => new GameObject("Citadel Core").AddComponent<CitadelCore>()));
             return l;
         }
 
