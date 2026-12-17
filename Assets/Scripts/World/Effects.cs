@@ -47,7 +47,8 @@ namespace StarGyre
         }
 
         /// <summary>A burst of shards in the given colour; size 1 is an enemy, 3 is a boss part.</summary>
-        public void Burst(Vector3 at, Color color, float size = 1f, int count = 14)
+        /// <param name="shockRing">false for scenery blasts (RSG-T56): far-off fights shouldn't fill the view with rings.</param>
+        public void Burst(Vector3 at, Color color, float size = 1f, int count = 14, bool shockRing = true)
         {
             Material m = Look.Glow(color, 2.6f);
             for (int i = 0; i < count; i++)
@@ -62,6 +63,7 @@ namespace StarGyre
                 s.Size = Random.Range(0.18f, 0.42f) * Mathf.Sqrt(size);
                 s.MaxLife = s.Life = Random.Range(0.35f, 0.8f) * (0.7f + 0.3f * size);
             }
+            if (!shockRing) return;
             Shard r = Get(true);
             r.R.sharedMaterial = Look.Glow(color, 2f);
             r.T.position = at;

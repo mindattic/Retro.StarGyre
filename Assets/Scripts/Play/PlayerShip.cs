@@ -24,7 +24,7 @@ namespace StarGyre
         Transform shieldRing;
         float velocity;
         float fireTimer;
-        float rollT, rollFrom, rollCooldownLeft, graceLeft, shieldLeft;
+        float rollT, spinT = 1f, rollFrom, rollCooldownLeft, graceLeft, shieldLeft;
         float bank;
         Vector3 rollStart, rollEnd;
 
@@ -51,10 +51,17 @@ namespace StarGyre
             shieldRing = MeshKit.Make("Shield", MeshKit.Circle(1.15f, 32), Look.Glow(Look.ShipTrim, 1.6f), transform).transform;
         }
 
+        /// <summary>A current pushing the ship round the ring (the Giant Mouth's undertow, RSG-T58); not mid-roll.</summary>
+        public void Drift(float radiansPerSec, float dt)
+        {
+            if (Alive && !Rolling) Angle = Tunnel.Wrap(Angle + radiansPerSec * dt);
+        }
+
         public void Spawn(bool fresh)
         {
             Alive = true;
             Rolling = false;
+            spinT = 1f;
             velocity = 0f;
             Angle = -Mathf.PI * 0.5f;
             rollCooldownLeft = 0f;
@@ -96,13 +103,14 @@ namespace StarGyre
             if (Rolling)
             {
                 rollT += dt / Mathf.Max(0.05f, t.rollDuration);
+                spinT += dt / Mathf.Max(0.05f, t.rollDuration * t.rollSpinStretch);
                 float e = Tunnel.EaseInOut(rollT);
                 Vector3 p = Vector3.Lerp(rollStart, rollEnd, e);
                 p.z = -Mathf.Sin(e * Mathf.PI) * 2.2f;          // lifts toward the camera as it crosses
                 float face = Mathf.LerpAngle(rollFrom * Mathf.Rad2Deg + 90f, rollFrom * Mathf.Rad2Deg + 270f, e);
                 transform.position = p;
                 transform.rotation = Quaternion.Euler(0f, 0f, face);
-                model.localRotation = Quaternion.AngleAxis(35f, Vector3.right) * Quaternion.AngleAxis(e * 720f, Vector3.up);
+                model.localRotation = Quaternion.AngleAxis(35f, Vector3.right) * Quaternion.AngleAxis(Tunnel.EaseInOut(spinT) * 720f, Vector3.up);
                 if (rollT >= 1f)
                 {
                     Rolling = false;
@@ -111,6 +119,7 @@ namespace StarGyre
                     rollCooldownLeft = t.rollCooldown;
                     velocity *= 0.3f;
                     Place(Tunnel.Ring(Angle), Angle, 0f);
+                    model.localRotation *= Quaternion.AngleAxis(Tunnel.EaseInOut(spinT) * 720f, Vector3.up);
                 }
             }
             else
@@ -123,6 +132,12 @@ namespace StarGyre
                 float turn = velocity + (dt > 0f ? slide / dt : 0f) * 0.25f;
                 bank = Mathf.Lerp(bank, Mathf.Clamp(-turn * 7f, -40f, 40f), 1f - Mathf.Exp(-dt * 10f));
                 Place(Tunnel.Ring(Angle), Angle, bank);
+                if (spinT < 1f)
+                {
+                    // The spin outlasts the crossing a little (RSG-T55): it winds down just after the ship lands.
+                    spinT += dt / Mathf.Max(0.05f, t.rollDuration * t.rollSpinStretch);
+                    model.localRotation *= Quaternion.AngleAxis(Tunnel.EaseInOut(spinT) * 720f, Vector3.up);
+                }
 
                 if (Controllable && input.RollPressed && rollCooldownLeft <= 0f) StartRoll();
             }
@@ -151,6 +166,7 @@ namespace StarGyre
             Rolling = true;
             RollCount++;
             rollT = 0f;
+            spinT = 0f;
             rollFrom = Angle;
             rollStart = Tunnel.Ring(Angle);
             rollEnd = Tunnel.Ring(Angle + Mathf.PI);

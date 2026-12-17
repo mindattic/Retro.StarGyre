@@ -7,7 +7,7 @@ namespace StarGyre
     /// An unattended run for checking a build (RSG-T32): command-line switches start a level with an autopilot
     /// that orbits toward targets, fires, and rolls out of walls; optional invincibility, periodic screenshots and
     /// a timed quit.
-    ///   -autoplay N      start at level N (1..3) with the autopilot
+    ///   -autoplay N      start at level N (1..6) with the autopilot
     ///   -god             the player can't die
     ///   -shots DIR       a screenshot every -shotEvery seconds (default 5) into DIR
     ///   -quitAfter S     quit after S seconds
@@ -36,7 +36,7 @@ namespace StarGyre
                 string next = i + 1 < args.Length ? args[i + 1] : "";
                 switch (args[i])
                 {
-                    case "-autoplay": Active = true; int.TryParse(next, out t.level); t.level = Mathf.Clamp(t.level, 1, 3); break;
+                    case "-autoplay": Active = true; int.TryParse(next, out t.level); t.level = Mathf.Clamp(t.level, 1, Levels.Count); break;
                     case "-god": God = true; break;
                     case "-shots": t.shotDir = next; break;
                     case "-shotEvery": float.TryParse(next, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out t.shotEvery); break;

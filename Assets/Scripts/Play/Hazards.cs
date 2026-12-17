@@ -31,6 +31,14 @@ namespace StarGyre
                 case 'G': return EnemyKind.Gunner;
                 case 'B': return EnemyKind.Bruiser;
                 case '*': return EnemyKind.Gold;
+                case 'H': return EnemyKind.Whale;    // themed kinds (RSG-T58..T61)
+                case 'A': return EnemyKind.Angler;
+                case 'E': return EnemyKind.Germ;
+                case 'U': return EnemyKind.Bug;
+                case 'L': return EnemyKind.Leech;
+                case 'P': return EnemyKind.Pincer;
+                case 'C': return EnemyKind.Claw;
+                case 'R': return EnemyKind.Crane;
                 default: return EnemyKind.Drone;
             }
         }
@@ -65,6 +73,12 @@ namespace StarGyre
         /// <summary>True if the shot is stopped here.</summary>
         public abstract bool ShotHits(float angle, float prevZ, float z, Vector3 a, Vector3 b, int damage, Game game);
         public void Remove() { Dead = true; Destroy(gameObject); }
+
+        // Hazards arrive out of the dark (RSG-T54): they start past the vanishing point and fade from black to
+        // their colour over FadeDepth, so none pops into view.
+        public const float SpawnZ = Tunnel.FarZ + 20f;
+        const float FadeDepth = 50f;
+        protected static float FadeAt(float z) => Tunnel.EaseInOut((SpawnZ - z) / FadeDepth);
     }
 
     /// <summary>A tumbling rock riding out from the centre along its angle. Small ones break; big ones take a beating.</summary>
@@ -74,6 +88,10 @@ namespace StarGyre
         int hp, points;
         Vector3 spin;
         Transform model;
+        MeshRenderer rockR, veinR;
+        Color rockColor;
+        float shownFade = -1f;
+        static readonly Color VeinColor = new Color(0.4f, 1f, 0.8f) * 1.6f;
 
         public static Asteroid Create(Transform parent, float angle, bool big, float speed)
         {
@@ -81,14 +99,17 @@ namespace StarGyre
             go.transform.SetParent(parent, false);
             var a = go.AddComponent<Asteroid>();
             a.angle = angle;
-            a.z = Tunnel.FarZ - 3f;
+            a.z = SpawnZ;
             a.speed = speed;
             a.radius = big ? 1.25f : 0.7f;
             a.hp = big ? 9 : 2;
             a.points = big ? 600 : 150;
             Color c = big ? new Color(0.48f, 0.42f, 0.4f) : new Color(0.58f, 0.5f, 0.44f);
+            a.rockColor = c;
             a.model = MeshKit.Child(go.transform, "Rock", MeshKit.Ico(a.radius, 1, 0.28f, Random.Range(0, 6)), Look.Lit(c), Vector3.zero, Random.rotation.eulerAngles).transform;
-            MeshKit.Child(a.model, "Vein", MeshKit.Octa(a.radius * 0.35f, a.radius * 0.2f, a.radius * 0.6f), Look.Glow(new Color(0.4f, 1f, 0.8f), 1.6f), Vector3.zero, Vector3.zero);
+            a.rockR = a.model.GetComponent<MeshRenderer>();
+            a.veinR = MeshKit.Child(a.model, "Vein", MeshKit.Octa(a.radius * 0.35f, a.radius * 0.2f, a.radius * 0.6f), Look.Glow(new Color(0.4f, 1f, 0.8f), 1.6f), Vector3.zero, Vector3.zero).GetComponent<MeshRenderer>();
+            a.ShowFade();
             a.spin = Random.insideUnitSphere * 140f;
             go.transform.position = Tunnel.Point(angle, a.z);
             return a;
@@ -99,6 +120,7 @@ namespace StarGyre
             z -= speed * dt;
             angle += Mathf.Sin(z * 0.05f) * 0.15f * dt;
             transform.position = Tunnel.Point(angle, z);
+            ShowFade();
             model.Rotate(spin * dt, Space.Self);
             PlayerShip ship = game.Player;
             if (ship.Alive && !ship.Invulnerable && Mathf.Abs(z) < radius + 0.4f && Vector3.Distance(transform.position, ship.Position) < radius + 0.45f)
@@ -109,6 +131,16 @@ namespace StarGyre
                 return;
             }
             if (z < -6f) Remove();
+        }
+
+        void ShowFade()
+        {
+            float f = FadeAt(z);
+            if (Mathf.Abs(f - shownFade) < 0.01f && f < 1f) return;
+            if (f >= 1f && shownFade >= 1f) return;
+            shownFade = f;
+            Look.Fade(rockR, rockColor, Color.black, f);
+            Look.Fade(veinR, VeinColor, Color.black, f);
         }
 
         public override bool ShotHits(float a, float prevZ, float zz, Vector3 p0, Vector3 p1, int damage, Game game)
@@ -146,6 +178,9 @@ namespace StarGyre
         Transform edgeA, edgeB;
         Color color;
         MeshFilter slab;
+        MeshRenderer slabR, edgeAR, edgeBR;
+        float shownFade = -1f;
+        static readonly Color EdgeColor = Look.Danger * 3f;
 
         /// <summary>
         /// centre: middle of the solid part; halfWidth: solid half-angle at the player (halfStart while far away);
@@ -163,14 +198,18 @@ namespace StarGyre
             w.speed = speed;
             w.rotSpeed = rotSpeed;
             w.color = color;
-            w.z = Tunnel.FarZ - 2f;
+            w.z = SpawnZ;   // beyond the vanishing point it is a black speck, then it grows out of the dark
             w.pivot = new GameObject("Pivot").transform;
             w.pivot.SetParent(go.transform, false);
             GameObject s = MeshKit.Make("Slab", null, Look.Lit(color, 0.7f), w.pivot);
             w.slab = s.GetComponent<MeshFilter>();
             w.edgeA = MeshKit.Make("Edge A", MeshKit.Box(new Vector3(0.06f, 1f, 0.5f)), Look.Glow(Look.Danger, 3f), w.pivot).transform;
             w.edgeB = MeshKit.Make("Edge B", MeshKit.Box(new Vector3(0.06f, 1f, 0.5f)), Look.Glow(Look.Danger, 3f), w.pivot).transform;
+            w.slabR = s.GetComponent<MeshRenderer>();
+            w.edgeAR = w.edgeA.GetComponent<MeshRenderer>();
+            w.edgeBR = w.edgeB.GetComponent<MeshRenderer>();
             w.Rebuild();
+            w.ShowFade();
             return w;
         }
 
@@ -209,6 +248,7 @@ namespace StarGyre
             transform.position = new Vector3(0f, 0f, z);
             transform.localScale = new Vector3(scale, scale, scale * 4f);
             pivot.localRotation = Quaternion.Euler(0, 0, centre * Mathf.Rad2Deg);
+            ShowFade();
 
             PlayerShip ship = game.Player;
             if (!passed && prev > 0.3f && z <= 0.3f)
@@ -224,6 +264,17 @@ namespace StarGyre
                 }
             }
             if (z < -12f) Remove();
+        }
+
+        void ShowFade()
+        {
+            float f = FadeAt(z);
+            if (f >= 1f && shownFade >= 1f) return;
+            if (Mathf.Abs(f - shownFade) < 0.01f && f < 1f) return;
+            shownFade = f;
+            Look.Fade(slabR, color, color * 0.7f, f);
+            Look.Fade(edgeAR, EdgeColor, Color.black, f);
+            Look.Fade(edgeBR, EdgeColor, Color.black, f);
         }
 
         public override bool ShotHits(float angle, float prevZ, float zz, Vector3 a, Vector3 b, int damage, Game game)

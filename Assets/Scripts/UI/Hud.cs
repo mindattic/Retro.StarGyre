@@ -46,10 +46,14 @@ namespace StarGyre
             if (Ui.Button(new Rect(x, y, bw, bh), "START", 30, true)) g.StartCampaign(0);
             if (Ui.Button(new Rect(x, y + bh + 10, bw * 0.48f, bh * 0.8f), "SECTOR 2", 20)) g.StartCampaign(1);
             if (Ui.Button(new Rect(x + bw * 0.52f, y + bh + 10, bw * 0.48f, bh * 0.8f), "SECTOR 3", 20)) g.StartCampaign(2);
-            if (Ui.Button(new Rect(x, y + bh * 1.8f + 20, bw, bh * 0.75f), "FLICK TUNER", 20)) TunerOverlay.Toggle();
+            // The rail sectors (RSG-T52 onward): a row of numbered buttons under the first two.
+            float ry = y + bh * 1.8f + 20, rw = bw * 0.185f;
+            for (int i = 0; i < Levels.Count - 3; i++)
+                if (Ui.Button(new Rect(x + i * (bw - rw) / (Levels.Count - 4), ry, rw, bh * 0.75f), (4 + i).ToString(), 20)) g.StartCampaign(3 + i);
+            if (Ui.Button(new Rect(x, ry + bh * 0.75f + 10, bw, bh * 0.75f), "FLICK TUNER", 20)) TunerOverlay.Toggle();
 
             string controls =
-                "<b>PHONE</b>  slide the left side to orbit  ·  hold the right side to fire  ·  flick the phone or tap ROLL to barrel roll\n" +
+                "<b>PHONE</b>  hold the left or right side to orbit  ·  swipe across the ring to barrel roll  ·  the gun fires by itself\n" +
                 "<b>CONTROLLER</b>  stick / d-pad to orbit  ·  RT fire  ·  LT barrel roll        " +
                 "<b>KEYBOARD</b>  A / D orbit  ·  Enter fire  ·  Space barrel roll";
             Ui.Text(new Rect(30, h - 110, w - 60, 90), controls, 17, Dim, TextAnchor.MiddleCenter, FontStyle.Normal);
@@ -98,21 +102,13 @@ namespace StarGyre
 
         void TouchControls(PlayerShip p, float w, float h, float s)
         {
-            GameInput input = GameInput.I;
-            Vector2 fire = input.FireCentre / s, roll = input.RollCentre / s;
-            float r = input.ButtonRadius / s;
-            Ui.Circle(fire, r, new Color(1f, 0.35f, 0.45f, input.FireTouched ? 0.55f : 0.28f));
-            Ui.Circle(fire, r, new Color(1f, 0.5f, 0.6f, 0.9f), false);
-            Ui.Text(new Rect(fire.x - r, fire.y - 16, r * 2, 32), "FIRE", 22, Color.white);
-
+            // Phone controls (RSG-T53): the halves steer, a swipe across rolls, the gun fires itself. Faint hints
+            // for the halves, and the roll's readiness where the old button stood.
+            Color hint = new Color(1, 1, 1, 0.22f);
+            Ui.Text(new Rect(20, h - 44, w * 0.3f, 30), "<  hold to orbit", 16, hint, TextAnchor.MiddleLeft);
+            Ui.Text(new Rect(w * 0.7f - 20, h - 44, w * 0.3f, 30), "hold to orbit  >", 16, hint, TextAnchor.MiddleRight);
             float ready = p.Rolling ? 0f : p.RollReady01;
-            Ui.Circle(roll, r * 0.82f, new Color(0.3f, 0.9f, 1f, ready >= 1f ? 0.35f : 0.12f));
-            Ui.Circle(roll, r * 0.82f * Mathf.Max(0.15f, ready), new Color(0.3f, 0.9f, 1f, 0.25f));
-            Ui.Circle(roll, r * 0.82f, new Color(0.5f, 1f, 1f, 0.9f), false);
-            Ui.Text(new Rect(roll.x - r, roll.y - 16, r * 2, 32), "ROLL", 20, Color.white);
-
-            // Slide zone hint along the bottom left.
-            Ui.Text(new Rect(20, h - 44, w * 0.45f, 30), "<  slide to orbit  >", 16, new Color(1, 1, 1, 0.25f));
+            Ui.Text(new Rect(0, h - 84, w, 26), ready >= 1f ? "swipe across to roll" : "", 15, new Color(0.5f, 1f, 1f, 0.35f));
 
             // Pause.
             Rect pr = new Rect(w * 0.5f - 28, h - 64, 56, 48);

@@ -192,7 +192,11 @@ namespace StarGyre
             OnPartDestroyed(p);
         }
 
-        IEnumerator DeathSequence()
+        /// <summary>For a boss whose end isn't an explosion (the Giant Mouth's swallow, RSG-T58).</summary>
+        protected void MarkDying() => State = St.Dying;
+        protected void Finish() => State = St.Done;
+
+        protected virtual IEnumerator DeathSequence()
         {
             State = St.Dying;
             G.Shots.ClearEnemyShots();

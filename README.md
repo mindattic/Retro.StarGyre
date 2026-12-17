@@ -30,7 +30,7 @@ The same three moves on every device:
 
 | | Orbit the ring | Fire (hold) | Barrel roll |
 |---|---|---|---|
-| **Phone** | slide a finger on the left half | hold anywhere on the right half (FIRE button) | **flick the phone**, or tap ROLL |
+| **Phone** | hold the left or right half of the screen | automatic whenever something to shoot is on screen | **swipe across** the ring, away from where the ship sits |
 | **Controller** | left stick or d-pad | RT | LT |
 | **Keyboard** | A / D (or arrows) | Enter | Space |
 
@@ -43,12 +43,23 @@ feel number live. Changes are saved on the device.
 
 ## Levels
 
+Sectors 1-3 play in open space around the orbit:
+
 1. **Outer Relay** - open space; teaches orbiting, shooting, the satellite trio and the roll. Boss: **Relay Warden**,
    four turret pods around an armoured core.
 2. **Shard Drift** - asteroid runs and half-ring barriers you roll across. Boss: **Hollow Maw**, a tunnel creature
    whose jaw opens to expose its throat; it lunges and looses bat swarms.
 3. **Furnace Gate** - closing bulkheads with windows at 3, 9 and 12 o'clock, then moving ones. Boss: **Gate
    Engine**, three shield generators, then a reactor with a telegraphed sweeping beam.
+
+Sectors 4-6 ride a rail: no orbit guide and no ring-shaped walls, the world streams past and the rail bends.
+
+4. **Glass Front** - a roller-coaster ride through crystal asteroids that break apart into pieces you steer
+   through, while two rival empires fight a battle all around you. Boss: **Relay Warden**.
+5. **Tidefall** - descend to an ocean planet, skim the sea, plunge into a tube and fly on under the water among
+   alien whales. Boss: **Hollow Maw**.
+6. **Deep Hollow** - a winding cavern lit by crystals, its roof and floor coming down in rockfalls. Boss: **Gate
+   Engine**.
 
 A bonus run between levels: shoot every gold star for a perfect bonus. Shooting the glowing centre satellite of a
 trio upgrades your gun (single, twin, then twin and faster).
@@ -60,7 +71,7 @@ trio upgrades your gun (single, twin, then twin and faster).
 - `.\build.ps1 -Target Setup` only sets the project up.
 - `run.bat` / `run.ps1` is the standard MindAttic run menu; `/release` deploys to `R:\Apps\Retro.StarGyre`.
 
-On the title screen, keys 1, 2 and 3 start at that level. F2 skips the current step of a level (wave, walls, boss).
+On the title screen, keys 1 to 6 start at that level. F2 skips the current step of a level (wave, walls, boss).
 
 ### Self-test run
 

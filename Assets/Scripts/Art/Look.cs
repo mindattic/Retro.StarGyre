@@ -66,6 +66,23 @@ namespace StarGyre
             return m;
         }
 
+        static MaterialPropertyBlock tintBlock;
+
+        /// <summary>
+        /// Override one renderer's colours without a new material (RSG-T54): base is the lit or unlit colour, emission
+        /// the lit glow. Pass fade 1 to clear the override and show the material as it is.
+        /// </summary>
+        public static void Fade(Renderer r, Color baseColor, Color emission, float fade)
+        {
+            if (tintBlock == null) tintBlock = new MaterialPropertyBlock();
+            if (fade >= 1f) { r.SetPropertyBlock(null); return; }
+            Color b = baseColor * fade; b.a = baseColor.a;
+            tintBlock.Clear();
+            tintBlock.SetColor(BaseColor, b);
+            tintBlock.SetColor(EmissionColor, emission * fade);
+            r.SetPropertyBlock(tintBlock);
+        }
+
         /// <summary>The bright white used for hit flashes.</summary>
         public static Material Flash => Glow(Color.white, 3f);
 

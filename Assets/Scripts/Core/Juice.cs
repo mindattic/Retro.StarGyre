@@ -95,14 +95,22 @@ namespace StarGyre
         /// <summary>A slow camera bank, e.g. during warps.</summary>
         public float Bank { get; set; }
 
+        /// <summary>Take whole turns off the camera's roll and its target together, so a spin of full turns ends without
+        /// unwinding (RSG-T60).</summary>
+        public void ShiftRoll(float deg) { roll -= deg; }
+
+        /// <summary>A slow camera offset: the rail car heaving through a coaster's turns and drops (RSG-T56).</summary>
+        public Vector3 Sway { get; set; }
+        Vector3 sway;
+
         public void SetTheme(Theme t)
         {
             Cam.backgroundColor = t.Background;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = t.Fog;
-            RenderSettings.fogStartDistance = 40f;
-            RenderSettings.fogEndDistance = 135f;
+            RenderSettings.fogStartDistance = t.FogStart;   // 40 / 135 unless a rail sector closes it in (RSG-T52)
+            RenderSettings.fogEndDistance = t.FogEnd;
         }
 
         void Update()
@@ -120,7 +128,8 @@ namespace StarGyre
             Vector3 off = new Vector3(Mathf.PerlinNoise(tt, 0.1f) - 0.5f, Mathf.PerlinNoise(0.7f, tt) - 0.5f, 0f) * 1.6f * s;
             roll = Mathf.Lerp(roll, Bank, 1f - Mathf.Exp(-dt * 3f));
             float twist = (Mathf.PerlinNoise(tt * 0.5f, 5f) - 0.5f) * 6f * s + roll;
-            Cam.transform.position = basePos + off;
+            sway = Vector3.Lerp(sway, Sway, 1f - Mathf.Exp(-dt * 2.5f));
+            Cam.transform.position = basePos + off + sway;
             Cam.transform.rotation = Quaternion.Euler(0f, 0f, twist);
 
             aberration = Mathf.Max(0f, aberration - dt * 2.2f);

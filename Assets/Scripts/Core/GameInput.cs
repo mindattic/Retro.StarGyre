@@ -8,10 +8,11 @@ namespace StarGyre
     /// <summary>
     /// One input layer for every medium (RSG-T8). Each frame it folds phone, controller and keyboard into the
     /// same few signals the game reads:
-    ///   rotate  - left-half finger slide, left stick / d-pad, A / D (and arrow keys)
-    ///   fire    - RT, Enter, the on-screen fire button (held = auto-fire)
-    ///   roll    - LT, Space, the on-screen roll button, a phone flick
+    ///   rotate  - hold the left or right half of the phone screen, left stick / d-pad, A / D (and arrow keys)
+    ///   fire    - RT, Enter; on a phone it is automatic whenever something to shoot is on screen
+    ///   roll    - LT, Space; on a phone, a swipe toward the far side of the ring
     /// "Right" means counter-clockwise everywhere, which is screen-right while the ship sits at the bottom.
+    /// The phone scheme (RSG-T53, the owner's call) replaced the slide, fire button, roll button and flick.
     /// </summary>
     [DefaultExecutionOrder(-100)]
     public sealed class GameInput : MonoBehaviour
@@ -45,8 +46,14 @@ namespace StarGyre
         /// <summary>When true (menus, overlays) touches don't drive the ship.</summary>
         public bool UiCapturesTouch { get; set; }
 
-        int slideId = -1;
-        float slideLastX;
+        // One finger on the glass (RSG-T53): it holds a half of the screen until it moves far and fast enough
+        // to be a swipe, and a swipe is spent once it has asked for its roll.
+        sealed class Finger { public Vector2 Start, Now; public float Began; public bool Swiped; }
+        readonly System.Collections.Generic.Dictionary<int, Finger> fingers = new System.Collections.Generic.Dictionary<int, Finger>();
+        readonly System.Collections.Generic.List<int> gone = new System.Collections.Generic.List<int>();
+        const float SwipeWindow = 0.35f;    // seconds a swipe may take
+        const float SwipeDistance = 0.07f;  // of the screen's short side
+        const float SwipeAim = 0.35f;       // cosine: how squarely it must point across the ring
         bool leftTriggerWasDown;
         int lastTouchCount;
 
@@ -105,7 +112,10 @@ namespace StarGyre
             int activeTouches = 0;
             if (ts != null)
             {
-                bool slideSeen = false;
+                float shortSide = Mathf.Max(1f, Mathf.Min(Screen.width, Screen.height));
+                float holdAxis = 0f;
+                gone.Clear();
+                foreach (int id in fingers.Keys) gone.Add(id);
                 foreach (TouchControl t in ts.touches)
                 {
                     ITouchPhase phase = t.phase.ReadValue();
@@ -113,43 +123,46 @@ namespace StarGyre
                     bool ended = phase == ITouchPhase.Ended || phase == ITouchPhase.Canceled;
                     int id = t.touchId.ReadValue();
                     Vector2 p = t.position.ReadValue();
-                    Vector2 gui = new Vector2(p.x, Screen.height - p.y);
                     if (!ended) activeTouches++;
                     if (phase == ITouchPhase.Began)
                     {
                         TouchUi = true;
                         tap = true;
-                        if (!UiCapturesTouch)
-                        {
-                            if (Vector2.Distance(gui, RollCentre) <= ButtonRadius * 1.15f) { roll = true; rollSource = "Roll button"; }
-                            else if (p.x < Screen.width * 0.5f && slideId < 0) { slideId = id; slideLastX = p.x; }
-                        }
+                        fingers[id] = new Finger { Start = p, Now = p, Began = Time.unscaledTime };
                     }
-                    if (id == slideId)
+                    if (!fingers.TryGetValue(id, out Finger f)) continue;
+                    if (ended) continue;   // left in gone, so it is dropped below
+                    gone.Remove(id);
+                    f.Now = p;
+                    if (UiCapturesTouch) continue;
+
+                    Vector2 moved = f.Now - f.Start;
+                    float age = Time.unscaledTime - f.Began;
+                    if (!f.Swiped && age <= SwipeWindow && moved.magnitude >= SwipeDistance * shortSide)
                     {
-                        slideSeen = true;
-                        if (ended) slideId = -1;
-                        else
-                        {
-                            slide += (p.x - slideLastX) / Mathf.Max(1f, Screen.width) * Tuning.D.slideSensitivity;
-                            slideLastX = p.x;
-                        }
+                        // A swipe rolls only if it heads across the ring: away from where the ship sits.
+                        f.Swiped = true;
+                        Game g = Game.I;
+                        float shipAngle = g != null && g.Player != null ? g.Player.Angle : -Mathf.PI * 0.5f;
+                        Vector2 across = -new Vector2(Mathf.Cos(shipAngle), Mathf.Sin(shipAngle));
+                        if (Vector2.Dot(moved.normalized, across) >= SwipeAim) { roll = true; rollSource = "Swipe"; }
                     }
-                    else if (!ended && !UiCapturesTouch && p.x >= Screen.width * 0.5f
-                             && Vector2.Distance(gui, RollCentre) > ButtonRadius * 1.15f)
-                    {
-                        // The fire icon marks the spot, but the whole right half outside the roll button fires.
-                        fireTouch = true;
-                    }
+                    // A finger that may still become a swipe (moving fast, early) or already was one doesn't steer.
+                    bool steering = !f.Swiped && (age > SwipeWindow || moved.magnitude < SwipeDistance * shortSide * 0.5f);
+                    if (steering) holdAxis += p.x < Screen.width * 0.5f ? -1f : 1f;
                 }
-                if (!slideSeen) slideId = -1;
+                foreach (int id in gone) fingers.Remove(id);
+                axis += Mathf.Clamp(holdAxis, -1f, 1f);
                 if (activeTouches >= 3 && lastTouchCount < 3) tuner = true;
+
+                // On a phone the gun is automatic: it fires whenever there is something on screen to shoot.
+                if (TouchUi && !UiCapturesTouch && TargetOnScreen()) fireTouch = true;
             }
             lastTouchCount = activeTouches;
-            if (UiCapturesTouch) slideId = -1;
+            if (UiCapturesTouch) fingers.Clear();
 
+            // The flick is still measured for the tuner's graph, but it no longer rolls (RSG-T53).
             FlickedThisFrame = Flick.Tick(dt);
-            if (FlickedThisFrame) { roll = true; rollSource = "Flick"; }
 
             if (SelfTest.Active && Game.I != null && Game.I.State == Game.Mode.Playing)
             {
@@ -171,6 +184,26 @@ namespace StarGyre
             PausePressed = pause;
             TunerTogglePressed = tuner;
             DevSkipPressed = skip;
+        }
+
+        /// <summary>Is any enemy, live boss part or rock in view? What the phone's automatic fire waits for.</summary>
+        static bool TargetOnScreen()
+        {
+            Game g = Game.I;
+            if (g == null || g.State != Game.Mode.Playing || g.Paused || Juice.I == null) return false;
+            Camera cam = Juice.I.Cam;
+            foreach (Enemy e in g.EnemiesView)
+                if (e != null && !e.Dead && InView(cam, e.Pos)) return true;
+            if (g.Boss != null && g.Boss.State == Boss.St.Fight) return true;
+            foreach (Hazard h in g.HazardsView)
+                if ((h is Asteroid || h is Crystal) && h != null && !h.Dead && InView(cam, h.transform.position)) return true;
+            return false;
+        }
+
+        static bool InView(Camera cam, Vector3 world)
+        {
+            Vector3 v = cam.WorldToViewportPoint(world);
+            return v.z > 0f && v.x > -0.02f && v.x < 1.02f && v.y > -0.02f && v.y < 1.02f;
         }
 
         void LayoutButtons()

@@ -134,6 +134,9 @@ namespace StarGyre
             respawnAt = -1f;
         }
 
+        /// <summary>Change the look mid-level (the expulsion's flight from gut to sea, RSG-T60).</summary>
+        public void SwitchTheme(Theme t) => ApplyTheme(t);
+
         void ApplyTheme(Theme t)
         {
             Juice.I.SetTheme(t);
@@ -153,6 +156,9 @@ namespace StarGyre
                     skipRequested = false;
                     yield return s.Run(this);
                 }
+                // A sector that runs straight into the next (swallowed, then thrown out: RSG-T58..T60) skips the
+                // clear banner and the bonus run, so the story doesn't stop.
+                if (Level.FlowsOn && i < Levels.Count - 1) continue;
                 yield return Wait(1.2f);
                 ShowBanner("SECTOR CLEAR", Level.Name, 2.6f);
                 AudioHub.I.Play(Sfx.ExtraLife, 0.6f);
@@ -309,6 +315,13 @@ namespace StarGyre
         }
 
         public void SpawnAsteroid(float angle, bool big, float speed) => hazards.Add(Asteroid.Create(hazardRoot, angle, big, speed));
+        /// <summary>Any hazard made by its own Create(parent, ...): themed hazards (RSG-T59) add themselves here.</summary>
+        public Transform HazardRoot => hazardRoot;
+        public void AddHazard(Hazard h) => hazards.Add(h);
+
+        /// <summary>A crystal asteroid (RSG-T56); z defaults to the far spawn point.</summary>
+        public void SpawnCrystal(float angle, float z, int tier, float speed, float spreadVel, Color color)
+            => hazards.Add(Crystal.Create(hazardRoot, angle, z, tier, speed, spreadVel, color));
 
         public void SpawnWall(float centre, float halfStart, float halfEnd, float speed, float rot, Color color)
             => hazards.Add(ArcWall.Create(hazardRoot, centre, halfStart, halfEnd, speed, rot, color));
@@ -431,6 +444,11 @@ namespace StarGyre
                         if (kb.digit1Key.wasPressedThisFrame) StartCampaign(0);
                         if (kb.digit2Key.wasPressedThisFrame) StartCampaign(1);
                         if (kb.digit3Key.wasPressedThisFrame) StartCampaign(2);
+                        if (kb.digit4Key.wasPressedThisFrame) StartCampaign(3);   // the rail sectors (RSG-T52)
+                        if (kb.digit5Key.wasPressedThisFrame) StartCampaign(4);
+                        if (kb.digit6Key.wasPressedThisFrame) StartCampaign(5);
+                        if (kb.digit7Key.wasPressedThisFrame) StartCampaign(6);
+                        if (kb.digit8Key.wasPressedThisFrame) StartCampaign(7);
                     }
                     break;
                 case Mode.GameOver:

@@ -21,6 +21,7 @@ namespace StarGyre
         public float rollDuration = 0.34f;
         public float rollCooldown = 0.85f;
         public float rollGrace = 0.18f;          // extra invulnerable time after landing
+        public float rollSpinStretch = 1.4f;     // the 720-degree spin takes this many roll-durations (RSG-T55)
         // Phone flick (RSG-T10)
         public float flickThreshold = 1.15f;     // g of sudden acceleration (gravity removed)
         public float flickCooldown = 0.45f;

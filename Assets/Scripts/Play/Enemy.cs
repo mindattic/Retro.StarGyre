@@ -2,7 +2,13 @@ using UnityEngine;
 
 namespace StarGyre
 {
-    public enum EnemyKind { Drone, Weaver, Gunner, Bruiser, Satellite, SatelliteCore, Gold, Bat }
+    public enum EnemyKind
+    {
+        Drone, Weaver, Gunner, Bruiser, Satellite, SatelliteCore, Gold, Bat,
+        // Themed kinds (RSG-T58..T61): built in Enemy.Sea.cs, Enemy.Gut.cs and Enemy.Rig.cs, each flying and
+        // firing like the core kind its builder sets as its role.
+        Whale, Angler, Germ, Bug, Leech, Pincer, Claw, Crane
+    }
 
     /// <summary>
     /// One enemy (RSG-T14). Waves bring them out of the vanishing point on a spiral that swoops close to the
@@ -10,7 +16,7 @@ namespace StarGyre
     /// angle and come back round. Satellites hover in a trio and leave; Gold only flies a path (bonus round);
     /// Bats are the Hollow Maw's swarm and dive straight away.
     /// </summary>
-    public sealed class Enemy : MonoBehaviour
+    public sealed partial class Enemy : MonoBehaviour
     {
         public enum Phase { Enter, Hold, Dive, Leave }
 
@@ -36,6 +42,14 @@ namespace StarGyre
         Vector3 diveFrom;
         Color color;
         Vector3 spinAxis;
+        /// <summary>The core kind it flies and fires like (itself for the core kinds; set by a themed builder).</summary>
+        EnemyKind role;
+
+        // Themed looks, one file per theme. Each sets done when it built this Kind: model children under
+        // `model`, and color, Hp, Radius, Points and role.
+        partial void BuildSea(ref bool done);
+        partial void BuildGut(ref bool done);
+        partial void BuildRig(ref bool done);
 
         public static Enemy Create(EnemyKind kind, Transform parent)
         {
@@ -51,6 +65,7 @@ namespace StarGyre
         {
             model = new GameObject("Model").transform;
             model.SetParent(transform, false);
+            role = Kind;
             switch (Kind)
             {
                 case EnemyKind.Drone:
@@ -95,6 +110,21 @@ namespace StarGyre
                     MeshKit.Child(model, "Wings", MeshKit.Star(3, 0.65f, 0.18f, 0.12f), Look.Lit(color, 0.3f), Vector3.zero, Vector3.zero);
                     MeshKit.Child(model, "Eye", MeshKit.Octa(0.12f, 0.12f, 0.12f), Look.Glow(Look.Danger, 3f), new Vector3(0, 0, -0.12f), Vector3.zero);
                     Hp = 1; Radius = 0.55f; Points = 150; break;
+                default:
+                {
+                    bool done = false;
+                    BuildSea(ref done);
+                    if (!done) BuildGut(ref done);
+                    if (!done) BuildRig(ref done);
+                    if (!done)
+                    {
+                        // A themed kind whose file isn't in yet: a plain drone, so nothing breaks.
+                        color = new Color(0.35f, 0.75f, 1f);
+                        MeshKit.Child(model, "Body", MeshKit.Octa(0.55f, 0.42f, 0.32f), Look.Lit(color, 0.45f), Vector3.zero, Vector3.zero);
+                        Hp = 1; Radius = 0.6f; Points = 100; role = EnemyKind.Drone;
+                    }
+                    break;
+                }
             }
             renderers = model.GetComponentsInChildren<MeshRenderer>();
             baseMats = new Material[renderers.Length];
@@ -163,7 +193,7 @@ namespace StarGyre
         {
             float rot = Wave != null ? Wave.FormationRot : 0f;
             float breathe = Wave != null ? Wave.Breath : 0f;
-            float wobble = Kind == EnemyKind.Weaver ? Mathf.Sin(holdT * 3.2f + SlotAngle * 3f) * 0.22f : 0f;
+            float wobble = role == EnemyKind.Weaver ? Mathf.Sin(holdT * 3.2f + SlotAngle * 3f) * 0.22f : 0f;
             return Tunnel.Point(SlotAngle + rot + wobble, SlotZ + breathe * 1.5f, SlotScale);
         }
 
@@ -203,7 +233,7 @@ namespace StarGyre
                     transform.position = path;
                     if (u >= 1f) { State = Phase.Hold; holdT = 0f; }
                     // Late waves shoot on the way in.
-                    if (spec != null && spec.FireWhileEntering && (Kind == EnemyKind.Gunner) && u > 0.25f && u < 0.6f) TryFire(dt, game, ship, 1.4f);
+                    if (spec != null && spec.FireWhileEntering && (role == EnemyKind.Gunner) && u > 0.25f && u < 0.6f) TryFire(dt, game, ship, 1.4f);
                     break;
                 }
                 case Phase.Hold:
@@ -216,7 +246,7 @@ namespace StarGyre
                         break;
                     }
                     transform.position = HoldPos();
-                    if (Kind == EnemyKind.Gunner || Kind == EnemyKind.Bruiser) TryFire(dt, game, ship, 1f);
+                    if (role == EnemyKind.Gunner || role == EnemyKind.Bruiser) TryFire(dt, game, ship, 1f);
                     break;
                 }
                 case Phase.Dive:
@@ -234,7 +264,7 @@ namespace StarGyre
                         Die(game, false);
                         return;
                     }
-                    if (Kind == EnemyKind.Gunner && u < 0.4f) TryFire(dt, game, ship, 2f);
+                    if (role == EnemyKind.Gunner && u < 0.4f) TryFire(dt, game, ship, 2f);
                     if (u >= 1f)
                     {
                         if (Kind == EnemyKind.Bat || Wave == null) { Despawn(); return; }
@@ -254,7 +284,7 @@ namespace StarGyre
                 }
             }
 
-            float twirl = Kind == EnemyKind.Weaver ? holdT * 220f : Mathf.Sin(holdT * 2f) * 18f;
+            float twirl = role == EnemyKind.Weaver ? holdT * 220f : Mathf.Sin(holdT * 2f) * 18f;
             model.rotation = Tunnel.FaceCentre(Tunnel.AngleOf(transform.position)) * Quaternion.AngleAxis(twirl, Vector3.forward);
             if (Kind == EnemyKind.Satellite || Kind == EnemyKind.SatelliteCore) model.Rotate(spinAxis, 90f * dt, Space.Self);
 
@@ -274,7 +304,7 @@ namespace StarGyre
             fireTimer = (spec != null ? spec.FireEvery : 2.5f) * Random.Range(0.75f, 1.35f);
             float aim = ship.Angle + Random.Range(-0.12f, 0.12f);
             float speed = spec != null ? spec.ShotSpeed : 16f;
-            if (Kind == EnemyKind.Bruiser)
+            if (role == EnemyKind.Bruiser)
             {
                 for (int i = -1; i <= 1; i++) game.Shots.FireEnemy(transform.position, aim + i * 0.32f, speed * 0.85f, 1.1f);
             }
@@ -310,9 +340,9 @@ namespace StarGyre
         void Die(Game game, bool byPlayer)
         {
             Dead = true;
-            Effects.I.Burst(transform.position, color, Kind == EnemyKind.Bruiser ? 1.6f : 1f);
+            Effects.I.Burst(transform.position, color, role == EnemyKind.Bruiser ? 1.6f : 1f);
             AudioHub.I.Play(Sfx.Boom, 0.55f);
-            Juice.I.Shake(Kind == EnemyKind.Bruiser ? 0.2f : 0.08f);
+            Juice.I.Shake(role == EnemyKind.Bruiser ? 0.2f : 0.08f);
             if (byPlayer)
             {
                 int pts = Points * (State == Phase.Dive ? 2 : 1);
