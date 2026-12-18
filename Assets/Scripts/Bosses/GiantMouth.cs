@@ -223,7 +223,7 @@ namespace StarGyre
                 yield return Wait(0.5f);
                 yield return Bite();
                 Part sac = RandomLivePart();
-                if (sac != null) yield return AimedBurst(() => PartPos(sac), 3, 0.22f, 16f);
+                if (sac != null) yield return AimedBurst(() => PartPos(sac), 3, 0.22f, 16f, () => !sac.Alive);
                 yield return Wait(0.8f);
             }
         }

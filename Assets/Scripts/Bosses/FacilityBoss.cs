@@ -155,7 +155,7 @@ namespace StarGyre
                     for (int k = 0; k < 2; k++)
                     {
                         Part pod = RandomLivePart();
-                        if (pod != null) yield return AimedBurst(() => PartPos(pod), 3, 0.16f, 18f);
+                        if (pod != null) yield return AimedBurst(() => PartPos(pod), 3, 0.16f, 18f, () => !pod.Alive);
                         yield return Wait(0.45f);
                     }
                     yield return RingVolley(12, 70f, 13f);

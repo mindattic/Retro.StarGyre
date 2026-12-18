@@ -99,7 +99,7 @@ namespace StarGyre
                     yield return RingVolley(12, 65f, 13f);
                     yield return Wait(0.9f);
                     Part g = RandomLivePart();
-                    if (g != null) yield return AimedBurst(() => PartPos(g), 4, 0.17f, 18f);
+                    if (g != null) yield return AimedBurst(() => PartPos(g), 4, 0.17f, 18f, () => !g.Alive);
                     yield return Wait(0.6f);
                     yield return SpiralStream(12, 0.5f, 0.09f, 14f);
                     yield return Wait(1.0f);

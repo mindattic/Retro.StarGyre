@@ -247,10 +247,12 @@ namespace StarGyre
         }
 
         /// <summary>Snipes the player's angle from a point, a few shots in a row.</summary>
-        protected IEnumerator AimedBurst(System.Func<Vector3> from, int count, float interval, float speed)
+        /// <param name="stop">Ends the burst early: a part shot away mid-burst stops firing (RSG-T75).</param>
+        protected IEnumerator AimedBurst(System.Func<Vector3> from, int count, float interval, float speed, System.Func<bool> stop = null)
         {
             for (int i = 0; i < count; i++)
             {
+                if (stop != null && stop()) yield break;
                 if (PlayerReady) G.Shots.FireEnemy(from(), G.Player.Angle, speed, 1.1f);
                 yield return Wait(interval);
             }

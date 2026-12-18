@@ -335,6 +335,14 @@ namespace StarGyre
             get { int n = 0; for (int k = 0; k < SacCount; k++) if (!sacs[k].Alive) n++; return n; }
         }
 
+        protected override IEnumerator DeathSequence()
+        {
+            // A stab cut short by the kill must not leave its stinger out or its warning line blinking (RSG-T75).
+            for (int s = 0; s < stingLine.Length; s++) { stingLine[s] = 0f; stingExtend[s] = 0f; }
+            legsGlow = false;
+            yield return base.DeathSequence();
+        }
+
         protected override IEnumerator Fight()
         {
             yield return Wait(0.3f);

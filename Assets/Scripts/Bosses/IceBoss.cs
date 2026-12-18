@@ -138,7 +138,7 @@ namespace StarGyre
             while (AnyPartAliveIgnoringGlaze())
             {
                 Part shooter = RandomLivePart() ?? FirstLivePetal();
-                if (shooter != null) yield return AimedBurst(() => PetalTip(shooter), 4, 0.18f, 17f);
+                if (shooter != null) yield return AimedBurst(() => PetalTip(shooter), 4, 0.18f, 17f, () => !shooter.Alive);
                 yield return Wait(0.8f);
                 yield return RingVolley(12, 70f, 11f);
                 yield return Wait(0.9f);

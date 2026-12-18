@@ -135,7 +135,7 @@ namespace StarGyre
                 MeshKit.Child(head, "Barrel", MeshKit.Box(new Vector3(0.18f, 0.18f, 1.8f)), Look.Lit(Metal), new Vector3(0f, 0.1f, 1f), Vector3.zero);
                 MeshKit.Child(head, "Eye", MeshKit.Octa(0.15f, 0.15f, 0.1f), Look.Glow(Look.Danger, 3f), new Vector3(0f, 0.35f, 0.5f), Vector3.zero);
                 turrets[i] = new Turret { T = root, Head = head, FireIn = Random.Range(0.5f, 2f) };
-                PlaceTurret(i, Random.Range(10f, FarMax));
+                PlaceTurret(i, Random.Range(10f, FarMax), true);
             }
 
             Mesh boltMesh = MeshKit.Box(new Vector3(0.12f, 0.12f, 2.4f));
@@ -255,7 +255,7 @@ namespace StarGyre
             p.B.localRotation = Random.rotation;
         }
 
-        void PlaceTurret(int i, float z)
+        void PlaceTurret(int i, float z, bool init = false)
         {
             // Partners (0-1, 2-3, 4-5) sit on the same side of the view, so their fire never crosses the middle.
             Turret t = turrets[i];
@@ -266,7 +266,9 @@ namespace StarGyre
                 float a = Mathf.Atan2(partner.Pos.y, partner.Pos.x) + Random.Range(-0.5f, 0.5f);
                 float r = Random.Range(ClearRadius + 4f, 42f);
                 xy = new Vector2(Mathf.Cos(a) * r, Mathf.Sin(a) * r);
-                z = Mathf.Clamp(partner.Pos.z + Random.Range(-20f, 20f), NearMin, FarMax);
+                // RSG-T75: only the first layout takes the partner's depth; a recycled turret took it from a partner near
+                // the camera and popped in just ahead of the view, so it keeps its entry depth and borrows only the angle.
+                if (init) z = Mathf.Clamp(partner.Pos.z + Random.Range(-20f, 20f), NearMin, FarMax);
             }
             else xy = Around(ClearRadius + 4f, 42f);
             t.Pos = new Vector3(xy.x, xy.y, z);
@@ -286,6 +288,13 @@ namespace StarGyre
 
         Vector3 Drawn(Vector3 p) => p + rail.Bend(Mathf.Min(p.z, 130f));
 
+        /// <summary>Push a point out radially to at least minR from the axis (RSG-T75: the debris's keep-out, shared).</summary>
+        static void KeepOut(ref Vector3 p, float minR)
+        {
+            float r = Mathf.Sqrt(p.x * p.x + p.y * p.y);
+            if (r < minR && r > 0.01f) { float k = minR / r; p.x *= k; p.y *= k; }
+        }
+
         public void Tick(float dt, float railSpeed)
         {
             clock += dt;
@@ -304,6 +313,8 @@ namespace StarGyre
                 h.Pos += h.Vel * dt;
                 h.Pos.z -= railSpeed * (h.Capital ? 0.6f : 0.9f) * dt;
                 if (OutOfRange(h.Pos.z)) { PlaceHulk(h, EntryZ()); }
+                // RSG-T75: hulks drift; keep them out of the middle of the view like the debris.
+                KeepOut(ref h.Pos, h.Capital ? 34f : ClearRadius + 3f);
                 h.T.localPosition = Drawn(h.Pos);
                 h.T.Rotate(h.Spin * dt, Space.Self);
                 // Fires breathe; a lit port now and then stutters.
@@ -412,6 +423,9 @@ namespace StarGyre
                 b = p.Centre + p.Axis * 1.3f + p.VelB * p.Gap;
                 if (p.Gap > 9f) PlacePair(p, p.Centre.z);
             }
+            // RSG-T75: a tumbling pair (or a wide one closing) could reach into the play area; held out like the debris.
+            KeepOut(ref a, ClearRadius - 1f);
+            KeepOut(ref b, ClearRadius - 1f);
             p.A.localPosition = Drawn(a);
             p.B.localPosition = Drawn(b);
             p.A.Rotate(p.SpinA * dt, Space.Self);

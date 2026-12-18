@@ -96,13 +96,13 @@ namespace StarGyre
                 if (!CoreOpen)
                 {
                     Part shooter = RandomLivePart();
-                    if (shooter != null) yield return AimedBurst(() => PartPos(shooter), 3, 0.2f, 17f);
+                    if (shooter != null) yield return AimedBurst(() => PartPos(shooter), 3, 0.2f, 17f, () => !shooter.Alive);
                     yield return Wait(0.7f);
                     yield return RingVolley(10, 70f, 12f);
                     yield return Wait(1.1f);
                     if (Random.value < 0.4f) SpinSpeed = -SpinSpeed;
                     shooter = RandomLivePart();
-                    if (shooter != null) yield return AimedBurst(() => PartPos(shooter), 4, 0.16f, 19f);
+                    if (shooter != null) yield return AimedBurst(() => PartPos(shooter), 4, 0.16f, 19f, () => !shooter.Alive);
                     yield return Wait(1.0f);
                 }
                 else

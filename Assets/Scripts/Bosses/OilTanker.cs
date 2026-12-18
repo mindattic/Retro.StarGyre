@@ -216,7 +216,7 @@ namespace StarGyre
                 else
                 {
                     Part p = RandomLivePart();
-                    if (p != null) yield return AimedBurst(() => PartPos(p), 3, 0.2f, 15f);
+                    if (p != null) yield return AimedBurst(() => PartPos(p), 3, 0.2f, 15f, () => !p.Alive);
                 }
                 if (!armed) yield return RingVolley(16, 62f, 14f);
                 yield return Wait(armed ? 0.9f : 0.55f);

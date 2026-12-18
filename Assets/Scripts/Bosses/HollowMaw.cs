@@ -127,7 +127,7 @@ namespace StarGyre
                 yield return Wait(0.6f);
                 yield return Lunge();
                 Part fang = RandomLivePart();
-                if (fang != null) yield return AimedBurst(() => PartPos(fang), 3, 0.2f, 17f);
+                if (fang != null) yield return AimedBurst(() => PartPos(fang), 3, 0.2f, 17f, () => !fang.Alive);
                 yield return Wait(0.9f);
             }
         }

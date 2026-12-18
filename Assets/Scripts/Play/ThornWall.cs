@@ -179,9 +179,12 @@ namespace StarGyre
         }
 
         /// <summary>Is the ring at this angle filled with vines (not an opening, not past its ends)?</summary>
+        /// <summary>The wall's sway off its centre, drawn and tested alike (RSG-T75).</summary>
+        float Sway => Mathf.Sin(Time.time * 1.3f + swayPhase) * 1.5f * Mathf.Deg2Rad;
+
         public bool Covers(float angle)
         {
-            float off = Tunnel.Delta(centre, angle);
+            float off = Tunnel.Delta(centre + Sway, angle);
             if (Mathf.Abs(off) >= half) return false;
             return !InGap(off, 0f);
         }
@@ -206,7 +209,7 @@ namespace StarGyre
             transform.position = new Vector3(0f, 0f, z);
             transform.localScale = new Vector3(scale, scale, scale);
             // The creepers creak and sway a little as they come.
-            pivot.localRotation = Quaternion.Euler(0, 0, centre * Mathf.Rad2Deg + Mathf.Sin(Time.time * 1.3f + swayPhase) * 1.5f);
+            pivot.localRotation = Quaternion.Euler(0, 0, (centre + Sway) * Mathf.Rad2Deg);
             ShowFade();
 
             PlayerShip ship = game.Player;
@@ -214,7 +217,7 @@ namespace StarGyre
             {
                 passed = true;
                 bool inside = ship.Alive && Covers(ship.Angle);
-                if (inside && !ship.Invulnerable) game.PlayerHit();
+                if (inside) { if (!ship.Invulnerable) game.PlayerHit(); }   // rolling through the solid part earns nothing (RSG-T75)
                 else if (ship.Alive)
                 {
                     AudioHub.I.Play(Sfx.WallPass, 0.7f, 1.1f);

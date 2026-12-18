@@ -111,6 +111,16 @@ namespace StarGyre
             p.FlamePhase = Random.value * 10f;
         }
 
+        /// <summary>
+        /// Re-enter behind the camera with the rail running back (RSG-T75): placed first so the depth is the new
+        /// scale's, then set just inside the "left behind" line; further back, it was recycled to the far end next frame.
+        /// </summary>
+        void EnterBehind(Platform p)
+        {
+            Place(p, NearZ);
+            p.Pos.z = NearZ - 12f * p.Scale + Random.Range(0.1f, 3f);
+        }
+
         public void Show(bool on)
         {
             gameObject.SetActive(on);
@@ -136,7 +146,8 @@ namespace StarGyre
                 Platform n = platforms[active++];
                 n.Live = true;
                 n.T.gameObject.SetActive(true);
-                Place(n, railSpeed >= 0f ? Random.Range(SpawnMin, SpawnMax) : NearZ - Random.Range(20f, 40f));
+                if (railSpeed >= 0f) Place(n, Random.Range(SpawnMin, SpawnMax));
+                else EnterBehind(n);
             }
 
             for (int i = 0; i < active; i++)
@@ -146,7 +157,7 @@ namespace StarGyre
                 float depth = 12f * p.Scale;
                 // Recycle at whichever end it left: behind the camera going forward, past the far spawn going back.
                 if (p.Pos.z < NearZ - depth) Place(p, Random.Range(SpawnMin, SpawnMax));
-                else if (p.Pos.z > SpawnMax + 15f) Place(p, NearZ - depth - Random.Range(0f, 15f));
+                else if (p.Pos.z > SpawnMax + 15f) EnterBehind(p);
 
                 float z = p.Pos.z;
                 p.T.localPosition = p.Pos + rail.Bend(Mathf.Min(z, 130f));

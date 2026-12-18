@@ -157,7 +157,7 @@ namespace StarGyre
                     {
                         Charge(p);
                         yield return Wait(0.45f);
-                        if (p.Alive) yield return AimedBurst(() => PartPos(p), 3, 0.22f, 15f);
+                        if (p.Alive) yield return AimedBurst(() => PartPos(p), 3, 0.22f, 15f, () => !p.Alive);
                     }
                 }
                 else

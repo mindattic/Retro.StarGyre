@@ -75,7 +75,8 @@ namespace StarGyre
 
         /// <summary>
         /// A fog and sky laid over whatever the scenery sets, weighted 0..1 (the ascent's black smoke and thinning
-        /// air, RSG-T62). Applied after the scenery ticks, so it wins; a theme change leaves it alone.
+        /// air, RSG-T62). Applied after the scenery ticks, so it wins; a theme change clears the weight (RSG-T75), so
+        /// whoever drives it must set it again after switching theme.
         /// </summary>
         public Color OverrideColor { get; set; }
         public float OverrideStart { get; set; } = 2f;
@@ -212,6 +213,9 @@ namespace StarGyre
             facility.Show(t.Scenery == Scenery.Facility);
             labyrinth.Show(t.Scenery == Scenery.Labyrinth);
             Lift = 0f;
+            // RSG-T75: quitting mid-ascent left the soot fog on for every later sector. The ascent's own loop sets the
+            // weight again in the same step it switches theme, so clearing it here costs it nothing.
+            OverrideWeight = 0f;
             SpeedScale = 1f;
             if (SpinDeg != 0f && Juice.I != null) { Juice.I.ShiftRoll(SpinDeg); SpinDeg = 0f; }
             if (!Active)

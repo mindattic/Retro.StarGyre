@@ -38,7 +38,11 @@ namespace StarGyre
         void Update()
         {
             Game g = Game.I;
-            if (g == null || g.State != Game.Mode.Title) { SelectOpen = false; return; }
+            if (g == null || g.State != Game.Mode.Title) { SelectOpen = false; leftTitle = true; return; }
+            // The press that left game over or victory must not also click the title's buttons (RSG-T75).
+            if (leftTitle) { holdTitle = true; leftTitle = false; }
+            if (holdTitle && !PointerDown()) holdTitle = false;
+            if (TunerOverlay.Visible) return;
             if (!SelectOpen)
             {
                 // Tab or a pad's Y opens the grid from the title.
@@ -66,13 +70,19 @@ namespace StarGyre
                 if (pad.dpad.right.wasPressedThisFrame) dx++;
                 if (pad.dpad.up.wasPressedThisFrame) dy--;
                 if (pad.dpad.down.wasPressedThisFrame) dy++;
-                if (pad.buttonSouth.wasPressedThisFrame || pad.startButton.wasPressedThisFrame) go = true;
+                if (pad.buttonSouth.wasPressedThisFrame) go = true;   // not Start: it would also pause the new run (RSG-T75)
                 if (pad.buttonEast.wasPressedThisFrame) back = true;
             }
             cursor = Mathf.Clamp(cursor + dx + dy * SelectColumns, 0, Levels.Count - 1);
             if (back) SelectOpen = false;
             else if (go) { SelectOpen = false; g.StartCampaign(cursor); }
         }
+
+        bool leftTitle, holdTitle;
+
+        static bool PointerDown()
+            => (Mouse.current != null && Mouse.current.leftButton.isPressed)
+               || (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed);
 
         void SectorSelect(Game g, float w, float h)
         {
@@ -124,6 +134,14 @@ namespace StarGyre
         }
 
         void Title(Game g, float w, float h)
+        {
+            // Buttons sleep under the tuner and until the press that came here from game over lets go (RSG-T75).
+            GUI.enabled = !TunerOverlay.Visible && !holdTitle;
+            TitleScreen(g, w, h);
+            GUI.enabled = true;
+        }
+
+        void TitleScreen(Game g, float w, float h)
         {
             if (SelectOpen) { SectorSelect(g, w, h); return; }
             float pulse = 0.85f + Mathf.Sin(Time.unscaledTime * 2.2f) * 0.15f;

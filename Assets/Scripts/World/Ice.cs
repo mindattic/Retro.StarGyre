@@ -150,9 +150,19 @@ namespace StarGyre
             float w = wall ? Random.Range(5f, 9f) : Random.Range(2.2f, 5f);
             // Spires stand well off to the sides so they frame the canyon without covering the ring.
             float x = wall ? Side(24f, 38f) : Side(ClearRadius + 2f, 70f);
+            float d = w * Random.Range(1.6f, 2.6f);
+            // RSG-T75: a free 0..360 spin swung a wall's long side across the ring; held near along-flight, and pushed
+            // out so its inner edge stays 13 clear of the centre line.
+            float spin = Random.Range(-15f, 15f);
+            if (wall)
+            {
+                float rad = spin * Mathf.Deg2Rad;
+                float reach = w * Mathf.Cos(rad) + d * Mathf.Abs(Mathf.Sin(rad));
+                x = Mathf.Sign(x) * Mathf.Max(Mathf.Abs(x), 13f + reach);
+            }
             t.Pos = new Vector3(x, SeaY, z);
-            t.T.localScale = wall ? new Vector3(w, w * Random.Range(1.6f, 2.6f), h) : new Vector3(w, h, w);
-            t.T.localRotation = wall ? Quaternion.Euler(-90f, 0f, Random.Range(0f, 360f)) : Quaternion.Euler(Random.Range(-6f, 6f), Random.Range(0f, 360f), Random.Range(-6f, 6f));
+            t.T.localScale = wall ? new Vector3(w, d, h) : new Vector3(w, h, w);
+            t.T.localRotation = wall ? Quaternion.Euler(-90f, 0f, spin) : Quaternion.Euler(Random.Range(-6f, 6f), Random.Range(0f, 360f), Random.Range(-6f, 6f));
         }
 
         void SpawnSnow(int i, float z)

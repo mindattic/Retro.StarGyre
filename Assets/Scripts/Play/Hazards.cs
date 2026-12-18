@@ -267,7 +267,7 @@ namespace StarGyre
             {
                 passed = true;
                 bool inside = ship.Alive && Mathf.Abs(Tunnel.Delta(centre, ship.Angle)) < half;
-                if (inside && !ship.Invulnerable) game.PlayerHit();
+                if (inside) { if (!ship.Invulnerable) game.PlayerHit(); }   // rolling through the solid part earns nothing (RSG-T75)
                 else if (ship.Alive)
                 {
                     AudioHub.I.Play(Sfx.WallPass, 0.7f);

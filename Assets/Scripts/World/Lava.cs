@@ -325,7 +325,13 @@ namespace StarGyre
                 Volcano v = volcanoes[i];
                 v.Pos.z -= move;
                 if (v.Pos.z < NearZ - v.Radius) PlaceVolcano(v, Random.Range(SpawnMin, SpawnMax));
-                else if (v.Pos.z > FarZ + v.Radius) PlaceVolcano(v, NearZ - v.Radius - Random.Range(0f, 10f));
+                else if (v.Pos.z > FarZ + v.Radius)
+                {
+                    // RSG-T75: the radius is set first, then z goes just inside the "left behind" line; from the old
+                    // radius, and further back, it failed that test next frame and flipped ends every frame.
+                    PlaceVolcano(v, NearZ);
+                    v.Pos.z = NearZ - v.Radius + Random.Range(0.1f, 3f);
+                }
                 v.T.localPosition = v.Pos + B(v.Pos.z);
 
                 // The crater simmers, and flares white just before and during an eruption.

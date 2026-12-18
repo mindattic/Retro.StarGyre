@@ -134,14 +134,14 @@ namespace StarGyre
             while (AnyPartAlive)
             {
                 Part b = RandomLivePart();
-                if (b != null) yield return AimedBurst(() => PartPos(b), 4, 0.15f, 19f);
+                if (b != null) yield return AimedBurst(() => PartPos(b), 4, 0.15f, 19f, () => !b.Alive);
                 yield return Wait(0.7f);
                 yield return RingVolley(14, 60f, 13f);
                 yield return Wait(0.8f);
                 yield return SpiralStream(14, 0.45f, 0.08f, 14f);
                 yield return Wait(0.6f);
                 Part c = RandomLivePart();
-                if (c != null) yield return AimedBurst(() => PartPos(c), 3, 0.2f, 21f);
+                if (c != null) yield return AimedBurst(() => PartPos(c), 3, 0.2f, 21f, () => !c.Alive);
                 yield return Wait(0.9f);
             }
 
@@ -182,6 +182,9 @@ namespace StarGyre
 
         protected override IEnumerator DeathSequence()
         {
+            // Stop the fight and its shots before the chain reaction, as every other boss does (RSG-T75).
+            MarkDying();
+            G.Shots.ClearEnemyShots();
             openTarget = 1f;
             warning = true;
             // A chain reaction through the frame before the base sequence's final flash.

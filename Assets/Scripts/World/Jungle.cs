@@ -283,7 +283,9 @@ namespace StarGyre
             z -= speed * dt;
             fresh = z;
             if (z < NearZ - depth) { fresh = Random.Range(SpawnMin, SpawnMax); return true; }
-            if (z > SpawnMax + depth + 10f) { fresh = NearZ - depth - Random.Range(0f, 12f); return true; }
+            // RSG-T75: back in just inside the "left behind" line, not past it (it flipped ends every frame); half the
+            // depth since the re-placed thing may come out smaller (a new scale is at least half the old).
+            if (z > SpawnMax + depth + 10f) { fresh = NearZ - depth * 0.5f + Random.Range(0f, 2f); return true; }
             return false;
         }
 

@@ -47,6 +47,8 @@ namespace StarGyre
             public float Marker2Angle;
             public bool ShowMarker, ShowMarker2;
             public Vector3 FallVel, FallSpin;
+            public Vector3 ToolFall;          // a torn-off tool's own place: Boss.Tick would snap it back to the rim (RSG-T75)
+            public Quaternion ToolTurn;
         }
 
         readonly Arm[] arms = new Arm[ArmCount];
@@ -238,9 +240,11 @@ namespace StarGyre
                     // Torn off in the breakdown: it tumbles away.
                     a.FallVel += new Vector3(0f, -14f, 0f) * dt;
                     Vector3 step = a.FallVel * dt;
-                    a.Upper.position += step; a.Fore.position += step; a.Elbow.position += step; a.Tool.position += step;
+                    a.Upper.position += step; a.Fore.position += step; a.Elbow.position += step;
                     Quaternion r = Quaternion.Euler(a.FallSpin * dt);
-                    a.Upper.rotation = r * a.Upper.rotation; a.Fore.rotation = r * a.Fore.rotation; a.Tool.rotation = r * a.Tool.rotation;
+                    a.Upper.rotation = r * a.Upper.rotation; a.Fore.rotation = r * a.Fore.rotation;
+                    a.ToolFall += step; a.ToolTurn = r * a.ToolTurn;
+                    a.Tool.position = a.ToolFall; a.Tool.rotation = a.ToolTurn;
                     continue;
                 }
                 // Idle arms drift back over their shoulders; a wrecked tool's arm hangs limp.
@@ -444,7 +448,7 @@ namespace StarGyre
             yield return MoveExtend(a, 0.4f, 0.5f);
             a.Telegraph = false;
             Transform tool = a.Tool;
-            yield return AimedBurst(() => tool.position, 4 + cycle / 2, Mathf.Max(0.09f, 0.14f - 0.01f * cycle), 17f + cycle);
+            yield return AimedBurst(() => tool.position, 4 + cycle / 2, Mathf.Max(0.09f, 0.14f - 0.01f * cycle), 17f + cycle, () => seized || !a.P.Alive);   // a seized robot's tools are dead weight (RSG-T75)
             yield return MoveExtend(a, 0f, 0.4f);
             a.Busy = false;
         }
@@ -603,6 +607,8 @@ namespace StarGyre
             for (int k = 0; k < ArmCount; k++)
             {
                 Arm a = arms[(start + k) % ArmCount];
+                a.ToolFall = a.Tool.position;
+                a.ToolTurn = a.Tool.rotation;
                 a.Detached = true;
                 a.Tool.gameObject.SetActive(true);
                 Vector3 outward = new Vector3(a.Elbow.position.x, a.Elbow.position.y, 0f).normalized;

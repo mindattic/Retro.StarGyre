@@ -144,8 +144,9 @@ namespace StarGyre
             {
                 var it = new Item { T = new GameObject("Shaft").transform };
                 it.T.SetParent(root, false);
+                // RSG-T75: centred so the 36-tall walls stop at the floor; at -22 they poked up through it into the ring.
                 for (int s = -1; s <= 1; s += 2)
-                    MeshKit.Child(it.T, "Wall", box, wall[1], new Vector3(s * 4.5f, -22f, 0f), Vector3.zero).transform.localScale = new Vector3(0.6f, 36f, 9f);
+                    MeshKit.Child(it.T, "Wall", box, wall[1], new Vector3(s * 4.5f, -WallRadius - 18f, 0f), Vector3.zero).transform.localScale = new Vector3(0.6f, 36f, 9f);
                 for (int k = 0; k < 4; k++)
                     MeshKit.Child(it.T, "Ledge", box, Look.Glow(StripWhite, 1.8f - k * 0.4f), new Vector3(0f, -WallRadius - 2f - k * 9f, 4f), Vector3.zero).transform.localScale = new Vector3(8.4f, 0.25f, 0.5f);
                 it.Pos = new Vector3(Random.Range(-5f, 5f), 0f, Back + (i + 0.3f) * Span / ShaftCount);
