@@ -16,7 +16,7 @@ namespace StarGyre
 
         // Rail sectors (RSG-T52). The defaults are sectors 1-3's open space: no scenery, the orbit guide shown.
         public Scenery Scenery = Scenery.None;
-        public bool OrbitGuide = true;
+        public bool OrbitGuide = true;   // unused since the orbit ring is always shown (RSG-T76)
         public Color Rock = new Color(0.4f, 0.37f, 0.36f);
         public Color Dust = new Color(0.6f, 0.65f, 0.75f);
         public float RailSpeed = 26f;
@@ -45,7 +45,7 @@ namespace StarGyre
         MeshRenderer starRenderer;
         Transform[] rings;
         MeshRenderer[] ringRenderers;
-        MeshRenderer guide;
+        OrbitRing ring;
         Railscape rail;
         Theme theme = new Theme();
         float ringScroll;
@@ -81,7 +81,11 @@ namespace StarGyre
                 rings[i] = r.transform;
                 ringRenderers[i] = r.GetComponent<MeshRenderer>();
             }
-            guide = MeshKit.Make("Orbit Guide", MeshKit.Circle(Tunnel.RingRadius, 96), Look.Glow(theme.Accent, 0.35f), transform).GetComponent<MeshRenderer>();
+            // The orbit ring is the one circle always there, in every sector (RSG-T76).
+            var ringGo = new GameObject("Orbit Ring");
+            ringGo.transform.SetParent(transform, false);
+            ring = ringGo.AddComponent<OrbitRing>();
+            ring.Init();
             var railGo = new GameObject("Railscape");
             railGo.transform.SetParent(transform, false);
             rail = railGo.AddComponent<Railscape>();
@@ -100,8 +104,7 @@ namespace StarGyre
             theme = t;
             starRenderer.sharedMaterial = Look.Glow(t.Stars, 1.4f);
             for (int i = 0; i < RingCount; i++) ringRenderers[i].sharedMaterial = Look.Glow(t.Tunnel, 0.55f);
-            guide.sharedMaterial = Look.Glow(t.Accent, 0.35f);
-            guide.enabled = t.OrbitGuide;
+            ring.SetTheme(t);
             rail.SetTheme(t);
         }
 
@@ -109,6 +112,7 @@ namespace StarGyre
         {
             float dt = Time.deltaTime;
             rail.Tick(dt, SpeedBoost);
+            ring.Tick(dt, SpeedBoost);
             starRenderer.enabled = rail.StarsVisible;   // no sky inside rock or under water (RSG-T52, RSG-T57)
             float speed = theme.StarSpeed * SpeedBoost;
             bool bent = rail.Active;

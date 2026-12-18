@@ -136,6 +136,13 @@ namespace StarGyre.EditorTools
                 m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             });
             MakeMaterial("glow-unlit-00", "Universal Render Pipeline/Unlit", m => { });
+            // The sky dome's vertex-coloured gradient (RSG-T77): URP's particle unlit shader multiplies in vertex colour.
+            MakeMaterial("sky-vertex-00", "Universal Render Pipeline/Particles/Unlit", m =>
+            {
+                m.SetFloat("_ZWrite", 0f);
+                m.SetFloat("_Cull", 0f);
+                m.renderQueue = (int)RenderQueue.Background;
+            });
         }
 
         static void MakeMaterial(string name, string shaderName, System.Action<Material> setup)

@@ -55,28 +55,39 @@ Sectors 1-3 play in open space around the orbit:
 Sectors 4-15 ride a rail: no orbit guide and no ring-shaped walls, the world streams past and the rail bends.
 
 4. **Glass Front** - a roller-coaster ride through crystal asteroids that break apart into pieces you steer
-   through, while two rival empires fight a battle all around you. Boss: **Relay Warden**.
+   through, while two rival empires fight a battle all around you: sparse crystals, weavers among them, then a
+   shard storm. Boss: **Relay Warden**.
 5. **Tidefall** - descend to an ocean planet, skim the sea, plunge into a tube and fight on under the water among
-   alien whales and angler fish. Boss: the **Great Mouth**, which swallows you.
-6. **Long Gut** - inside the sea eel: germs, bugs and leeches, fat blockages to find a way through. Boss: the
-   **Gut Louse**, whose planted legs you stay between; beating it throws you back out and up out of the sea.
-7. **Rig Field** - over the sea into a field of oil platforms and their construction crews. Boss: a burning **oil
-   tanker** lobbing cannonballs and flaming drums; then you rocket up through its smoke into space.
-8. **Ship Graveyard** - the wreckage of the Glass Front war, turrets still firing, jams of wreck to squeeze through.
-   Boss: the **Wrecker**, a many-armed salvage robot, open only while its claw flashes before it grabs.
+   alien whales and angler fish, whose lantern shots come slow but thick among coral shards. Boss: the **Great
+   Mouth**, which swallows you.
+6. **Long Gut** - inside the sea eel: germs, bugs and leeches, fat blockages to find a way through - still, then
+   creeping, then with germs swarming through them, then the gut clenching. Boss: the **Gut Louse**, whose planted
+   legs you stay between; beating it throws you back out and up out of the sea.
+7. **Rig Field** - over the sea into a field of oil platforms and their construction crews: pincer crews that rush
+   and dive, cranes that hang back and snipe, then two crews at once. Boss: a burning **oil tanker** lobbing
+   cannonballs and flaming drums; then you rocket up through its smoke into space.
+8. **Ship Graveyard** - the wreckage of the Glass Front war, dead turrets still firing from the back, jams of wreck
+   to squeeze through that close and turn as they come. Boss: the **Wrecker**, a many-armed salvage robot, open only
+   while its claw flashes before it grabs.
 9. **Dreaming Nebula** - a psychedelic cloud: lights flash unseen in the fog, ribbons of light come close to look
-   at you, and an endless space worm dives across your path; shoot open its carapace's flashing spots. Boss: the
-   worm's mosquito-faced **head**, poking in from the fog.
-10. **Deep Hollow** - a winding cavern lit by crystals, its roof and floor coming down in rockfalls. Boss: **Hollow
-   Maw**.
-11. **Frostfall** - low over an ice planet: a frozen sea, spires, a blizzard and aurora. Boss: the **Rime Bloom**.
-12. **Caldera** - a lava sea under erupting volcanoes that rain bombs where their marks blink. Boss: **the Caldera**,
-    a living volcano.
-13. **Verdance** - down a gorge through an alien jungle: giant trees, vines, glowing flora. Boss: a monstrous bloom.
-14. **Black Lab** - a secret research facility: machinery halls, specimen tanks and blinking security-laser gates.
-    Boss: **the Warden**.
+   at you, and an endless space worm dives across your path, faster each time; shoot open its carapace's flashing
+   spots. Boss: the worm's mosquito-faced **head**, poking in from the fog.
+10. **Deep Hollow** - a winding cavern lit by crystals, its roof and floor coming down in rockfalls until the whole
+   cavern collapses. Boss: **Hollow Maw**.
+11. **Frostfall** - low over an ice planet: a frozen sea, spires and aurora; shard fields thicken into a blizzard
+    while the frost flies in tight flocks. Boss: the **Rime Bloom**.
+12. **Caldera** - the fastest, swoopiest ride: a lava sea under erupting volcanoes that rain bombs where their marks
+    blink, building to volleys of three. Boss: **the Caldera**, a living volcano.
+13. **Verdance** - down a gorge through an alien jungle: wasps swarming from every side, spore pods that burst into
+    seeds, thorn walls narrowing to one turning gap. Boss: a monstrous bloom.
+14. **Black Lab** - a secret research facility: machinery halls, specimen tanks and blinking security-laser gates
+    that come on a beat, with sentries sniping between them. Boss: **the Warden**.
 15. **Iron Citadel** - the labyrinth inside a vast battle station: twisting corridors and bulkheads with one or two
-    doors, some slamming shut. Boss: the **Citadel Core**.
+    doors, some slamming shut, guards between them, ending in a lockdown of narrow doors coming fast. Boss: the
+    **Citadel Core**.
+
+Each rail sector has a breather before its climax: the satellite trio, then a string of gold stars to shoot for
+free points.
 
 A bonus run between levels: shoot every gold star for a perfect bonus. Shooting the glowing centre satellite of a
 trio upgrades your gun (single, twin, then twin and faster).

@@ -475,6 +475,49 @@ namespace StarGyre
         }
     }
 
+    /// <summary>
+    /// Several steps at once (RSG-T79): a hazard run with a wave flying through it, so a sector can teach its hazard
+    /// alone and then mix it with enemies. Ends once every one of them has. The steps are driven here, a frame at a
+    /// time, like Unity runs nested coroutines - not started as coroutines of their own - so stopping the campaign
+    /// stops them too.
+    /// </summary>
+    public sealed class TogetherStep : Step
+    {
+        readonly Step[] steps;
+        public TogetherStep(params Step[] steps) { this.steps = steps; }
+
+        public override IEnumerator Run(Game g)
+        {
+            var running = new List<Stack<IEnumerator>>();
+            foreach (Step s in steps)
+            {
+                var stack = new Stack<IEnumerator>();
+                stack.Push(s.Run(g));
+                running.Add(stack);
+            }
+            while (true)
+            {
+                bool any = false;
+                foreach (Stack<IEnumerator> stack in running) if (Advance(stack)) any = true;
+                if (!any) yield break;
+                yield return null;
+            }
+        }
+
+        /// <summary>One frame of a step: a yielded IEnumerator runs nested, starting at once. False once it is done.</summary>
+        static bool Advance(Stack<IEnumerator> stack)
+        {
+            while (stack.Count > 0)
+            {
+                IEnumerator top = stack.Peek();
+                if (!top.MoveNext()) { stack.Pop(); continue; }
+                if (top.Current is IEnumerator inner) { stack.Push(inner); continue; }
+                return true;
+            }
+            return false;
+        }
+    }
+
     public sealed class BossStep : Step
     {
         readonly Func<Boss> make;
@@ -600,10 +643,37 @@ namespace StarGyre
         // ---------------------------------------------------------------- the rail sectors (RSG-T52)
         // No rings and no ring-shaped walls: each flies a bending rail through dust and rock (Railscape), and its
         // obstacles are rocks - single ones, runs, and clusters you roll clear of.
+        //
+        // RSG-T79: each rail sector has its own character - one signature mechanic it teaches alone, then flies
+        // enemies through (TogetherStep), then pushes to a climax - on one arc: a calm opener, the hazard taught
+        // alone, the hazard with enemies, a breather (satellites and a gold run), the climax, WARNING, the boss.
+        // Each sector's climax wave is a touch harder than the last: dives from 1.9s down to 1.45s, fire from
+        // 2.3s down to 1.8s, shots from 16 up to 19.5. Waves flown through a hazard don't shoot and dive slowly,
+        // so there is always a readable way through.
+
+        static float Rnd => UnityEngine.Random.value * Tunnel.TwoPi;
+        static float Away(Game g, float min, float max)
+            => (g.Player.Alive ? g.Player.Angle : 0f) + (UnityEngine.Random.value < 0.5f ? -1f : 1f) * UnityEngine.Random.Range(min, max);
+
+        /// <summary>
+        /// The breather (RSG-T79): a harmless string of gold stars spiralling past, like the bonus run's - they never
+        /// dive or shoot, just fly their path and leave. Free points between the hazard and the climax.
+        /// </summary>
+        static void GoldRun(LevelDef l, string line, float spin, int count = 12)
+        {
+            l.Add(new BannerStep("", line, 1.8f));
+            l.Add(new WaveStep(new WaveSpec
+            {
+                Pattern = new string('*', count), Streams = 2, SpinTurns = spin, EnterTime = 3.4f, SwoopZ = 3.5f,
+                DiveEvery = 99f, FireEvery = 99f, TimeLimit = 7f
+            }));
+        }
 
         /// <summary>
         /// Level 4 (RSG-T56): a roller-coaster rail through a field of crystal asteroids that break apart as they
         /// come, while two rival empires fight a battle all around you; ends at the Relay Warden.
+        /// RSG-T79 - the crystal coaster: the widest, swoopiest ride, sparse crystals taught alone, then weavers
+        /// through them, then a shard storm.
         /// </summary>
         static LevelDef GlassFront()
         {
@@ -625,15 +695,22 @@ namespace StarGyre
             l.Add(new BannerStep("SECTOR 4", "GLASS FRONT", 2.6f));
             l.Add(new PowerUpStep());   // shoot it for twin laser, then plasma (RSG-T68)
             l.Add(new BannerStep("", "Two empires at war - you're just passing through", 2.4f));
-            l.Add(new CrystalStep(9f, 0.9f, 0.6f, 28f, glass));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "DDWWDDWWDDWWDDWW", Streams = 2, SpinTurns = 1.4f, DiveEvery = 2.4f, FireEvery = 2.6f, TimeLimit = 24f }));
+            // Calm opener: drones and weavers, nobody shooting yet.
+            l.Add(new WaveStep(new WaveSpec { Pattern = "DDDDWWWWDDDDWWWW", Streams = 2, SpinTurns = 1.2f, DiveEvery = 2.8f, FireEvery = 99f, TimeLimit = 22f }));
             l.Add(new BannerStep("", "The crystals break apart - steer through the pieces", 2.2f));
-            l.Add(new CrystalStep(12f, 0.7f, 0.75f, 30f, glass));
+            l.Add(new CrystalStep(10f, 1.0f, 0.5f, 26f, glass));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "DGDWDGDWDGDWDGDW", Streams = 2, SpinTurns = -1.4f, DiveEvery = 2.4f, FireEvery = 2.6f, TimeLimit = 24f }));
+            // Weavers swooping through a thin crystal run.
+            l.Add(new TogetherStep(
+                new CrystalStep(12f, 1.2f, 0.4f, 27f, glass),
+                new WaveStep(new WaveSpec { Pattern = "WWWWWWWWWWWW", Streams = 3, SpinTurns = 1.6f, DiveEvery = 2.6f, FireEvery = 99f, TimeLimit = 22f })));
             l.Add(new SatelliteStep());
-            l.Add(new WaveStep(new WaveSpec { Pattern = "GWGWGWGWGWGWGWGW", Streams = 3, SpinTurns = -1.5f, TwoRings = true, DiveEvery = 2.1f, FireEvery = 2.4f, TimeLimit = 26f }));
-            l.Add(new CrystalStep(12f, 0.55f, 0.8f, 32f, glass));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "BDDDBDDDBDDDBDDDBDDD", Streams = 4, SpinTurns = 1.2f, TwoRings = true, DiveEvery = 1.9f, FireEvery = 2.3f, FireWhileEntering = true, TimeLimit = 28f }));
+            GoldRun(l, "Gold drifting through the battle - free points", 1.4f);
+            l.Add(new BannerStep("", "Shard storm!", 1.6f));
+            l.Add(new CrystalStep(14f, 0.6f, 0.8f, 31f, glass));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "BDDDBDDDBDDDBDDDBDDD", Streams = 4, SpinTurns = 1.2f, TwoRings = true, DiveEvery = 1.9f, FireEvery = 2.3f, ShotSpeed = 16f, FireWhileEntering = true, TimeLimit = 28f }));
             l.Add(new PowerUpStep(22f, 3f));
+            l.Add(new BannerStep("WARNING", "The front line's Warden turns to face you", 2.4f));
             l.Add(new BossStep(() => new GameObject("Relay Warden").AddComponent<RelayWarden>()));
             return l;
         }
@@ -642,6 +719,8 @@ namespace StarGyre
         /// Level 5 (RSG-T57): down to an ocean planet - the descent, skimming the sea, a plunge into a tube, then
         /// on under the water fighting alien whales and angler fish; ends at the Giant Mouth, which swallows you
         /// (RSG-T58) and runs straight into sector 6.
+        /// RSG-T79 - three movements, sky, sea and deep, each with its own foes; under water the anglers' lantern
+        /// shots come slow but thick, among coral shards.
         /// </summary>
         static LevelDef Tidefall()
         {
@@ -650,17 +729,26 @@ namespace StarGyre
             l.Add(new OceanCueStep(OceanPhase.Descent));
             l.Add(new BannerStep("SECTOR 5", "TIDEFALL", 2.6f));
             l.Add(new PowerUpStep());   // shoot it for twin laser, then plasma (RSG-T68)
-            l.Add(new WaveStep(new WaveSpec { Pattern = "WGWGWGWGWGWGWGWG", Streams = 2, SpinTurns = 1.6f, DiveEvery = 2.1f, FireEvery = 2.3f, ShotSpeed = 16f, TimeLimit = 24f }));
+            // The sky: weavers only, then gunners join.
+            l.Add(new WaveStep(new WaveSpec { Pattern = "WWWWWWWWWWWWWWWW", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.6f, FireEvery = 99f, TimeLimit = 22f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "WGWGWGWGWGWG", Streams = 2, SpinTurns = -1.6f, DiveEvery = 2.2f, FireEvery = 2.4f, ShotSpeed = 16f, TimeLimit = 22f }));
+            // The sea: low and fast, strafing gunners.
             l.Add(new OceanCueStep(OceanPhase.Skim));
             l.Add(new BannerStep("", "Down to the sea", 2f));
             l.Add(new WaveStep(new WaveSpec { Pattern = "DDGGDDGGDDGGDDGG", Streams = 3, SpinTurns = -1.4f, TwoRings = true, DiveEvery = 2.0f, FireEvery = 2.3f, ShotSpeed = 16f, TimeLimit = 26f }));
             l.Add(new SatelliteStep());
-            l.Add(new WaveStep(new WaveSpec { Pattern = "BWWBWWBWWBWWBWWB", Streams = 3, SpinTurns = 1.3f, TwoRings = true, DiveEvery = 1.9f, FireEvery = 2.2f, ShotSpeed = 17f, TimeLimit = 26f }));
+            GoldRun(l, "Sun on the waves - free points", -1.5f);
+            l.Add(new WaveStep(new WaveSpec { Pattern = "BWWBWWBWWBWWBWWB", Streams = 3, SpinTurns = 1.3f, TwoRings = true, DiveEvery = 1.95f, FireEvery = 2.2f, ShotSpeed = 16f, TimeLimit = 26f }));
+            // The deep.
             l.Add(new BannerStep("", "Dive!", 1.6f));
             l.Add(new OceanCueStep(OceanPhase.Plunge, 3.5f));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "AAHAAHAAHAAH", Streams = 3, SpinTurns = -1.4f, TwoRings = true, DiveEvery = 2.0f, FireEvery = 2.2f, ShotSpeed = 15f, TimeLimit = 28f }));
-            l.Add(new CrystalStep(10f, 0.6f, 0.6f, 26f, coral));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "HHAAAAHHAAAAHHAAAA", Streams = 4, SpinTurns = 1.6f, TwoRings = true, DiveEvery = 1.8f, FireEvery = 2.0f, ShotSpeed = 15f, FireWhileEntering = true, TimeLimit = 30f }));
+            l.Add(new BannerStep("", "Coral shards - break them or slip between", 2f));
+            l.Add(new CrystalStep(8f, 0.9f, 0.5f, 24f, coral));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "AAHAAHAAHAAH", Streams = 3, SpinTurns = -1.4f, TwoRings = true, DiveEvery = 2.0f, FireEvery = 2.0f, ShotSpeed = 13f, TimeLimit = 26f }));
+            l.Add(new TogetherStep(
+                new CrystalStep(10f, 0.9f, 0.5f, 25f, coral),
+                new WaveStep(new WaveSpec { Pattern = "AAAAAAAA", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.8f, FireEvery = 2.6f, ShotSpeed = 12f, TimeLimit = 20f })));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "HHAAAAHHAAAAHHAAAA", Streams = 4, SpinTurns = 1.6f, TwoRings = true, DiveEvery = 1.85f, FireEvery = 1.9f, ShotSpeed = 14f, FireWhileEntering = true, TimeLimit = 30f }));
             l.Add(new PowerUpStep(22f, 3f));
             l.Add(new BannerStep("WARNING", "Something huge rises from the deep", 2.4f));
             l.Add(new BossStep(() => new GameObject("Giant Mouth").AddComponent<GiantMouth>()));
@@ -674,13 +762,15 @@ namespace StarGyre
             StarSpeed = 45f, TunnelSpeed = 0f, Music = 1,
             Scenery = Scenery.Ocean, OrbitGuide = false,
             Rock = new Color(0.3f, 0.35f, 0.4f), Dust = new Color(0.85f, 0.95f, 1f),
-            RailSpeed = 32f, RailBend = 0.6f, RailSwoop = 0.35f, FogStart = 60f, FogEnd = 300f
+            RailSpeed = 32f, RailBend = 0.6f, RailSwoop = 0.45f, FogStart = 60f, FogEnd = 300f   // RSG-T79: a little more swell
         };
 
         /// <summary>
         /// Level 6 (RSG-T59, RSG-T60): inside the sea eel that swallowed you - germs, bugs and leeches, fatty
         /// blockages to steer through, and at the back the leg parasite. Beating it gets you thrown out backwards,
         /// all the way up out of the sea.
+        /// RSG-T79 - the squeeze: a slow, heaving ride where the fat starts still with two ways through, then creeps,
+        /// then germs swarm through it, and at the end the gut clenches - one-gap blockages creeping both ways.
         /// </summary>
         static LevelDef LongGut()
         {
@@ -691,18 +781,24 @@ namespace StarGyre
                 StarSpeed = 0f, TunnelSpeed = 0f, Music = 2,
                 Scenery = Scenery.Gut, OrbitGuide = false,
                 Rock = new Color(0.6f, 0.25f, 0.28f), Dust = new Color(1f, 0.85f, 0.7f),
-                RailSpeed = 24f, RailBend = 0.45f, RailSwoop = 0.2f, FogStart = 18f, FogEnd = 95f
+                RailSpeed = 24f, RailBend = 0.45f, RailSwoop = 0.3f, FogStart = 18f, FogEnd = 95f
             };
             var l = new LevelDef { Name = "LONG GUT", Subtitle = "Sector 6", Theme = gut, FlowsOn = true };
             l.Add(new BannerStep("SECTOR 6", "LONG GUT", 2.6f));
             l.Add(new PowerUpStep());   // shoot it for twin laser, then plasma (RSG-T68)
-            l.Add(new WaveStep(new WaveSpec { Pattern = "EEEEEEEEEEEEEEEE", Streams = 2, SpinTurns = 1.4f, DiveEvery = 2.2f, FireEvery = 99f, TimeLimit = 22f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "EEEEEEEEEEEEEEEE", Streams = 2, SpinTurns = 1.4f, DiveEvery = 2.4f, FireEvery = 99f, TimeLimit = 22f }));
             l.Add(new BannerStep("", "Fat blockages - find the way through", 2.2f));
-            l.Add(new BlockageStep().Add(0.3f, 1, 0f).Add(2.4f, 1, 0.25f).Add(2.2f, 2, 0f).Add(2.2f, 1, -0.35f));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "UEUEUEUEUEUEUEUE", Streams = 3, SpinTurns = -1.5f, TwoRings = true, DiveEvery = 2.0f, FireEvery = 2.4f, TimeLimit = 26f }));
+            l.Add(new BlockageStep(26f).Add(0.3f, 2, 0f).Add(2.8f, 1, 0f).Add(2.6f, 1, 0.25f));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "UEUEUEUEUEUEUEUE", Streams = 3, SpinTurns = -1.5f, TwoRings = true, DiveEvery = 2.1f, FireEvery = 2.4f, TimeLimit = 26f }));
+            // Germs swarming through the fat.
+            l.Add(new TogetherStep(
+                new BlockageStep(26f).Add(0.5f, 2, 0.3f).Add(3.2f, 2, -0.3f).Add(3.2f, 1, 0f),
+                new WaveStep(new WaveSpec { Pattern = "EEEEEEEEEEEE", Streams = 3, SpinTurns = 1.6f, DiveEvery = 2.5f, FireEvery = 99f, TimeLimit = 20f })));
             l.Add(new SatelliteStep());
-            l.Add(new WaveStep(new WaveSpec { Pattern = "LUULUULUULUULUUL", Streams = 4, SpinTurns = 1.6f, TwoRings = true, DiveEvery = 1.8f, FireEvery = 2.1f, ShotSpeed = 16f, FireWhileEntering = true, TimeLimit = 28f }));
-            l.Add(new BlockageStep().Add(0.2f, 1, 0.4f).Add(1.9f, 2, -0.4f).Add(1.9f, 1, 0.5f).Add(1.7f, 2, -0.5f).Add(1.7f, 1, 0f));
+            GoldRun(l, "Something shiny got swallowed too", -1.3f);
+            l.Add(new WaveStep(new WaveSpec { Pattern = "LUULUULUULUULUUL", Streams = 4, SpinTurns = 1.6f, TwoRings = true, DiveEvery = 1.8f, FireEvery = 2.15f, ShotSpeed = 16.5f, FireWhileEntering = true, TimeLimit = 28f }));
+            l.Add(new BannerStep("", "The gut clenches - keep moving", 2f));
+            l.Add(new BlockageStep(28f).Add(0.2f, 1, 0.4f).Add(1.9f, 2, -0.45f).Add(1.9f, 1, 0.5f).Add(1.7f, 2, -0.5f).Add(1.7f, 1, 0.55f));
             l.Add(new PowerUpStep(22f, 3f));
             l.Add(new BannerStep("WARNING", "Something crawls along the walls", 2.4f));
             l.Add(new BossStep(() => new GameObject("Leg Parasite").AddComponent<LegParasite>()));
@@ -713,6 +809,8 @@ namespace StarGyre
         /// <summary>
         /// Level 7 (RSG-T61, RSG-T62): back over the sea, into a vast field of oil platforms and its construction
         /// crews; ends at the burning oil tanker, then the climb up through its smoke into space.
+        /// RSG-T79 - shift work: no hazards, all formation-craft. Pincer crews rush and dive but never shoot, crane
+        /// crews hang back and snipe; then they mix, the claws join, and at the end two crews work at once.
         /// </summary>
         static LevelDef RigField()
         {
@@ -728,16 +826,27 @@ namespace StarGyre
                     StarSpeed = 0f, TunnelSpeed = 0f, Music = 2,
                     Scenery = Scenery.Rig, OrbitGuide = false,
                     Rock = new Color(0.4f, 0.38f, 0.36f), Dust = new Color(0.9f, 0.9f, 0.85f),
-                    RailSpeed = 34f, RailBend = 0.55f, RailSwoop = 0.3f, FogStart = 60f, FogEnd = 260f
+                    // RSG-T79: fast and swooping between the platforms.
+                    RailSpeed = 36f, RailBend = 0.55f, RailSwoop = 0.45f, FogStart = 60f, FogEnd = 260f
                 }
             };
             l.Add(new BannerStep("SECTOR 7", "RIG FIELD", 2.6f));
             l.Add(new PowerUpStep());   // shoot it for twin laser, then plasma (RSG-T68)
-            l.Add(new WaveStep(new WaveSpec { Pattern = "PPPPPPPPPPPPPPPP", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.2f, FireEvery = 2.6f, TimeLimit = 24f }));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "RPRPRPRPRPRPRPRP", Streams = 3, SpinTurns = -1.5f, TwoRings = true, DiveEvery = 2.0f, FireEvery = 2.2f, ShotSpeed = 17f, TimeLimit = 26f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "PPPPPPPPPPPPPPPP", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.6f, FireEvery = 99f, TimeLimit = 22f }));
+            l.Add(new BannerStep("", "The crews dive - the cranes snipe", 2.2f));
+            // The rush: lots of pincers, a fast-turning formation, diving hard but never shooting.
+            l.Add(new WaveStep(new WaveSpec { Pattern = "PPPPPPPPPPPPPPPPPPPP", Streams = 4, SpinTurns = -1.8f, FormationSpin = 0.5f, DiveEvery = 1.4f, FireEvery = 99f, TimeLimit = 24f }));
+            // The snipers: a few cranes holding far back and firing.
+            l.Add(new WaveStep(new WaveSpec { Pattern = "RRRRRRRR", Streams = 2, SpinTurns = 1.2f, HoldZ = 15f, DiveEvery = 4f, FireEvery = 1.9f, ShotSpeed = 17f, TimeLimit = 22f }));
             l.Add(new SatelliteStep());
-            l.Add(new WaveStep(new WaveSpec { Pattern = "CPPCPPCPPCPPCPPC", Streams = 4, SpinTurns = 1.7f, TwoRings = true, DiveEvery = 1.8f, FireEvery = 2.0f, ShotSpeed = 17f, FireWhileEntering = true, TimeLimit = 28f }));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "CCRRPPCCRRPPCCRRPP", Streams = 4, SpinTurns = -1.8f, TwoRings = true, DiveEvery = 1.7f, FireEvery = 1.9f, ShotSpeed = 18f, FireWhileEntering = true, TimeLimit = 30f }));
+            GoldRun(l, "Payday on the wind - free points", 1.5f);
+            l.Add(new WaveStep(new WaveSpec { Pattern = "RPRPRPRPRPRPRPRP", Streams = 3, SpinTurns = -1.5f, TwoRings = true, DiveEvery = 2.0f, FireEvery = 2.2f, ShotSpeed = 17f, TimeLimit = 26f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "CPPCPPCPPCPPCPPC", Streams = 4, SpinTurns = 1.7f, TwoRings = true, DiveEvery = 1.85f, FireEvery = 2.2f, ShotSpeed = 17f, FireWhileEntering = true, TimeLimit = 28f }));
+            // Climax: a pincer rush and a claw-and-crane crew at once, the crew holding further back.
+            l.Add(new BannerStep("", "Two crews at once!", 1.6f));
+            l.Add(new TogetherStep(
+                new WaveStep(new WaveSpec { Pattern = "PPPPPPPPPPPP", Streams = 2, SpinTurns = 1.8f, FormationSpin = 0.45f, DiveEvery = 1.75f, FireEvery = 99f, TimeLimit = 26f }),
+                new WaveStep(new WaveSpec { Pattern = "CCRRCCRR", Streams = 2, SpinTurns = -1.4f, TwoRings = true, HoldZ = 13f, DiveEvery = 2.8f, FireEvery = 2.1f, ShotSpeed = 17f, FireWhileEntering = true, TimeLimit = 26f })));
             l.Add(new PowerUpStep(22f, 3f));
             l.Add(new BannerStep("WARNING", "A supertanker, burning", 2.4f));
             l.Add(new BossStep(() => new GameObject("Oil Tanker").AddComponent<OilTanker>()));
@@ -752,25 +861,35 @@ namespace StarGyre
             StarSpeed = 30f, TunnelSpeed = 0f, Music = 0,
             Scenery = Scenery.Graveyard, OrbitGuide = false,
             Rock = new Color(0.35f, 0.33f, 0.35f), Dust = new Color(0.8f, 0.75f, 0.7f),
-            RailSpeed = 26f, RailBend = 0.6f, RailSwoop = 0.25f, FogStart = 45f, FogEnd = 160f
+            RailSpeed = 24f, RailBend = 0.7f, RailSwoop = 0.2f, FogStart = 45f, FogEnd = 160f   // RSG-T79: a slow, eerie drift
         };
 
         /// <summary>
         /// Level 8 (RSG-T63): back in space, through the graveyard of the Glass Front war - both empires' wrecks,
         /// automated turrets still firing, debris colliding, and jams with one narrow way through.
+        /// RSG-T79 - threading the needle: wide jams first, then scissoring ones, then jams while dead turrets hang
+        /// back and keep firing, then a long run of tight, turning, closing jams.
         /// </summary>
         static LevelDef Graveyard()
         {
             var l = new LevelDef { Name = "SHIP GRAVEYARD", Subtitle = "Sector 8", Theme = GraveyardTheme() };
             l.Add(new BannerStep("SECTOR 8", "SHIP GRAVEYARD", 2.6f));
             l.Add(new PowerUpStep());   // shoot it for twin laser, then plasma (RSG-T68)
-            l.Add(new WaveStep(new WaveSpec { Pattern = "SSSSSSSSSSSSSSSS", Streams = 2, SpinTurns = 1.4f, DiveEvery = 2.2f, FireEvery = 2.6f, TimeLimit = 24f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "SSSSSSSSSSSSSSSS", Streams = 2, SpinTurns = 1.4f, DiveEvery = 2.6f, FireEvery = 99f, TimeLimit = 22f }));
             l.Add(new BannerStep("", "Wreckage ahead - squeeze through the gap", 2.2f));
-            l.Add(new WreckageStep().Add(0.3f, 22f).Add(2.6f, 20f, 0.2f).Add(2.4f, 18f, 0f, true).Add(2.4f, 18f, -0.3f));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "TSSTSSTSSTSSTSST", Streams = 3, SpinTurns = -1.5f, TwoRings = true, DiveEvery = 2.0f, FireEvery = 2.2f, ShotSpeed = 17f, TimeLimit = 26f }));
+            l.Add(new WreckageStep(24f).Add(0.3f, 24f).Add(3.0f, 22f).Add(2.8f, 20f, 0.2f));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "TSSTSSTSSTSSTSST", Streams = 3, SpinTurns = -1.5f, TwoRings = true, DiveEvery = 2.1f, FireEvery = 2.2f, ShotSpeed = 17f, TimeLimit = 26f }));
+            l.Add(new BannerStep("", "Some jams close as they come", 1.8f));
+            l.Add(new WreckageStep(26f).Add(0.3f, 20f, 0f, true).Add(2.8f, 18f, 0.25f, true));
+            // Dead turrets hanging back, still firing, while the jams come.
+            l.Add(new TogetherStep(
+                new WreckageStep(24f).Add(0.6f, 22f, 0.2f).Add(3.4f, 20f, -0.25f).Add(3.2f, 20f, 0f, true),
+                new WaveStep(new WaveSpec { Pattern = "TTTT", Streams = 2, SpinTurns = 1.3f, HoldZ = 14f, DiveEvery = 99f, FireEvery = 2.8f, ShotSpeed = 15f, TimeLimit = 16f })));
             l.Add(new SatelliteStep());
-            l.Add(new WreckageStep(28f).Add(0.2f, 16f, 0.35f).Add(2.1f, 16f, -0.35f, true).Add(2f, 14f, 0.4f).Add(1.9f, 14f, 0f, true).Add(1.9f, 15f, -0.45f));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "TTSSTTSSTTSSTTSSTT", Streams = 4, SpinTurns = 1.7f, TwoRings = true, DiveEvery = 1.8f, FireEvery = 2.0f, ShotSpeed = 18f, FireWhileEntering = true, TimeLimit = 30f }));
+            GoldRun(l, "Salvage - gold in the wrecks", -1.4f);
+            l.Add(new BannerStep("", "The jams thicken", 1.6f));
+            l.Add(new WreckageStep(28f).Add(0.2f, 16f, 0.35f).Add(2.1f, 16f, -0.35f, true).Add(2f, 15f, 0.4f).Add(1.9f, 14f, 0f, true).Add(1.9f, 15f, -0.45f));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "TTSSTTSSTTSSTTSSTT", Streams = 4, SpinTurns = 1.7f, TwoRings = true, DiveEvery = 1.75f, FireEvery = 2.1f, ShotSpeed = 17.5f, FireWhileEntering = true, TimeLimit = 30f }));
             l.Add(new PowerUpStep(22f, 3f));
             l.Add(new BannerStep("WARNING", "Something is salvaging the wrecks", 2.4f));
             l.Add(new BossStep(() => new GameObject("Wrecker").AddComponent<Wrecker>()));
@@ -781,13 +900,15 @@ namespace StarGyre
         /// Level 9 (RSG-T65, RSG-T66): a psychedelic nebula - lights flashing unseen in the fog, ribbons of light
         /// that come to look at you - and an endless space worm diving across your path; its mosquito-faced head is
         /// the boss.
+        /// RSG-T79 - the dream: the slowest, floatiest ride, waves on long lazy spirals, and the worm growing from a
+        /// slow first dive to a fast, sweeping one - once with weavers around it.
         /// </summary>
         static LevelDef Nebula()
         {
             var l = new LevelDef
             {
                 Name = "DREAMING NEBULA",
-                Subtitle = "Sector 10",
+                Subtitle = "Sector 9",
                 Theme = new Theme
                 {
                     Background = new Color(0.04f, 0.01f, 0.06f), Fog = new Color(0.2f, 0.05f, 0.25f),
@@ -795,32 +916,42 @@ namespace StarGyre
                     StarSpeed = 0f, TunnelSpeed = 0f, Music = 3,
                     Scenery = Scenery.Nebula, OrbitGuide = false,
                     Rock = new Color(0.5f, 0.3f, 0.6f), Dust = new Color(1f, 0.85f, 1f),
-                    RailSpeed = 24f, RailBend = 0.7f, RailSwoop = 0.3f, FogStart = 25f, FogEnd = 130f
+                    RailSpeed = 22f, RailBend = 0.8f, RailSwoop = 0.35f, FogStart = 25f, FogEnd = 130f
                 }
             };
             l.Add(new BannerStep("SECTOR 9", "DREAMING NEBULA", 2.6f));
             l.Add(new PowerUpStep());   // shoot it for twin laser, then plasma (RSG-T68)
             l.Add(new WaitStep(4f));
             l.Add(new BannerStep("", "Something is watching", 2.2f));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "WWWWWWWWWWWWWWWW", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.2f, FireEvery = 2.6f, TimeLimit = 24f }));
-            l.Add(new BannerStep("WARNING", "It has no end", 2.2f));
-            l.Add(new WormStep(30f, 1));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "WWWWWWWWWWWWWWWW", Streams = 2, SpinTurns = 2.2f, EnterTime = 3.4f, DiveEvery = 2.6f, FireEvery = 99f, TimeLimit = 24f }));
+            l.Add(new BannerStep("WARNING", "It has no end - the ring shows where it crosses", 2.4f));
+            l.Add(new WormStep(22f, 0));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "GWWGWWGWWGWWGWWG", Streams = 3, SpinTurns = -2.0f, TwoRings = true, EnterTime = 3.2f, DiveEvery = 2.0f, FireEvery = 2.3f, ShotSpeed = 15f, TimeLimit = 26f }));
             l.Add(new SatelliteStep());
-            l.Add(new WaveStep(new WaveSpec { Pattern = "GWWGWWGWWGWWGWWG", Streams = 3, SpinTurns = -1.6f, TwoRings = true, DiveEvery = 1.9f, FireEvery = 2.2f, ShotSpeed = 17f, TimeLimit = 26f }));
-            l.Add(new WormStep(36f, 2));
+            GoldRun(l, "The lights come close - catch them", 2.2f);
+            // The worm again, faster, with weavers drifting round it.
+            l.Add(new TogetherStep(
+                new WormStep(26f, 1),
+                new WaveStep(new WaveSpec { Pattern = "WWWWWWWW", Streams = 2, SpinTurns = 1.8f, EnterTime = 3.2f, DiveEvery = 2.8f, FireEvery = 99f, TimeLimit = 22f })));
+            l.Add(new WormStep(28f, 2));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "GGWWGGWWGGWWGGWWGG", Streams = 4, SpinTurns = 1.9f, TwoRings = true, EnterTime = 3.0f, DiveEvery = 1.7f, FireEvery = 2.0f, ShotSpeed = 17.5f, FireWhileEntering = true, TimeLimit = 28f }));
             l.Add(new PowerUpStep(22f, 3f));
             l.Add(new BannerStep("WARNING", "Its head comes looking for you", 2.4f));
             l.Add(new BossStep(() => new GameObject("Worm Head").AddComponent<WormHead>()));
             return l;
         }
 
-        /// <summary>Level 10: down a winding cavern lit by crystals, its roof and floor closing in; ends at the Hollow Maw.</summary>
+        /// <summary>
+        /// Level 10: down a winding cavern lit by crystals, its roof and floor closing in; ends at the Hollow Maw.
+        /// RSG-T79 - the cave-in: rockfalls from roof and floor taught one at a time, loose rock with weavers in it,
+        /// then the cavern collapsing - falls from every side and right on top of you.
+        /// </summary>
         static LevelDef DeepHollow()
         {
             var l = new LevelDef
             {
                 Name = "DEEP HOLLOW",
-                Subtitle = "Sector 9",
+                Subtitle = "Sector 10",
                 Theme = new Theme
                 {
                     Background = new Color(0.012f, 0.008f, 0.01f), Fog = new Color(0.03f, 0.02f, 0.025f),
@@ -828,31 +959,38 @@ namespace StarGyre
                     StarSpeed = 0f, TunnelSpeed = 0f, Music = 2,
                     Scenery = Scenery.Cavern, OrbitGuide = false,
                     Rock = new Color(0.36f, 0.3f, 0.32f), Dust = new Color(0.85f, 0.75f, 0.65f),
-                    RailSpeed = 30f, RailBend = 0.5f, FogStart = 22f, FogEnd = 105f
+                    RailSpeed = 32f, RailBend = 0.5f, FogStart = 22f, FogEnd = 105f
                 }
             };
             l.Add(new BannerStep("SECTOR 10", "DEEP HOLLOW", 2.6f));
             l.Add(new PowerUpStep());   // shoot it for twin laser, then plasma (RSG-T68)
-            l.Add(new WaveStep(new WaveSpec { Pattern = "GDDGDDGDDGDDGDDG", Streams = 2, SpinTurns = -1.5f, DiveEvery = 2.1f, FireEvery = 2.2f, ShotSpeed = 17f, TimeLimit = 24f }));
-            l.Add(new BannerStep("", "The roof is coming down", 1.8f));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "DDDDDDDDDDDDDDDD", Streams = 2, SpinTurns = -1.5f, DiveEvery = 2.6f, FireEvery = 99f, TimeLimit = 22f }));
+            l.Add(new BannerStep("", "The roof is coming down - roll clear", 2f));
+            l.Add(new ClusterStep().At(0.3f, Twelve, 140f, 6, 28f).At(3.0f, Six, 140f, 6, 28f));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "GDDGDDGDDGDDGDDG", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.1f, FireEvery = 2.2f, ShotSpeed = 17f, TimeLimit = 24f }));
             l.Add(new ClusterStep().At(0.3f, Twelve, 150f, 7, 30f).At(2.4f, Six, 150f, 7, 30f).At(2.2f, Twelve, 160f, 8, 32f));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "BWWBWWBWWBWWBWWB", Streams = 4, SpinTurns = 1.5f, TwoRings = true, DiveEvery = 1.9f, FireEvery = 2.1f, ShotSpeed = 17f, FireWhileEntering = true, TimeLimit = 26f }));
             l.Add(new SatelliteStep());
-            l.Add(new AsteroidStep(9f, 0.38f, 0.3f, 34f));
-            l.Add(new ClusterStep().At(0.2f, Three, 150f, 7, 32f).At(1.9f, Nine, 150f, 7, 34f).AtPlayer(1.9f, 140f, 7, 34f).At(1.7f, Twelve, 160f, 8, 36f));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "WWWWGGGGBBBBWWWWGGGG", Streams = 4, SpinTurns = -1.8f, TwoRings = true, DiveEvery = 1.7f, FireEvery = 1.9f, ShotSpeed = 18f, FireWhileEntering = true, TimeLimit = 30f }));
+            GoldRun(l, "Crystal glints - free points", -1.6f);
+            // Loose rock with weavers in it.
+            l.Add(new TogetherStep(
+                new AsteroidStep(14f, 0.6f, 0.25f, 32f),
+                new WaveStep(new WaveSpec { Pattern = "WWWWWWWWWWWW", Streams = 3, SpinTurns = 1.5f, TwoRings = true, DiveEvery = 2.4f, FireEvery = 99f, TimeLimit = 22f })));
+            l.Add(new BannerStep("", "The cavern is collapsing!", 1.8f));
+            l.Add(new ClusterStep().At(0.2f, Three, 150f, 7, 32f).At(1.9f, Nine, 150f, 7, 34f).AtPlayer(1.9f, 140f, 7, 34f).At(1.8f, Twelve, 160f, 8, 36f).AtPlayer(1.8f, 150f, 7, 36f));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "WWWWGGGGBBBBWWWWGGGG", Streams = 4, SpinTurns = -1.8f, TwoRings = true, DiveEvery = 1.65f, FireEvery = 1.95f, ShotSpeed = 18f, FireWhileEntering = true, TimeLimit = 30f }));
             l.Add(new PowerUpStep(22f, 3f));
+            l.Add(new BannerStep("WARNING", "Something stirs at the bottom", 2.4f));
             l.Add(new BossStep(() => new GameObject("Hollow Maw").AddComponent<HollowMaw>()));
             return l;
         }
 
         // ---------------------------------------------------------------- planets and stations (RSG-T70..T74)
 
-        static float Rnd => UnityEngine.Random.value * Tunnel.TwoPi;
-        static float Away(Game g, float min, float max)
-            => (g.Player.Alive ? g.Player.Angle : 0f) + (UnityEngine.Random.value < 0.5f ? -1f : 1f) * UnityEngine.Random.Range(min, max);
-
-        /// <summary>Level 11 (RSG-T70): low over an ice planet - frozen sea, spires, blizzard, aurora; ends at the Rime Bloom.</summary>
+        /// <summary>
+        /// Level 11 (RSG-T70): low over an ice planet - frozen sea, spires, blizzard, aurora; ends at the Rime Bloom.
+        /// RSG-T79 - the gathering blizzard: a slow glide where the shard fields grow from a scatter to a storm and
+        /// the frost flies in tight, fast-turning flocks that never shoot - the glaciers' spreads do the shooting.
+        /// </summary>
         static LevelDef Frostfall()
         {
             Color ice = new Color(0.72f, 0.84f, 0.95f);
@@ -865,25 +1003,40 @@ namespace StarGyre
                     Tunnel = ice, Stars = Color.white, Accent = new Color(0.35f, 0.95f, 1f),
                     StarSpeed = 0f, TunnelSpeed = 0f, Music = 3,
                     Scenery = Scenery.Ice, OrbitGuide = false,
-                    RailSpeed = 26f, RailBend = 0.6f, RailSwoop = 0.2f, FogStart = 30f, FogEnd = 170f
+                    RailSpeed = 26f, RailBend = 0.6f, RailSwoop = 0.25f, FogStart = 30f, FogEnd = 170f
                 }
             };
             l.Add(new BannerStep("SECTOR 11", "FROSTFALL", 2.6f));
             l.Add(new PowerUpStep());
-            l.Add(new WaveStep(new WaveSpec { Pattern = "FFFFFFFFFFFFFFFF", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.1f, FireEvery = 2.5f, TimeLimit = 24f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "FFFFFFFFFFFFFFFF", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.4f, FireEvery = 99f, TimeLimit = 22f }));
             l.Add(new BannerStep("", "Ice shards - break them or slip between", 2f));
-            l.Add(new CrystalStep(11f, 0.6f, 0.7f, 30f, ice));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "FFIFFIFFIFFIFFIF", Streams = 3, SpinTurns = -1.6f, TwoRings = true, DiveEvery = 1.9f, FireEvery = 2.2f, ShotSpeed = 17f, TimeLimit = 26f }));
+            l.Add(new CrystalStep(9f, 1.0f, 0.5f, 26f, ice));
+            l.Add(new BannerStep("", "They fly in tight flocks", 1.8f));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "FFFFFFFFFFFFFFFFFFFFFFFF", Streams = 4, SpinTurns = -1.6f, TwoRings = true, HoldZ = 9f, FormationSpin = 0.55f, DiveEvery = 1.9f, FireEvery = 99f, TimeLimit = 26f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "FFIFFIFFIFFIFFIF", Streams = 3, SpinTurns = 1.6f, TwoRings = true, DiveEvery = 2.0f, FireEvery = 2.2f, ShotSpeed = 17f, TimeLimit = 26f }));
+            // A flock through the shards.
+            l.Add(new TogetherStep(
+                new CrystalStep(12f, 0.8f, 0.6f, 28f, ice),
+                new WaveStep(new WaveSpec { Pattern = "FFFFFFFFFFFF", Streams = 2, SpinTurns = 1.4f, FormationSpin = 0.45f, DiveEvery = 2.4f, FireEvery = 99f, TimeLimit = 20f })));
             l.Add(new SatelliteStep());
-            l.Add(new CrystalStep(10f, 0.45f, 0.8f, 33f, ice));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "IIFFFFIIFFFFIIFFFF", Streams = 4, SpinTurns = 1.7f, TwoRings = true, DiveEvery = 1.7f, FireEvery = 2.0f, ShotSpeed = 18f, FireWhileEntering = true, TimeLimit = 30f }));
+            GoldRun(l, "Aurora - catch the lights", -1.5f);
+            l.Add(new BannerStep("", "Blizzard!", 1.6f));
+            l.Add(new CrystalStep(12f, 0.42f, 0.8f, 33f, ice));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "IIFFFFIIFFFFIIFFFF", Streams = 4, SpinTurns = 1.7f, TwoRings = true, FormationSpin = 0.4f, DiveEvery = 1.6f, FireEvery = 1.95f, ShotSpeed = 18f, FireWhileEntering = true, TimeLimit = 30f }));
             l.Add(new PowerUpStep(22f, 3f));
             l.Add(new BannerStep("WARNING", "The ice is blooming", 2.4f));
             l.Add(new BossStep(() => new GameObject("Rime Bloom").AddComponent<IceBoss>()));
             return l;
         }
 
-        /// <summary>Level 12 (RSG-T71): over a lava sea under erupting volcanoes that rain bombs; ends at the Caldera.</summary>
+        // The Caldera's three vents (RSG-T71), where lobbed bombs come from.
+        static readonly Vector3 VentL = new Vector3(-30f, 25f, 60f), VentR = new Vector3(30f, 25f, 60f), VentTop = new Vector3(0f, 35f, 70f);
+
+        /// <summary>
+        /// Level 12 (RSG-T71): over a lava sea under erupting volcanoes that rain bombs; ends at the Caldera.
+        /// RSG-T79 - the eruption: the fastest, swoopiest ride. Single bombs taught one at a time, then bombs
+        /// falling among embers, then the volcanoes erupt - a barrage that builds to volleys of three.
+        /// </summary>
         static LevelDef Caldera()
         {
             var l = new LevelDef
@@ -895,37 +1048,60 @@ namespace StarGyre
                     Tunnel = new Color(1f, 0.45f, 0.1f), Stars = new Color(1f, 0.7f, 0.4f), Accent = new Color(1f, 0.6f, 0.15f),
                     StarSpeed = 0f, TunnelSpeed = 0f, Music = 2,
                     Scenery = Scenery.Lava, OrbitGuide = false,
-                    RailSpeed = 30f, RailBend = 0.6f, RailSwoop = 0.4f, FogStart = 25f, FogEnd = 150f
+                    RailSpeed = 36f, RailBend = 0.7f, RailSwoop = 0.75f, FogStart = 25f, FogEnd = 150f
                 }
             };
             l.Add(new BannerStep("SECTOR 12", "CALDERA", 2.6f));
             l.Add(new PowerUpStep());
-            l.Add(new WaveStep(new WaveSpec { Pattern = "MMMMMMMMMMMMMMMM", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.1f, FireEvery = 2.4f, TimeLimit = 24f }));
-            l.Add(new BannerStep("", "Eruption! Watch where the bombs fall", 2.2f));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "MMMMMMMMMMMMMMMM", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.6f, FireEvery = 3.0f, ShotSpeed = 15f, TimeLimit = 22f }));
+            l.Add(new BannerStep("", "Lava bombs - get off the slice where the mark blinks", 2.4f));
             l.Add(new HazardStep()
-                .Add(0.3f, g => LavaBomb.Lob(g.HazardRoot, new Vector3(-30f, 25f, 60f), g.Player.Angle, 2.2f))
-                .Add(0.6f, g => LavaBomb.Lob(g.HazardRoot, new Vector3(30f, 25f, 60f), Away(g, 0.6f, 1.2f), 2.2f))
-                .Add(0.9f, g => LavaBomb.Create(g.HazardRoot, Rnd, 30f, true))
-                .Add(0.8f, g => LavaBomb.Lob(g.HazardRoot, new Vector3(0f, 35f, 70f), g.Player.Angle, 2f, true))
-                .Add(0.7f, g => LavaBomb.Create(g.HazardRoot, Away(g, 0.3f, 0.9f), 32f))
-                .Add(0.7f, g => LavaBomb.Lob(g.HazardRoot, new Vector3(-25f, 30f, 55f), g.Player.Angle, 1.9f)));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "MMVMMVMMVMMVMMVM", Streams = 3, SpinTurns = -1.6f, TwoRings = true, DiveEvery = 1.9f, FireEvery = 2.2f, ShotSpeed = 17f, TimeLimit = 26f }));
+                .Add(0.4f, g => LavaBomb.Create(g.HazardRoot, Away(g, 0.5f, 1.2f), 26f))
+                .Add(1.8f, g => LavaBomb.Create(g.HazardRoot, g.Player.Angle, 26f, true))
+                .Add(1.8f, g => LavaBomb.Lob(g.HazardRoot, VentL, g.Player.Angle, 2.4f))
+                .Add(1.8f, g => LavaBomb.Lob(g.HazardRoot, VentR, g.Player.Angle, 2.4f, true)));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "MMVMMVMMVMMVMMVM", Streams = 3, SpinTurns = -1.6f, TwoRings = true, DiveEvery = 2.0f, FireEvery = 2.3f, ShotSpeed = 17f, TimeLimit = 26f }));
+            // Bombs falling among a few embers.
+            l.Add(new TogetherStep(
+                new HazardStep()
+                    .Add(1.0f, g => LavaBomb.Create(g.HazardRoot, g.Player.Angle, 28f))
+                    .Add(2.2f, g => LavaBomb.Lob(g.HazardRoot, VentL, g.Player.Angle, 2.2f))
+                    .Add(2.2f, g => LavaBomb.Create(g.HazardRoot, Away(g, 0.4f, 0.9f), 28f, true))
+                    .Add(2.0f, g => LavaBomb.Lob(g.HazardRoot, VentR, g.Player.Angle, 2.2f))
+                    .Add(2.0f, g => LavaBomb.Lob(g.HazardRoot, VentTop, g.Player.Angle, 2.2f, true))
+                    .Add(2.0f, g => LavaBomb.Create(g.HazardRoot, g.Player.Angle, 30f)),
+                new WaveStep(new WaveSpec { Pattern = "MMMMMMMM", Streams = 2, SpinTurns = 1.4f, DiveEvery = 2.8f, FireEvery = 3.0f, ShotSpeed = 15f, TimeLimit = 20f })));
             l.Add(new SatelliteStep());
+            GoldRun(l, "Embers on the updraft - free points", 1.6f);
+            l.Add(new BannerStep("", "The volcanoes erupt!", 1.6f));
+            // The barrage: quickening single bombs, then volleys of three with room between and beyond them.
             l.Add(new HazardStep()
-                .Add(0.2f, g => LavaBomb.Lob(g.HazardRoot, new Vector3(-30f, 25f, 60f), g.Player.Angle, 1.8f, true))
-                .Add(0.5f, g => LavaBomb.Lob(g.HazardRoot, new Vector3(30f, 25f, 60f), g.Player.Angle + 0.5f, 1.8f))
-                .Add(0.5f, g => LavaBomb.Lob(g.HazardRoot, new Vector3(30f, 25f, 60f), g.Player.Angle - 0.5f, 1.8f))
-                .Add(0.7f, g => LavaBomb.Create(g.HazardRoot, Rnd, 34f, true))
-                .Add(0.5f, g => LavaBomb.Lob(g.HazardRoot, new Vector3(0f, 35f, 70f), g.Player.Angle, 1.7f))
-                .Add(0.5f, g => LavaBomb.Lob(g.HazardRoot, new Vector3(-30f, 25f, 60f), Away(g, 0.5f, 1f), 1.7f, true)));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "VVMMMMVVMMMMVVMMMM", Streams = 4, SpinTurns = 1.7f, TwoRings = true, DiveEvery = 1.7f, FireEvery = 2.0f, ShotSpeed = 18f, FireWhileEntering = true, TimeLimit = 30f }));
+                .Add(0.3f, g => LavaBomb.Lob(g.HazardRoot, VentL, g.Player.Angle, 2.0f, true))
+                .Add(1.2f, g => LavaBomb.Lob(g.HazardRoot, VentR, g.Player.Angle, 2.0f))
+                .Add(1.0f, g => LavaBomb.Create(g.HazardRoot, g.Player.Angle, 32f))
+                .Add(0.9f, g => LavaBomb.Lob(g.HazardRoot, VentTop, g.Player.Angle + 0.6f, 1.9f))
+                .Add(0.8f, g => LavaBomb.Lob(g.HazardRoot, VentL, g.Player.Angle, 1.8f, true))
+                .Add(0.15f, g => LavaBomb.Lob(g.HazardRoot, VentR, g.Player.Angle + 0.75f, 1.8f))
+                .Add(0.15f, g => LavaBomb.Lob(g.HazardRoot, VentTop, g.Player.Angle - 0.75f, 1.8f))
+                .Add(1.2f, g => LavaBomb.Create(g.HazardRoot, Away(g, 0.3f, 0.8f), 34f, true))
+                .Add(0.7f, g => LavaBomb.Lob(g.HazardRoot, VentR, g.Player.Angle, 1.7f))
+                .Add(0.6f, g => LavaBomb.Lob(g.HazardRoot, VentL, g.Player.Angle, 1.7f))
+                .Add(0.6f, g => LavaBomb.Create(g.HazardRoot, g.Player.Angle, 34f))
+                .Add(0.9f, g => LavaBomb.Lob(g.HazardRoot, VentTop, g.Player.Angle, 1.7f, true))
+                .Add(0.15f, g => LavaBomb.Lob(g.HazardRoot, VentL, g.Player.Angle + 0.8f, 1.7f))
+                .Add(0.15f, g => LavaBomb.Lob(g.HazardRoot, VentR, g.Player.Angle - 0.8f, 1.7f)));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "VVMMMMVVMMMMVVMMMM", Streams = 4, SpinTurns = 1.7f, TwoRings = true, DiveEvery = 1.6f, FireEvery = 1.9f, ShotSpeed = 18.5f, FireWhileEntering = true, TimeLimit = 30f }));
             l.Add(new PowerUpStep(22f, 3f));
             l.Add(new BannerStep("WARNING", "The mountain wakes", 2.4f));
             l.Add(new BossStep(() => new GameObject("The Caldera").AddComponent<LavaBoss>()));
             return l;
         }
 
-        /// <summary>Level 13 (RSG-T72): down a river gorge through an alien jungle; ends at its monstrous bloom.</summary>
+        /// <summary>
+        /// Level 13 (RSG-T72): down a river gorge through an alien jungle; ends at its monstrous bloom.
+        /// RSG-T79 - the swarm: a winding gorge where wasps pour in from six sides at once and thorn walls tighten
+        /// from two wide openings to one narrow, turning one; spore pods burst into seed rings when popped.
+        /// </summary>
         static LevelDef Verdance()
         {
             var l = new LevelDef
@@ -937,27 +1113,53 @@ namespace StarGyre
                     Tunnel = new Color(0.4f, 1f, 0.5f), Stars = new Color(0.8f, 1f, 0.7f), Accent = new Color(1f, 0.4f, 0.9f),
                     StarSpeed = 0f, TunnelSpeed = 0f, Music = 1,
                     Scenery = Scenery.Jungle, OrbitGuide = false,
-                    RailSpeed = 26f, RailBend = 0.7f, RailSwoop = 0.35f, FogStart = 20f, FogEnd = 130f
+                    RailSpeed = 27f, RailBend = 0.85f, RailSwoop = 0.4f, FogStart = 20f, FogEnd = 130f
                 }
             };
             l.Add(new BannerStep("SECTOR 13", "VERDANCE", 2.6f));
             l.Add(new PowerUpStep());
-            l.Add(new WaveStep(new WaveSpec { Pattern = "JJJJJJJJJJJJJJJJ", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.0f, FireEvery = 2.5f, TimeLimit = 24f }));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "JOJJOJJOJJOJJOJJ", Streams = 3, SpinTurns = -1.6f, TwoRings = true, DiveEvery = 1.9f, FireEvery = 2.2f, ShotSpeed = 16f, TimeLimit = 26f }));
-            l.Add(new SatelliteStep());
+            l.Add(new WaveStep(new WaveSpec { Pattern = "JJJJJJJJJJJJ", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.4f, FireEvery = 99f, TimeLimit = 22f }));
             l.Add(new BannerStep("", "Thorn walls - fly the gap", 2f));
             l.Add(new HazardStep()
-                .Add(0.3f, g => ThornWall.Create(g.HazardRoot, Rnd, Mathf.PI, 2, 26f, 0.2f))
-                .Add(2.4f, g => ThornWall.Create(g.HazardRoot, Rnd, Mathf.PI, 1, 26f, -0.3f))
-                .Add(2.3f, g => ThornWall.Create(g.HazardRoot, Rnd, Mathf.PI, 1, 28f, 0.35f, 18f)));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "OOJJJJOOJJJJOOJJJJ", Streams = 4, SpinTurns = 1.7f, TwoRings = true, DiveEvery = 1.7f, FireEvery = 2.0f, ShotSpeed = 17f, FireWhileEntering = true, TimeLimit = 30f }));
+                .Add(0.3f, g => ThornWall.Create(g.HazardRoot, Rnd, Mathf.PI, 2, 24f, 0f, 24f))
+                .Add(3.0f, g => ThornWall.Create(g.HazardRoot, Rnd, Mathf.PI, 2, 24f, 0.2f, 22f))
+                .Add(2.8f, g => ThornWall.Create(g.HazardRoot, Rnd, Mathf.PI, 1, 25f, -0.25f, 24f)));
+            // Six streams: wasps from every side at once.
+            l.Add(new BannerStep("", "Swarm! From every side", 1.6f));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "JJJJJJJJJJJJJJJJJJJJJJJJ", Streams = 6, SpinTurns = 1.8f, EnterTime = 2.3f, DiveEvery = 1.9f, FireEvery = 99f, TimeLimit = 26f }));
+            l.Add(new BannerStep("", "Pods burst into seeds when popped", 1.8f));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "JOJJOJJOJJOJJOJJ", Streams = 3, SpinTurns = -1.6f, TwoRings = true, DiveEvery = 2.0f, FireEvery = 2.3f, ShotSpeed = 16f, TimeLimit = 26f }));
+            l.Add(new SatelliteStep());
+            GoldRun(l, "Fireflies - free points", -1.7f);
+            // Wasps through the vines: wide openings, and a half-wall to fly round.
+            l.Add(new TogetherStep(
+                new HazardStep()
+                    .Add(0.6f, g => ThornWall.Create(g.HazardRoot, Rnd, Mathf.PI, 2, 24f, 0.15f, 24f))
+                    .Add(3.4f, g => ThornWall.Create(g.HazardRoot, g.Player.Angle, Mathf.PI * 0.5f, 0, 25f, -0.2f))
+                    .Add(3.4f, g => ThornWall.Create(g.HazardRoot, Rnd, Mathf.PI, 2, 25f, -0.2f, 24f)),
+                new WaveStep(new WaveSpec { Pattern = "JJJJJJJJJJJJ", Streams = 4, SpinTurns = 1.6f, DiveEvery = 2.4f, FireEvery = 99f, TimeLimit = 22f })));
+            l.Add(new BannerStep("", "The gorge closes in", 1.6f));
+            l.Add(new HazardStep()
+                .Add(0.2f, g => ThornWall.Create(g.HazardRoot, Rnd, Mathf.PI, 1, 27f, 0.35f, 21f))
+                .Add(2.2f, g => ThornWall.Create(g.HazardRoot, g.Player.Angle, Mathf.PI * 0.55f, 0, 28f, 0.3f))
+                .Add(2.0f, g => ThornWall.Create(g.HazardRoot, Rnd, Mathf.PI, 1, 28f, -0.4f, 20f))
+                .Add(2.0f, g => ThornWall.Create(g.HazardRoot, Rnd, Mathf.PI, 2, 29f, 0.45f, 19f))
+                .Add(1.9f, g => ThornWall.Create(g.HazardRoot, Rnd, Mathf.PI, 1, 29f, -0.45f, 20f)));
+            // Climax: a pod-and-wasp swarm with a second, wilder swarm behind it.
+            l.Add(new TogetherStep(
+                new WaveStep(new WaveSpec { Pattern = "OOJJJJOOJJJJ", Streams = 4, SpinTurns = 1.7f, TwoRings = true, DiveEvery = 1.55f, FireEvery = 1.9f, ShotSpeed = 18.5f, FireWhileEntering = true, TimeLimit = 28f }),
+                new WaveStep(new WaveSpec { Pattern = "JJJJJJJJ", Streams = 4, SpinTurns = -1.9f, HoldZ = 13f, DiveEvery = 2.4f, FireEvery = 99f, TimeLimit = 28f })));
             l.Add(new PowerUpStep(22f, 3f));
             l.Add(new BannerStep("WARNING", "Something in the canopy is hungry", 2.4f));
             l.Add(new BossStep(() => new GameObject("Thornmother").AddComponent<Thornmother>()));
             return l;
         }
 
-        /// <summary>Level 14 (RSG-T73): through a secret research facility's halls and laser gates; ends at the Warden.</summary>
+        /// <summary>
+        /// Level 14 (RSG-T73): through a secret research facility's halls and laser gates; ends at the Warden.
+        /// RSG-T79 - the timing sector: a tight, dead-steady ride. Laser gates taught slow and still, then a run of
+        /// gates on a beat, then gates while sentries snipe from the back, then fast-blinking turning gates.
+        /// </summary>
         static LevelDef BlackLab()
         {
             var l = new LevelDef
@@ -969,31 +1171,65 @@ namespace StarGyre
                     Tunnel = new Color(0.62f, 0.68f, 0.76f), Stars = Color.white, Accent = new Color(0.35f, 1f, 0.4f),
                     StarSpeed = 0f, TunnelSpeed = 0f, Music = 4,
                     Scenery = Scenery.Facility, OrbitGuide = false,
-                    RailSpeed = 28f, RailBend = 0.4f, RailSwoop = 0.15f, FogStart = 15f, FogEnd = 118f
+                    RailSpeed = 28f, RailBend = 0.3f, RailSwoop = 0f, FogStart = 15f, FogEnd = 118f
                 }
             };
             l.Add(new BannerStep("SECTOR 14", "BLACK LAB", 2.6f));
             l.Add(new PowerUpStep());
-            l.Add(new WaveStep(new WaveSpec { Pattern = "NNNNNNNNNNNNNNNN", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.0f, FireEvery = 2.4f, TimeLimit = 24f }));
-            l.Add(new BannerStep("", "Security lasers - time it", 2f));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "NNNNNNNNNNNN", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.6f, FireEvery = 3.0f, ShotSpeed = 15f, TimeLimit = 22f }));
+            l.Add(new BannerStep("", "Security lasers - slip between, or cross while they're dark", 2.4f));
             l.Add(new HazardStep()
-                .Add(0.3f, g => LaserGate.Create(g.HazardRoot, Rnd, 2, 22f))
-                .Add(2.4f, g => LaserGate.Create(g.HazardRoot, Rnd, 3, 22f, 0.3f))
-                .Add(2.4f, g => LaserGate.Create(g.HazardRoot, Rnd, 4, 24f, -0.4f, 1.4f)));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "NNKNNKNNKNNKNNKN", Streams = 3, SpinTurns = -1.6f, TwoRings = true, DiveEvery = 1.9f, FireEvery = 2.2f, ShotSpeed = 17f, TimeLimit = 26f }));
+                .Add(0.3f, g => LaserGate.Create(g.HazardRoot, Rnd, 2, 22f, 0f, 1.6f, 0.4f))
+                .Add(3.0f, g => LaserGate.Create(g.HazardRoot, Rnd, 3, 22f, 0f, 1.6f, 0.4f))
+                .Add(2.8f, g => LaserGate.Create(g.HazardRoot, Rnd, 3, 22f, 0.3f, 1.6f, 0.45f)));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "NNKNNKNNKNNKNNKN", Streams = 3, SpinTurns = -1.6f, TwoRings = true, DiveEvery = 2.0f, FireEvery = 2.3f, ShotSpeed = 17f, TimeLimit = 26f }));
+            // On the beat: a gate every period, each turning the other way.
+            l.Add(new BannerStep("", "Keep the beat", 1.6f));
+            l.Add(new HazardStep()
+                .Add(0.2f, g => LaserGate.Create(g.HazardRoot, Rnd, 4, 24f, 0.3f, 1.6f, 0.5f))
+                .Add(1.6f, g => LaserGate.Create(g.HazardRoot, Rnd, 4, 24f, -0.3f, 1.6f, 0.5f))
+                .Add(1.6f, g => LaserGate.Create(g.HazardRoot, Rnd, 4, 24f, 0.3f, 1.6f, 0.5f))
+                .Add(1.6f, g => LaserGate.Create(g.HazardRoot, Rnd, 4, 24f, -0.3f, 1.6f, 0.5f))
+                .Add(1.6f, g => LaserGate.Create(g.HazardRoot, Rnd, 5, 24f, 0f, 1.6f, 0.5f)));
+            // Sentries hanging back and sniping while the gates come.
+            l.Add(new TogetherStep(
+                new HazardStep()
+                    .Add(0.8f, g => LaserGate.Create(g.HazardRoot, Rnd, 3, 23f, 0.2f, 1.6f, 0.45f))
+                    .Add(3.0f, g => LaserGate.Create(g.HazardRoot, Rnd, 4, 23f, -0.25f, 1.6f, 0.45f))
+                    .Add(3.0f, g => LaserGate.Create(g.HazardRoot, Rnd, 4, 23f, 0.3f, 1.5f, 0.45f))
+                    .Add(3.0f, g => LaserGate.Create(g.HazardRoot, Rnd, 3, 23f, -0.3f, 1.5f, 0.5f)),
+                new WaveStep(new WaveSpec { Pattern = "NNNNNN", Streams = 2, SpinTurns = 1.3f, HoldZ = 13f, DiveEvery = 3.5f, FireEvery = 2.5f, ShotSpeed = 16f, TimeLimit = 20f })));
             l.Add(new SatelliteStep());
+            GoldRun(l, "Loose data cores - free points", 1.5f);
+            l.Add(new BannerStep("", "Lockdown - the lasers speed up", 1.8f));
             l.Add(new HazardStep()
-                .Add(0.2f, g => LaserGate.Create(g.HazardRoot, Rnd, 4, 24f, 0.5f, 1.4f))
+                .Add(0.2f, g => LaserGate.Create(g.HazardRoot, Rnd, 4, 24f, 0.5f, 1.4f, 0.5f))
                 .Add(2.1f, g => LaserGate.Create(g.HazardRoot, Rnd, 5, 24f, -0.5f, 1.3f, 0.55f))
-                .Add(2.1f, g => LaserGate.Create(g.HazardRoot, Rnd, 6, 26f, 0.6f, 1.2f, 0.55f)));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "KKNNNNKKNNNNKKNNNN", Streams = 4, SpinTurns = 1.7f, TwoRings = true, DiveEvery = 1.7f, FireEvery = 2.0f, ShotSpeed = 18f, FireWhileEntering = true, TimeLimit = 30f }));
+                .Add(2.1f, g => LaserGate.Create(g.HazardRoot, Rnd, 6, 26f, 0.6f, 1.2f, 0.55f))
+                .Add(2.0f, g => LaserGate.Create(g.HazardRoot, Rnd, 6, 26f, -0.7f, 1.2f, 0.6f)));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "KKNNNNKKNNNNKKNNNN", Streams = 4, SpinTurns = 1.7f, TwoRings = true, DiveEvery = 1.5f, FireEvery = 1.85f, ShotSpeed = 19f, FireWhileEntering = true, TimeLimit = 30f }));
             l.Add(new PowerUpStep(22f, 3f));
             l.Add(new BannerStep("WARNING", "Intruder alert", 2.4f));
             l.Add(new BossStep(() => new GameObject("The Warden").AddComponent<FacilityBoss>()));
             return l;
         }
 
-        /// <summary>Level 15 (RSG-T74): the labyrinth inside the Iron Citadel battle station; ends at its reactor core.</summary>
+        /// <summary>A Citadel bulkhead with two doors (RSG-T79), the first some way from the player; one may slam.</summary>
+        static MazeWall Doors(Game g, float halfDeg, float speed, float drift, bool slam, float apart = 2.6f)
+        {
+            float a = Away(g, 1.2f, 2.6f);
+            return MazeWall.Create(g.HazardRoot, new[] { a, a + apart }, halfDeg, speed, drift, slam ? UnityEngine.Random.Range(0, 2) : -1);
+        }
+
+        /// <summary>A Citadel bulkhead with one door, well away from the player (RSG-T79).</summary>
+        static MazeWall Door(Game g, float halfDeg, float speed, float drift)
+            => MazeWall.Create(g.HazardRoot, new[] { Away(g, 1.4f, 2.8f) }, halfDeg, speed, drift);
+
+        /// <summary>
+        /// Level 15 (RSG-T74): the labyrinth inside the Iron Citadel battle station; ends at its reactor core.
+        /// RSG-T79 - the maze run: the fastest ride with the hardest bends. Bulkheads with wide doors, then doors that
+        /// slam, then guards between the bulkheads, then the lockdown - narrower doors, faster walls, more slams.
+        /// </summary>
         static LevelDef IronCitadel()
         {
             var l = new LevelDef
@@ -1005,25 +1241,40 @@ namespace StarGyre
                     Tunnel = new Color(0.28f, 0.3f, 0.34f), Stars = Color.white, Accent = new Color(1f, 0.12f, 0.1f),
                     StarSpeed = 0f, TunnelSpeed = 0f, Music = 2,
                     Scenery = Scenery.Labyrinth, OrbitGuide = false,
-                    RailSpeed = 28f, RailBend = 0.4f, RailSwoop = 0.2f, FogStart = 18f, FogEnd = 125f
+                    RailSpeed = 34f, RailBend = 0.6f, RailSwoop = 0f, FogStart = 18f, FogEnd = 125f
                 }
             };
             l.Add(new BannerStep("SECTOR 15", "IRON CITADEL", 2.6f));
             l.Add(new PowerUpStep());
-            l.Add(new WaveStep(new WaveSpec { Pattern = "QQQQQQQQQQQQQQQQ", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.0f, FireEvery = 2.3f, TimeLimit = 24f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "XXXXXXXXXXXXXXXX", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.4f, FireEvery = 99f, TimeLimit = 22f }));
             l.Add(new BannerStep("", "Bulkheads - find the open door", 2f));
             l.Add(new HazardStep()
-                .Add(0.3f, g => { float a = Away(g, 1.2f, 2.4f); return MazeWall.Create(g.HazardRoot, new[] { a, a + 2.6f }, 22f, 26f, 0f); })
-                .Add(2.5f, g => { float a = Away(g, 1.4f, 2.6f); return MazeWall.Create(g.HazardRoot, new[] { a, a + 2.6f }, 22f, 26f, 0.2f, 0); })
-                .Add(2.5f, g => MazeWall.Create(g.HazardRoot, new[] { Away(g, 1.6f, 2.8f) }, 22f, 26f, -0.2f)));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "QQXQQXQQXQQXQQXQ", Streams = 3, SpinTurns = -1.6f, TwoRings = true, DiveEvery = 1.9f, FireEvery = 2.1f, ShotSpeed = 18f, TimeLimit = 26f }));
-            l.Add(new SatelliteStep());
+                .Add(0.3f, g => Doors(g, 26f, 24f, 0f, false))
+                .Add(3.0f, g => Doors(g, 24f, 24f, 0.15f, false))
+                .Add(2.8f, g => Door(g, 24f, 25f, 0f)));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "QQXQQXQQXQQXQQXQ", Streams = 3, SpinTurns = -1.6f, TwoRings = true, DiveEvery = 2.0f, FireEvery = 2.2f, ShotSpeed = 18f, TimeLimit = 26f }));
+            l.Add(new BannerStep("", "Doors slam - take the one that stays open", 2.2f));
             l.Add(new HazardStep()
-                .Add(0.2f, g => { float a = Away(g, 1.4f, 2.8f); return MazeWall.Create(g.HazardRoot, new[] { a, a + 2.6f }, 20f, 28f, 0.25f, 0); })
-                .Add(2.2f, g => MazeWall.Create(g.HazardRoot, new[] { Away(g, 1.8f, 3f) }, 20f, 28f, -0.25f))
-                .Add(2.2f, g => { float a = Away(g, 1.4f, 2.8f); return MazeWall.Create(g.HazardRoot, new[] { a, a + 2.4f }, 18f, 30f, 0.3f, 0); })
-                .Add(2.1f, g => MazeWall.Create(g.HazardRoot, new[] { Away(g, 2f, 3.1f) }, 18f, 30f, 0f)));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "XXQQQQXXQQQQXXQQQQ", Streams = 4, SpinTurns = 1.8f, TwoRings = true, DiveEvery = 1.7f, FireEvery = 1.9f, ShotSpeed = 18f, FireWhileEntering = true, TimeLimit = 30f }));
+                .Add(0.3f, g => Doors(g, 24f, 26f, 0f, true))
+                .Add(2.8f, g => Doors(g, 22f, 26f, 0.2f, true))
+                .Add(2.8f, g => Doors(g, 22f, 26f, -0.2f, true)));
+            // Guards hanging back between the bulkheads.
+            l.Add(new TogetherStep(
+                new HazardStep()
+                    .Add(0.8f, g => Doors(g, 24f, 26f, 0f, false))
+                    .Add(3.2f, g => Doors(g, 22f, 26f, 0.2f, true))
+                    .Add(3.2f, g => Door(g, 22f, 26f, -0.15f)),
+                new WaveStep(new WaveSpec { Pattern = "QQQQQQ", Streams = 3, SpinTurns = 1.4f, HoldZ = 13f, DiveEvery = 3.2f, FireEvery = 2.5f, ShotSpeed = 17f, TimeLimit = 20f })));
+            l.Add(new SatelliteStep());
+            GoldRun(l, "The vault - free points", -1.6f);
+            l.Add(new BannerStep("", "Lockdown!", 1.6f));
+            l.Add(new HazardStep()
+                .Add(0.2f, g => Doors(g, 20f, 28f, 0.25f, true))
+                .Add(2.2f, g => Door(g, 20f, 30f, -0.25f))
+                .Add(2.1f, g => Doors(g, 18f, 30f, 0.3f, true, 2.4f))
+                .Add(2.0f, g => Door(g, 18f, 32f, 0.3f))
+                .Add(1.9f, g => Doors(g, 18f, 32f, -0.3f, true, 2.4f)));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "XXQQQQXXQQQQXXQQQQ", Streams = 4, SpinTurns = 1.8f, TwoRings = true, DiveEvery = 1.45f, FireEvery = 1.8f, ShotSpeed = 19.5f, FireWhileEntering = true, TimeLimit = 30f }));
             l.Add(new PowerUpStep(22f, 3f));
             l.Add(new BannerStep("WARNING", "The core is waking", 2.4f));
             l.Add(new BossStep(() => new GameObject("Citadel Core").AddComponent<CitadelCore>()));

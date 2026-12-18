@@ -92,6 +92,11 @@ namespace StarGyre
 
         public void Aberrate(float amount) => aberration = Mathf.Max(aberration, amount);
 
+        /// <summary>A quick field-of-view punch in degrees (positive widens), easing in and settling back (RSG-T78). It
+        /// is applied as a change on top of whatever the camera's FOV already is.</summary>
+        public void Kick(float degrees) { if (Mathf.Abs(degrees) > Mathf.Abs(fovTarget)) fovTarget = degrees; }
+        float fovTarget, fovKick, fovApplied;
+
         /// <summary>A slow camera bank, e.g. during warps.</summary>
         public float Bank { get; set; }
 
@@ -103,8 +108,12 @@ namespace StarGyre
         public Vector3 Sway { get; set; }
         Vector3 sway;
 
+        /// <summary>The sector look last set; the sky dome reads it to tell open space from scenery (RSG-T77).</summary>
+        public Theme Theme { get; private set; }
+
         public void SetTheme(Theme t)
         {
+            Theme = t;
             Cam.backgroundColor = t.Background;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
@@ -134,6 +143,12 @@ namespace StarGyre
 
             aberration = Mathf.Max(0f, aberration - dt * 2.2f);
             chroma.intensity.Override(Mathf.Clamp01(aberration));
+            // FOV kick (RSG-T78): the target decays, the kick chases it fast, and only the change is applied.
+            fovTarget *= Mathf.Exp(-dt * 7f);
+            if (Mathf.Abs(fovTarget) < 0.01f) fovTarget = 0f;
+            fovKick = Mathf.Lerp(fovKick, fovTarget, 1f - Mathf.Exp(-dt * 28f));
+            if (fovTarget == 0f && Mathf.Abs(fovKick) < 0.01f) fovKick = 0f;
+            if (fovKick != fovApplied) { Cam.fieldOfView += fovKick - fovApplied; fovApplied = fovKick; }
             flashAlpha = Mathf.Max(0f, flashAlpha - dt * 3.5f);
         }
 

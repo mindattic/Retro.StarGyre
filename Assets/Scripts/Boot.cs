@@ -22,6 +22,7 @@ namespace StarGyre
             root.AddComponent<GameInput>();
             root.AddComponent<AudioHub>();
             root.AddComponent<Juice>();
+            root.AddComponent<SkyDome>();   // the painted gradient sky behind everything (RSG-T77)
             root.AddComponent<Effects>();
             var space = new GameObject("Backdrop");
             space.transform.SetParent(root.transform, false);

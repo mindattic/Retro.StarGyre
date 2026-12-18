@@ -355,9 +355,12 @@ namespace StarGyre
         void Die(Game game, bool byPlayer)
         {
             Dead = true;
-            Effects.I.Burst(transform.position, color, role == EnemyKind.Bruiser ? 1.6f : 1f);
+            Effects.I.Burst(transform.position, color, role == EnemyKind.Bruiser ? 1.6f : 1f, shockRing: Railscape.I == null || !Railscape.I.Active);   // no rings on the rail (RSG-T78)
             AudioHub.I.Play(Sfx.Boom, 0.55f);
             Juice.I.Shake(role == EnemyKind.Bruiser ? 0.2f : 0.08f);
+            // RSG-T78: tumbling chunks of hull in its colour; a Bruiser breaks into more, bigger ones and a short hit-stop.
+            Effects.I.Debris(transform.position, color, role == EnemyKind.Bruiser ? 7 : 4, role == EnemyKind.Bruiser ? 1.3f : 0.85f);
+            if (byPlayer && role == EnemyKind.Bruiser) Juice.I.HitStop(0.04f);
             if (byPlayer)
             {
                 int pts = Points * (State == Phase.Dive ? 2 : 1);
