@@ -91,6 +91,18 @@ namespace StarGyre
         public const float SpawnZ = Tunnel.FarZ + 20f;
         const float FadeDepth = 50f;
         protected static float FadeAt(float z) => Tunnel.EaseInOut((SpawnZ - z) / FadeDepth);
+
+        /// <summary>How bright a wall's glow should be at depth z: full until just ahead of the ring, easing to a
+        /// quarter well behind it, so HDR edges sweeping past the lens don't bloom out the frame (RSG-T81).</summary>
+        protected static float PassDim(float z) => Mathf.Lerp(0.25f, 1f, Mathf.Clamp01((z + 4f) / 8f));
+
+        /// <summary>A glow piece's HDR colour (any channel over 1) scaled by dim; plain lit colours are left alone.</summary>
+        protected static Color DimGlow(Color c, float dim)
+        {
+            if (c.maxColorComponent <= 1f) return c;
+            Color d = c * dim; d.a = c.a;
+            return d;
+        }
     }
 
     /// <summary>A tumbling rock riding out from the centre along its angle. Small ones break; big ones take a beating.</summary>
@@ -281,12 +293,12 @@ namespace StarGyre
         void ShowFade()
         {
             float f = FadeAt(z);
-            if (f >= 1f && shownFade >= 1f) return;
-            if (Mathf.Abs(f - shownFade) < 0.01f && f < 1f) return;
-            shownFade = f;
+            float edge = f * PassDim(z);
+            if (Mathf.Abs(edge - shownFade) < 0.01f && (edge < 1f || shownFade >= 1f)) return;
+            shownFade = edge;
             Look.Fade(slabR, color, color * 0.7f, f);
-            Look.Fade(edgeAR, EdgeColor, Color.black, f);
-            Look.Fade(edgeBR, EdgeColor, Color.black, f);
+            Look.Fade(edgeAR, EdgeColor, Color.black, edge);
+            Look.Fade(edgeBR, EdgeColor, Color.black, edge);
         }
 
         public override bool ShotHits(float angle, float prevZ, float zz, Vector3 a, Vector3 b, int damage, Game game)

@@ -140,12 +140,11 @@ namespace StarGyre
 
         void ShowFade()
         {
-            float f = FadeAt(z);
-            if (f >= 1f && shownFade >= 1f) return;
-            if (Mathf.Abs(f - shownFade) < 0.01f && f < 1f) return;
-            shownFade = f;
+            float f = FadeAt(z), edge = f * PassDim(z);
+            if (Mathf.Abs(edge - shownFade) < 0.01f && (edge < 1f || shownFade >= 1f)) return;
+            shownFade = edge;
             Look.Fade(fatR, FatColor, FatColor * 0.2f, f);
-            for (int i = 0; i < edgeR.Length; i++) Look.Fade(edgeR[i], EdgeColor, Color.black, f);
+            for (int i = 0; i < edgeR.Length; i++) Look.Fade(edgeR[i], EdgeColor, Color.black, edge);
         }
 
         public override void Tick(float dt, Game game)

@@ -135,11 +135,10 @@ namespace StarGyre
 
         void ShowFade()
         {
-            float f = FadeAt(z);
-            if (f >= 1f && shownFade >= 1f) return;
-            if (Mathf.Abs(f - shownFade) < 0.01f && f < 1f) return;
-            shownFade = f;
-            for (int i = 0; i < renderers.Count; i++) Look.Fade(renderers[i], baseColors[i], emissions[i], f);
+            float f = FadeAt(z), dim = PassDim(z), key = f * dim;
+            if (Mathf.Abs(key - shownFade) < 0.01f && (key < 1f || shownFade >= 1f)) return;
+            shownFade = key;
+            for (int i = 0; i < renderers.Count; i++) Look.Fade(renderers[i], DimGlow(baseColors[i], dim), emissions[i] * dim, dim < 1f ? Mathf.Min(f, 0.999f) : f);   // a full fade drops the block, and the dim with it
         }
 
         public override void Tick(float dt, Game game)
