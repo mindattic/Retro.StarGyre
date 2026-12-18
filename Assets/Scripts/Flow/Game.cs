@@ -110,6 +110,7 @@ namespace StarGyre
         {
             if (State != Mode.Playing) return;
             Paused = p;
+            AudioHub.I.Play(p ? Sfx.Pause : Sfx.Select, 0.5f);
             Time.timeScale = p ? 0f : 1f;
             GameInput.I.UiCapturesTouch = p;
             AudioHub.I.DuckMusic(p);
@@ -169,6 +170,7 @@ namespace StarGyre
             }
             State = Mode.Victory;
             SaveHi();
+            AudioHub.I.Play(Sfx.Victory, 0.7f);
             Player.Controllable = false;
             ShowBanner("STARGYRE CLEARED", "Score " + Score.ToString("N0", System.Globalization.CultureInfo.InvariantCulture), 999f);
             campaign = null;
@@ -352,7 +354,7 @@ namespace StarGyre
                 AudioHub.I.Play(Sfx.ExtraLife, 0.8f);
                 ShowBanner("", "EXTRA SHIP", 1.6f);
             }
-            if (Score > HiScore) HiScore = Score;
+            if (Score > HiScore && !SelfTest.Tour) HiScore = Score;   // the tour's scores stay out of the table
         }
 
         public void OnEnemyKilled(Enemy e)
@@ -394,6 +396,7 @@ namespace StarGyre
             StopCampaign();
             State = Mode.GameOver;
             SaveHi();
+            AudioHub.I.Play(Sfx.GameOver, 0.6f);
             ShowBanner("GAME OVER", "Score " + Score.ToString("N0", System.Globalization.CultureInfo.InvariantCulture), 999f);
             GameInput.I.UiCapturesTouch = true;
         }

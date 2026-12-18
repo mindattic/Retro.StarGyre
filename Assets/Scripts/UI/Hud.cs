@@ -47,7 +47,7 @@ namespace StarGyre
             {
                 // Tab or a pad's Y opens the grid from the title.
                 if ((Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame)
-                    || (Gamepad.current != null && Gamepad.current.buttonNorth.wasPressedThisFrame)) { SelectOpen = true; cursor = 0; }
+                    || (Gamepad.current != null && Gamepad.current.buttonNorth.wasPressedThisFrame)) { SelectOpen = true; cursor = 0; AudioHub.I.Play(Sfx.Select, 0.5f); }
                 return;
             }
             // Arrow keys / d-pad move the highlight round the grid; Enter or A starts it; Esc or B goes back.
@@ -73,8 +73,10 @@ namespace StarGyre
                 if (pad.buttonSouth.wasPressedThisFrame) go = true;   // not Start: it would also pause the new run (RSG-T75)
                 if (pad.buttonEast.wasPressedThisFrame) back = true;
             }
-            cursor = Mathf.Clamp(cursor + dx + dy * SelectColumns, 0, Levels.Count - 1);
-            if (back) SelectOpen = false;
+            int moved = Mathf.Clamp(cursor + dx + dy * SelectColumns, 0, Levels.Count - 1);
+            if (moved != cursor) AudioHub.I.Play(Sfx.MenuMove, 0.4f);
+            cursor = moved;
+            if (back) { SelectOpen = false; AudioHub.I.Play(Sfx.Back, 0.45f); }
             else if (go) { SelectOpen = false; g.StartCampaign(cursor); }
         }
 

@@ -174,6 +174,7 @@ namespace StarGyre
                 axis = autoAxis;
                 fire |= autoFire;
                 if (autoRoll) { roll = true; rollSource = "Autopilot"; }
+                if (SelfTest.TourSkip()) skip = true;
             }
 
             RotateAxis = Mathf.Clamp(axis, -1f, 1f);

@@ -1,5 +1,6 @@
 using System.IO;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace StarGyre
 {
@@ -12,25 +13,35 @@ namespace StarGyre
     ///   -shots DIR       a screenshot every -shotEvery seconds (default 5) into DIR
     ///   -quitAfter S     quit after S seconds
     ///   -timeScale X     run faster
+    ///   --tour           a filmable showcase: the autopilot plays every sector's opening, skips ahead to its boss,
+    ///                    then moves on, looping; unkillable, its scores never reach the hi score. Esc quits, any
+    ///                    other key, click or button hands over to the title.
+    ///   -tourMinutes M   one pass over all sectors (default 3.5)
     /// </summary>
     public sealed class SelfTest : MonoBehaviour
     {
         public static bool Active { get; private set; }
         public static bool God { get; private set; }
+        public static bool Tour { get; private set; }
+
+        static SelfTest me;
 
         string shotDir;
         float shotEvery = 5f, nextShot, quitAfter = -1f, timeScale = 1f;
         int shotIndex;
         bool started;
         int level;
+        float tourMinutes = 3.5f, sectorStart, nextSkip;
+        int tourSector = -1;
 
         public static void Install(GameObject root)
         {
             string[] args = System.Environment.GetCommandLineArgs();
             bool any = false;
-            foreach (string a in args) if (a == "-autoplay" || a == "-shots") any = true;
+            foreach (string a in args) if (a == "-autoplay" || a == "-shots" || a == "--tour") any = true;
             if (!any) return;
             var t = root.AddComponent<SelfTest>();
+            me = t;
             for (int i = 0; i < args.Length; i++)
             {
                 string next = i + 1 < args.Length ? args[i + 1] : "";
@@ -38,6 +49,8 @@ namespace StarGyre
                 {
                     case "-autoplay": Active = true; int.TryParse(next, out t.level); t.level = Mathf.Clamp(t.level, 1, Levels.Count); break;
                     case "-god": God = true; break;
+                    case "--tour": Active = true; God = true; Tour = true; t.level = Mathf.Max(t.level, 1); break;
+                    case "-tourMinutes": float.TryParse(next, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out t.tourMinutes); break;
                     case "-shots": t.shotDir = next; break;
                     case "-shotEvery": float.TryParse(next, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out t.shotEvery); break;
                     case "-quitAfter": float.TryParse(next, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out t.quitAfter); break;
@@ -45,7 +58,7 @@ namespace StarGyre
                 }
             }
             if (!string.IsNullOrEmpty(t.shotDir)) Directory.CreateDirectory(t.shotDir);
-            Debug.Log($"[StarGyre] self-test: level {t.level} god {God} shots {t.shotDir} quitAfter {t.quitAfter}");
+            Debug.Log($"[StarGyre] self-test: level {t.level} god {God} tour {Tour} shots {t.shotDir} quitAfter {t.quitAfter}");
         }
 
         void Update()
@@ -54,8 +67,10 @@ namespace StarGyre
             if (Active && !started && now > 1.5f)
             {
                 started = true;
-                Game.I.StartCampaign(level - 1);
+                if (Tour) StartTourSector(level - 1);
+                else Game.I.StartCampaign(level - 1);
             }
+            if (Tour && started) TickTour();
             if (Active && started && Game.I.State == Game.Mode.Playing && !Game.I.Paused && timeScale != 1f && Time.timeScale > 0.5f)
                 Time.timeScale = timeScale;
             if (!string.IsNullOrEmpty(shotDir) && now >= nextShot)
@@ -69,6 +84,68 @@ namespace StarGyre
                 Debug.Log($"[StarGyre] self-test done: state {Game.I.State} level {Game.I.LevelIndex + 1} score {Game.I.Score} lives {Game.I.Lives} boss {(Game.I.Boss != null ? Game.I.Boss.Title + " " + Game.I.Boss.Health01.ToString("0.00") : "none")}");
                 Application.Quit();
             }
+        }
+
+        void StartTourSector(int sector)
+        {
+            tourSector = sector % Levels.Count;
+            sectorStart = Time.unscaledTime;
+            Game.I.StartCampaign(tourSector);
+        }
+
+        void TickTour()
+        {
+            if (RealInput(out bool quit))
+            {
+                Tour = false; Active = false; God = false;
+                if (quit) Application.Quit();
+                else Game.I.ToTitle();
+                return;
+            }
+            Game g = Game.I;
+            float perSector = Mathf.Max(8f, tourMinutes * 60f / Levels.Count);
+            float age = Time.unscaledTime - sectorStart;
+            if (g.State != Game.Mode.Playing) { if (age > 3f) StartTourSector(tourSector + 1); return; }
+            if (g.Paused) return;
+            bool bossUp = g.Boss != null;
+            if (!bossUp && age > perSector * 0.5f && Time.unscaledTime >= nextSkip)
+            {
+                nextSkip = Time.unscaledTime + 0.6f;
+                skipNow = true;
+            }
+            if (bossUp && bossSince < 0f) bossSince = Time.unscaledTime;
+            if ((bossSince >= 0f && Time.unscaledTime - bossSince > perSector * 0.5f) || age > perSector + 20f)
+            {
+                bossSince = -1f;
+                StartTourSector(tourSector + 1);
+            }
+        }
+
+        bool skipNow;
+        float bossSince = -1f;
+
+        /// <summary>The tour's request to skip ahead to the boss this frame, through the same skip a tester presses.</summary>
+        public static bool TourSkip()
+        {
+            if (me == null || !me.skipNow) return false;
+            me.skipNow = false;
+            return true;
+        }
+
+        static bool RealInput(out bool quit)
+        {
+            quit = false;
+            Keyboard kb = Keyboard.current;
+            if (kb != null && kb.escapeKey.wasPressedThisFrame) { quit = true; return true; }
+            if (kb != null && kb.anyKey.wasPressedThisFrame) return true;
+            Mouse m = Mouse.current;
+            if (m != null && (m.leftButton.wasPressedThisFrame || m.rightButton.wasPressedThisFrame)) return true;
+            Gamepad pad = Gamepad.current;
+            if (pad != null)
+                foreach (var c in pad.allControls)
+                    if (c is UnityEngine.InputSystem.Controls.ButtonControl b && b.wasPressedThisFrame) return true;
+            if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame) return true;
+            return false;
         }
 
         /// <summary>The autopilot's controls for this frame: rotate axis, fire, roll.</summary>
