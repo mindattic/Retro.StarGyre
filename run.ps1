@@ -36,6 +36,7 @@ param(
     [switch]$Redeploy,
     [switch]$RunDebug,
     [switch]$RunRelease,
+    [switch]$RunTour,
     [switch]$DryRun,
     [Parameter(ValueFromRemainingArguments = $true)][string[]]$AppArgs = @()
 )
@@ -48,6 +49,7 @@ $Override = @{
     # ReleaseExe  = 'MyApp.exe'
     # DebugArgs   = @('--dev')                  # always passed to Run Debug, before the pass-through arguments
     # ReleaseArgs = @()                         # keep empty for a true standalone run
+    Tour        = @('-autoplay', '1', '-god')  # RSG-T80: the self-test autopilot from sector 1, unkillable (SelfTest.cs)
     # PreBuild    = { param($Config, $Out) }    # or a cmd.exe line with {config} and {out}
     # PostBuild   = 'copy /y extra.json "{out}"'
     # Keep        = @('appsettings.json')       # deploy-folder paths a redeploy never deletes or overwrites
@@ -73,5 +75,5 @@ function Find-DeployLib {
 }
 
 . (Find-DeployLib)
-Invoke-AppRun -Repo $PSScriptRoot -Redeploy:$Redeploy -RunDebug:$RunDebug -RunRelease:$RunRelease -DryRun:$DryRun `
+Invoke-AppRun -Repo $PSScriptRoot -Redeploy:$Redeploy -RunDebug:$RunDebug -RunRelease:$RunRelease -RunTour:$RunTour -DryRun:$DryRun `
     -AppArgs $AppArgs -Override $Override
