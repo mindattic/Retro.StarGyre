@@ -28,14 +28,18 @@ Captured from the Windows build by the self-test autopilot (see below).
 
 The same three moves on every device:
 
-| | Orbit the ring | Fire (hold) | Barrel roll |
-|---|---|---|---|
-| **Phone** | hold the left or right half of the screen | automatic whenever something to shoot is on screen | **swipe across** the ring, away from where the ship sits |
-| **Controller** | left stick or d-pad | RT | LT |
-| **Keyboard** | A / D (or arrows) | Enter | Space |
+| | Orbit the ring | Fire (hold) | Barrel roll | Insert coin |
+|---|---|---|---|---|
+| **Phone** | hold the left or right half of the screen | automatic whenever something to shoot is on screen | **swipe across** the ring, away from where the ship sits | - |
+| **Controller** | left stick or d-pad | RT | LT | Y |
+| **Keyboard** | A / D (or arrows) | Enter | Space | Q |
 
 The barrel roll throws the ship straight across the tunnel (3 o'clock lands at 9). You can't be hit during the
-roll or for a moment after it, and then it needs a short cooldown (the ROLL bar on the HUD).
+roll or for a moment after it, and then it needs a short cooldown (the ROLL bar on the HUD). A ghost of the ship
+waits in the bracket on the far side of the ring, showing exactly where the roll will land; it flickers bright once
+the roll is ready.
+
+Insert a coin (Q, or Y on a controller) during a run for an extra ship, arcade style.
 
 Pause with Esc or Start, or the II button on a phone. **Flick tuner:** F1, Select, a three-finger tap, or the button
 on the title and pause screens. It graphs the accelerometer against the flick threshold and lets you tune every

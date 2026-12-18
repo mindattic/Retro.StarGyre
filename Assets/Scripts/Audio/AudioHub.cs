@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace StarGyre
 {
-    public enum Sfx { Shot, Hit, Boom, BigBoom, Roll, Ping, PowerUp, Warning, PlayerDie, ExtraLife, WallPass, Flick, Select }
+    public enum Sfx { Shot, Hit, Boom, BigBoom, Roll, Ping, PowerUp, Warning, PlayerDie, ExtraLife, WallPass, Flick, Select, Coin }
 
     /// <summary>
     /// All sound is generated at start-up (RSG-T30): short effects from oscillators and noise, and one
@@ -147,6 +147,7 @@ namespace StarGyre
             clips[Sfx.ExtraLife] = Clip("life", Arp(new[] { 0, 7, 12, 7, 12, 19, 24, 24 }, 0.08f, 392f));
             clips[Sfx.Select] = Clip("select", Arp(new[] { 0, 12 }, 0.05f, 660f));
             clips[Sfx.Flick] = Clip("flick", Arp(new[] { 0, 5, 10 }, 0.03f, 880f));
+            clips[Sfx.Coin] = Clip("coin", Arp(new[] { 0, 5, 5 }, 0.07f, 987.77f));   // the arcade coin chime (RSG-T82)
 
             // Warning: two-tone alarm.
             b = Buffer(1.8f); ph = 0;

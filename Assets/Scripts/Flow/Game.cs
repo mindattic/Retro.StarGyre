@@ -25,6 +25,7 @@ namespace StarGyre
         public int Score { get; private set; }
         public int HiScore { get; private set; }
         public int Lives { get; private set; }
+        public int Credits { get; private set; }
         public int LevelIndex { get; private set; }
         public LevelDef Level { get; private set; }
         public bool InBonus { get; private set; }
@@ -93,6 +94,7 @@ namespace StarGyre
             ClearField();
             Score = 0;
             Lives = StartLives;
+            Credits = 0;
             nextExtraLife = FirstExtraLife;
             Paused = false;
             Time.timeScale = 1f;
@@ -366,6 +368,16 @@ namespace StarGyre
             if (e.Kind == EnemyKind.Gold) BonusHits++;
         }
 
+        /// <summary>A quarter in the slot (RSG-T82): one more ship, with the arcade's chime and a CREDIT banner.</summary>
+        public void InsertCoin()
+        {
+            if (State != Mode.Playing) return;
+            Lives++;
+            Credits++;
+            AudioHub.I.Play(Sfx.Coin, 0.9f);
+            ShowBanner("", "CREDIT " + Credits + "  -  EXTRA SHIP", 1.6f);
+        }
+
         public void PlayerHit()
         {
             if (!Player.Alive || Player.Invulnerable || InBonus || SelfTest.God) return;
@@ -463,6 +475,7 @@ namespace StarGyre
                     if (input.PausePressed && !TunerOverlay.Visible) { SetPaused(!Paused); break; }
                     if (Paused) break;
                     if (input.DevSkipPressed) skipRequested = true;
+                    if (input.CoinPressed) InsertCoin();
                     TickField(Time.deltaTime);
                     if (respawnAt > 0f && Time.time >= respawnAt)
                     {

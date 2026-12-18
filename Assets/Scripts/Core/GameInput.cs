@@ -11,6 +11,7 @@ namespace StarGyre
     ///   rotate  - hold the left or right half of the phone screen, left stick / d-pad, A / D (and arrow keys)
     ///   fire    - RT, Enter; on a phone it is automatic whenever something to shoot is on screen
     ///   roll    - LT, Space; on a phone, a swipe toward the far side of the ring
+    ///   coin    - Q, Y: insert a quarter for an extra ship (RSG-T82)
     /// "Right" means counter-clockwise everywhere, which is screen-right while the ship sits at the bottom.
     /// The phone scheme (RSG-T53, the owner's call) replaced the slide, fire button, roll button and flick.
     /// </summary>
@@ -31,6 +32,7 @@ namespace StarGyre
         public bool PausePressed { get; private set; }
         public bool TunerTogglePressed { get; private set; }
         public bool DevSkipPressed { get; private set; }
+        public bool CoinPressed { get; private set; }
         public bool TouchUi { get; private set; }
         public bool FlickedThisFrame { get; private set; }
         public string LastRollSource { get; private set; } = "";
@@ -69,7 +71,7 @@ namespace StarGyre
             LayoutButtons();
 
             float axis = 0f;
-            bool fire = false, roll = false, confirm = false, back = false, pause = false, tuner = false, skip = false;
+            bool fire = false, roll = false, confirm = false, back = false, pause = false, tuner = false, skip = false, coin = false;
             string rollSource = "";
 
             Keyboard kb = Keyboard.current;
@@ -83,6 +85,7 @@ namespace StarGyre
                 if (kb.escapeKey.wasPressedThisFrame) { pause = true; back = true; }
                 if (kb.f1Key.wasPressedThisFrame) tuner = true;
                 if (kb.f2Key.wasPressedThisFrame) skip = true;
+                if (kb.qKey.wasPressedThisFrame) coin = true;
             }
 
             Gamepad pad = Gamepad.current;
@@ -100,6 +103,7 @@ namespace StarGyre
                 if (pad.buttonEast.wasPressedThisFrame) back = true;
                 if (pad.startButton.wasPressedThisFrame) { pause = true; confirm = true; }
                 if (pad.selectButton.wasPressedThisFrame) tuner = true;
+                if (pad.buttonNorth.wasPressedThisFrame) coin = true;
             }
 
             bool tap = false;
@@ -184,6 +188,7 @@ namespace StarGyre
             PausePressed = pause;
             TunerTogglePressed = tuner;
             DevSkipPressed = skip;
+            CoinPressed = coin;
         }
 
         /// <summary>Is any enemy, live boss part or rock in view? What the phone's automatic fire waits for.</summary>

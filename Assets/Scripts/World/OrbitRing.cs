@@ -6,6 +6,7 @@ namespace StarGyre
     /// The orbit ring (RSG-T76): the one circle that is always there, in every sector. A thin bright line on the
     /// player's orbit, a slow crown of ticks turning round it, a bright arc under the ship and a bracket on the far
     /// side where a barrel roll lands: dim while the roll recharges, pulsing when it is ready, flaring when it fires.
+    /// A ghost of the ship sits in the bracket (RSG-T82), facing the way the ship will land.
     /// It never scrolls or repeats into the distance: one circle, not a tunnel of rings.
     /// </summary>
     public sealed class OrbitRing : MonoBehaviour
@@ -20,6 +21,8 @@ namespace StarGyre
         MeshRenderer[] underR;
         Transform target;
         MeshRenderer[] targetR;
+        Transform ghost;
+        MeshRenderer ghostR;
         Color accent = new Color(0.3f, 1f, 0.9f);
         float spin, flare, wasReady = 1f;
         bool wasRolling;
@@ -54,6 +57,11 @@ namespace StarGyre
                 MeshKit.Child(target, "End A", MeshKit.Arc(R - 0.46f, R + 0.46f, 0.12f, 0.018f, 1, 0.03f), Look.Glow(accent, 2.4f), Vector3.zero, Vector3.zero).GetComponent<MeshRenderer>(),
                 MeshKit.Child(target, "End B", MeshKit.Arc(R - 0.46f, R + 0.46f, -0.138f, 0.018f, 1, 0.03f), Look.Glow(accent, 2.4f), Vector3.zero, Vector3.zero).GetComponent<MeshRenderer>(),
             };
+
+            // The ghost ship at the landing spot, posed like PlayerShip's model: nose tipped 35 degrees into the tunnel.
+            ghost = new GameObject("Roll Ghost").transform;
+            ghost.SetParent(transform, false);
+            ghostR = MeshKit.Child(ghost, "Hull", MeshKit.Ship(), Look.Glow(accent, 1.6f), Vector3.zero, new Vector3(35f, 0f, 0f), 0.9f).GetComponent<MeshRenderer>();
         }
 
         public void SetTheme(Theme t)
@@ -63,6 +71,7 @@ namespace StarGyre
             foreach (MeshRenderer r in ticks) r.sharedMaterial = Look.Glow(accent, 1f);
             underR[0].sharedMaterial = Look.Glow(accent, 2.6f);
             foreach (MeshRenderer r in targetR) r.sharedMaterial = Look.Glow(accent, 2.4f);
+            ghostR.sharedMaterial = Look.Glow(accent, 1.6f);
         }
 
         public void Tick(float dt, float speedBoost)
@@ -84,6 +93,7 @@ namespace StarGyre
 
             under.gameObject.SetActive(playing);
             target.gameObject.SetActive(playing);
+            ghost.gameObject.SetActive(playing && !p.Rolling);
             if (!playing) { wasRolling = false; return; }
 
             float a = p.Angle * Mathf.Rad2Deg;
@@ -103,6 +113,14 @@ namespace StarGyre
             target.localScale = new Vector3(s, s, 1f);
             Color c = Color.Lerp(accent, Color.white, flare * 0.7f);
             foreach (MeshRenderer r in targetR) Look.Fade(r, c * 2.4f, Color.black, lum * 0.999f);
+
+            // The ghost flickers like a hologram once the roll is ready and stays faint while it recharges.
+            float landAngle = p.Angle + Mathf.PI;
+            ghost.position = Tunnel.Ring(landAngle);
+            ghost.rotation = Tunnel.FaceCentre(landAngle);
+            float flicker = Mathf.Repeat(t * 9f, 1f) > 0.15f ? 1f : 0.55f;
+            float ghostLum = ready >= 1f ? (0.4f + 0.15f * Mathf.Sin(t * 6f)) * flicker : 0.06f + 0.14f * ready;
+            Look.Fade(ghostR, accent * 1.6f, Color.black, ghostLum);
         }
     }
 }

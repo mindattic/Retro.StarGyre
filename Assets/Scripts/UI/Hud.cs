@@ -158,8 +158,8 @@ namespace StarGyre
 
             string controls =
                 "<b>PHONE</b>  hold the left or right side to orbit  ·  swipe across the ring to barrel roll  ·  the gun fires by itself\n" +
-                "<b>CONTROLLER</b>  stick / d-pad to orbit  ·  RT fire  ·  LT barrel roll        " +
-                "<b>KEYBOARD</b>  A / D orbit  ·  Enter fire  ·  Space barrel roll";
+                "<b>CONTROLLER</b>  stick / d-pad to orbit  ·  RT fire  ·  LT barrel roll  ·  Y insert coin        " +
+                "<b>KEYBOARD</b>  A / D orbit  ·  Enter fire  ·  Space barrel roll  ·  Q insert coin";
             Ui.Text(new Rect(30, h - 110, w - 60, 90), controls, 17, Dim, TextAnchor.MiddleCenter, FontStyle.Normal);
         }
 
