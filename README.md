@@ -1,7 +1,7 @@
 # StarGyre
 
 <!-- mindattic:showcase -->
-**[&#9654; Watch the tour and see screenshots on mindattic.com](https://mindattic.com/projects/retro-stargyre/)**
+[![Retro.StarGyre tour](https://mindattic.com/projects/retro-stargyre/shots/retro-stargyre-shot-00.jpg)](https://mindattic.com/projects/retro-stargyre/)
 <!-- /mindattic:showcase -->
 
 A tunnel orbit shooter in Unity 7. You fly around the rim of a 3D tunnel, fire into it at enemies spiralling
