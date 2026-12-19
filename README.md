@@ -1,5 +1,9 @@
 # StarGyre
 
+<!-- mindattic:showcase -->
+**[&#9654; Watch the tour and see screenshots on mindattic.com](https://mindattic.com/projects/retro-stargyre/)**
+<!-- /mindattic:showcase -->
+
 A tunnel orbit shooter in Unity 7. You fly around the rim of a 3D tunnel, fire into it at enemies spiralling
 out of the vanishing point, and barrel-roll straight across the tunnel to escape. This build is a **feel check**:
 three levels, each ending in a multi-part boss, to find out whether the controls and pacing feel right before
