@@ -226,6 +226,7 @@ namespace StarGyre
         public void Cleanup()
         {
             if (beam != null) Destroy(beam.gameObject);
+            MeshKit.ReleaseOwned(gameObject);   // its arcs are built per boss
             Destroy(gameObject);
         }
 

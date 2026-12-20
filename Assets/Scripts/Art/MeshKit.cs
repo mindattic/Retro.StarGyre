@@ -45,6 +45,16 @@ namespace StarGyre
 
         static readonly Dictionary<string, Mesh> shared = new Dictionary<string, Mesh>();
 
+        /// <summary>Destroy the meshes under root that were built for it alone (not shared from the cache).</summary>
+        public static void ReleaseOwned(GameObject root)
+        {
+            foreach (MeshFilter f in root.GetComponentsInChildren<MeshFilter>(true))
+            {
+                Mesh m = f.sharedMesh;
+                if (m != null && !shared.ContainsValue(m)) Object.Destroy(m);
+            }
+        }
+
         static Mesh Cached(string key, System.Func<Mesh> make)
         {
             if (shared.TryGetValue(key, out Mesh m) && m != null) return m;

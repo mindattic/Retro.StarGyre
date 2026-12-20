@@ -257,6 +257,9 @@ namespace StarGyre
             edgeB.localScale = new Vector3(1f, len, 0.2f);
         }
 
+        // The slab's arc mesh is this wall's own; destroying the object doesn't free it.
+        void OnDestroy() { if (slab != null && slab.sharedMesh != null) Destroy(slab.sharedMesh); }
+
         public float Z => z;
         public bool Covers(float angle) => Mathf.Abs(Tunnel.Delta(centre, angle)) < half;
 

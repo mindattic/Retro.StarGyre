@@ -173,8 +173,8 @@ namespace StarGyre
                 if (!gone && ship.Alive && Mathf.Abs(s.Pos.z - ship.Position.z) < 1.4f
                     && Vector3.Distance(s.Pos, ship.Position) < 0.55f + 0.25f * s.Size)
                 {
-                    // PlayerHit clears every enemy shot, this list included, so stop walking it.
-                    if (!ship.Invulnerable) { game.PlayerHit(); return; }
+                    // A hit that kills clears every enemy shot, this list included, so stop walking it then.
+                    if (!ship.Invulnerable) { game.PlayerHit(); if (!ship.Alive) return; }
                 }
                 if (gone)
                 {

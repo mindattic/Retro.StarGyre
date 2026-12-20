@@ -16,6 +16,9 @@ namespace StarGyre
         {
             Visible = !Visible;
             GameInput input = GameInput.I;
+            // Opened mid-run (F1, Select, three fingers) it covers the screen and takes the touches, so pause first.
+            Game g = Game.I;
+            if (Visible && g != null && g.State == Game.Mode.Playing && !g.Paused) g.SetPaused(true);
             if (Visible) { hadCapture = input.UiCapturesTouch; input.UiCapturesTouch = true; }
             else input.UiCapturesTouch = hadCapture;
         }

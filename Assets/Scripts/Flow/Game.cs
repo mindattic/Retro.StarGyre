@@ -47,7 +47,7 @@ namespace StarGyre
         public IReadOnlyList<Hazard> HazardsView => hazards;
         Transform enemyRoot, hazardRoot, bossRoot;
         Backdrop backdrop;
-        Coroutine campaign;
+        Coroutine campaign, gameOver;
         int nextExtraLife;
         bool skipRequested;
         float respawnAt = -1f;
@@ -80,8 +80,10 @@ namespace StarGyre
         {
             StopCampaign();
             ClearField();
+            SaveHi();                       // a run quit from pause keeps the hi score the title shows
             Paused = false;
             Time.timeScale = 1f;
+            AudioHub.I.DuckMusic(false);    // pause ducked it
             State = Mode.Title;
             Player.Hide();
             ApplyTheme(Levels.TitleTheme);
@@ -120,6 +122,9 @@ namespace StarGyre
         {
             if (campaign != null) StopCoroutine(campaign);
             campaign = null;
+            // A pending game over belongs to the run being stopped; left running it would end the next one.
+            if (gameOver != null) StopCoroutine(gameOver);
+            gameOver = null;
         }
 
         void ClearField()
@@ -386,13 +391,16 @@ namespace StarGyre
             Player.Kill();
             Lives--;
             Shots.ClearEnemyShots();
-            if (Lives <= 0) StartCoroutine(GameOverSoon());
+            if (Lives <= 0) { if (gameOver == null) gameOver = StartCoroutine(GameOverSoon()); }
             else respawnAt = Time.time + 1.6f;
         }
 
         IEnumerator GameOverSoon()
         {
             yield return Wait(1.6f);
+            gameOver = null;
+            if (State != Mode.Playing) yield break;            // the campaign was won meanwhile
+            if (Lives > 0) { respawnAt = Time.time; yield break; }   // a shot still in flight earned an extra ship
             StopCampaign();
             State = Mode.GameOver;
             SaveHi();
@@ -400,6 +408,9 @@ namespace StarGyre
             ShowBanner("GAME OVER", "Score " + Score.ToString("N0", System.Globalization.CultureInfo.InvariantCulture), 999f);
             GameInput.I.UiCapturesTouch = true;
         }
+
+        void OnApplicationPause(bool paused) { if (paused) SaveHi(); }
+        void OnApplicationQuit() => SaveHi();
 
         void SaveHi()
         {
