@@ -50,6 +50,7 @@ namespace StarGyre
                     case "-autoplay": Active = true; int.TryParse(next, out t.level); t.level = Mathf.Clamp(t.level, 1, Levels.Count); break;
                     case "-god": God = true; break;
                     case "-boss": t.toBoss = true; break;        // skip straight to the sector's boss
+                    case "-ring": t.toRing = true; break;        // skip to the sector's extra-life ring (RSG-T97)
                     case "-blind": t.blind = true; break;        // don't dodge: does running into things kill?
                     case "-rollEvery": float.TryParse(next, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out t.rollEvery); break;
                     case "--tour": Active = true; God = true; Tour = true; t.level = Mathf.Max(t.level, 1); break;
@@ -75,6 +76,11 @@ namespace StarGyre
             }
             if (Tour && started) TickTour();
             if (toBoss && started && Game.I.State == Game.Mode.Playing && Game.I.Boss == null && now > nextSkip) { nextSkip = now + 0.3f; skipNow = true; }
+            if (toRing && started && Game.I.State == Game.Mode.Playing)
+            {
+                foreach (Hazard h in Game.I.HazardsView) if (h is LifeRing) toRing = skipNow = false;
+                if (toRing && now > nextSkip) { nextSkip = now + 0.3f; skipNow = true; }
+            }
             if (toBoss && Game.I.Boss != null) toBoss = skipNow = false;
             if (Active && started && Game.I.State == Game.Mode.Playing && !Game.I.Paused && timeScale != 1f && Time.timeScale > 0.5f)
                 Time.timeScale = timeScale;
@@ -126,7 +132,7 @@ namespace StarGyre
             }
         }
 
-        bool skipNow, toBoss, blind;
+        bool skipNow, toBoss, toRing, blind;
         float rollEvery, nextRoll;
         float bossSince = -1f;
 
@@ -205,6 +211,9 @@ namespace StarGyre
                     float lane = h == null || h.Dead ? float.NaN : h.LaneAt(me);
                     if (!float.IsNaN(lane) && Mathf.Abs(Tunnel.Delta(me, lane)) < 1.4f) target = lane;
                 }
+            if (!SelfTest.me.blind)
+                foreach (Hazard h in g.HazardsView)
+                    if (h is LifeRing ring && !ring.Dead && ring.Guide(me, out float line, out bool now)) { target = line; roll = now; }
             float delta = Tunnel.Delta(me, target);
             axis = Mathf.Clamp(delta * 3f, -1f, 1f);
         }

@@ -53,6 +53,16 @@ the orbit is only suggested by where you have just been.
 are doing. Bars, doors and corridor walls have a bright glowing edge; scenery is dim and stays
 outside the ring. Only the shield you respawn with lets you through.
 
+**Three golden rings** are hidden in the campaign, in sectors 5, 11 and 19, one chance at each, and each is worth an
+extra ship. A ring comes down the very middle of the tunnel, so only a barrel roll can go through it: sit in line with
+its lights and time the roll to meet it. The first holds still, the second turns, and the third turns faster between two
+girders that kill you if you're off the line. The first two are counted in by three notes - roll on the fourth beat.
+
+![The third ring](docs/img/life-ring-00.jpg)
+
+Shoot capsules to upgrade the gun: laser, twin laser, then **plasma**, big balls that leave left and right in turn down
+two lines and do over one and a half times the twin's damage.
+
 Insert a coin (Q, or Y on a controller) during a run for an extra ship, arcade style.
 
 Pause with Esc or Start, or the II button on a phone. **Flick tuner:** F1, Select, a three-finger tap, or the button

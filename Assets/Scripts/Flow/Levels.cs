@@ -756,6 +756,8 @@ namespace StarGyre
             l.Add(new WaveStep(new WaveSpec { Pattern = "DDGGDDGGDDGGDDGG", Streams = 3, SpinTurns = -1.4f, TwoRings = true, DiveEvery = 2.0f, FireEvery = 2.3f, ShotSpeed = 16f, TimeLimit = 26f }));
             l.Add(new SatelliteStep());
             GoldRun(l, "Sun on the waves - free points", -1.5f);
+            l.Add(new BannerStep("", "A ring! Line up with its lights - ROLL through on the fourth beat", 2.6f));
+            l.Add(new HazardStep().Add(0f, g => LifeRing.Create(g, 1)));   // an extra ship (RSG-T97)
             l.Add(new WaveStep(new WaveSpec { Pattern = "BWWBWWBWWBWWBWWB", Streams = 3, SpinTurns = 1.3f, TwoRings = true, DiveEvery = 1.95f, FireEvery = 2.2f, ShotSpeed = 16f, TimeLimit = 26f }));
             // The deep.
             l.Add(new BannerStep("", "Dive!", 1.6f));
@@ -1044,6 +1046,8 @@ namespace StarGyre
                 new WaveStep(new WaveSpec { Pattern = "FFFFFFFFFFFF", Streams = 2, SpinTurns = 1.4f, FormationSpin = 0.45f, DiveEvery = 2.4f, FireEvery = 99f, TimeLimit = 20f })));
             l.Add(new SatelliteStep());
             GoldRun(l, "Aurora - catch the lights", -1.5f);
+            l.Add(new BannerStep("", "Another ring - and this one turns", 2.6f));
+            l.Add(new HazardStep().Add(0f, g => LifeRing.Create(g, 2)));   // an extra ship (RSG-T97)
             l.Add(new BannerStep("", "Blizzard!", 1.6f));
             l.Add(new CrystalStep(12f, 0.42f, 0.8f, 33f, ice));
             l.Add(new WaveStep(new WaveSpec { Pattern = "IIFFFFIIFFFFIIFFFF", Streams = 4, SpinTurns = 1.7f, TwoRings = true, FormationSpin = 0.4f, DiveEvery = 1.6f, FireEvery = 1.95f, ShotSpeed = 18f, FireWhileEntering = true, TimeLimit = 30f }));

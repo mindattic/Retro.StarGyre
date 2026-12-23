@@ -384,6 +384,15 @@ namespace StarGyre
             if (e.Kind == EnemyKind.Gold) BonusHits++;
         }
 
+        /// <summary>One more ship, won by flying through a ring (RSG-T97).</summary>
+        public void AwardShip(string banner)
+        {
+            if (State != Mode.Playing) return;
+            Lives++;
+            AudioHub.I.Play(Sfx.ExtraLife, 0.9f);
+            ShowBanner("", banner, 2.2f);
+        }
+
         /// <summary>A quarter in the slot (RSG-T82): one more ship, with the arcade's chime and a CREDIT banner.</summary>
         public void InsertCoin()
         {

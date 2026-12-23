@@ -191,6 +191,8 @@ namespace StarGyre
                 new WaveStep(new WaveSpec { Pattern = "777777", Streams = 3, SpinTurns = 1.5f, HoldZ = 13f, DiveEvery = 3f, FireEvery = 2.8f, ShotSpeed = 16f, TimeLimit = 20f })));
             l.Add(new SatelliteStep());
             GoldRun(l, "Which ones are real? All of them", 1.7f, 18);
+            l.Add(new BannerStep("", "The last ring - thread the girders, no count this time", 2.6f));
+            l.Add(new HazardStep().Add(0f, g => LifeRing.Create(g, 3)));   // an extra ship (RSG-T97)
             l.Add(new BannerStep("", "The halls fold in", 1.6f));
             l.Add(new HazardStep()
                 .Add(0.2f, g => BarGate.Frame(g.HazardRoot, 3, 0.6f, 27f, 0.7f))

@@ -115,3 +115,6 @@ _Nothing recorded yet._
 | RSG-T92 | 2026-12-22 | docs | closed | README, site and screenshots match the production pass | b2aa03b |
 | RSG-T93 | 2026-12-22 | feature | closed | The orbit ring round the screen is off; the ship's engines scorch the circle and the burn cools away behind it, so the ring is only suggested | 10b64e2 |
 | RSG-T94 | 2026-12-22 | feature | open | Production pass works as one: wire its stories together and prove the feature's acceptance end to end | — |
+| RSG-T95 | 2026-12-22 | feature | open | The ship's engines burn as particle effects instead of flat ribbons | — |
+| RSG-T96 | 2026-12-22 | feature | open | Plasma fires bigger balls in staggered pairs: the twin laser's two lines, but stronger | — |
+| RSG-T97 | 2026-12-22 | feature | open | Three rings hidden through the campaign, each worth an extra ship, won only by a barrel roll through them; each needs finer timing than the last | — |
