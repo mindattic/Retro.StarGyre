@@ -65,6 +65,11 @@ two lines and do over one and a half times the twin's damage.
 
 Insert a coin (Q, or Y on a controller) during a run for an extra ship, arcade style.
 
+**Sector select** (Tab, or Y on a controller) has a page for each act of the campaign: Page Up / Page Down, LB / RB, the
+mouse wheel, or the act numbers turn the page. Every sector is open from the start; the pages mark the ones you have
+cleared, your best score in each, and which is next. **Continue** on the title goes on from there. Progress and the hi
+score are saved on the device.
+
 Pause with Esc or Start, or the II button on a phone. **Flick tuner:** F1, Select, a three-finger tap, or the button
 on the title and pause screens. It graphs the accelerometer against the flick threshold and lets you tune every
 feel number live. Changes are saved on the device.

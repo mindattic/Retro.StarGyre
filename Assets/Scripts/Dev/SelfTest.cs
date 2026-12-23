@@ -13,6 +13,8 @@ namespace StarGyre
     ///   -shots DIR       a screenshot every -shotEvery seconds (default 5) into DIR
     ///   -quitAfter S     quit after S seconds
     ///   -timeScale X     run faster
+    ///   -progress N      show the title and sector select as if the first N sectors were cleared; saves nothing
+    ///   -select          open sector select, a page on with every screenshot (RSG-T109)
     ///   --tour           a filmable showcase: the autopilot plays every sector's opening, skips ahead to its boss,
     ///                    then moves on, looping; unkillable, its scores never reach the hi score. Esc quits, any
     ///                    other key, click or button hands over to the title.
@@ -49,6 +51,8 @@ namespace StarGyre
                 {
                     case "-autoplay": Active = true; int.TryParse(next, out t.level); t.level = Mathf.Clamp(t.level, 1, Levels.Count); break;
                     case "-god": God = true; break;
+                    case "-progress": if (int.TryParse(next, out int cleared)) Save.Preview(cleared); break;
+                    case "-select": t.selectPages = true; break;
                     case "-boss": t.toBoss = true; break;        // skip straight to the sector's boss
                     case "-power": int.TryParse(next, out t.power); break;   // start with this gun, 1 to 3
                     case "-ring": t.toRing = true; break;        // skip to the sector's extra-life ring (RSG-T97)
@@ -89,6 +93,7 @@ namespace StarGyre
             if (!string.IsNullOrEmpty(shotDir) && now >= nextShot)
             {
                 nextShot = now + shotEvery;
+                if (selectPages && shotIndex > 0) FindAnyObjectByType<Hud>().OpenSelect(shotIndex - 2);
                 string path = Path.Combine(shotDir, $"shot-{shotIndex++:000}.png");
                 ScreenCapture.CaptureScreenshot(path);
             }
@@ -135,7 +140,7 @@ namespace StarGyre
         }
 
         int power;
-        bool skipNow, toBoss, toRing, blind;
+        bool skipNow, toBoss, toRing, blind, selectPages;
         float rollEvery, nextRoll;
         float bossSince = -1f;
 

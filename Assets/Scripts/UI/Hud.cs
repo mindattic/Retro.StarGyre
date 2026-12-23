@@ -13,32 +13,53 @@ namespace StarGyre
         static readonly Color Cyan = new Color(0.45f, 1f, 0.95f);
         static readonly Color Dim = new Color(1f, 1f, 1f, 0.7f);
 
-        // ---------------------------------------------------------------- sector select (RSG-T69)
+        // ---------------------------------------------------------------- sector select (RSG-T69, RSG-T109)
 
-        /// <summary>The sector-select grid is open on the title (Game leaves Enter to it then).</summary>
+        /// <summary>The sector-select screen is open on the title (Game leaves Enter to it then).</summary>
         public static bool SelectOpen { get; private set; }
-        int cursor;
-        string[] sectorNames;
-        Color[] sectorColors;
+        /// <summary>The sector Enter starts from the title: where you got to, unless NEW RUN is highlighted.</summary>
+        public static int TitleSector => Save.CanContinue && !newRun ? Save.Furthest : 0;
+        static bool newRun;
+
+        int cursor;                  // the highlighted sector; the page shown is the one it is on
         const int SelectColumns = 5;
 
-        void EnsureSectors()
+        static string Num(int n) => n.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+
+        int PageIndex => Mathf.Max(0, Save.Pages.FindIndex(p => p.Act == Save.Sectors[cursor].Act));
+
+        /// <summary>Open the screen on the act you have got to, or on the page asked for.</summary>
+        public void OpenSelect(int page = -1)
         {
-            if (sectorNames != null && sectorNames.Length == Levels.Count) return;
-            sectorNames = new string[Levels.Count];
-            sectorColors = new Color[Levels.Count];
-            for (int i = 0; i < Levels.Count; i++)
-            {
-                LevelDef l = Levels.Get(i);
-                sectorNames[i] = l.Name;
-                sectorColors[i] = l.Theme.Accent;
-            }
+            SelectOpen = true;
+            cursor = page >= 0 ? Save.Pages[Mathf.Min(page, Save.Pages.Count - 1)].Sectors[0].Index : Save.Furthest;
+        }
+
+        void TurnTo(int page, int place = 0)
+        {
+            page = Mathf.Clamp(page, 0, Save.Pages.Count - 1);
+            if (page == PageIndex) return;
+            var to = Save.Pages[page].Sectors;
+            cursor = to[Mathf.Clamp(place, 0, to.Count - 1)].Index;
+            AudioHub.I.Play(Sfx.MenuMove, 0.4f);
+        }
+
+        /// <summary>Left and right run on from page to page; up and down stay on the page.</summary>
+        void MoveCursor(int dx, int dy)
+        {
+            int moved = Mathf.Clamp(cursor + dx, 0, Levels.Count - 1);
+            var on = Save.Pages[PageIndex].Sectors;
+            int place = moved - on[0].Index;
+            int row = place / SelectColumns + dy, last = on.Count - 1;
+            if (dy != 0 && row >= 0 && row <= last / SelectColumns) moved = on[Mathf.Min(place + dy * SelectColumns, last)].Index;
+            if (moved != cursor) AudioHub.I.Play(Sfx.MenuMove, 0.4f);
+            cursor = moved;
         }
 
         void Update()
         {
             Game g = Game.I;
-            if (g == null || g.State != Game.Mode.Title) { SelectOpen = false; leftTitle = true; return; }
+            if (g == null || g.State != Game.Mode.Title) { SelectOpen = false; newRun = false; leftTitle = true; return; }
             // The press that left game over or victory must not also click the title's buttons (RSG-T75).
             if (leftTitle) { holdTitle = true; leftTitle = false; }
             if (holdTitle && !PointerDown()) holdTitle = false;
@@ -47,40 +68,58 @@ namespace StarGyre
             {
                 // Tab or a pad's Y opens the grid from the title.
                 if ((Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame)
-                    || (Gamepad.current != null && Gamepad.current.buttonNorth.wasPressedThisFrame)) { SelectOpen = true; cursor = 0; AudioHub.I.Play(Sfx.Select, 0.5f); }
+                    || (Gamepad.current != null && Gamepad.current.buttonNorth.wasPressedThisFrame)) { OpenSelect(); AudioHub.I.Play(Sfx.Select, 0.5f); return; }
+                // Up and down choose between CONTINUE and NEW RUN.
+                if (Save.CanContinue && (newRun ? UpPressed() : DownPressed())) { newRun = !newRun; AudioHub.I.Play(Sfx.MenuMove, 0.4f); }
                 return;
             }
-            // Arrow keys / d-pad move the highlight round the grid; Enter or A starts it; Esc or B goes back.
-            int dx = 0, dy = 0;
+            // Arrow keys / d-pad / stick move the highlight; Page Up / Down, the shoulders or the wheel turn the page;
+            // Enter or A starts it; Esc or B goes back.
+            int dx = 0, dy = 0, turn = 0;
             bool go = false, back = false;
             Keyboard kb = Keyboard.current;
             if (kb != null)
             {
                 if (kb.leftArrowKey.wasPressedThisFrame || kb.aKey.wasPressedThisFrame) dx--;
                 if (kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame) dx++;
-                if (kb.upArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame) dy--;
-                if (kb.downArrowKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame) dy++;
+                if (kb.pageUpKey.wasPressedThisFrame) turn--;
+                if (kb.pageDownKey.wasPressedThisFrame) turn++;
                 if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame) go = true;
                 if (kb.escapeKey.wasPressedThisFrame) back = true;
             }
             Gamepad pad = Gamepad.current;
             if (pad != null)
             {
-                if (pad.dpad.left.wasPressedThisFrame) dx--;
-                if (pad.dpad.right.wasPressedThisFrame) dx++;
-                if (pad.dpad.up.wasPressedThisFrame) dy--;
-                if (pad.dpad.down.wasPressedThisFrame) dy++;
+                if (pad.dpad.left.wasPressedThisFrame || pad.leftStick.left.wasPressedThisFrame) dx--;
+                if (pad.dpad.right.wasPressedThisFrame || pad.leftStick.right.wasPressedThisFrame) dx++;
+                if (pad.leftShoulder.wasPressedThisFrame) turn--;
+                if (pad.rightShoulder.wasPressedThisFrame) turn++;
                 if (pad.buttonSouth.wasPressedThisFrame) go = true;   // not Start: it would also pause the new run (RSG-T75)
                 if (pad.buttonEast.wasPressedThisFrame) back = true;
             }
-            int moved = Mathf.Clamp(cursor + dx + dy * SelectColumns, 0, Levels.Count - 1);
-            if (moved != cursor) AudioHub.I.Play(Sfx.MenuMove, 0.4f);
-            cursor = moved;
+            if (UpPressed()) dy--;
+            if (DownPressed()) dy++;
+            if (Mouse.current != null)
+            {
+                float wheel = Mouse.current.scroll.ReadValue().y;
+                if (wheel != 0f && Time.unscaledTime > nextWheel) { turn += wheel < 0f ? 1 : -1; nextWheel = Time.unscaledTime + 0.18f; }
+            }
+            if (turn != 0) TurnTo(PageIndex + turn, cursor - Save.Pages[PageIndex].Sectors[0].Index);
+            else if (dx != 0 || dy != 0) MoveCursor(dx, dy);
             if (back) { SelectOpen = false; AudioHub.I.Play(Sfx.Back, 0.45f); }
             else if (go) { SelectOpen = false; g.StartCampaign(cursor); }
         }
 
         bool leftTitle, holdTitle;
+        float nextWheel;
+
+        static bool UpPressed()
+            => (Keyboard.current != null && (Keyboard.current.upArrowKey.wasPressedThisFrame || Keyboard.current.wKey.wasPressedThisFrame))
+               || (Gamepad.current != null && (Gamepad.current.dpad.up.wasPressedThisFrame || Gamepad.current.leftStick.up.wasPressedThisFrame));
+
+        static bool DownPressed()
+            => (Keyboard.current != null && (Keyboard.current.downArrowKey.wasPressedThisFrame || Keyboard.current.sKey.wasPressedThisFrame))
+               || (Gamepad.current != null && (Gamepad.current.dpad.down.wasPressedThisFrame || Gamepad.current.leftStick.down.wasPressedThisFrame));
 
         static bool PointerDown()
             => (Mouse.current != null && Mouse.current.leftButton.isPressed)
@@ -88,28 +127,65 @@ namespace StarGyre
 
         void SectorSelect(Game g, float w, float h)
         {
-            EnsureSectors();
-            Ui.Text(new Rect(0, h * 0.07f, w, 70), "SECTOR SELECT", 52, Cyan);
-            int n = Levels.Count, rows = (n + SelectColumns - 1) / SelectColumns;
-            float gap = 14f, cw = Mathf.Min(230f, (w - 80f - gap * (SelectColumns - 1)) / SelectColumns), ch = 96f;
-            float gx = (w - (cw * SelectColumns + gap * (SelectColumns - 1))) * 0.5f, gy = h * 0.2f;
-            for (int i = 0; i < n; i++)
+            var pages = Save.Pages;
+            int at = PageIndex, furthest = Save.Furthest;
+            Save.Page page = pages[at];
+            Ui.Text(new Rect(0, 22, w, 28), "SECTOR SELECT", 18, Dim);
+            Ui.Text(new Rect(0, 48, w, 66), page.Title, 50, Cyan);
+            Ui.Text(new Rect(0, 112, w, 32), "ACT " + page.Act + "  ·  " + page.Region, 22, Color.white);
+
+            // One tab per act, with how much of it is cleared.
+            const float tw = 58f, th = 42f, tgap = 8f;
+            float tx = (w - (tw * pages.Count + tgap * (pages.Count - 1))) * 0.5f, ty = 160f;
+            for (int p = 0; p < pages.Count; p++)
             {
-                int c = i % SelectColumns, r = i / SelectColumns;
-                Rect card = new Rect(gx + c * (cw + gap), gy + r * (ch + gap), cw, ch);
-                bool sel = i == cursor;
-                if (Ui.Button(card, "", 18, sel)) { SelectOpen = false; g.StartCampaign(i); }
-                Color accent = sectorColors[i];
-                // A strip of the sector's colour, its number and its name.
-                GUI.color = new Color(accent.r, accent.g, accent.b, sel ? 0.95f : 0.6f);
-                GUI.DrawTexture(new Rect(card.x, card.y, card.width, 6f), Texture2D.whiteTexture);
-                GUI.color = Color.white;
-                Ui.Text(new Rect(card.x, card.y + 10, card.width, 40), (i + 1).ToString(), 30, sel ? Cyan : Color.white);
-                Ui.Text(new Rect(card.x + 6, card.y + 52, card.width - 12, 34), sectorNames[i], 16, sel ? Color.white : Dim);
+                Rect tab = new Rect(tx + p * (tw + tgap), ty, tw, th);
+                if (Ui.Button(tab, "", 18, p == at) && p != at) TurnTo(p);
+                Ui.Text(new Rect(tab.x, tab.y, tw, th - 4), pages[p].Act.ToString(), 20, p == at ? Cyan : Dim);
+                int done = 0;
+                foreach (Save.Sector s in pages[p].Sectors) if (Save.Cleared(s.Index)) done++;
+                Ui.Fill(new Rect(tab.x, tab.yMax - 4, tw, 4), new Color(1f, 1f, 1f, 0.12f));
+                Ui.Fill(new Rect(tab.x, tab.yMax - 4, tw * done / pages[p].Sectors.Count, 4), Look.Gold);
             }
-            float by = gy + rows * (ch + gap) + 16;
-            if (Ui.Button(new Rect((w - 220) * 0.5f, by, 220, 48), "BACK", 22)) SelectOpen = false;
-            Ui.Text(new Rect(0, by + 58, w, 28), GameInput.I.TouchUi ? "Tap a sector to start there" : "Arrows / d-pad to choose  ·  Enter / A to start  ·  Esc / B to go back", 16, Dim, TextAnchor.MiddleCenter, FontStyle.Normal);
+
+            const float gap = 14f, ch = 148f, top = 230f, side = 58f;
+            float gy = page.Sectors.Count > SelectColumns ? top : top + (ch + gap) * 0.5f;   // a lone row sits in the middle
+            float cw = Mathf.Min(200f, (w - (side + 34f) * 2f - gap * (SelectColumns - 1)) / SelectColumns);
+            for (int i = 0; i < page.Sectors.Count; i++)
+            {
+                Save.Sector s = page.Sectors[i];
+                int c = i % SelectColumns, r = i / SelectColumns;
+                int inRow = Mathf.Min(SelectColumns, page.Sectors.Count - r * SelectColumns);
+                float gx = (w - (cw * inRow + gap * (inRow - 1))) * 0.5f;
+                Rect card = new Rect(gx + c * (cw + gap), gy + r * (ch + gap), cw, ch);
+                bool sel = s.Index == cursor, done = Save.Cleared(s.Index), next = Save.CanContinue && s.Index == furthest;
+                if (Ui.Button(card, "", 18, sel)) { SelectOpen = false; g.StartCampaign(s.Index); }
+                if (sel) Outline(card, Cyan);
+                // A strip of the sector's colour, its number and name, then how you have done there.
+                Ui.Fill(new Rect(card.x, card.y, card.width, 6f), new Color(s.Accent.r, s.Accent.g, s.Accent.b, sel ? 0.95f : 0.6f));
+                Ui.Text(new Rect(card.x, card.y + 10, cw, 40), (s.Index + 1).ToString(), 30, sel ? Cyan : Color.white);
+                Ui.Text(new Rect(card.x + 6, card.y + 50, cw - 12, 46), s.Name, 16, sel ? Color.white : Dim);
+                if (done) Ui.Text(new Rect(card.x, card.y + 96, cw, 22), "CLEARED", 14, Look.Gold);
+                else if (next) Ui.Text(new Rect(card.x, card.y + 96, cw, 22), "UP NEXT", 14, Cyan);
+                int best = Save.Best(s.Index);
+                if (best > 0) Ui.Text(new Rect(card.x, card.y + 116, cw, 24), "BEST " + Num(best), 15, Color.white);
+            }
+
+            float arrowY = top + ch + gap * 0.5f - 60f;
+            if (at > 0 && Ui.Button(new Rect(20, arrowY, side, 120), "<", 34)) TurnTo(at - 1);
+            if (at < pages.Count - 1 && Ui.Button(new Rect(w - 20 - side, arrowY, side, 120), ">", 34)) TurnTo(at + 1);
+
+            if (Ui.Button(new Rect((w - 220) * 0.5f, 566, 220, 48), "BACK", 22)) SelectOpen = false;
+            Ui.Text(new Rect(0, 628, w, 28), GameInput.I.TouchUi ? "Tap a sector to start there  ·  arrows or act numbers turn the page"
+                : "Arrows / stick to choose  ·  Page Up, Page Down / LB, RB to change act  ·  Enter / A to start  ·  Esc / B to go back", 16, Dim, TextAnchor.MiddleCenter, FontStyle.Normal);
+        }
+
+        static void Outline(Rect r, Color c)
+        {
+            Ui.Fill(new Rect(r.x - 2, r.y - 2, r.width + 4, 2), c);
+            Ui.Fill(new Rect(r.x - 2, r.yMax, r.width + 4, 2), c);
+            Ui.Fill(new Rect(r.x - 2, r.y, 2, r.height), c);
+            Ui.Fill(new Rect(r.xMax, r.y, 2, r.height), c);
         }
 
         void OnGUI()
@@ -151,10 +227,23 @@ namespace StarGyre
             Ui.Text(new Rect(0, h * 0.1f + 100, w, 36), "Orbit the ring. Fire into the tunnel. Roll for your life.", 22, Dim, TextAnchor.MiddleCenter, FontStyle.Normal);
             Ui.Text(new Rect(0, h * 0.1f + 136, w, 30), "HI " + g.HiScore.ToString("N0", System.Globalization.CultureInfo.InvariantCulture), 22, Look.Gold);
 
-            float bw = 300, bh = 56, x = (w - bw) * 0.5f, y = h * 0.44f;
-            if (Ui.Button(new Rect(x, y, bw, bh), "START", 30, true)) g.StartCampaign(0);
+            float bw = 340, bh = 56, x = (w - bw) * 0.5f, y = h * 0.44f;
+            // With progress saved, CONTINUE goes on from the furthest sector and is what Enter does (RSG-T109).
+            if (Save.CanContinue)
+            {
+                int to = Save.Furthest;
+                Rect cont = new Rect(x, y - 30, bw, bh + 14);
+                if (Ui.Button(cont, "", 30, !newRun)) g.StartCampaign(to);
+                Ui.Text(new Rect(x, cont.y + 4, bw, 38), "CONTINUE", 28, Color.white);
+                Ui.Text(new Rect(x, cont.y + 41, bw, 24), "Sector " + (to + 1) + "  ·  " + Save.Sectors[to].Name, 15, Look.Gold);
+                y = cont.yMax + 10;
+                if (Ui.Button(new Rect(x, y, bw, bh * 0.85f), "NEW RUN", 22, newRun)) g.StartCampaign(0);
+                y -= bh * 0.15f;
+                Outline(newRun ? new Rect(x, cont.yMax + 10, bw, bh * 0.85f) : cont, Cyan);
+            }
+            else if (Ui.Button(new Rect(x, y, bw, bh), "START", 30, true)) g.StartCampaign(0);
             // Every sector is a card on the select screen (RSG-T69).
-            if (Ui.Button(new Rect(x, y + bh + 10, bw, bh * 0.85f), GameInput.I.TouchUi ? "SECTOR SELECT" : "SECTOR SELECT  (Tab / Y)", 22)) { SelectOpen = true; cursor = 0; }
+            if (Ui.Button(new Rect(x, y + bh + 10, bw, bh * 0.85f), GameInput.I.TouchUi ? "SECTOR SELECT" : "SECTOR SELECT  (Tab / Y)", 22)) OpenSelect();
             float ry = y + bh * 1.85f + 20;
             if (Ui.Button(new Rect(x, ry, bw, bh * 0.75f), "FLICK TUNER", 20)) TunerOverlay.Toggle();
 

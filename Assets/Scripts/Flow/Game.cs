@@ -54,7 +54,8 @@ namespace StarGyre
 
         const int StartLives = 3;
         const int FirstExtraLife = 25000, ExtraLifeEvery = 50000;
-        const string HiKey = "stargyre.hiscore";
+        /// <summary>The score when this sector began, or -1 once its points are in the save (RSG-T109).</summary>
+        int sectorScoreFrom = -1;
 
         void Awake()
         {
@@ -65,7 +66,7 @@ namespace StarGyre
             Shots = new GameObject("Shots").AddComponent<Shots>();
             Shots.transform.SetParent(transform, false);
             Player = PlayerShip.Create(transform);
-            HiScore = PlayerPrefs.GetInt(HiKey, 0);
+            HiScore = Save.HiScore;
         }
 
         void Start()
@@ -78,6 +79,7 @@ namespace StarGyre
 
         public void ToTitle()
         {
+            RecordSector(false);
             StopCampaign();
             ClearField();
             SaveHi();                       // a run quit from pause keeps the hi score the title shows
@@ -95,6 +97,7 @@ namespace StarGyre
             StopCampaign();
             ClearField();
             Score = 0;
+            sectorScoreFrom = -1;
             Lives = StartLives;
             Credits = 0;
             nextExtraLife = FirstExtraLife;
@@ -157,6 +160,7 @@ namespace StarGyre
             for (int i = start; i < Levels.Count; i++)
             {
                 LevelIndex = i;
+                sectorScoreFrom = SelfTest.Active ? -1 : Score;   // the autopilot's points are not yours
                 Level = Levels.Get(i);
                 ApplyTheme(Level.Theme);
                 foreach (Step s in Level.Steps)
@@ -164,6 +168,7 @@ namespace StarGyre
                     skipRequested = false;
                     yield return s.Run(this);
                 }
+                RecordSector(true);
                 // A sector that runs straight into the next (swallowed, then thrown out: RSG-T58..T60) skips the
                 // clear banner and the bonus run, so the story doesn't stop.
                 if (Level.FlowsOn && i < Levels.Count - 1) continue;
@@ -437,6 +442,7 @@ namespace StarGyre
             if (Lives > 0) { respawnAt = Time.time; yield break; }   // a shot still in flight earned an extra ship
             StopCampaign();
             State = Mode.GameOver;
+            RecordSector(false);
             SaveHi();
             AudioHub.I.Play(Sfx.GameOver, 0.6f);
             ShowBanner("GAME OVER", "Score " + Score.ToString("N0", System.Globalization.CultureInfo.InvariantCulture), 999f);
@@ -444,12 +450,16 @@ namespace StarGyre
         }
 
         void OnApplicationPause(bool paused) { if (paused) SaveHi(); }
-        void OnApplicationQuit() => SaveHi();
+        void OnApplicationQuit() { RecordSector(false); SaveHi(); }
 
-        void SaveHi()
+        void SaveHi() => Save.KeepHi(HiScore);
+
+        /// <summary>Put this sector's points in the save, once: on clearing it, or on the run ending in it (RSG-T109).</summary>
+        void RecordSector(bool cleared)
         {
-            PlayerPrefs.SetInt(HiKey, HiScore);
-            PlayerPrefs.Save();
+            if (sectorScoreFrom < 0) return;
+            Save.Record(LevelIndex, Score - sectorScoreFrom, cleared);
+            sectorScoreFrom = -1;
         }
 
         /// <summary>Shots call this each frame with the swept segment; true when something stopped the shot.</summary>
@@ -498,7 +508,7 @@ namespace StarGyre
             {
                 case Mode.Title:
                     if (Hud.SelectOpen || TunerOverlay.Visible) break;   // the sector grid or the tuner takes the keys (RSG-T69, RSG-T75)
-                    if (input.ConfirmPressed) StartCampaign(0);
+                    if (input.ConfirmPressed) StartCampaign(Hud.TitleSector);   // CONTINUE or a new run (RSG-T109)
                     Keyboard kb = Keyboard.current;
                     if (kb != null)
                     {
