@@ -71,7 +71,7 @@ namespace StarGyre
                 MeshKit.Child(model, "Engine", MeshKit.Box(new Vector3(0.14f, 0.14f, 0.14f)), Look.Glow(Look.ShipEngine, 3f), new Vector3(side * 0.22f, -0.5f, 0f), Vector3.zero);
                 MeshKit.Child(model, "Wing Light", MeshKit.Box(new Vector3(0.09f, 0.32f, 0.08f)), Look.Glow(side < 0 ? new Color(1f, 0.2f, 0.25f) : new Color(0.25f, 1f, 0.45f), 2.4f), new Vector3(side * 0.84f, -0.38f, 0f), Vector3.zero);
             }
-            // Where the exhaust ribbons leave the engines (RSG-T78).
+            // Where the flames leave the engines (RSG-T78, RSG-T95).
             exhaustL = new GameObject("Exhaust L").transform;
             exhaustL.SetParent(model, false);
             exhaustL.localPosition = new Vector3(-0.22f, -0.6f, 0f);
@@ -214,8 +214,10 @@ namespace StarGyre
             if (shieldOn) model.gameObject.SetActive(Mathf.Repeat(Time.time * 12f, 1f) > 0.3f);
             else model.gameObject.SetActive(true);
 
-            // Engine exhaust (RSG-T78): the plume streams out of the ship's tail and bends round behind it as it orbits.
-            if (model.gameObject.activeSelf) Vfx.I.Exhaust(exhaustL.position, exhaustR.position, -model.up);
+            // Thrusters (RSG-T95): the flames stream out of the ship's tail and bend round behind it as it orbits,
+            // burning harder the faster it goes, and flat out through a roll.
+            float throttle = Rolling ? 1f : 0.45f * Mathf.Clamp01(Mathf.Abs(velocity) / Mathf.Max(0.1f, t.orbitSpeed));
+            if (model.gameObject.activeSelf) Vfx.I.Exhaust(exhaustL.position, exhaustR.position, -model.up, throttle);
         }
 
         /// <summary>The roll's route, e from 0 to 1: straight across the diameter, lifting toward the camera.</summary>

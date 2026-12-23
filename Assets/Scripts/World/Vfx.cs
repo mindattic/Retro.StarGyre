@@ -4,7 +4,7 @@ namespace StarGyre
 {
     /// <summary>
     /// The ship's ribbon effects (RSG-T78): the ribbons the barrel roll winds off its wing tips,
-    /// and the twin engine exhaust. Every strip is one camera-facing mesh rebuilt in place from preallocated arrays,
+    /// and its thrusters, which are particles (RSG-T95). Every ribbon is one camera-facing mesh rebuilt in place from preallocated arrays,
     /// so nothing here allocates after start-up. Everything is opaque
     /// glow (the URP unlit base material), so "fading" means narrowing, shrinking and dimming together.
     /// </summary>
@@ -89,21 +89,54 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- engine exhaust
 
-        const int ExhaustPoints = 16;
-        const float ExhaustLife = 0.15f, ExhaustWidth = 0.24f, ExhaustSpeed = 9f;
-        Ribbon exhaustL, exhaustR;
-        readonly Vector3[] velL = new Vector3[ExhaustPoints], velR = new Vector3[ExhaustPoints];
-        readonly float[] ageL = new float[ExhaustPoints], ageR = new float[ExhaustPoints];
-        bool fed;
-        Vector3 feedL, feedR, feedBack;
+        // Two real particle systems (RSG-T95): soft additive flame, white-hot at the nozzle and cooling to red, and a
+        // few sparks thrown out of it. Particles stay where they were let go, so the plume bends as the ship turns.
+        const float FlameRate = 150f, SparkRate = 22f;      // particles a second, each engine
+        ParticleSystem flame, sparks;
+        float flameDue, sparkDue;
+        bool fed, feeding;
+        Vector3 feedL, feedR, feedBack, lastL, lastR;
+        float throttle;
 
         void Awake()
         {
             I = this;
             tipL = new Ribbon("Roll Ribbon L", RollPoints, new Color(1f, 0.25f, 0.3f), 2.4f, transform);
             tipR = new Ribbon("Roll Ribbon R", RollPoints, new Color(0.3f, 1f, 0.6f), 2.2f, transform);
-            exhaustL = new Ribbon("Exhaust L", ExhaustPoints, Look.ShipEngine, 3f, transform);
-            exhaustR = new Ribbon("Exhaust R", ExhaustPoints, Look.ShipEngine, 3f, transform);
+            flame = MakeParticles("Thruster Flame", 400, new Color(1f, 0.95f, 0.8f), new Color(1f, 0.6f, 0.15f), new Color(0.9f, 0.12f, 0.03f), 0.75f, 1.35f);
+            sparks = MakeParticles("Thruster Sparks", 120, Color.white, new Color(1f, 0.75f, 0.3f), new Color(1f, 0.3f, 0.05f), 1f, 2.4f);
+        }
+
+        ParticleSystem MakeParticles(string name, int max, Color hot, Color mid, Color cool, float alpha, float intensity)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+            var ps = go.AddComponent<ParticleSystem>();
+            ParticleSystem.MainModule main = ps.main;
+            main.loop = true;
+            main.playOnAwake = false;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = max;
+            ParticleSystem.EmissionModule emission = ps.emission;
+            emission.enabled = false;                               // fed by hand, from the engines
+            ParticleSystem.ShapeModule shape = ps.shape;
+            shape.enabled = false;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(hot, 0f), new GradientColorKey(mid, 0.3f), new GradientColorKey(cool, 1f) },
+                      new[] { new GradientAlphaKey(alpha, 0f), new GradientAlphaKey(alpha * 0.7f, 0.4f), new GradientAlphaKey(0f, 1f) });
+            ParticleSystem.ColorOverLifetimeModule col = ps.colorOverLifetime;
+            col.enabled = true;
+            col.color = g;
+            ParticleSystem.SizeOverLifetimeModule size = ps.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 1f, 1f, 0.15f));
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            r.renderMode = ParticleSystemRenderMode.Billboard;
+            r.sharedMaterial = Look.Particle(intensity);
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            ps.Play();
+            return ps;
         }
 
         public void RollBegin()
@@ -127,13 +160,14 @@ namespace StarGyre
         /// <summary>The ship has landed: the ribbons fade over RollFade seconds.</summary>
         public void RollLand() { if (rollOn) landT = 0f; }
 
-        /// <summary>Feed this frame's engine positions and the ship's backward direction; unfed, the plume dies away.</summary>
-        public void Exhaust(Vector3 left, Vector3 right, Vector3 back)
+        /// <summary>Feed this frame's engine positions, the ship's backward direction and how hard it burns (0 idling, 1 flat out).</summary>
+        public void Exhaust(Vector3 left, Vector3 right, Vector3 back, float power)
         {
             fed = true;
             feedL = left;
             feedR = right;
             feedBack = back;
+            throttle = Mathf.Clamp01(power);
         }
 
         public void Clear()
@@ -141,9 +175,9 @@ namespace StarGyre
             rollOn = false;
             tipL.Hide();
             tipR.Hide();
-            exhaustL.Hide();
-            exhaustR.Hide();
-            fed = false;
+            flame.Clear();
+            sparks.Clear();
+            fed = feeding = false;
         }
 
         void LateUpdate()
@@ -152,9 +186,7 @@ namespace StarGyre
             Vector3 eye = Juice.I != null && Juice.I.Cam != null ? Juice.I.Cam.transform.position : new Vector3(0f, 0f, Tunnel.CameraZ);
 
             TickRoll(dt, eye);
-            TickExhaust(exhaustL, velL, ageL, feedL, dt, eye);
-            TickExhaust(exhaustR, velR, ageR, feedR, dt, eye);
-            fed = false;
+            TickThrusters(dt);
         }
 
         void TickRoll(float dt, Vector3 eye)
@@ -173,32 +205,39 @@ namespace StarGyre
             tipR.Rebuild(eye, 0.25f + 0.6f * fade);
         }
 
-        void TickExhaust(Ribbon rb, Vector3[] vel, float[] age, Vector3 feed, float dt, Vector3 eye)
+        void TickThrusters(float dt)
         {
-            Vector3[] p = rb.Points;
-            int n = rb.Count;
-            for (int i = 0; i < n; i++)
+            if (!fed || dt <= 0f) { if (dt > 0f) feeding = false; fed = false; return; }
+            fed = false;
+            if (!feeding || (feedL - lastL).sqrMagnitude > 9f) { lastL = feedL; lastR = feedR; feeding = true; }   // a new ship: no streak from the old one
+            flameDue += FlameRate * (1f + 0.7f * throttle) * dt;
+            sparkDue += SparkRate * (0.6f + 2.4f * throttle) * dt;
+            int n = Mathf.Min((int)flameDue, 40), s = Mathf.Min((int)sparkDue, 12);
+            flameDue -= (int)flameDue;
+            sparkDue -= (int)sparkDue;
+            var e = new ParticleSystem.EmitParams();
+            for (int i = 0; i < n * 2; i++)
             {
-                age[i] += dt;
-                p[i] += vel[i] * dt;
+                // Spread along the way each engine moved this frame, so a fast turn leaves a flame and not a row of dots.
+                float k = Random.value;
+                e.position = (i % 2 == 0 ? Vector3.Lerp(lastL, feedL, k) : Vector3.Lerp(lastR, feedR, k)) + Random.insideUnitSphere * 0.05f;
+                e.velocity = feedBack * Random.Range(6f, 10f) * (1f + 0.6f * throttle) + Random.insideUnitSphere * 0.9f;
+                e.startLifetime = Random.Range(0.1f, 0.2f) * (1f + 0.7f * throttle);
+                e.startSize = Random.Range(0.36f, 0.56f) * (1f + 0.25f * throttle);
+                e.startColor = Color.white;
+                flame.Emit(e, 1);
             }
-            while (n > 0 && age[n - 1] >= ExhaustLife) n--;
-            if (fed && dt > 0f)
+            for (int i = 0; i < s * 2; i++)
             {
-                if (n == ExhaustPoints) n--;
-                for (int i = n; i > 0; i--) { p[i] = p[i - 1]; vel[i] = vel[i - 1]; age[i] = age[i - 1]; }
-                p[0] = feed;
-                vel[0] = feedBack * ExhaustSpeed;
-                age[0] = 0f;
-                n++;
+                e.position = i % 2 == 0 ? feedL : feedR;
+                e.velocity = feedBack * Random.Range(5f, 12f) + Random.insideUnitSphere * 3f;
+                e.startLifetime = Random.Range(0.25f, 0.55f);
+                e.startSize = Random.Range(0.1f, 0.2f);
+                e.startColor = Color.white;
+                sparks.Emit(e, 1);
             }
-            for (int i = 0; i < n; i++)
-            {
-                float k = 1f - age[i] / ExhaustLife;
-                rb.Widths[i] = ExhaustWidth * k * k;
-            }
-            rb.Count = n;
-            if (dt > 0f || n < 2) rb.Rebuild(eye, 1f);
+            lastL = feedL;
+            lastR = feedR;
         }
     }
 }

@@ -151,6 +151,21 @@ namespace StarGyre.EditorTools
                 m.SetOverrideTag("RenderType", "Transparent");
                 m.renderQueue = (int)RenderQueue.Transparent;
             });
+            // The thrusters' flames (RSG-T95): additive, so overlapping particles burn brighter.
+            MakeMaterial("particle-add-00", "Universal Render Pipeline/Particles/Unlit", m =>
+            {
+                m.SetFloat("_Surface", 1f);
+                m.SetFloat("_Blend", 2f);
+                m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+                m.SetFloat("_DstBlend", (float)BlendMode.One);
+                m.SetFloat("_SrcBlendAlpha", (float)BlendMode.One);
+                m.SetFloat("_DstBlendAlpha", (float)BlendMode.One);
+                m.SetFloat("_ZWrite", 0f);
+                m.SetFloat("_Cull", 0f);
+                m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                m.SetOverrideTag("RenderType", "Transparent");
+                m.renderQueue = (int)RenderQueue.Transparent;
+            });
             // The sky dome's vertex-coloured gradient (RSG-T77): URP's particle unlit shader multiplies in vertex colour.
             MakeMaterial("sky-vertex-00", "Universal Render Pipeline/Particles/Unlit", m =>
             {

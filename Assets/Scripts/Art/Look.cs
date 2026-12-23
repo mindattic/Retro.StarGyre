@@ -66,6 +66,32 @@ namespace StarGyre
             return m;
         }
 
+        static Texture2D softDot;
+
+        /// <summary>Additive, soft-edged particles (RSG-T95), coloured by each particle; intensity above 1 blooms.</summary>
+        public static Material Particle(float intensity)
+        {
+            var source = Resources.Load<Material>("Materials/particle-add-00");
+            Material m = source != null ? new Material(source) : new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
+            if (softDot == null)
+            {
+                const int n = 64;
+                softDot = new Texture2D(n, n, TextureFormat.RGBA32, false) { name = "soft dot", wrapMode = TextureWrapMode.Clamp };
+                var px = new Color32[n * n];
+                for (int i = 0; i < px.Length; i++)
+                {
+                    float x = (i % n + 0.5f) / n * 2f - 1f, y = (i / n + 0.5f) / n * 2f - 1f;
+                    float a = Mathf.Clamp01(1f - Mathf.Sqrt(x * x + y * y));
+                    px[i] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(a * a * (3f - 2f * a) * 255f));
+                }
+                softDot.SetPixels32(px);
+                softDot.Apply(false, true);
+            }
+            m.SetTexture("_BaseMap", softDot);
+            m.SetColor(BaseColor, new Color(intensity, intensity, intensity, 1f));
+            return m;
+        }
+
         static MaterialPropertyBlock tintBlock;
 
         /// <summary>
