@@ -290,6 +290,9 @@ namespace StarGyre
                 case Scenery.Storm: s = go.AddComponent<Storm>(); break;
                 case Scenery.Prisms: s = go.AddComponent<Prisms>(); break;
                 case Scenery.BlackHole: s = go.AddComponent<BlackHole>(); break;
+                case Scenery.Canyon: s = go.AddComponent<Canyon>(); break;
+                case Scenery.Asteroids: s = go.AddComponent<Asteroids>(); break;
+                case Scenery.AsteroidCanyon: s = go.AddComponent<AsteroidCanyon>(); break;
                 default: Destroy(go); return null;
             }
             s.Init(this);

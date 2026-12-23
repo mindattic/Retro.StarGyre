@@ -580,7 +580,8 @@ namespace StarGyre
                 {
                     Background = new Color(0.01f, 0.015f, 0.04f), Fog = new Color(0.02f, 0.03f, 0.08f),
                     Tunnel = new Color(0.2f, 0.45f, 1f), Stars = new Color(0.7f, 0.85f, 1f), Accent = new Color(0.3f, 1f, 0.95f),
-                    StarSpeed = 55f, TunnelSpeed = 20f, Music = 0
+                    StarSpeed = 55f, TunnelSpeed = 20f, Music = 0,
+                    Scenery = Scenery.Asteroids, Rock = new Color(0.34f, 0.37f, 0.5f), RailSpeed = 28f, RailBend = 0.8f, FogStart = 45f, FogEnd = 175f   // RSG-T103
                 }
             };
             l.Add(new BannerStep("SECTOR 1", "OUTER RELAY", 2.6f));
@@ -608,7 +609,8 @@ namespace StarGyre
                 {
                     Background = new Color(0.025f, 0.02f, 0.02f), Fog = new Color(0.06f, 0.045f, 0.035f),
                     Tunnel = new Color(0.55f, 0.35f, 0.2f), Stars = new Color(1f, 0.85f, 0.65f), Accent = new Color(0.5f, 1f, 0.45f),
-                    StarSpeed = 48f, TunnelSpeed = 18f, Music = 1
+                    StarSpeed = 48f, TunnelSpeed = 18f, Music = 1,
+                    Scenery = Scenery.AsteroidCanyon, Rock = new Color(0.5f, 0.37f, 0.28f), RailSpeed = 30f, RailBend = 0.85f, RailSwoop = 0.3f, FogStart = 35f, FogEnd = 150f   // RSG-T103
                 }
             };
             l.Add(new BannerStep("SECTOR 2", "SHARD DRIFT", 2.6f));
@@ -637,7 +639,8 @@ namespace StarGyre
                 {
                     Background = new Color(0.04f, 0.012f, 0.008f), Fog = new Color(0.1f, 0.035f, 0.015f),
                     Tunnel = new Color(1f, 0.4f, 0.12f), Stars = new Color(1f, 0.7f, 0.4f), Accent = new Color(1f, 0.75f, 0.3f),
-                    StarSpeed = 70f, TunnelSpeed = 28f, Music = 2
+                    StarSpeed = 70f, TunnelSpeed = 28f, Music = 2,
+                    Scenery = Scenery.Canyon, Rock = new Color(0.5f, 0.24f, 0.15f), RailSpeed = 36f, RailBend = 0.75f, RailSwoop = 0.3f, FogStart = 30f, FogEnd = 150f   // RSG-T103
                 }
             };
             l.Add(new BannerStep("SECTOR 3", "FURNACE GATE", 2.6f));

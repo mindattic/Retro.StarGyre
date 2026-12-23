@@ -32,11 +32,15 @@ namespace StarGyre
         protected abstract void Build();
         /// <summary>Anything beyond scrolling: landmarks, lights, weather. Runs after the fog is set.</summary>
         protected virtual void Frame(float dt, float speed) { }
+        /// <summary>Take the sector's colours, for scenery several sectors share (RSG-T103). Runs each time it is shown.</summary>
+        protected virtual void Dress(Theme t) { }
+        /// <summary>A streaming thing has just gone round to the far end again.</summary>
+        protected virtual void Wrapped(Item it) { }
 
         public void Show(bool on)
         {
             gameObject.SetActive(on);
-            if (on) Clock = 0f;
+            if (on) { Clock = 0f; Dress(Rail.CurrentTheme); }
         }
 
         public void Tick(float dt, float speed)
@@ -52,8 +56,8 @@ namespace StarGyre
             foreach (Item it in Items)
             {
                 it.Pos.z -= speed * it.Mul * dt;
-                if (it.Pos.z < Back) it.Pos.z += Span;
-                else if (it.Pos.z > Front) it.Pos.z -= Span;
+                if (it.Pos.z < Back) { it.Pos.z += Span; Wrapped(it); }
+                else if (it.Pos.z > Front) { it.Pos.z -= Span; Wrapped(it); }
                 it.T.localPosition = it.Pos + Rail.Bend(Mathf.Min(it.Pos.z, 130f));
                 if (it.Spin != Vector3.zero) it.T.Rotate(it.Spin * dt, Space.Self);
             }
