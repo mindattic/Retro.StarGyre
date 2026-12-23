@@ -44,7 +44,7 @@ namespace StarGyre
         /// </summary>
         protected virtual float Toughness => 1f;
         public St State { get; private set; } = St.Intro;
-        public float CurrentZ { get; private set; }
+        public float CurrentZ { get; protected set; }
         public bool CoreOpen { get; protected set; }
 
         protected Game G;
@@ -75,6 +75,7 @@ namespace StarGyre
             transform.position = new Vector3(0, 0, CurrentZ);
             beam = BossBeam.Create(transform.parent);
             Build();
+            SetBudget();
             int gun = game.Player != null ? game.Player.Power : 1;
             float tough = 1f + (Toughness - 1f) * (gun >= 3 ? 1f : gun == 2 ? 0.35f : 0f);
             foreach (Part p in Parts) p.Hp = p.Max = Mathf.RoundToInt(p.Max * tough);
@@ -90,6 +91,9 @@ namespace StarGyre
             p.M = new Material[p.R.Length];
             for (int i = 0; i < p.R.Length; i++) p.M[i] = p.R[i].sharedMaterial;
         }
+
+        /// <summary>A chance to set the health Build gave each part before the gun is allowed for (the kit's, by stage: RSG-T111).</summary>
+        protected virtual void SetBudget() { }
 
         /// <summary>Make the model, filling <see cref="Parts"/> and <see cref="Core"/>.</summary>
         protected abstract void Build();
@@ -109,8 +113,10 @@ namespace StarGyre
             return p;
         }
 
-        protected Vector3 PartPos(Part p) => Tunnel.Point(p.WorldAngle(Spin), CurrentZ + p.ZOffset, p.RadiusScale);
-        protected Vector3 CentrePos => new Vector3(0, 0, CurrentZ);
+        protected virtual Vector3 PartPos(Part p) => Tunnel.Point(p.WorldAngle(Spin), CurrentZ + p.ZOffset, p.RadiusScale);
+        /// <summary>Where the body is: dead centre, unless the boss moves about the tunnel (RSG-T111).</summary>
+        protected virtual Vector3 BodyPos => new Vector3(0, 0, CurrentZ);
+        protected Vector3 CentrePos => BodyPos;
         protected bool AnyPartAlive { get { foreach (Part p in Parts) if (p.Alive && p.Targetable) return true; return false; } }
 
         public void Tick(float dt)
@@ -132,7 +138,7 @@ namespace StarGyre
                     break;
             }
             Spin = Tunnel.Wrap(Spin + SpinSpeed * dt);
-            transform.position = new Vector3(0, 0, CurrentZ);
+            transform.position = BodyPos;
             foreach (Part p in Parts)
             {
                 if (p.T == null) continue;
@@ -158,6 +164,17 @@ namespace StarGyre
             foreach (MeshRenderer r in p.R) if (r != null) r.sharedMaterial = Look.Flash;
         }
 
+        /// <summary>
+        /// A player shot's flight this frame, from depth prevZ to z: true when the boss stopped it. One plane just in front
+        /// of the body for most bosses; the kit's answer at the depth of each weak point (RSG-T111).
+        /// </summary>
+        public virtual bool SweepShot(float angle, float prevZ, float z, int damage)
+        {
+            if (State == St.Done) return false;
+            float plane = CurrentZ - 1.5f;
+            return prevZ < plane && z >= plane && TakeShot(angle, damage, Tunnel.Point(angle, plane));
+        }
+
         /// <summary>A player shot reached the boss's plane at this angle. Always stops the shot.</summary>
         public bool TakeShot(float angle, int damage, Vector3 at)
         {
@@ -177,7 +194,7 @@ namespace StarGyre
             return true;
         }
 
-        void Damage(Part p, int damage, Vector3 at)
+        protected void Damage(Part p, int damage, Vector3 at)
         {
             p.Hp -= damage;
             StartFlash(p);

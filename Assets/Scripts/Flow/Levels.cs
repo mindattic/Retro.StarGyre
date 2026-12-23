@@ -530,6 +530,7 @@ namespace StarGyre
     {
         readonly Func<Boss> make;
         public BossStep(Func<Boss> make) { this.make = make; }
+        public Func<Boss> Make => make;
         public override IEnumerator Run(Game g) { yield return g.RunBoss(make); }
     }
 

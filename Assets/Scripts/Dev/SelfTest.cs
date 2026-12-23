@@ -9,7 +9,9 @@ namespace StarGyre
     /// that orbits toward targets, fires, and rolls out of walls; optional invincibility, periodic screenshots and
     /// a timed quit.
     ///   -autoplay N      start at sector N with the autopilot
-    ///   -god             the player can't die
+    ///   -god             the player can't die; every death it is spared is logged with what would have done it
+    ///   -bossOf N        fight stage N's boss (1 to 100) and nothing else, in its stage's colours, then quit (RSG-T111)
+    ///   -bossCheck       log the stages with no boss, and any boss class or signature used twice; alone, then quit
     ///   -shots DIR       a screenshot every -shotEvery seconds (default 5) into DIR
     ///   -quitAfter S     quit after S seconds
     ///   -timeScale X     run faster
@@ -40,7 +42,7 @@ namespace StarGyre
         {
             string[] args = System.Environment.GetCommandLineArgs();
             bool any = false;
-            foreach (string a in args) if (a == "-autoplay" || a == "-shots" || a == "--tour") any = true;
+            foreach (string a in args) if (a == "-autoplay" || a == "-shots" || a == "--tour" || a == "-bossOf" || a == "-bossCheck") any = true;
             if (!any) return;
             var t = root.AddComponent<SelfTest>();
             me = t;
@@ -51,6 +53,8 @@ namespace StarGyre
                 {
                     case "-autoplay": Active = true; int.TryParse(next, out t.level); t.level = Mathf.Clamp(t.level, 1, Levels.Count); break;
                     case "-god": God = true; break;
+                    case "-bossOf": Active = true; int.TryParse(next, out t.bossOf); t.level = Mathf.Max(t.level, 1); break;
+                    case "-bossCheck": t.bossCheck = true; break;
                     case "-progress": if (int.TryParse(next, out int cleared)) Save.Preview(cleared); break;
                     case "-select": t.selectPages = true; break;
                     case "-boss": t.toBoss = true; break;        // skip straight to the sector's boss
@@ -76,9 +80,17 @@ namespace StarGyre
             if (Active && !started && now > 1.5f)
             {
                 started = true;
-                if (Tour) StartTourSector(level - 1);
+                if (bossOf != 0) StartBossOf();
+                else if (Tour) StartTourSector(level - 1);
                 else Game.I.StartCampaign(level - 1);
             }
+            if (bossCheck && now > 1.5f)
+            {
+                bossCheck = false;
+                BossCatalog.Check();
+                if (!Active && string.IsNullOrEmpty(shotDir)) Application.Quit();
+            }
+            if (bossOf != 0 && started && Game.I.State == Game.Mode.Title) { bossOf = 0; Application.Quit(); }
             if (Tour && started) TickTour();
             if (toBoss && started && Game.I.State == Game.Mode.Playing && Game.I.Boss == null && now > nextSkip) { nextSkip = now + 0.3f; skipNow = true; }
             if (toRing && started && Game.I.State == Game.Mode.Playing)
@@ -102,6 +114,67 @@ namespace StarGyre
                 Debug.Log($"[StarGyre] self-test done: state {Game.I.State} level {Game.I.LevelIndex + 1} score {Game.I.Score} lives {Game.I.Lives} boss {(Game.I.Boss != null ? Game.I.Boss.Title + " " + Game.I.Boss.Health01.ToString("0.00") : "none")}");
                 Application.Quit();
             }
+        }
+
+        // ---------------------------------------------------------------- one boss (RSG-T111)
+
+        int bossOf;
+        bool bossCheck;
+
+        void StartBossOf()
+        {
+            Campaign.Stage stage = Campaign.StageAt(bossOf);
+            System.Func<Boss> make = BossCatalog.For(bossOf);
+            if (stage == null || make == null)
+            {
+                Debug.LogError($"[StarGyre] -bossOf {bossOf}: that stage has no boss yet");
+                Application.Quit();
+                return;
+            }
+            Debug.Log($"[StarGyre] boss of stage {stage.number}, {stage.title}: a plasma fight should last about {KitBoss.PlasmaSeconds(stage.number, 0f):0} to {KitBoss.PlasmaSeconds(stage.number, 1f):0} s");
+            var arena = new LevelDef { Name = stage.title, Subtitle = "Stage " + stage.number, Theme = ThemeOf(stage) };
+            Game.I.StartBossFight(arena, stage.existing - 1, make);
+        }
+
+        static Theme ThemeOf(Campaign.Stage s)
+        {
+            if (s.existing > 0) return Levels.Get(s.existing - 1).Theme;
+            var t = new Theme
+            {
+                Background = s.palette.Sky, Fog = s.palette.Fog, Rock = s.palette.Rock, Accent = s.palette.Accent, Tunnel = s.palette.Accent,
+                RailSpeed = s.speed, RailBend = 0.5f + s.twist * 0.5f, OrbitGuide = false
+            };
+            if (System.Enum.TryParse(s.scenery, out Scenery scenery)) t.Scenery = scenery;     // open space until its scenery is built
+            else Debug.Log($"[StarGyre] no {s.scenery} scenery yet; fighting in open space");
+            return t;
+        }
+
+        static float sparedUntil;
+        static string sparedBy;
+
+        /// <summary>Under -god, says so when something would have killed the player, once for each touch.</summary>
+        public static bool Spared(string how)
+        {
+            if (!God) return false;
+            if (Tour) return true;
+            string by = "?";
+            foreach (System.Diagnostics.StackFrame f in new System.Diagnostics.StackTrace(1, false).GetFrames())
+            {
+                System.Reflection.MethodBase m = f.GetMethod();
+                System.Type type = m?.DeclaringType;
+                if (type == null || type == typeof(Game) || type == typeof(Hazard)) continue;
+                by = (type.DeclaringType != null ? type.DeclaringType.Name + "." : "") + type.Name + "." + m.Name;
+                break;
+            }
+            if (by != sparedBy || Time.time > sparedUntil)
+            {
+                PlayerShip ship = Game.I.Player;
+                Boss b = Game.I.Boss;
+                Debug.Log($"[StarGyre] would have died: {how} from {by} at angle {ship.Angle:0.00}{(ship.Rolling ? ", rolling" : "")}{(b != null ? $", {b.Title} at {b.Health01:0%}" : "")}");
+            }
+            sparedBy = by;
+            sparedUntil = Time.time + 0.4f;
+            return true;
         }
 
         void StartTourSector(int sector)
@@ -196,7 +269,11 @@ namespace StarGyre
                 float d = Mathf.Abs(Tunnel.Delta(me, Tunnel.AngleOf(e.Pos))) + e.Pos.z * 0.01f;
                 if (d < best) { best = d; target = Tunnel.AngleOf(e.Pos); }
             }
-            if (g.Boss != null && best == float.MaxValue) target = me + Mathf.Sin(Time.time * 0.7f) * 2f;
+            if (g.Boss != null && best == float.MaxValue)
+            {
+                if (g.Boss is KitBoss kit && kit.Aim(me, out float stand, out bool cross)) { target = stand; roll = cross; }
+                else target = me + Mathf.Sin(Time.time * 0.7f) * 2f;
+            }
             if (SelfTest.me.rollEvery > 0f && Time.time > SelfTest.me.nextRoll) { SelfTest.me.nextRoll = Time.time + SelfTest.me.rollEvery; roll = true; }
             // Keep out of whatever is coming (RSG-T88): the nearest clear angle, or a roll when that is far.
             const float look = 1.25f;

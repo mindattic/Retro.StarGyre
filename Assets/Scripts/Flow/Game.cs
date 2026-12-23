@@ -96,6 +96,36 @@ namespace StarGyre
 
         public void StartCampaign(int level)
         {
+            NewRun();
+            campaign = StartCoroutine(Campaign(Mathf.Clamp(level, 0, Levels.Count - 1)));
+        }
+
+        /// <summary>One boss and nothing else, for checking it (-bossOf, RSG-T111). Kept out of the save.</summary>
+        public void StartBossFight(LevelDef arena, int sector, Func<Boss> make)
+        {
+            NewRun();
+            bossOnly = true;
+            campaign = StartCoroutine(BossFight(arena, sector, make));
+        }
+
+        IEnumerator BossFight(LevelDef arena, int sector, Func<Boss> make)
+        {
+            LevelIndex = sector;
+            Level = arena;
+            ApplyTheme(arena.Theme);
+            yield return Wait(0.5f);    // time for the self-test to hand over the gun it was asked for
+            yield return RunBoss(make);
+            yield return Wait(2f);
+            Debug.Log("[StarGyre] boss fight over");
+            campaign = null;
+            ToTitle();
+        }
+
+        bool bossOnly;
+
+        void NewRun()
+        {
+            bossOnly = false;
             StopCampaign();
             ClearField();
             Score = 0;
@@ -110,7 +140,6 @@ namespace StarGyre
             Player.Controllable = true;
             Player.Spawn(true);
             AudioHub.I.Play(Sfx.Select, 0.6f);
-            campaign = StartCoroutine(Campaign(Mathf.Clamp(level, 0, Levels.Count - 1)));
         }
 
         public void SetPaused(bool p)
@@ -380,7 +409,7 @@ namespace StarGyre
                 AudioHub.I.Play(Sfx.ExtraLife, 0.8f);
                 ShowBanner("", "EXTRA SHIP", 1.6f);
             }
-            if (Score > HiScore && !SelfTest.Tour) HiScore = Score;   // the tour's scores stay out of the table
+            if (Score > HiScore && !SelfTest.Tour && !bossOnly) HiScore = Score;   // the tour's scores stay out of the table
         }
 
         public void OnEnemyKilled(Enemy e)
@@ -418,14 +447,14 @@ namespace StarGyre
         /// <summary>A shot, beam or blast reached the ship. A roll dodges these.</summary>
         public void PlayerHit()
         {
-            if (!Player.Alive || Player.Invulnerable || InBonus || SelfTest.God) return;
+            if (!Player.Alive || Player.Invulnerable || InBonus || SelfTest.Spared("shot")) return;
             LoseShip();
         }
 
         /// <summary>The ship ran into something solid (RSG-T88). A roll is no protection; only the respawn shield is.</summary>
         public void PlayerCrash()
         {
-            if (!Player.Alive || Player.Shielded || !Player.Controllable || InBonus || SelfTest.God) return;
+            if (!Player.Alive || Player.Shielded || !Player.Controllable || InBonus || SelfTest.Spared("crash")) return;
             Effects.I.Sparks(Player.Position, new Color(1f, 0.8f, 0.4f), 14);
             if (SelfTest.Active) Debug.Log($"[StarGyre] crashed at {Player.Angle:0.00} rolling {Player.Rolling}\n{new System.Diagnostics.StackTrace(1, false)}");
             LoseShip();
@@ -487,12 +516,7 @@ namespace StarGyre
                 if (h.ShotHits(angle, prevZ, z, a, b, damage, this)) return true;
             }
 
-            if (Boss != null && Boss.State != Boss.St.Done)
-            {
-                float plane = Boss.CurrentZ - 1.5f;
-                if (prevZ < plane && z >= plane) return Boss.TakeShot(angle, damage, Tunnel.Point(angle, plane));
-            }
-            return false;
+            return Boss != null && Boss.SweepShot(angle, prevZ, z, damage);
         }
 
         // ---------------------------------------------------------------- frame
