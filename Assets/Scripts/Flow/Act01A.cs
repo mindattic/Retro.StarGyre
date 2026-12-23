@@ -27,6 +27,8 @@ namespace StarGyre
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void RegisterBosses()
         {
+            BossCatalog.Add<Turnstile>(2, "bar arms that ratchet round the ring in quarter turns");
+            BossCatalog.Add<Spanlayer>(4, "girders laid until only a slot is left, then one across it");
         }
     }
 }

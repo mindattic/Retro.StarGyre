@@ -27,6 +27,7 @@ namespace StarGyre
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void RegisterBosses()
         {
+            BossCatalog.Add<Plough>(8, "comes through as a blade filling the ring but for one notch");
         }
     }
 }
