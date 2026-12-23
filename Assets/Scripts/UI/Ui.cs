@@ -12,6 +12,12 @@ namespace StarGyre
 
         static Texture2D disc, ring;
         static GUIStyle label, button;
+        static Font title, body;
+        const int TitleSize = 40;        // text this big or bigger is set in the display face
+
+        // Both faces are open licensed (SIL OFL); their licences ship beside them in Resources/Fonts.
+        static Font TitleFont => title != null ? title : (title = Resources.Load<Font>("Fonts/Audiowide-Regular"));
+        static Font BodyFont => body != null ? body : (body = Resources.Load<Font>("Fonts/Rajdhani-Bold"));
 
         public static void Begin(int depth)
         {
@@ -44,9 +50,11 @@ namespace StarGyre
         public static GUIStyle Label(int size, TextAnchor anchor = TextAnchor.MiddleCenter, FontStyle style = FontStyle.Bold)
         {
             if (label == null) label = new GUIStyle(GUI.skin.label) { wordWrap = true, richText = true };
-            label.fontSize = size;
+            bool big = size >= TitleSize;
+            label.font = big ? TitleFont : BodyFont;
+            label.fontSize = big ? Mathf.RoundToInt(size * 0.92f) : Mathf.RoundToInt(size * 1.18f);   // Rajdhani runs small
             label.alignment = anchor;
-            label.fontStyle = style;
+            label.fontStyle = FontStyle.Normal;      // the faces carry their own weight
             label.normal.textColor = Color.white;
             return label;
         }
@@ -75,7 +83,9 @@ namespace StarGyre
                 button.active.background = hv;
                 button.normal.textColor = button.hover.textColor = button.active.textColor = Color.white;
             }
-            button.fontSize = size;
+            button.font = BodyFont;
+            button.fontStyle = FontStyle.Normal;
+            button.fontSize = Mathf.RoundToInt(size * 1.15f);
             Color old = GUI.color;
             if (highlight) GUI.color = new Color(0.6f, 1f, 1f);
             bool hit = GUI.Button(r, text, button);
@@ -92,6 +102,29 @@ namespace StarGyre
             GUI.color = color;
             GUI.DrawTexture(new Rect(r.x + 2, r.y + 2, (r.width - 4) * Mathf.Clamp01(fill), r.height - 4), Texture2D.whiteTexture);
             GUI.color = old;
+        }
+
+        public static void Fill(Rect r, Color color)
+        {
+            Color old = GUI.color;
+            GUI.color = color;
+            GUI.DrawTexture(r, Texture2D.whiteTexture);
+            GUI.color = old;
+        }
+
+        /// <summary>A bar in cells: full ones lit, the one being filled growing, the rest dark.</summary>
+        public static void Cells(Rect r, float fill, int count, Color color, Color frame)
+        {
+            Fill(new Rect(r.x - 3, r.y - 3, r.width + 6, r.height + 6), frame);
+            Fill(new Rect(r.x - 1, r.y - 1, r.width + 2, r.height + 2), new Color(0.02f, 0.03f, 0.07f, 0.95f));
+            float gap = 3f, w = (r.width - gap * (count - 1)) / count;
+            for (int i = 0; i < count; i++)
+            {
+                Rect c = new Rect(r.x + i * (w + gap), r.y, w, r.height);
+                Fill(c, new Color(color.r, color.g, color.b, 0.13f));
+                float k = Mathf.Clamp01(fill * count - i);
+                if (k > 0f) Fill(new Rect(c.x, c.y, c.width * k, c.height), k >= 1f ? color : new Color(color.r, color.g, color.b, color.a * 0.65f));
+            }
         }
 
         public static void Circle(Vector2 centre, float radius, Color color, bool filled = true)

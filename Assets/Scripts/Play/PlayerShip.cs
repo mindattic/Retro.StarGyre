@@ -5,9 +5,10 @@ namespace StarGyre
     /// <summary>
     /// The player's ship (RSG-T7, RSG-T9, RSG-T11). It lives on the ring at Z = 0 as a single angle, always
     /// facing the tunnel centre, with eased orbit speed and a bank into turns. The barrel roll throws it straight
-    /// across the diameter (3 o'clock lands at 9) with a 720-degree spin, invulnerable through the move and a
-    /// short grace after it, then a cooldown. RSG-T78 dresses the move: a light streak along the real route, hull
-    /// afterimages, a landing sparkle, an aberration pulse and a small zoom kick; plus muzzle flashes and engine exhaust.
+    /// across the diameter (3 o'clock lands at 9): the ship flies nose first through the middle, rolling about its long
+    /// axis, and pulls over to face the centre again as it lands (RSG-T87). Shots miss it on the way; anything solid
+    /// doesn't (RSG-T88). Nothing marks where it will land. The roll then recharges from empty. RSG-T78 dresses the move: ribbons off
+    /// the wing tips, a landing sparkle, an aberration pulse and a small zoom kick; plus muzzle flashes and engine exhaust.
     /// </summary>
     public sealed class PlayerShip : MonoBehaviour
     {
@@ -19,7 +20,14 @@ namespace StarGyre
         /// <summary>The gun's name for the HUD and banners.</summary>
         public string WeaponName => Power >= 3 ? "PLASMA" : Power == 2 ? "TWIN LASER" : "LASER";
         public float RollReady01 => Mathf.Clamp01(1f - rollCooldownLeft / Mathf.Max(0.01f, Tuning.D.rollCooldown));
+        /// <summary>Shots, beams and blasts miss: rolling, just landed, or shielded.</summary>
         public bool Invulnerable => !Alive || Rolling || graceLeft > 0f || shieldLeft > 0f;
+        /// <summary>Nothing at all can hurt it: the few seconds after a respawn (RSG-T88).</summary>
+        public bool Shielded => !Alive || shieldLeft > 0f;
+        /// <summary>1 just after a roll was asked for before it had recharged, fading to 0.</summary>
+        public float RollDenied01 => Mathf.Clamp01(deniedLeft / DeniedTime);
+        /// <summary>1 as the recharge completes, fading to 0.</summary>
+        public float RollReadyFlash01 => Mathf.Clamp01(readyFlash);
         public bool Controllable { get; set; } = true;
         public Vector3 Position => transform.position;
         public int RollCount { get; private set; }
@@ -27,12 +35,13 @@ namespace StarGyre
         Transform model;
         Transform shieldRing;
         Transform hull, exhaustL, exhaustR;
-        readonly Vector3[] rollPath = new Vector3[Vfx.RollPathPoints];   // the roll's route, sampled for its streak (RSG-T78)
-        float ghostTimer;
         static readonly Color PlasmaFlash = new Color(0.55f, 0.8f, 1f);
         float velocity;
         float fireTimer;
-        float rollT, spinT = 1f, rollFrom, rollCooldownLeft, graceLeft, shieldLeft;
+        const float DeniedTime = 0.35f;
+        const float NoseTip = 35f;                 // how far the nose tips into the tunnel
+        const float RollTurns = 900f;              // two and a half turns: with the pull-over, it lands right side up
+        float rollT, rollFrom, rollDir = 1f, rollCooldownLeft, graceLeft, shieldLeft, deniedLeft, readyFlash;
         float bank;
         Vector3 rollStart, rollEnd;
 
@@ -51,11 +60,17 @@ namespace StarGyre
             model = new GameObject("Model").transform;
             model.SetParent(transform, false);
             hull = MeshKit.Child(model, "Hull", MeshKit.Ship(), Look.Lit(Look.Ship, 0.05f), Vector3.zero, Vector3.zero, 0.9f).transform;
-            MeshKit.Child(model, "Canopy", MeshKit.Octa(0.13f, 0.28f, 0.12f), Look.Glow(Look.ShipTrim, 2.2f), new Vector3(0f, 0.12f, -0.27f), Vector3.zero);
-            MeshKit.Child(model, "Engine L", MeshKit.Box(new Vector3(0.14f, 0.14f, 0.14f)), Look.Glow(Look.ShipEngine, 3f), new Vector3(-0.22f, -0.5f, 0f), Vector3.zero);
-            MeshKit.Child(model, "Engine R", MeshKit.Box(new Vector3(0.14f, 0.14f, 0.14f)), Look.Glow(Look.ShipEngine, 3f), new Vector3(0.22f, -0.5f, 0f), Vector3.zero);
-            MeshKit.Child(model, "Wing Tip L", MeshKit.Box(new Vector3(0.08f, 0.3f, 0.06f)), Look.Glow(Look.ShipTrim, 2f), new Vector3(-0.82f, -0.38f, 0f), Vector3.zero);
-            MeshKit.Child(model, "Wing Tip R", MeshKit.Box(new Vector3(0.08f, 0.3f, 0.06f)), Look.Glow(Look.ShipTrim, 2f), new Vector3(0.82f, -0.38f, 0f), Vector3.zero);
+            // A clear top and belly, so a roll reads at a glance (RSG-T87): white hull with a blue canopy and twin fins
+            // above, a dark keel with orange heat strips below, a red light on the left wing and a green on the right.
+            MeshKit.Child(model, "Canopy", MeshKit.Octa(0.14f, 0.34f, 0.13f), Look.Glow(new Color(0.2f, 0.65f, 1f), 1.9f), new Vector3(0f, 0.12f, -0.27f), Vector3.zero);
+            MeshKit.Child(model, "Keel", MeshKit.Octa(0.3f, 0.72f, 0.16f), Look.Lit(new Color(0.16f, 0.17f, 0.24f)), new Vector3(0f, 0.02f, 0.17f), Vector3.zero);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                MeshKit.Child(model, "Belly Strip", MeshKit.Box(new Vector3(0.1f, 0.62f, 0.06f)), Look.Glow(Look.ShipEngine, 2.6f), new Vector3(side * 0.3f, -0.22f, 0.2f), new Vector3(0f, 0f, side * 18f));
+                MeshKit.Child(model, "Fin", MeshKit.Box(new Vector3(0.05f, 0.36f, 0.34f)), Look.Lit(new Color(0.3f, 0.5f, 0.95f), 0.4f), new Vector3(side * 0.34f, -0.42f, -0.24f), new Vector3(0f, side * -14f, 0f));
+                MeshKit.Child(model, "Engine", MeshKit.Box(new Vector3(0.14f, 0.14f, 0.14f)), Look.Glow(Look.ShipEngine, 3f), new Vector3(side * 0.22f, -0.5f, 0f), Vector3.zero);
+                MeshKit.Child(model, "Wing Light", MeshKit.Box(new Vector3(0.09f, 0.32f, 0.08f)), Look.Glow(side < 0 ? new Color(1f, 0.2f, 0.25f) : new Color(0.25f, 1f, 0.45f), 2.4f), new Vector3(side * 0.84f, -0.38f, 0f), Vector3.zero);
+            }
             // Where the exhaust ribbons leave the engines (RSG-T78).
             exhaustL = new GameObject("Exhaust L").transform;
             exhaustL.SetParent(model, false);
@@ -72,13 +87,14 @@ namespace StarGyre
             if (Alive && !Rolling) Angle = Tunnel.Wrap(Angle + radiansPerSec * dt);
         }
 
-        public void Spawn(bool fresh)
+        public void Spawn(bool fresh, float angle = -Mathf.PI * 0.5f)
         {
             Alive = true;
             Rolling = false;
-            spinT = 1f;
             velocity = 0f;
-            Angle = -Mathf.PI * 0.5f;
+            deniedLeft = readyFlash = 0f;
+            Angle = Tunnel.Wrap(angle);
+            model.localScale = Vector3.one;
             rollCooldownLeft = 0f;
             graceLeft = 0f;
             shieldLeft = fresh ? 0.5f : 2.2f;
@@ -111,28 +127,26 @@ namespace StarGyre
             if (!Alive) return;
             TuningData t = Tuning.D;
             GameInput input = GameInput.I;
+            bool charging = rollCooldownLeft > 0f;
             rollCooldownLeft -= dt;
             graceLeft -= dt;
             shieldLeft -= dt;
+            deniedLeft -= dt;
+            readyFlash -= dt * 2.2f;
+            if (charging && rollCooldownLeft <= 0f)
+            {
+                readyFlash = 1f;
+                AudioHub.I.Play(Sfx.PowerUp, 0.22f, 1.7f);
+            }
 
             if (Rolling)
             {
                 rollT += dt / Mathf.Max(0.05f, t.rollDuration);
-                spinT += dt / Mathf.Max(0.05f, t.rollDuration * t.rollSpinStretch);
-                float e = Tunnel.EaseInOut(rollT);
+                float e = Mathf.Clamp01(rollT);
                 Vector3 p = RollPoint(e);
-                float face = Mathf.LerpAngle(rollFrom * Mathf.Rad2Deg + 90f, rollFrom * Mathf.Rad2Deg + 270f, e);
                 transform.position = p;
-                transform.rotation = Quaternion.Euler(0f, 0f, face);
-                model.localRotation = Quaternion.AngleAxis(35f, Vector3.right) * Quaternion.AngleAxis(Tunnel.EaseInOut(spinT) * 720f, Vector3.up);
-                // RSG-T78: the streak's head rides the ship; afterimages drop off it every few frames.
-                Vfx.I.RollProgress(e, p);
-                ghostTimer -= dt;
-                if (ghostTimer <= 0f && rollT < 1f)
-                {
-                    ghostTimer = 0.035f;
-                    Vfx.I.Ghost(hull.position, hull.rotation, 0.9f);
-                }
+                PoseRoll(e);
+                Vfx.I.RollProgress(e, model.TransformPoint(new Vector3(-0.84f, -0.38f, 0f)), model.TransformPoint(new Vector3(0.84f, -0.38f, 0f)));
                 if (rollT >= 1f)
                 {
                     Rolling = false;
@@ -140,9 +154,10 @@ namespace StarGyre
                     graceLeft = t.rollGrace;
                     rollCooldownLeft = t.rollCooldown;
                     velocity *= 0.3f;
+                    bank = 0f;
+                    model.localScale = Vector3.one;
                     Place(Tunnel.Ring(Angle), Angle, 0f);
-                    model.localRotation *= Quaternion.AngleAxis(Tunnel.EaseInOut(spinT) * 720f, Vector3.up);
-                    // Landing (RSG-T78): the streak starts to fade and a twinkle of glints marks the spot. No ring.
+                    // Landing (RSG-T78): the ribbons start to fade and a twinkle of glints marks the spot. No ring.
                     Vfx.I.RollLand();
                     Effects.I.Sparkle(transform.position, Look.ShipTrim, 9);
                 }
@@ -157,14 +172,11 @@ namespace StarGyre
                 float turn = velocity + (dt > 0f ? slide / dt : 0f) * 0.25f;
                 bank = Mathf.Lerp(bank, Mathf.Clamp(-turn * 7f, -40f, 40f), 1f - Mathf.Exp(-dt * 10f));
                 Place(Tunnel.Ring(Angle), Angle, bank);
-                if (spinT < 1f)
+                if (Controllable && input.RollPressed)
                 {
-                    // The spin outlasts the crossing a little (RSG-T55): it winds down just after the ship lands.
-                    spinT += dt / Mathf.Max(0.05f, t.rollDuration * t.rollSpinStretch);
-                    model.localRotation *= Quaternion.AngleAxis(Tunnel.EaseInOut(spinT) * 720f, Vector3.up);
+                    if (rollCooldownLeft <= 0f) StartRoll();
+                    else if (deniedLeft <= 0f) { deniedLeft = DeniedTime; AudioHub.I.Play(Sfx.Back, 0.5f, 0.7f); }
                 }
-
-                if (Controllable && input.RollPressed && rollCooldownLeft <= 0f) StartRoll();
             }
 
             fireTimer -= dt;
@@ -206,12 +218,28 @@ namespace StarGyre
             if (model.gameObject.activeSelf) Vfx.I.Exhaust(exhaustL.position, exhaustR.position, -model.up);
         }
 
-        /// <summary>The roll's route at eased progress e: straight across the diameter, lifting toward the camera.</summary>
+        /// <summary>The roll's route, e from 0 to 1: straight across the diameter, lifting toward the camera.</summary>
         Vector3 RollPoint(float e)
         {
-            Vector3 p = Vector3.Lerp(rollStart, rollEnd, e);
-            p.z = -Mathf.Sin(e * Mathf.PI) * 2.2f;          // lifts toward the camera as it crosses
+            // A quick push off, then steady: most of the crossing is at full speed, so the roll is seen in flight.
+            float along = Mathf.Lerp(e, Tunnel.EaseInOut(e), 0.6f);
+            Vector3 p = Vector3.Lerp(rollStart, rollEnd, along);
+            p.z = -Mathf.Sin(along * Mathf.PI) * 3.2f;
             return p;
+        }
+
+        /// <summary>
+        /// The ship's attitude through the roll (RSG-T87): nose leading across the middle, turning steadily about its
+        /// long axis, then pulling its nose up and over toward the camera so that it lands facing the centre again.
+        /// Two and a half turns plus the half loop come out exactly as the pose it keeps on the far side.
+        /// </summary>
+        void PoseRoll(float e)
+        {
+            float loop = Tunnel.EaseInOut((e - 0.55f) / 0.45f) * 180f;
+            float tip = Mathf.Lerp(NoseTip, -NoseTip, Tunnel.EaseInOut(e));
+            transform.rotation = Tunnel.FaceCentre(rollFrom) * Quaternion.AngleAxis(-loop, Vector3.right);
+            model.localRotation = Quaternion.AngleAxis(tip, Vector3.right) * Quaternion.AngleAxis(e * RollTurns * rollDir, Vector3.up);
+            model.localScale = Vector3.one * (1f + 0.45f * Mathf.Sin(e * Mathf.PI));      // nearer the camera: the turn reads
         }
 
         /// <summary>The gun at angle a: the ship's nose, tipped in toward the centre and into the tunnel (RSG-T78).</summary>
@@ -222,15 +250,14 @@ namespace StarGyre
             Rolling = true;
             RollCount++;
             rollT = 0f;
-            spinT = 0f;
+            rollDir = velocity < 0f ? -1f : 1f;      // rolls the way it was turning
+            deniedLeft = 0f;
             rollFrom = Angle;
             rollStart = Tunnel.Ring(Angle);
             rollEnd = Tunnel.Ring(Angle + Mathf.PI);
             AudioHub.I.Play(Sfx.Roll, 0.8f);
-            // RSG-T78: the route for the streak, a high whoosh over the roll sound, an aberration pulse and a zoom kick.
-            for (int i = 0; i < rollPath.Length; i++) rollPath[i] = RollPoint(i / (float)(rollPath.Length - 1));
-            Vfx.I.RollBegin(rollPath);
-            ghostTimer = 0f;
+            // RSG-T78: ribbons off the wing tips, a high whoosh over the roll sound, an aberration pulse and a zoom kick.
+            Vfx.I.RollBegin();
             AudioHub.I.Play(Sfx.WallPass, 0.4f, 1.8f);
             Juice.I.Aberrate(0.45f);
             Juice.I.Kick(5f);
@@ -243,7 +270,7 @@ namespace StarGyre
             transform.position = pos;
             transform.rotation = Tunnel.FaceCentre(angle);
             // Nose tipped into the tunnel, banked into the turn.
-            model.localRotation = Quaternion.AngleAxis(35f, Vector3.right) * Quaternion.AngleAxis(bankDeg, Vector3.up);
+            model.localRotation = Quaternion.AngleAxis(NoseTip, Vector3.right) * Quaternion.AngleAxis(bankDeg, Vector3.up);
         }
     }
 }

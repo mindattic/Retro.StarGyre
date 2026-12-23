@@ -18,10 +18,9 @@ namespace StarGyre
         public float fireInterval = 0.11f;       // seconds between shots while fire is held
         public float shotSpeed = 95f;
         // Barrel roll (RSG-T9)
-        public float rollDuration = 0.34f;
-        public float rollCooldown = 0.85f;
-        public float rollGrace = 0.18f;          // extra invulnerable time after landing
-        public float rollSpinStretch = 1.4f;     // the 720-degree spin takes this many roll-durations (RSG-T55)
+        public float rollDuration = 0.6f;        // long enough to see the ship roll (RSG-T87)
+        public float rollCooldown = 2.2f;        // the recharge bar's time from empty to full
+        public float rollGrace = 0.15f;          // after landing, shots still miss for this long
         // Phone flick (RSG-T10)
         public float flickThreshold = 1.15f;     // g of sudden acceleration (gravity removed)
         public float flickCooldown = 0.45f;
@@ -31,11 +30,12 @@ namespace StarGyre
         // Juice (RSG-T12)
         public float shakeScale = 1f;
         public bool hitStop = true;
+        public bool orbitRing = false;           // the full line of the orbit; off, the afterburn suggests it (RSG-T93)
     }
 
     public static class Tuning
     {
-        const string Key = "stargyre.tuning.v1";
+        const string Key = "stargyre.tuning.v2";
         static TuningData data;
 
         public static TuningData D

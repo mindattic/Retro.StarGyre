@@ -148,7 +148,7 @@ namespace StarGyre
             if (SelectOpen) { SectorSelect(g, w, h); return; }
             float pulse = 0.85f + Mathf.Sin(Time.unscaledTime * 2.2f) * 0.15f;
             Ui.Text(new Rect(0, h * 0.1f, w, 110), "STARGYRE", 96, new Color(Cyan.r, Cyan.g, Cyan.b, pulse));
-            Ui.Text(new Rect(0, h * 0.1f + 100, w, 36), "orbit the ring  -  fire into the tunnel  -  roll across it", 22, Dim, TextAnchor.MiddleCenter, FontStyle.Normal);
+            Ui.Text(new Rect(0, h * 0.1f + 100, w, 36), "Orbit the ring. Fire into the tunnel. Roll for your life.", 22, Dim, TextAnchor.MiddleCenter, FontStyle.Normal);
             Ui.Text(new Rect(0, h * 0.1f + 136, w, 30), "HI " + g.HiScore.ToString("N0", System.Globalization.CultureInfo.InvariantCulture), 22, Look.Gold);
 
             float bw = 300, bh = 56, x = (w - bw) * 0.5f, y = h * 0.44f;
@@ -160,8 +160,8 @@ namespace StarGyre
 
             string controls =
                 "<b>PHONE</b>  hold the left or right side to orbit  ·  swipe across the ring to barrel roll  ·  the gun fires by itself\n" +
-                "<b>CONTROLLER</b>  stick / d-pad to orbit  ·  RT fire  ·  LT barrel roll  ·  Y insert coin        " +
-                "<b>KEYBOARD</b>  A / D orbit  ·  Enter fire  ·  Space barrel roll  ·  Q insert coin";
+                "<b>CONTROLLER</b>  stick / d-pad to orbit  ·  RT fire  ·  LT barrel roll  ·  Y coin        " +
+                "<b>KEYBOARD</b>  A / D orbit  ·  Enter fire  ·  Space barrel roll  ·  Q coin";
             Ui.Text(new Rect(30, h - 110, w - 60, 90), controls, 17, Dim, TextAnchor.MiddleCenter, FontStyle.Normal);
         }
 
@@ -171,27 +171,24 @@ namespace StarGyre
             Ui.Text(new Rect(24, 12, 400, 46), g.Score.ToString("N0", System.Globalization.CultureInfo.InvariantCulture), 32, Color.white, TextAnchor.UpperLeft);
             if (g.Level != null)
                 Ui.Text(new Rect(24, 50, 400, 24), g.InBonus ? "BONUS RUN" : g.Level.Subtitle.ToUpper() + "  " + g.Level.Name, 16, Dim, TextAnchor.UpperLeft);
-            Ui.Text(new Rect(0, 14, w, 30), "HI " + g.HiScore.ToString("N0", System.Globalization.CultureInfo.InvariantCulture), 20, Look.Gold, TextAnchor.UpperCenter);
+            Ui.Text(new Rect(24, 72, 400, 24), "HI " + g.HiScore.ToString("N0", System.Globalization.CultureInfo.InvariantCulture), 16, Look.Gold, TextAnchor.UpperLeft);
 
-            // Lives as little ship marks, gun level as pips.
+            // Spare ships, gun level as pips.
             float rx = w - 24;
             for (int i = 0; i < Mathf.Min(g.Lives, 8); i++) Ui.Circle(new Vector2(rx - 14 - i * 26, 28), 9, Cyan);
             for (int i = 0; i < 3; i++) Ui.Circle(new Vector2(rx - 10 - i * 20, 56), 6, i < p.Power ? Look.Gold : new Color(1, 1, 1, 0.2f));
             // The gun's name beside its pips (RSG-T68).
             Ui.Text(new Rect(rx - 220, 46, 150, 22), p.WeaponName, 14, p.Power >= 3 ? new Color(0.55f, 0.8f, 1f) : p.Power == 2 ? new Color(0.45f, 1f, 0.55f) : Dim, TextAnchor.MiddleRight);
 
-            // Roll readiness.
-            float ready = p.Rolling ? 0f : p.RollReady01;
-            Ui.Bar(new Rect(24, 78, 140, 12), ready, ready >= 1f ? Cyan : new Color(0.4f, 0.6f, 0.7f));
-            Ui.Text(new Rect(170, 72, 120, 24), ready >= 1f ? "ROLL READY" : "ROLL", 13, ready >= 1f ? Cyan : Dim, TextAnchor.MiddleLeft);
+            RollBar(p, h);
 
             // Boss health.
             Boss b = g.Boss;
             if (b != null && b.State != Boss.St.Done)
             {
                 float bw = Mathf.Min(560, w * 0.5f);
-                Ui.Text(new Rect((w - bw) * 0.5f, 44, bw, 24), b.Title + (b.CoreOpen ? "  -  CORE EXPOSED" : ""), 16, b.CoreOpen ? Look.Danger : Dim);
-                Ui.Bar(new Rect((w - bw) * 0.5f, 68, bw, 14), b.Health01, b.CoreOpen ? Look.Danger : new Color(1f, 0.6f, 0.25f));
+                Ui.Text(new Rect((w - bw) * 0.5f, 10, bw, 24), b.Title + (b.CoreOpen ? "  -  CORE EXPOSED" : ""), 18, b.CoreOpen ? Look.Danger : Color.white);
+                Ui.Bar(new Rect((w - bw) * 0.5f, 36, bw, 12), b.Health01, b.CoreOpen ? Look.Danger : new Color(1f, 0.6f, 0.25f));
             }
 
             // Score pop-ups.
@@ -206,6 +203,26 @@ namespace StarGyre
             }
 
             if (GameInput.I.TouchUi && g.State == Game.Mode.Playing && !g.Paused) TouchControls(p, w, h, s);
+        }
+
+        /// <summary>
+        /// The barrel roll's recharge (RSG-T87), bottom left: empty as the roll fires, filling cell by cell, then lit
+        /// and labelled ready. Asked for too soon, it shakes red.
+        /// </summary>
+        void RollBar(PlayerShip p, float h)
+        {
+            float ready = !p.Alive ? 0f : p.Rolling ? 0f : p.RollReady01;
+            float flash = p.RollReadyFlash01, denied = p.RollDenied01;
+            bool full = ready >= 1f;
+            float shake = denied > 0f ? Mathf.Sin(Time.unscaledTime * 70f) * 5f * denied : 0f;
+            float y = h - (GameInput.I.TouchUi ? 118f : 62f);
+            Color c = full ? Color.Lerp(Cyan, Color.white, flash) : Color.Lerp(new Color(1f, 0.62f, 0.2f), new Color(1f, 0.9f, 0.35f), ready);
+            c = Color.Lerp(c, Look.Danger, denied);
+            Rect bar = new Rect(27 + shake, y, 240, 20);
+            Ui.Cells(bar, ready, 12, c, new Color(c.r, c.g, c.b, full ? 0.75f + 0.25f * flash : 0.35f));
+            Ui.Text(new Rect(24 + shake, y - 30, 160, 24), "BARREL ROLL", 16, full ? Color.white : Dim, TextAnchor.LowerLeft);
+            string state = p.Rolling ? "ROLLING" : full ? "READY" : denied > 0f ? "NOT YET" : "CHARGING";
+            Ui.Text(new Rect(150 + shake, y - 30, 118, 24), state, 16, c, TextAnchor.LowerRight);
         }
 
         void TouchControls(PlayerShip p, float w, float h, float s)

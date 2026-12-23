@@ -3,9 +3,9 @@ using UnityEngine;
 namespace StarGyre
 {
     /// <summary>
-    /// The ship's ribbon effects (RSG-T78): the barrel roll's light streak across the circle, its afterimage ghosts,
+    /// The ship's ribbon effects (RSG-T78): the ribbons the barrel roll winds off its wing tips,
     /// and the twin engine exhaust. Every strip is one camera-facing mesh rebuilt in place from preallocated arrays,
-    /// and the ghosts are a fixed ring of renderers, so nothing here allocates after start-up. Everything is opaque
+    /// so nothing here allocates after start-up. Everything is opaque
     /// glow (the URP unlit base material), so "fading" means narrowing, shrinking and dimming together.
     /// </summary>
     public sealed class Vfx : MonoBehaviour
@@ -77,26 +77,15 @@ namespace StarGyre
             public void Hide() { Count = 0; r.enabled = false; }
         }
 
-        // ---------------------------------------------------------------- roll streak
+        // ---------------------------------------------------------------- roll ribbons
 
-        public const int RollPathPoints = 24;
-        const float StreakFade = 0.4f;
-        Ribbon streak, streakCore;
-        readonly Vector3[] rollPath = new Vector3[RollPathPoints];
-        bool streakOn;
-        float streakE, landT = -1f;
-        Vector3 streakHead;
-
-        // ---------------------------------------------------------------- afterimages
-
-        const int GhostCount = 10;
-        const float GhostLife = 0.22f;
-        readonly Transform[] ghosts = new Transform[GhostCount];
-        readonly MeshRenderer[] ghostR = new MeshRenderer[GhostCount];
-        readonly float[] ghostLife = new float[GhostCount];
-        readonly float[] ghostScale = new float[GhostCount];
-        int nextGhost;
-        Color ghostHdr;
+        // One thin ribbon off each wing tip (RSG-T87), in its wing light's colour. The ship turns as it crosses, so
+        // they wind round each other into a corkscrew: the shape of the roll, left hanging for a moment behind it.
+        const int RollPoints = 56;
+        const float RollFade = 0.45f, RollWidth = 0.13f;
+        Ribbon tipL, tipR;
+        bool rollOn;
+        float rollLast, landT = -1f;
 
         // ---------------------------------------------------------------- engine exhaust
 
@@ -111,51 +100,32 @@ namespace StarGyre
         void Awake()
         {
             I = this;
-            streak = new Ribbon("Roll Streak", RollPathPoints + 1, Look.ShipTrim, 3.2f, transform);
-            streakCore = new Ribbon("Roll Streak Core", RollPathPoints + 1, Color.white, 4f, transform);
+            tipL = new Ribbon("Roll Ribbon L", RollPoints, new Color(1f, 0.25f, 0.3f), 2.4f, transform);
+            tipR = new Ribbon("Roll Ribbon R", RollPoints, new Color(0.3f, 1f, 0.6f), 2.2f, transform);
             exhaustL = new Ribbon("Exhaust L", ExhaustPoints, Look.ShipEngine, 3f, transform);
             exhaustR = new Ribbon("Exhaust R", ExhaustPoints, Look.ShipEngine, 3f, transform);
-
-            Color ghostColor = Look.ShipTrim;
-            ghostHdr = ghostColor * 2.2f;
-            ghostHdr.a = 1f;
-            Material gm = Look.Glow(ghostColor, 2.2f);
-            for (int i = 0; i < GhostCount; i++)
-            {
-                GameObject go = MeshKit.Make("Ghost", MeshKit.Ship(), gm, transform);
-                ghosts[i] = go.transform;
-                ghostR[i] = go.GetComponent<MeshRenderer>();
-                go.SetActive(false);
-            }
         }
 
-        /// <summary>The roll begins: path holds RollPathPoints samples of the ship's real route, start to landing.</summary>
-        public void RollBegin(Vector3[] path)
+        public void RollBegin()
         {
-            System.Array.Copy(path, rollPath, RollPathPoints);
-            streakOn = true;
-            streakE = 0f;
-            streakHead = path[0];
+            rollOn = true;
             landT = -1f;
+            rollLast = -1f;
+            tipL.Count = tipR.Count = 0;
         }
 
-        /// <summary>How far along the route the ship is (the eased 0..1 the roll moves it by) and where it is.</summary>
-        public void RollProgress(float e, Vector3 head) { streakE = Mathf.Clamp01(e); streakHead = head; }
-
-        /// <summary>The ship has landed: the whole streak now fades over StreakFade seconds.</summary>
-        public void RollLand() { if (streakOn) { streakE = 1f; streakHead = rollPath[RollPathPoints - 1]; landT = 0f; } }
-
-        /// <summary>One afterimage of the ship's hull at this pose.</summary>
-        public void Ghost(Vector3 pos, Quaternion rot, float scale)
+        /// <summary>How far through the roll the ship is (0..1) and where its wing tips are.</summary>
+        public void RollProgress(float e, Vector3 left, Vector3 right)
         {
-            int i = nextGhost;
-            nextGhost = (nextGhost + 1) % GhostCount;
-            ghosts[i].SetPositionAndRotation(pos, rot);
-            ghosts[i].localScale = Vector3.one * scale;
-            ghostLife[i] = GhostLife;
-            ghostScale[i] = scale;
-            ghosts[i].gameObject.SetActive(true);
+            if (!rollOn) return;
+            // A new point every so often; between them the newest one rides the wing tip.
+            if ((tipL.Count == 0 || e - rollLast >= 1f / (RollPoints - 4)) && tipL.Count < RollPoints) { tipL.Count++; tipR.Count++; rollLast = e; }
+            tipL.Points[tipL.Count - 1] = left;
+            tipR.Points[tipR.Count - 1] = right;
         }
+
+        /// <summary>The ship has landed: the ribbons fade over RollFade seconds.</summary>
+        public void RollLand() { if (rollOn) landT = 0f; }
 
         /// <summary>Feed this frame's engine positions and the ship's backward direction; unfed, the plume dies away.</summary>
         public void Exhaust(Vector3 left, Vector3 right, Vector3 back)
@@ -168,13 +138,12 @@ namespace StarGyre
 
         public void Clear()
         {
-            streakOn = false;
-            streak.Hide();
-            streakCore.Hide();
+            rollOn = false;
+            tipL.Hide();
+            tipR.Hide();
             exhaustL.Hide();
             exhaustR.Hide();
             fed = false;
-            for (int i = 0; i < GhostCount; i++) { ghostLife[i] = 0f; ghosts[i].gameObject.SetActive(false); }
         }
 
         void LateUpdate()
@@ -182,51 +151,26 @@ namespace StarGyre
             float dt = Time.deltaTime;
             Vector3 eye = Juice.I != null && Juice.I.Cam != null ? Juice.I.Cam.transform.position : new Vector3(0f, 0f, Tunnel.CameraZ);
 
-            TickStreak(dt, eye);
-
-            for (int i = 0; i < GhostCount; i++)
-            {
-                if (ghostLife[i] <= 0f) continue;
-                ghostLife[i] -= dt;
-                if (ghostLife[i] <= 0f) { ghosts[i].gameObject.SetActive(false); continue; }
-                float k = ghostLife[i] / GhostLife;
-                ghosts[i].localScale = Vector3.one * ghostScale[i] * Mathf.Sqrt(k);
-                Look.Fade(ghostR[i], ghostHdr, Color.black, 0.3f + 0.7f * k);
-            }
-
+            TickRoll(dt, eye);
             TickExhaust(exhaustL, velL, ageL, feedL, dt, eye);
             TickExhaust(exhaustR, velR, ageR, feedR, dt, eye);
             fed = false;
         }
 
-        void TickStreak(float dt, Vector3 eye)
+        void TickRoll(float dt, Vector3 eye)
         {
-            if (!streakOn) return;
+            if (!rollOn) return;
             float fade = 1f;
             if (landT >= 0f)
             {
                 landT += dt;
-                fade = 1f - landT / StreakFade;
-                if (fade <= 0f) { streakOn = false; streak.Hide(); streakCore.Hide(); return; }
+                fade = 1f - landT / RollFade;
+                if (fade <= 0f) { rollOn = false; tipL.Hide(); tipR.Hide(); return; }
             }
-            // The route up to the ship, then the ship's own position as the head, so the streak never leads it.
-            float f = streakE * (RollPathPoints - 1);
-            int whole = Mathf.Min(RollPathPoints - 1, Mathf.FloorToInt(f));
-            int n = 0;
-            for (int i = 0; i <= whole; i++) streak.Points[n++] = rollPath[i];
-            if (f > whole + 0.001f) streak.Points[n++] = streakHead;
-            for (int i = 0; i < n; i++)
-            {
-                float u = n > 1 ? i / (float)(n - 1) : 1f;
-                float w = 0.5f * (0.3f + 0.7f * u) * fade;                // thin at the take-off, full at the ship
-                streak.Widths[i] = w;
-                streakCore.Points[i] = streak.Points[i];
-                streakCore.Widths[i] = w * 0.32f;
-            }
-            streak.Count = streakCore.Count = n;
-            float bright = 0.35f + 0.65f * fade;
-            streak.Rebuild(eye, bright);
-            streakCore.Rebuild(eye, bright, 0.06f);
+            int n = tipL.Count;
+            for (int i = 0; i < n; i++) tipL.Widths[i] = tipR.Widths[i] = RollWidth * (0.25f + 0.75f * i / Mathf.Max(1f, n - 1f)) * fade;
+            tipL.Rebuild(eye, 0.25f + 0.6f * fade);
+            tipR.Rebuild(eye, 0.25f + 0.6f * fade);
         }
 
         void TickExhaust(Ribbon rb, Vector3[] vel, float[] age, Vector3 feed, float dt, Vector3 eye)
