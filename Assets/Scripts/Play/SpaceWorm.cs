@@ -306,9 +306,8 @@ namespace StarGyre
                     if (s.Pod) TickPod(s, dt, game);
 
                     // Crossing the ring: deadly to a ship it touches.
-                    if (ship.Alive && !ship.Invulnerable && Mathf.Abs(pos.z) < WormKit.Radius + 0.3f
-                        && Vector3.Distance(pos, ship.Position) < WormKit.Radius * 0.85f + 0.45f)
-                        game.PlayerHit();
+                    if (ship.Alive && Vector3.Distance(pos, ship.Position) < WormKit.Radius * 0.85f + 0.45f)
+                        game.PlayerCrash();
                 }
             }
             for (int i = 0; i < Slots; i++)

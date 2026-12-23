@@ -104,9 +104,9 @@ namespace StarGyre
 
             PlayerShip ship = game.Player;
             float r = R;
-            if (ship.Alive && !ship.Invulnerable && Mathf.Abs(z) < r + 0.4f && Vector3.Distance(transform.position, ship.Position) < r + 0.45f)
+            if (ship.Alive && !ship.Shielded && Vector3.Distance(transform.position, ship.Position) < r + 0.45f)
             {
-                game.PlayerHit();
+                game.PlayerCrash();
                 Effects.I.Burst(transform.position, color, 1.5f);
                 Remove();
                 return;
@@ -132,6 +132,9 @@ namespace StarGyre
             }
             Remove();
         }
+
+        public override bool Threatens(float a, float within)
+            => z > -1f && z < speed * within && Mathf.Abs(Tunnel.Delta(angle, a)) < (R + 0.6f) / Tunnel.RingRadius;
 
         public override bool ShotHits(float a, float prevZ, float zz, Vector3 p0, Vector3 p1, int damage, Game game)
         {

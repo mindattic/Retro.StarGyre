@@ -293,6 +293,12 @@ namespace StarGyre
             while (Boss.State != Boss.St.Done)
             {
                 if (ConsumeSkip()) break;
+                // Beaten: the doors, bolts and wind it threw go with it, so none lands on you in the win (RSG-T91).
+                if (Boss.State == Boss.St.Dying && hazards.Count > 0)
+                {
+                    foreach (Hazard h in hazards) if (h != null && !h.Dead) h.Remove();
+                    hazards.Clear();
+                }
                 yield return null;
             }
             Boss.Cleanup();
@@ -316,9 +322,12 @@ namespace StarGyre
             return n;
         }
 
-        public void SpawnBat(Vector3 at, float angle)
+        public void SpawnBat(Vector3 at, float angle) => SpawnDiver(EnemyKind.Bat, at, angle);
+
+        /// <summary>An enemy already diving, thrown out by a boss.</summary>
+        public void SpawnDiver(EnemyKind kind, Vector3 at, float angle)
         {
-            Enemy e = Enemy.Create(EnemyKind.Bat, enemyRoot);
+            Enemy e = Enemy.Create(kind, enemyRoot);
             e.DiveFrom(at, angle);
             enemies.Add(e);
         }
@@ -385,9 +394,24 @@ namespace StarGyre
             ShowBanner("", "CREDIT " + Credits + "  -  EXTRA SHIP", 1.6f);
         }
 
+        /// <summary>A shot, beam or blast reached the ship. A roll dodges these.</summary>
         public void PlayerHit()
         {
             if (!Player.Alive || Player.Invulnerable || InBonus || SelfTest.God) return;
+            LoseShip();
+        }
+
+        /// <summary>The ship ran into something solid (RSG-T88). A roll is no protection; only the respawn shield is.</summary>
+        public void PlayerCrash()
+        {
+            if (!Player.Alive || Player.Shielded || !Player.Controllable || InBonus || SelfTest.God) return;
+            Effects.I.Sparks(Player.Position, new Color(1f, 0.8f, 0.4f), 14);
+            if (SelfTest.Active) Debug.Log($"[StarGyre] crashed at {Player.Angle:0.00} rolling {Player.Rolling}\n{new System.Diagnostics.StackTrace(1, false)}");
+            LoseShip();
+        }
+
+        void LoseShip()
+        {
             Player.Kill();
             Lives--;
             Shots.ClearEnemyShots();
@@ -494,10 +518,25 @@ namespace StarGyre
                     if (respawnAt > 0f && Time.time >= respawnAt)
                     {
                         respawnAt = -1f;
-                        Player.Spawn(false);
+                        Player.Spawn(false, ClearAngle());
                     }
                     break;
             }
+        }
+
+        /// <summary>Where a new ship comes in: the bottom of the ring, or the nearest place with nothing solid coming (RSG-T88).</summary>
+        float ClearAngle()
+        {
+            const float bottom = -Mathf.PI * 0.5f;
+            for (int i = 0; i <= 24; i++)
+            {
+                float a = Tunnel.Wrap(bottom + (i % 2 == 0 ? 1f : -1f) * ((i + 1) / 2) * Mathf.PI / 12f);
+                bool clear = true;
+                foreach (Hazard h in hazards)
+                    if (h != null && !h.Dead && (h.Threatens(a, 3f) || h.Threatens(a - 0.12f, 3f) || h.Threatens(a + 0.12f, 3f))) { clear = false; break; }
+                if (clear) return a;
+            }
+            return bottom;
         }
 
         void TickField(float dt)

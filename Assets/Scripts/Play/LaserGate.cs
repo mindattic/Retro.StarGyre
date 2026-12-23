@@ -18,7 +18,6 @@ namespace StarGyre
 
         float z, speed, spin, turn, period, duty, phase, halfWidth;
         float[] angles;
-        bool passed;
         Transform pivot;
         Transform[] beams;
         MeshRenderer[] beamR, pylonR, lampR;
@@ -87,7 +86,11 @@ namespace StarGyre
         /// <summary>Is a lit laser over this angle right now?</summary>
         public bool Covers(float angle)
         {
-            if (!Lit) return false;
+            return Lit && CoversAny(angle);
+        }
+
+        bool CoversAny(float angle)
+        {
             for (int i = 0; i < angles.Length; i++)
                 if (Mathf.Abs(Tunnel.Delta(Tunnel.Wrap(angles[i] + spin), angle)) < halfWidth) return true;
             return false;
@@ -119,7 +122,6 @@ namespace StarGyre
 
         public override void Tick(float dt, Game game)
         {
-            float prev = z;
             z -= speed * dt;
             spin = Tunnel.Wrap(spin + turn * dt);
             float scale = Mathf.Max(0.05f, Tunnel.ConeRadius(Mathf.Max(0f, z)));
@@ -128,22 +130,19 @@ namespace StarGyre
             pivot.localRotation = Quaternion.Euler(0f, 0f, spin * Mathf.Rad2Deg);
             Apply(dt);
 
-            PlayerShip ship = game.Player;
-            if (!passed && prev > 0.3f && z <= 0.3f)
+            if (Cross(game, z, 0.7f) == Pass.Cleared)
             {
-                passed = true;
-                if (ship.Alive && Covers(ship.Angle))
-                {
-                    if (!ship.Invulnerable) game.PlayerHit();
-                }
-                else if (ship.Alive)
-                {
-                    AudioHub.I.Play(Sfx.WallPass, 0.6f, 1.2f);
-                    game.AddScore(200, ship.Position);
-                }
+                AudioHub.I.Play(Sfx.WallPass, 0.6f, 1.2f);
+                game.AddScore(200, game.Player.Position);
             }
             if (z < -12f) Remove();
         }
+
+        protected override float SolidInner => Inner;
+        protected override float SolidOuter => Outer;
+        protected override bool Solid(float angle) => Covers(angle);
+        public override bool Threatens(float angle, float within)
+            => z > -1.5f && z < speed * within && CoversAny(angle - turn * Mathf.Max(0f, z) / speed);   // lit or not: it may light
 
         // Light passes through light: shots fly on.
         public override bool ShotHits(float angle, float prevZ, float zz, Vector3 a, Vector3 b, int damage, Game game) => false;

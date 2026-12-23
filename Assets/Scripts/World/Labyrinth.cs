@@ -91,7 +91,7 @@ namespace StarGyre
 
             // Strip lights running along z between the panel lanes.
             strips = new Item[StripLanes * StripsPerLane];
-            Material strip = Look.Glow(StripWhite, 2.2f);
+            Material strip = Look.Glow(new Color(0.4f, 0.46f, 0.55f), 0.8f);   // scenery stays dim (RSG-T88)
             for (int lane = 0; lane < StripLanes; lane++)
             {
                 float a = (lane + 0.5f) * Tunnel.TwoPi / StripLanes + Mathf.PI / Lanes;
@@ -123,15 +123,17 @@ namespace StarGyre
 
             // Cross-corridors: lit slots in the ceiling and floor, a passage crossing ours, flashing past.
             crosses = new Item[CrossCount];
-            Material slot = Look.Glow(StripWhite, 1.3f);
+            // Dim, and set well back in the wall (RSG-T88): bright and full width they read as bars across the ring,
+            // and nothing happened when you flew through them. What can kill you is edged in red.
+            Material slot = Look.Glow(new Color(0.3f, 0.36f, 0.46f), 0.5f);
             for (int i = 0; i < CrossCount; i++)
             {
                 var it = new Item { T = new GameObject("Cross").transform };
                 it.T.SetParent(root, false);
                 for (int s = -1; s <= 1; s += 2)
                 {
-                    MeshKit.Child(it.T, "Slot", box, slot, new Vector3(0f, s * (WallRadius + 1.2f), 0f), Vector3.zero).transform.localScale = new Vector3(70f, 0.35f, 1.4f);
-                    MeshKit.Child(it.T, "Lip", box, wall[1], new Vector3(0f, s * (WallRadius + 0.5f), 1.1f), Vector3.zero).transform.localScale = new Vector3(70f, 0.6f, 0.5f);
+                    MeshKit.Child(it.T, "Slot", box, slot, new Vector3(0f, s * (WallRadius + 3.2f), 0f), Vector3.zero).transform.localScale = new Vector3(16f, 0.3f, 1.4f);
+                    MeshKit.Child(it.T, "Lip", box, wall[1], new Vector3(0f, s * (WallRadius + 2.6f), 1.1f), Vector3.zero).transform.localScale = new Vector3(16f, 0.6f, 0.5f);
                     MeshKit.Child(it.T, "Lamp", box, red, new Vector3(Random.Range(-10f, 10f), s * (WallRadius + 0.3f), -0.9f), Vector3.zero).transform.localScale = new Vector3(0.6f, 0.3f, 0.3f);
                 }
                 it.Pos = new Vector3(0f, 0f, Back + (i + 0.5f) * Span / CrossCount);

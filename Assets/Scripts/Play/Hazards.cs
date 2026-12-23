@@ -51,6 +51,16 @@ namespace StarGyre
                 case 'K': return EnemyKind.Mech;
                 case 'Q': return EnemyKind.Guard;
                 case 'X': return EnemyKind.Mine;
+                case '1': return EnemyKind.Cog;      // sectors 16-20 (RSG-T91)
+                case '2': return EnemyKind.Welder;
+                case '3': return EnemyKind.Racer;
+                case '4': return EnemyKind.Enforcer;
+                case '5': return EnemyKind.Wisp;
+                case '6': return EnemyKind.Hulk;
+                case '7': return EnemyKind.Prism;
+                case '8': return EnemyKind.Mirror;
+                case '9': return EnemyKind.Shade;
+                case '0': return EnemyKind.Herald;
                 default: return EnemyKind.Drone;
             }
         }
@@ -85,6 +95,59 @@ namespace StarGyre
         /// <summary>True if the shot is stopped here.</summary>
         public abstract bool ShotHits(float angle, float prevZ, float z, Vector3 a, Vector3 b, int damage, Game game);
         public void Remove() { Dead = true; Destroy(gameObject); }
+
+        // ---- running into things (RSG-T88)
+        // Everything solid is judged the same way: against where the ship really is (mid-roll too), over the whole
+        // depth of the obstacle and the width of the hull, not at one instant against one angle. A roll dodges shots,
+        // not metal: only the respawn shield lets the ship through.
+
+        /// <summary>Half the ship's width, a little forgiving at the wing tips.</summary>
+        public const float HullHalf = 0.5f;
+
+        protected enum Pass { Coming, Cleared, Gone }
+
+        float lastGap = float.MaxValue;
+        bool settled, touched;
+
+        /// <summary>The solid ring between these radii (in units of the cone's radius) is what a ship can hit.</summary>
+        protected virtual float SolidInner => 0.3f;
+        protected virtual float SolidOuter => 1.3f;
+        /// <summary>Is there something solid at this angle, between SolidInner and SolidOuter?</summary>
+        protected virtual bool Solid(float angle) => false;
+
+        /// <summary>Does the obstacle touch a hull at p (across the tunnel, in units of the cone's radius)?</summary>
+        protected virtual bool Touches(Vector2 p, float hull)
+        {
+            float r = p.magnitude;
+            if (r < SolidInner - hull || r > SolidOuter + hull) return false;
+            float a = Mathf.Atan2(p.y, p.x), w = Mathf.Atan(hull / Mathf.Max(0.08f, r));
+            return Solid(a) || Solid(a - w) || Solid(a + w);
+        }
+
+        /// <summary>
+        /// Call each frame with the obstacle's depth and half its thickness: crashes the ship if they meet, and says
+        /// Cleared once, when the obstacle has gone by without touching it.
+        /// </summary>
+        protected Pass Cross(Game game, float z, float halfDepth)
+        {
+            PlayerShip ship = game.Player;
+            float gap = z - ship.Position.z, was = lastGap;
+            lastGap = gap;
+            if (settled) return Pass.Gone;
+            if (gap > halfDepth) return Pass.Coming;
+            if (ship.Alive && was > -halfDepth)
+            {
+                float scale = Tunnel.ConeRadius(Mathf.Max(0f, z));
+                Vector3 at = ship.Position;
+                if (Touches(new Vector2(at.x, at.y) / scale, HullHalf / scale)) { touched = true; game.PlayerCrash(); }
+            }
+            if (gap > -halfDepth) return Pass.Coming;
+            settled = true;
+            return ship.Alive && !touched ? Pass.Cleared : Pass.Gone;
+        }
+
+        /// <summary>Would it hit a ship sitting at this angle within so many seconds? The autopilot steers by it.</summary>
+        public virtual bool Threatens(float angle, float within) => false;
 
         // Hazards arrive out of the dark (RSG-T54): they start past the vanishing point and fade from black to
         // their colour over FadeDepth, so none pops into view.
@@ -147,15 +210,18 @@ namespace StarGyre
             ShowFade();
             model.Rotate(spin * dt, Space.Self);
             PlayerShip ship = game.Player;
-            if (ship.Alive && !ship.Invulnerable && Mathf.Abs(z) < radius + 0.4f && Vector3.Distance(transform.position, ship.Position) < radius + 0.45f)
+            if (ship.Alive && !ship.Shielded && Vector3.Distance(transform.position, ship.Position) < radius + 0.45f)
             {
-                game.PlayerHit();
+                game.PlayerCrash();
                 Effects.I.Burst(transform.position, new Color(0.7f, 0.6f, 0.5f), 1.5f);
                 Remove();
                 return;
             }
             if (z < -6f) Remove();
         }
+
+        public override bool Threatens(float a, float within)
+            => z > -1f && z < speed * within && Mathf.Abs(Tunnel.Delta(angle, a)) < (radius + 0.6f) / Tunnel.RingRadius;
 
         void ShowFade()
         {
@@ -190,14 +256,12 @@ namespace StarGyre
     /// <summary>
     /// A wall flying out of the tunnel that covers part of the ring (RSG-T24, RSG-T25). A half-ring barrier covers
     /// 180 degrees, so the fastest way past is a barrel roll to the open side; a bulkhead covers all but a window,
-    /// which can shrink as it closes in and drift around the ring. It kills a player inside its arc as it passes
-    /// Z = 0, and blocks shots.
+    /// which can shrink as it closes in and drift around the ring. It kills a ship that touches it, and blocks shots.
     /// </summary>
     public sealed class ArcWall : Hazard
     {
         float z, speed, centre, rotSpeed, halfStart, halfEnd;
         float half;
-        bool passed;
         Transform pivot;
         Transform edgeA, edgeB;
         Color color;
@@ -265,7 +329,6 @@ namespace StarGyre
 
         public override void Tick(float dt, Game game)
         {
-            float prev = z;
             z -= speed * dt;
             centre = Tunnel.Wrap(centre + rotSpeed * dt);
             float closing = Mathf.Clamp01(1f - (z - 18f) / (Tunnel.FarZ - 20f));
@@ -277,18 +340,11 @@ namespace StarGyre
             pivot.localRotation = Quaternion.Euler(0, 0, centre * Mathf.Rad2Deg);
             ShowFade();
 
-            PlayerShip ship = game.Player;
-            if (!passed && prev > 0.3f && z <= 0.3f)
+            if (Cross(game, z, 1f) == Pass.Cleared)
             {
-                passed = true;
-                bool inside = ship.Alive && Mathf.Abs(Tunnel.Delta(centre, ship.Angle)) < half;
-                if (inside) { if (!ship.Invulnerable) game.PlayerHit(); }   // rolling through the solid part earns nothing (RSG-T75)
-                else if (ship.Alive)
-                {
-                    AudioHub.I.Play(Sfx.WallPass, 0.7f);
-                    game.AddScore(250, ship.Position);
-                    Juice.I.Shake(0.12f);
-                }
+                AudioHub.I.Play(Sfx.WallPass, 0.7f);
+                game.AddScore(250, game.Player.Position);
+                Juice.I.Shake(0.12f);
             }
             if (z < -12f) Remove();
         }
@@ -303,6 +359,12 @@ namespace StarGyre
             Look.Fade(edgeAR, EdgeColor, Color.black, edge);
             Look.Fade(edgeBR, EdgeColor, Color.black, edge);
         }
+
+        protected override float SolidInner => 0.18f;
+        protected override float SolidOuter => 1.3f;
+        protected override bool Solid(float angle) => Covers(angle);
+        public override bool Threatens(float angle, float within)
+            => z > -1.5f && z < speed * within && Covers(angle - rotSpeed * Mathf.Max(0f, z) / speed);
 
         public override bool ShotHits(float angle, float prevZ, float zz, Vector3 a, Vector3 b, int damage, Game game)
         {

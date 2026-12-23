@@ -24,7 +24,6 @@ namespace StarGyre
         static readonly Color Alarm = new Color(1f, 0.12f, 0.1f);
 
         float z, speed, drift, rot, closeT, clock;
-        bool passed;
         readonly bool[] open = new bool[Sectors];
         readonly bool[] shutter = new bool[Sectors];         // open sectors that seal on the way in
         Transform pivot;
@@ -154,7 +153,6 @@ namespace StarGyre
 
         public override void Tick(float dt, Game game)
         {
-            float prev = z;
             clock += dt;
             z -= speed * dt;
             rot = Tunnel.Wrap(rot + drift * dt);
@@ -180,21 +178,20 @@ namespace StarGyre
             }
             ShowFade();
 
-            PlayerShip ship = game.Player;
-            if (!passed && prev > 0.3f && z <= 0.3f)
+            if (Cross(game, z, 1f) == Pass.Cleared)
             {
-                passed = true;
-                bool inside = ship.Alive && Covers(ship.Angle);
-                if (inside) { if (!ship.Invulnerable) game.PlayerHit(); }   // rolling through the solid part earns nothing (RSG-T75)
-                else if (ship.Alive)
-                {
-                    AudioHub.I.Play(Sfx.WallPass, 0.7f, 0.9f);
-                    game.AddScore(300, ship.Position);
-                    Juice.I.Shake(0.12f);
-                }
+                AudioHub.I.Play(Sfx.WallPass, 0.7f, 0.9f);
+                game.AddScore(300, game.Player.Position);
+                Juice.I.Shake(0.12f);
             }
             if (z < -12f) Remove();
         }
+
+        protected override float SolidInner => Inner;
+        protected override float SolidOuter => Outer;
+        protected override bool Solid(float angle) => Covers(angle);
+        public override bool Threatens(float angle, float within)
+            => z > -1.5f && z < speed * within && Covers(angle - drift * Mathf.Max(0f, z) / speed);
 
         public override bool ShotHits(float angle, float prevZ, float zz, Vector3 a, Vector3 b, int damage, Game game)
         {

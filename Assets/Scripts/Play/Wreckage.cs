@@ -22,7 +22,6 @@ namespace StarGyre
         static readonly Color PortColor = new Color(1f, 0.55f, 0.25f) * 1.6f;
 
         float z, speed, gapCentre, drift, gapHalfEnd, gapHalfStart, gapHalf;
-        bool passed;
         Transform pivot, sideA, sideB;
         readonly List<MeshRenderer> renderers = new List<MeshRenderer>();
         readonly List<Color> baseColors = new List<Color>();
@@ -143,7 +142,6 @@ namespace StarGyre
 
         public override void Tick(float dt, Game game)
         {
-            float prev = z;
             z -= speed * dt;
             gapCentre = Tunnel.Wrap(gapCentre + drift * dt);
             // A scissoring jam closes from its wide start to the final gap between mid-distance and the ring.
@@ -155,21 +153,20 @@ namespace StarGyre
             Place();
             ShowFade();
 
-            PlayerShip ship = game.Player;
-            if (!passed && prev > 0.3f && z <= 0.3f)
+            if (Cross(game, z, 1f) == Pass.Cleared)
             {
-                passed = true;
-                bool inside = ship.Alive && Covers(ship.Angle);
-                if (inside) { if (!ship.Invulnerable) game.PlayerHit(); }   // rolling through the solid part earns nothing (RSG-T75)
-                else if (ship.Alive)
-                {
-                    AudioHub.I.Play(Sfx.WallPass, 0.7f, 1.1f);
-                    game.AddScore(300, ship.Position);
-                    Juice.I.Shake(0.14f);
-                }
+                AudioHub.I.Play(Sfx.WallPass, 0.7f, 1.1f);
+                game.AddScore(300, game.Player.Position);
+                Juice.I.Shake(0.14f);
             }
             if (z < -12f) Remove();
         }
+
+        protected override float SolidInner => 0.3f;
+        protected override float SolidOuter => 1.3f;
+        protected override bool Solid(float angle) => Covers(angle);
+        public override bool Threatens(float angle, float within)
+            => z > -1.5f && z < speed * within && Covers(angle - drift * Mathf.Max(0f, z) / speed);
 
         public override bool ShotHits(float angle, float prevZ, float zz, Vector3 a, Vector3 b, int damage, Game game)
         {

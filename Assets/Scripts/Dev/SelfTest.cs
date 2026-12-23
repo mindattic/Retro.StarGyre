@@ -8,7 +8,7 @@ namespace StarGyre
     /// An unattended run for checking a build (RSG-T32): command-line switches start a level with an autopilot
     /// that orbits toward targets, fires, and rolls out of walls; optional invincibility, periodic screenshots and
     /// a timed quit.
-    ///   -autoplay N      start at level N (1..6) with the autopilot
+    ///   -autoplay N      start at sector N with the autopilot
     ///   -god             the player can't die
     ///   -shots DIR       a screenshot every -shotEvery seconds (default 5) into DIR
     ///   -quitAfter S     quit after S seconds
@@ -49,6 +49,9 @@ namespace StarGyre
                 {
                     case "-autoplay": Active = true; int.TryParse(next, out t.level); t.level = Mathf.Clamp(t.level, 1, Levels.Count); break;
                     case "-god": God = true; break;
+                    case "-boss": t.toBoss = true; break;        // skip straight to the sector's boss
+                    case "-blind": t.blind = true; break;        // don't dodge: does running into things kill?
+                    case "-rollEvery": float.TryParse(next, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out t.rollEvery); break;
                     case "--tour": Active = true; God = true; Tour = true; t.level = Mathf.Max(t.level, 1); break;
                     case "-tourMinutes": float.TryParse(next, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out t.tourMinutes); break;
                     case "-shots": t.shotDir = next; break;
@@ -71,6 +74,8 @@ namespace StarGyre
                 else Game.I.StartCampaign(level - 1);
             }
             if (Tour && started) TickTour();
+            if (toBoss && started && Game.I.State == Game.Mode.Playing && Game.I.Boss == null && now > nextSkip) { nextSkip = now + 0.3f; skipNow = true; }
+            if (toBoss && Game.I.Boss != null) toBoss = skipNow = false;
             if (Active && started && Game.I.State == Game.Mode.Playing && !Game.I.Paused && timeScale != 1f && Time.timeScale > 0.5f)
                 Time.timeScale = timeScale;
             if (!string.IsNullOrEmpty(shotDir) && now >= nextShot)
@@ -121,7 +126,8 @@ namespace StarGyre
             }
         }
 
-        bool skipNow;
+        bool skipNow, toBoss, blind;
+        float rollEvery, nextRoll;
         float bossSince = -1f;
 
         /// <summary>The tour's request to skip ahead to the boss this frame, through the same skip a tester presses.</summary>
@@ -148,6 +154,19 @@ namespace StarGyre
             return false;
         }
 
+        static bool Threatened(Game g, float angle, float within)
+        {
+            foreach (Hazard h in g.HazardsView)
+            {
+                if (h == null || h.Dead) continue;
+                if (h.Threatens(angle, within) || h.Threatens(angle - 0.1f, within) || h.Threatens(angle + 0.1f, within)) return true;
+            }
+            foreach (Enemy e in g.EnemiesView)
+                if (e != null && !e.Dead && e.State == Enemy.Phase.Dive && e.Pos.z < 14f && e.Pos.z > -1f
+                    && Mathf.Abs(Tunnel.Delta(Tunnel.AngleOf(e.Pos), angle)) < 0.3f) return true;
+            return false;
+        }
+
         /// <summary>The autopilot's controls for this frame: rotate axis, fire, roll.</summary>
         public static void Drive(out float axis, out bool fire, out bool roll)
         {
@@ -164,9 +183,20 @@ namespace StarGyre
                 if (d < best) { best = d; target = Tunnel.AngleOf(e.Pos); }
             }
             if (g.Boss != null && best == float.MaxValue) target = me + Mathf.Sin(Time.time * 0.7f) * 2f;
-            foreach (Hazard h in g.HazardsView)
+            if (SelfTest.me.rollEvery > 0f && Time.time > SelfTest.me.nextRoll) { SelfTest.me.nextRoll = Time.time + SelfTest.me.rollEvery; roll = true; }
+            // Keep out of whatever is coming (RSG-T88): the nearest clear angle, or a roll when that is far.
+            const float look = 1.25f;
+            if (!SelfTest.me.blind && (Threatened(g, me, look) || Threatened(g, Tunnel.Wrap(me + Mathf.Clamp(Tunnel.Delta(me, target), -0.35f, 0.35f)), look)))
             {
-                if (h is ArcWall w && !w.Dead && w.Z < 14f && w.Z > 0.5f && w.Covers(me)) roll = true;
+                target = me;
+                for (int i = 1; i <= 18 && Threatened(g, target, look); i++)
+                {
+                    float off = i * Mathf.PI / 18f;
+                    if (!Threatened(g, Tunnel.Wrap(me + off), look)) target = Tunnel.Wrap(me + off);
+                    else if (!Threatened(g, Tunnel.Wrap(me - off), look)) target = Tunnel.Wrap(me - off);
+                }
+                if (Mathf.Abs(Tunnel.Delta(me, target)) > 1.4f && g.Player.RollReady01 >= 1f
+                    && !Threatened(g, Tunnel.Wrap(me + Mathf.PI), look)) roll = true;
             }
             float delta = Tunnel.Delta(me, target);
             axis = Mathf.Clamp(delta * 3f, -1f, 1f);

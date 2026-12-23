@@ -18,7 +18,6 @@ namespace StarGyre
 
         float z, speed, centre, drift, half, gapHalf, wobblePhase;
         float[] gapOffsets;
-        bool passed;
         Transform pivot;
         MeshRenderer fatR;
         MeshRenderer[] edgeR;
@@ -149,7 +148,6 @@ namespace StarGyre
 
         public override void Tick(float dt, Game game)
         {
-            float prev = z;
             z -= speed * dt;
             centre = Tunnel.Wrap(centre + drift * dt);
             float scale = Mathf.Max(0.05f, Tunnel.ConeRadius(Mathf.Max(0f, z)));
@@ -160,21 +158,20 @@ namespace StarGyre
             pivot.localRotation = Quaternion.Euler(0, 0, (centre + Sway) * Mathf.Rad2Deg);
             ShowFade();
 
-            PlayerShip ship = game.Player;
-            if (!passed && prev > 0.3f && z <= 0.3f)
+            if (Cross(game, z, 1f) == Pass.Cleared)
             {
-                passed = true;
-                bool inside = ship.Alive && Covers(ship.Angle);
-                if (inside) { if (!ship.Invulnerable) game.PlayerHit(); }   // rolling through the solid part earns nothing (RSG-T75)
-                else if (ship.Alive)
-                {
-                    AudioHub.I.Play(Sfx.WallPass, 0.7f, 0.8f);
-                    game.AddScore(250, ship.Position);
-                    Juice.I.Shake(0.12f);
-                }
+                AudioHub.I.Play(Sfx.WallPass, 0.7f, 0.8f);
+                game.AddScore(250, game.Player.Position);
+                Juice.I.Shake(0.12f);
             }
             if (z < -12f) Remove();
         }
+
+        protected override float SolidInner => Inner;
+        protected override float SolidOuter => Outer;
+        protected override bool Solid(float angle) => Covers(angle);
+        public override bool Threatens(float angle, float within)
+            => z > -1.5f && z < speed * within && Covers(angle - drift * Mathf.Max(0f, z) / speed);
 
         public override bool ShotHits(float angle, float prevZ, float zz, Vector3 a, Vector3 b, int damage, Game game)
         {
