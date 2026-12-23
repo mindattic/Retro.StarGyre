@@ -368,7 +368,7 @@ namespace StarGyre
             }
         }
 
-        protected override float Uptime => 0.105f;
+        protected override float Uptime => 0.08f;
         protected override float BodyDepth => 1.8f;
 
         protected override void Build()
