@@ -4,15 +4,15 @@ namespace StarGyre
 {
     /// <summary>
     /// The orbit, drawn by flying it (RSG-T93). There is no ring on the screen: the ship's engines scorch the circle
-    /// they pass over, and the burn cools from white through orange to an ember and is gone in a couple of seconds, so
-    /// the ring is only ever suggested by where you have just been. A new ship comes in with one lap of fire that dies
-    /// away, which shows the circle once. The burn is one smooth band that runs out to a sharp point (RSG-T99). Tuning's orbitRing puts the old full line (RSG-T76) back.
+    /// they pass over, and the burn cools from white through orange to an ember and is gone in about a second, so
+    /// the ring is only ever suggested by where you have just been: never a whole circle, even circling flat out
+    /// (RSG-T164). The burn is one smooth band that runs out to a sharp point (RSG-T99). Tuning's orbitRing puts the old full line (RSG-T76) back.
     /// </summary>
     public sealed class OrbitRing : MonoBehaviour
     {
         const float R = Tunnel.RingRadius;
         const int Segments = 180;
-        const float CoolTime = 1.7f;
+        const float CoolTime = 1.1f;
         const float Width = 0.17f;
 
         MeshRenderer line;
@@ -24,7 +24,7 @@ namespace StarGyre
         readonly float[] heat = new float[Segments];
         Color accent = new Color(0.3f, 1f, 0.9f);
         float lastAngle;
-        bool wasFlying, wasAlive;
+        bool wasFlying;
 
         static readonly Color White = new Color(1f, 0.93f, 0.8f), Flame = new Color(1f, 0.5f, 0.12f), Ember = new Color(0.75f, 0.12f, 0.05f);
 
@@ -53,10 +53,8 @@ namespace StarGyre
             line.enabled = Tuning.D.orbitRing;
             Game g = Game.I;
             PlayerShip p = g != null ? g.Player : null;
-            bool alive = g != null && g.State == Game.Mode.Playing && p != null && p.Alive;
-            bool flying = alive && !p.Rolling;
+            bool flying = g != null && g.State == Game.Mode.Playing && p != null && p.Alive && !p.Rolling;
 
-            if (alive && !wasAlive) for (int i = 0; i < Segments; i++) heat[i] = Mathf.Max(heat[i], 0.7f);
             if (flying)
             {
                 // Scorch every segment passed since the last frame; after a roll, start again where it landed.
@@ -66,7 +64,6 @@ namespace StarGyre
                 lastAngle = p.Angle;
             }
             wasFlying = flying;
-            wasAlive = alive;
 
             float t = Time.time;
             for (int i = 0; i < Segments; i++)
