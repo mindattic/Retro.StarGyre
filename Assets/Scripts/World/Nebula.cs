@@ -399,7 +399,7 @@ namespace StarGyre
             }
             r.Trail[0] = r.Head;
 
-            // Build the strip, widest near the head and running out to a point (RSG-T99), twisting gently, facing the camera.
+            // Build the strip, widest behind the head and running out to a point at both ends (RSG-T145), twisting gently, facing the camera.
             for (int k = 0; k < RibbonPoints; k++)
             {
                 Vector3 p = Drawn(r.Trail[k]);
@@ -410,7 +410,7 @@ namespace StarGyre
                 Vector3 side = Vector3.Cross(along, p - camPos);
                 side = side.sqrMagnitude > 1e-6f ? side.normalized : Vector3.up;
                 float f = (float)k / (RibbonPoints - 1);
-                float w = r.Width * (1f - f) * (0.75f + 0.25f * Mathf.Sin(clock * 3f + k * 0.5f + r.Phase * 6f));
+                float w = r.Width * (1f - f) * Tunnel.EaseInOut(Mathf.Clamp01(f * 5f)) * (0.75f + 0.25f * Mathf.Sin(clock * 3f + k * 0.5f + r.Phase * 6f));
                 r.Verts[k * 2] = p - side * w;
                 r.Verts[k * 2 + 1] = p + side * w;
             }
