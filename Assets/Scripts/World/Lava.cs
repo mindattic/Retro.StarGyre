@@ -16,8 +16,8 @@ namespace StarGyre
     public sealed class Lava : MonoBehaviour
     {
         const float NearZ = Tunnel.CameraZ - 4f;
-        const float FarZ = 175f;
-        const float SpawnMin = 130f, SpawnMax = 175f;
+        const float FarZ = 185f;
+        const float SpawnMin = 145f, SpawnMax = 185f;
         const float CrustY = -13f;          // the crust's mean height
         const float LavaY = -14.6f;         // the molten sheet under it
         const float ClearX = 13f;           // under the play field the crust stays low out to here
@@ -251,7 +251,7 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- frame
 
-        Vector3 B(float z) => rail.Bend(Mathf.Min(z, 130f));
+        Vector3 B(float z) => rail.Bend(Mathf.Min(z, 200f));
 
         public void Tick(float dt, float railSpeed)
         {

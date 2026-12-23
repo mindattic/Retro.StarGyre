@@ -70,7 +70,41 @@ namespace StarGyre
             mr.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;
             mr.lightProbeUsage = LightProbeUsage.Off;
             mr.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            MakeVeil();
         }
+
+        // The distance veil (RSG-T144). The same painted sky drawn again over the scene, stronger the farther off what
+        // lies behind it is: clear up to VeilStart, nothing but sky from VeilEnd on. Scenery must arrive beyond VeilEnd,
+        // so nothing is ever seen to appear; it comes out of the haze.
+        public const float VeilStart = 78f, VeilEnd = 136f;     // distance from the camera
+        const int LandmarkQueue = 2950;
+
+        void MakeVeil()
+        {
+            Shader s = Resources.Load<Shader>("Shaders/Veil");
+            if (s == null || !s.isSupported) { Debug.LogWarning("[StarGyre] no distance veil on this device"); return; }
+            var m = new Material(s) { name = "veil" };
+            m.SetFloat("_VeilStart", VeilStart);
+            m.SetFloat("_VeilEnd", VeilEnd);
+            var go = new GameObject("Veil");
+            go.transform.SetParent(sky, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = m;
+            mr.shadowCastingMode = ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+            mr.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;
+            mr.lightProbeUsage = LightProbeUsage.Off;
+            mr.reflectionProbeUsage = ReflectionProbeUsage.Off;
+        }
+
+        /// <summary>Keep something that stands far off on purpose (a sun, a planet, the stars) in sight: drawn after the veil.</summary>
+        public static void Landmark(Transform root)
+        {
+            foreach (MeshRenderer r in root.GetComponentsInChildren<MeshRenderer>(true)) r.sharedMaterial = Landmark(r.sharedMaterial);
+        }
+
+        public static Material Landmark(Material m) => m.renderQueue == LandmarkQueue ? m : new Material(m) { renderQueue = LandmarkQueue };
 
         /// <summary>The shipped vertex-colour material (made by the build script) set to draw behind everything.</summary>
         static Material MakeMaterial()

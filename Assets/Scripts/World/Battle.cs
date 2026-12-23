@@ -55,7 +55,7 @@ namespace StarGyre
                 int side = i % 2;
                 var s = new Ship { Side = side, Capital = capital, Upper = i < FighterCount + 2, T = BuildShip(side, capital).transform };
                 ships[i] = s;
-                Respawn(s, Random.Range(10f, 150f));
+                Respawn(s, Random.Range(10f, 180f));
             }
             bolts = new Bolt[BoltCount];
             Mesh boltMesh = MeshKit.Octa(0.11f, 0.11f, 1.9f);
@@ -146,7 +146,7 @@ namespace StarGyre
                 Vector2 radial = new Vector2(s.Pos.x, s.Pos.y);
                 if (!s.Capital && radial.magnitude < ClearRadius) { radial = radial.normalized * ClearRadius; s.Pos.x = radial.x; s.Pos.y = radial.y; }
                 bool gone = s.Pos.z < Tunnel.CameraZ - 10f || Mathf.Abs(s.Pos.x) > 110f;
-                if (gone) { Respawn(s, Random.Range(90f, 150f)); continue; }
+                if (gone) { Respawn(s, Random.Range(140f, 180f)); continue; }
                 s.T.localPosition = s.Pos + rail.Bend(s.Pos.z);
                 if (!s.Capital)
                 {
@@ -178,7 +178,7 @@ namespace StarGyre
                     {
                         Vector3 at = b.Target.Pos + rail.Bend(b.Target.Pos.z);
                         Effects.I.Burst(at, b.Target.Side == 0 ? Crimson : Azure, 3f, 12, false);
-                        Respawn(b.Target, Random.Range(100f, 150f));
+                        Respawn(b.Target, Random.Range(140f, 180f));
                     }
                     else if (b.Target != null && b.Target.Capital)
                         Effects.I.Burst(b.Pos + rail.Bend(b.Pos.z), Color.Lerp(Color.white, Look.ShipEngine, 0.5f), 2f, 6, false);

@@ -10,7 +10,7 @@ namespace StarGyre
     /// </summary>
     public abstract class Scenic : MonoBehaviour
     {
-        protected const float Back = Tunnel.CameraZ - 14f, Front = 150f, Span = Front - Back;
+        protected const float Back = Tunnel.CameraZ - 14f, Front = 190f, Span = Front - Back;
 
         protected sealed class Item
         {
@@ -58,7 +58,7 @@ namespace StarGyre
                 it.Pos.z -= speed * it.Mul * dt;
                 if (it.Pos.z < Back) { it.Pos.z += Span; Wrapped(it); }
                 else if (it.Pos.z > Front) { it.Pos.z -= Span; Wrapped(it); }
-                it.T.localPosition = it.Pos + Rail.Bend(Mathf.Min(it.Pos.z, 130f));
+                it.T.localPosition = it.Pos + Rail.Bend(Mathf.Min(it.Pos.z, 200f));
                 if (it.Spin != Vector3.zero) it.T.Rotate(it.Spin * dt, Space.Self);
             }
             Frame(dt, speed);
@@ -94,7 +94,12 @@ namespace StarGyre
         }
 
         /// <summary>Keeps a landmark on the rail's horizon.</summary>
-        protected void Horizon(Transform t, float z) => t.localPosition = new Vector3(0f, 0f, z) + Rail.Bend(Mathf.Min(z, 130f)) * 0.8f;
+        protected void Horizon(Transform t, float z)
+        {
+            if (t != landmark) { landmark = t; SkyDome.Landmark(t); }
+            t.localPosition = new Vector3(0f, 0f, z) + Rail.Bend(z) * 0.8f;
+        }
+        Transform landmark;
 
         protected static Vector3 Around(float angle, float radius, float z) => new Vector3(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius, z);
         protected static float AnyZ => Back + Random.value * Span;

@@ -102,7 +102,7 @@ namespace StarGyre
         public void SetTheme(Theme t)
         {
             theme = t;
-            starRenderer.sharedMaterial = Look.Glow(t.Stars, 1.4f);
+            starRenderer.sharedMaterial = SkyDome.Landmark(Look.Glow(t.Stars, 1.4f));   // the veil would put them out (RSG-T144)
             for (int i = 0; i < RingCount; i++) ringRenderers[i].sharedMaterial = Look.Glow(t.Tunnel, 0.55f);
             ring.SetTheme(t);
             rail.SetTheme(t);

@@ -16,7 +16,7 @@ namespace StarGyre
         const int BeamCount = 16, PanelCount = 22, TrayCount = 10, MachineCount = 18, CatwalkCount = 8;
         const int TankCount = 10, ArmCount = 6, BeltCount = 4, CratesPerBelt = 4, LightCount = 16, ScreenCount = 10, SteamCount = 20;
         const float NearZ = Tunnel.CameraZ - 4f;
-        const float FarZ = 135f;
+        const float FarZ = 150f;
         const float Span = FarZ - NearZ;
         const float BeltLength = 40f;
 
@@ -283,7 +283,7 @@ namespace StarGyre
         }
 
         Vector3 At(float angle, float radius, float z) =>
-            new Vector3(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius, z) + rail.Bend(Mathf.Min(z, 130f));
+            new Vector3(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius, z) + rail.Bend(Mathf.Min(z, 200f));
 
         public void Tick(float dt, float railSpeed)
         {

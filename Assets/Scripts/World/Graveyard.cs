@@ -21,8 +21,8 @@ namespace StarGyre
         const int TurretCount = 6;
         const int BoltCount = 24;
         const float ClearRadius = 16f;
-        const float FarMin = 110f, FarMax = 165f, NearMin = -12f, NearMax = 4f;
-        const float BackLimit = Tunnel.CameraZ - 14f, FrontLimit = 175f;
+        const float FarMin = 145f, FarMax = 185f, NearMin = -12f, NearMax = 4f;
+        const float BackLimit = Tunnel.CameraZ - 14f, FrontLimit = 195f;
 
         static readonly Color Crimson = new Color(1f, 0.28f, 0.22f);
         static readonly Color Azure = new Color(0.3f, 0.8f, 1f);
@@ -286,7 +286,7 @@ namespace StarGyre
 
         bool OutOfRange(float z) => z < BackLimit || z > FrontLimit;
 
-        Vector3 Drawn(Vector3 p) => p + rail.Bend(Mathf.Min(p.z, 130f));
+        Vector3 Drawn(Vector3 p) => p + rail.Bend(Mathf.Min(p.z, 200f));
 
         /// <summary>Push a point out radially to at least minR from the axis (RSG-T75: the debris's keep-out, shared).</summary>
         static void KeepOut(ref Vector3 p, float minR)

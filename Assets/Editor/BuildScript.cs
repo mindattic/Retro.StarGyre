@@ -79,6 +79,7 @@ namespace StarGyre.EditorTools
             }
             asset.supportsHDR = true;
             asset.msaaSampleCount = 1;
+            asset.supportsCameraDepthTexture = true;   // the distance veil reads it (RSG-T144)
             EnsurePostProcessData(asset);
             EditorUtility.SetDirty(asset);
             GraphicsSettings.defaultRenderPipeline = asset;
@@ -99,6 +100,8 @@ namespace StarGyre.EditorTools
         {
             var data = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(RendererPath);
             if (data == null) return;
+            data.copyDepthMode = CopyDepthMode.AfterOpaques;   // in time for the distance veil, which draws before transparents (RSG-T144)
+            EditorUtility.SetDirty(data);
             const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
             FieldInfo field = typeof(UniversalRendererData).GetField("postProcessData", flags)
                               ?? typeof(UniversalRendererData).GetField("m_PostProcessData", flags);

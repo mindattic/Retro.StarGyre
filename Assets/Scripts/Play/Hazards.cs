@@ -153,10 +153,11 @@ namespace StarGyre
         public virtual float LaneAt(float angle) => float.NaN;
 
         // Hazards arrive out of the dark (RSG-T54): they start past the vanishing point and fade from black to
-        // their colour over FadeDepth, so none pops into view.
+        // their colour over FadeDepth, so none pops into view. The veil (RSG-T144) hides them at that distance; fading to
+        // black on top of it cut dark holes in a bright sky, so they start at half colour.
         public const float SpawnZ = Tunnel.FarZ + 20f;
         const float FadeDepth = 50f;
-        protected static float FadeAt(float z) => Tunnel.EaseInOut((SpawnZ - z) / FadeDepth);
+        protected static float FadeAt(float z) => 0.5f + 0.5f * Tunnel.EaseInOut((SpawnZ - z) / FadeDepth);
 
         /// <summary>How bright a wall's glow should be at depth z: full until just ahead of the ring, easing to a
         /// quarter well behind it, so HDR edges sweeping past the lens don't bloom out the frame (RSG-T81).</summary>

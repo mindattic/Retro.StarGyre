@@ -19,7 +19,7 @@ namespace StarGyre
         const int StrandCount = 10;
         const int SpeckCount = 220;
         const float NearZ = Tunnel.CameraZ - 4f;
-        const float FarZ = 135f;
+        const float FarZ = 150f;
         const float Span = FarZ - NearZ;
 
         static readonly Color Flesh = new Color(0.62f, 0.2f, 0.24f);
@@ -192,7 +192,7 @@ namespace StarGyre
         Vector3 At(float angle, float radius, float z)
         {
             float r = radius * Squeeze(z);
-            return new Vector3(Mathf.Cos(angle) * r, Mathf.Sin(angle) * r, z) + rail.Bend(Mathf.Min(z, 130f));
+            return new Vector3(Mathf.Cos(angle) * r, Mathf.Sin(angle) * r, z) + rail.Bend(Mathf.Min(z, 200f));
         }
 
         public void Tick(float dt, float railSpeed)
@@ -266,7 +266,7 @@ namespace StarGyre
                     s = speckPos[i];
                 }
                 speckPos[i] = s;
-                Vector3 at = s + rail.Bend(Mathf.Min(s.z, 130f));
+                Vector3 at = s + rail.Bend(Mathf.Min(s.z, 200f));
                 float sz = speckSize[i];
                 int v = i * 4;
                 speckVerts[v] = at + new Vector3(-sz, -sz, 0f);

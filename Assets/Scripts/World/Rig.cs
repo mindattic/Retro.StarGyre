@@ -18,7 +18,7 @@ namespace StarGyre
         const float RampTime = 60f;          // seconds for the field to fill to PlatformCount
         const float WaterY = -11f;
         const float NearZ = Tunnel.CameraZ - 4f;
-        const float SpawnMin = 130f, SpawnMax = 175f;
+        const float SpawnMin = 145f, SpawnMax = 185f;
         const float HalfWidth = 12f;         // a platform's reach from its centre at scale 1, any heading (the crane's swing)
         const float InnerEdge = 16f;
 
@@ -160,7 +160,7 @@ namespace StarGyre
                 else if (p.Pos.z > SpawnMax + 15f) EnterBehind(p);
 
                 float z = p.Pos.z;
-                p.T.localPosition = p.Pos + rail.Bend(Mathf.Min(z, 130f));
+                p.T.localPosition = p.Pos + rail.Bend(Mathf.Min(z, 200f));
                 p.CranePivot.localRotation = Quaternion.Euler(0f, Mathf.Sin(clock * p.CraneSpeed + p.CranePhase) * 70f, 0f);
                 float flick = 0.85f + Mathf.PerlinNoise(clock * 6f + p.FlamePhase, 0.3f) * 0.45f;
                 p.FlameT.localScale = new Vector3(flick, flick * (1f + 0.15f * Mathf.Sin(clock * 23f + p.FlamePhase)), flick);

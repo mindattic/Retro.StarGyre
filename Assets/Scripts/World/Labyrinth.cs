@@ -16,7 +16,7 @@ namespace StarGyre
     /// </summary>
     public sealed class Labyrinth : MonoBehaviour
     {
-        const float Back = Tunnel.CameraZ - 14f, Front = 150f, Span = Front - Back;
+        const float Back = Tunnel.CameraZ - 14f, Front = 180f, Span = Front - Back;
         const int Lanes = 10, PanelsPerLane = 6, GreebleCount = 36, StripLanes = 6, StripsPerLane = 4;
         const int BeaconCount = 16, CrossCount = 4, ShaftCount = 3, CableCount = 6, TurretCount = 6;
         const float WallRadius = 14.5f;     // the corridor's inner face; the play field stays inside it
@@ -216,7 +216,7 @@ namespace StarGyre
             return new Vector3(turnDir.x * off, turnDir.y * off, 0f);
         }
 
-        Vector3 Drawn(Vector3 p) => p + rail.Bend(Mathf.Min(p.z, 130f)) + Kink(p.z);
+        Vector3 Drawn(Vector3 p) => p + rail.Bend(Mathf.Min(p.z, 200f)) + Kink(p.z);
 
         static void Wrap(ref Vector3 p)
         {

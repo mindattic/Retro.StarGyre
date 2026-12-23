@@ -23,7 +23,7 @@ namespace StarGyre
         const int FlyCount = 40;           // fireflies
         const int FlierCount = 5;          // 3 renderers each
         const float NearZ = Tunnel.CameraZ - 4f;
-        const float SpawnMin = 125f, SpawnMax = 170f;
+        const float SpawnMin = 145f, SpawnMax = 185f;
         const float TreeInner = 16f;       // no trunk comes nearer the rail than this
 
         static readonly Color Moss = new Color(0.1f, 0.22f, 0.09f);
@@ -289,7 +289,7 @@ namespace StarGyre
             return false;
         }
 
-        Vector3 Drawn(Vector3 p) => p + rail.Bend(Mathf.Min(p.z, 130f));
+        Vector3 Drawn(Vector3 p) => p + rail.Bend(Mathf.Min(p.z, 200f));
 
         // ---------------------------------------------------------------- per frame
 

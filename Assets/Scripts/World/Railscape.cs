@@ -22,10 +22,10 @@ namespace StarGyre
     /// </summary>
     public sealed class Railscape : MonoBehaviour
     {
-        const int DustCount = 420;
+        const int DustCount = 520;
         const int PropCount = 230;
         const float NearZ = Tunnel.CameraZ - 2f;
-        const float FarSpawnMin = 110f, FarSpawnMax = 135f;
+        const float FarSpawnMin = 140f, FarSpawnMax = 175f   /* beyond the veil (RSG-T144) */;
 
         sealed class Prop
         {
@@ -102,7 +102,7 @@ namespace StarGyre
         // its length, and we fly along it. What lies ahead is drawn where the path goes from here, so an S-bend shows as
         // an S and slides toward you. Curl is how tightly it turns; Reach how much track one bend takes, set by speed so a
         // full left-and-right lasts about six seconds in every sector.
-        const int PathSamples = 82;
+        const int PathSamples = 110;
         const float PathStep = 2f, OpenSpeed = 30f;
         readonly Vector2[] path = new Vector2[PathSamples + 1];
         float along = 40f, curl;
@@ -235,8 +235,8 @@ namespace StarGyre
             dustRenderer.sharedMaterial = Look.Glow(t.Dust, 0.85f);
             switch (t.Scenery)
             {
-                case Scenery.Battle: livePropCount = 70; break;
-                case Scenery.Cavern: livePropCount = 170; break;
+                case Scenery.Battle: livePropCount = 90; break;
+                case Scenery.Cavern: livePropCount = 215; break;
                 default: livePropCount = 0; break;
             }
             for (int i = 0; i < PropCount; i++)

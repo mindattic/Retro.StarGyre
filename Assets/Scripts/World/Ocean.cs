@@ -31,7 +31,7 @@ namespace StarGyre
         const float SurfaceTime = 2.5f;
         const float BreakAt = 1f;         // seconds into surfacing when the camera breaks out of the water
         const float NearZ = Tunnel.CameraZ - 4f;
-        const float SpawnMin = 120f, SpawnMax = 165f;
+        const float SpawnMin = 145f, SpawnMax = 185f;
 
         // ---------------------------------------------------------------- a scrolling height-field (sea, seabed)
 
@@ -143,6 +143,7 @@ namespace StarGyre
             atmosphere = new Transform[2];
             atmosphere[0] = MeshKit.Make("Atmosphere", MeshKit.Circle(1f, 96), Look.Glow(new Color(0.45f, 0.85f, 1f), 1.6f), planetGroup).transform;
             atmosphere[1] = MeshKit.Make("Atmosphere Haze", MeshKit.Circle(1f, 96), Look.Glow(new Color(0.35f, 0.6f, 1f), 0.7f), planetGroup).transform;
+            SkyDome.Landmark(planetGroup);
 
             // The sea, from above while skimming and from below once under; the seabed far beneath it.
             seaTop = Look.Lit(new Color(0.1f, 0.38f, 0.5f), 0.25f);
@@ -438,7 +439,7 @@ namespace StarGyre
         }
 
         /// <summary>The rail's bend, held to what it is at mid distance so far-off things don't whip about.</summary>
-        Vector3 B(float z) => rail != null ? rail.Bend(Mathf.Min(z, 130f)) : Vector3.zero;
+        Vector3 B(float z) => rail != null ? rail.Bend(Mathf.Min(z, 200f)) : Vector3.zero;
 
         // ---------------------------------------------------------------- frame
 

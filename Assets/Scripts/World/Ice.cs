@@ -20,8 +20,8 @@ namespace StarGyre
         const int SnowCount = 320;
         const float SeaY = -12f;
         const float ClearRadius = 16f;
-        const float FarMin = 115f, FarMax = 165f, NearMin = -12f, NearMax = 4f;
-        const float BackLimit = Tunnel.CameraZ - 14f, FrontLimit = 175f;
+        const float FarMin = 145f, FarMax = 185f, NearMin = -12f, NearMax = 4f;
+        const float BackLimit = Tunnel.CameraZ - 14f, FrontLimit = 195f;
 
         static readonly Color IceColor = new Color(0.72f, 0.84f, 0.95f);
         static readonly Color DeepIce = new Color(0.42f, 0.58f, 0.78f);
@@ -94,7 +94,7 @@ namespace StarGyre
                 for (int k = 0; k < PanelsPerCurtain; k++)
                 {
                     int i = c * PanelsPerCurtain + k;
-                    panels[i] = MeshKit.Make("Aurora", panel, Look.Glow(AuroraColors[c], 0.55f + 0.1f * (k % 3)), transform).transform;
+                    panels[i] = MeshKit.Make("Aurora", panel, SkyDome.Landmark(Look.Glow(AuroraColors[c], 0.55f + 0.1f * (k % 3))), transform).transform;
                     panelPhase[i] = c * 2.1f + k * 0.45f;
                 }
 
@@ -181,7 +181,7 @@ namespace StarGyre
 
         bool OutOfRange(float z) => z < BackLimit || z > FrontLimit;
 
-        Vector3 Drawn(Vector3 p) => p + rail.Bend(Mathf.Min(p.z, 130f));
+        Vector3 Drawn(Vector3 p) => p + rail.Bend(Mathf.Min(p.z, 200f));
 
         public void Tick(float dt, float railSpeed)
         {

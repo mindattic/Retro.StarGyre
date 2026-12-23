@@ -226,7 +226,7 @@ namespace StarGyre
             return Color.Lerp(Hues[i % Hues.Length], Hues[(i + 1) % Hues.Length], t);
         }
 
-        Vector3 Drawn(Vector3 p) => p + rail.Bend(Mathf.Min(p.z, 130f));
+        Vector3 Drawn(Vector3 p) => p + rail.Bend(Mathf.Min(p.z, 200f));
 
         bool Recycle(ref float z, float speed, out float fresh)
         {
