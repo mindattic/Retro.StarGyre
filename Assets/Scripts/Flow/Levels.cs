@@ -770,6 +770,15 @@ namespace StarGyre
             l.Add(new TogetherStep(
                 new CrystalStep(12f, 1.2f, 0.4f, 27f, glass),
                 new WaveStep(new WaveSpec { Pattern = "WWWWWWWWWWWW", Streams = 3, SpinTurns = 1.6f, DiveEvery = 2.6f, FireEvery = 99f, TimeLimit = 22f })));
+            // The solid part of the battle (RSG-T163): what the fleets have lost comes down the lane, and none of it breaks.
+            ObstacleLook hull = ObstacleLook.Of(11), plate = ObstacleLook.Of(11, Skin.Slab);
+            l.Add(new BannerStep("", "Wreckage ahead - solid hull, go round it", 2.2f));
+            l.Add(new HazardStep()
+                .Add(0.2f, g => Obstacles.Span(g.HazardRoot, hull, 32f, g.Player.Angle + Mathf.PI * 0.5f, 0.85f, 0.14f))
+                .Add(2.2f, g => Obstacles.Block(g.HazardRoot, plate, 32f, g.Player.Angle, 62f))
+                .Add(2.2f, g => Obstacles.Crossed(g.HazardRoot, hull, 33f, g.Player.Angle, 0.8f, 0.07f, 0.35f))
+                .Add(2.4f, g => Obstacles.Block(g.HazardRoot, plate, 34f, g.Player.Angle, 90f, 0.25f))
+                .Add(2.6f, g => Obstacles.Wheel(g.HazardRoot, hull, 33f, 6, g.Player.Angle, 0.4f, 2, 3)));
             l.Add(new SatelliteStep());
             GoldRun(l, "Gold drifting through the battle - free points", 1.4f);
             l.Add(new BannerStep("", "Shard storm!", 1.6f));
@@ -802,6 +811,14 @@ namespace StarGyre
             l.Add(new OceanCueStep(OceanPhase.Skim));
             l.Add(new BannerStep("", "Down to the sea", 2f));
             l.Add(new WaveStep(new WaveSpec { Pattern = "DDGGDDGGDDGGDDGG", Streams = 3, SpinTurns = -1.4f, TwoRings = true, DiveEvery = 2.0f, FireEvery = 2.3f, ShotSpeed = 16f, TimeLimit = 26f }));
+            // Sea stacks and arches (RSG-T163): solid rock, standing in the way.
+            ObstacleLook stack = ObstacleLook.Of(27, Skin.Stone);
+            l.Add(new BannerStep("", "Sea stacks - solid rock, thread the arches", 2.2f));
+            l.Add(new HazardStep()
+                .Add(0.2f, g => Obstacles.Block(g.HazardRoot, stack, 33f, g.Player.Angle, 48f))
+                .Add(2.0f, g => Obstacles.Gate(g.HazardRoot, stack, 33f, g.Player.Angle + 1.3f, 42f))
+                .Add(2.6f, g => Obstacles.Columns(g.HazardRoot, stack, 34f, 0.2f, 0.7f, 0.5f, 0.24f, g.Player.Angle - 0.7f, g.Player.Angle, g.Player.Angle + 0.7f))
+                .Add(2.4f, g => Obstacles.Gate(g.HazardRoot, stack, 34f, g.Player.Angle - 1.6f, 40f)));
             l.Add(new SatelliteStep());
             GoldRun(l, "Sun on the waves - free points", -1.5f);
             l.Add(new BannerStep("", "A ring! Line up with its lights - ROLL through on the fourth beat", 2.6f));
@@ -1092,6 +1109,14 @@ namespace StarGyre
             l.Add(new TogetherStep(
                 new CrystalStep(12f, 0.8f, 0.6f, 28f, ice),
                 new WaveStep(new WaveSpec { Pattern = "FFFFFFFFFFFF", Streams = 2, SpinTurns = 1.4f, FormationSpin = 0.45f, DiveEvery = 2.4f, FireEvery = 99f, TimeLimit = 20f })));
+            // The glacier (RSG-T163): solid ice, closing.
+            ObstacleLook wall = ObstacleLook.Of(41, Skin.Crystal);
+            l.Add(new BannerStep("", "Into the glacier - this ice does not break", 2.2f));
+            l.Add(new HazardStep()
+                .Add(0.2f, g => Obstacles.Block(g.HazardRoot, wall, 30f, g.Player.Angle, 60f))
+                .Add(2.4f, g => Obstacles.Jaws(g.HazardRoot, wall, 30f, g.Player.Angle, 0.55f))
+                .Add(2.8f, g => Obstacles.Columns(g.HazardRoot, wall, 32f, 0.2f, 0.7f, 0.5f, 0.24f, g.Player.Angle + 0.8f, g.Player.Angle, g.Player.Angle - 0.8f))
+                .Add(2.4f, g => Obstacles.Gate(g.HazardRoot, wall, 31f, g.Player.Angle + 1.7f, 40f, 0.2f)));
             l.Add(new SatelliteStep());
             GoldRun(l, "Aurora - catch the lights", -1.5f);
             l.Add(new BannerStep("", "Another ring - and this one turns", 2.6f));
