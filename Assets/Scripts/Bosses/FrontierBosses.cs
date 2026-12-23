@@ -11,6 +11,7 @@ namespace StarGyre
     {
         public override string Title => "THE CLOCKMAKER";
         public override string Subtitle => "Stop the four drums, then the heart";
+        protected override float Toughness => 1.4f;
         public override float Z => 19f;
         static readonly Color Brass = new Color(0.6f, 0.42f, 0.18f), Amber = new Color(1f, 0.7f, 0.25f);
         Transform dial, inner, heart, shutter;
@@ -213,6 +214,7 @@ namespace StarGyre
     {
         public override string Title => "THUNDERHEAD";
         public override string Subtitle => "Ground its five rods, then strike the eye";
+        protected override float Toughness => 1.4f;
         static readonly Color Spark = new Color(0.55f, 0.85f, 1f);
         Transform cloud, eye, lid;
 
@@ -296,6 +298,7 @@ namespace StarGyre
     {
         public override string Title => "KALEIDOSCOPE";
         public override string Subtitle => "Shatter the six prisms, then the lens";
+        protected override float Toughness => 1.6f;
         public override float Z => 18f;
         Transform wheelA, wheelB, lens, cover;
         MeshRenderer lensR;
@@ -395,6 +398,7 @@ namespace StarGyre
     {
         public override string Title => "THE STARGYRE";
         public override string Subtitle => "Break the six anchors and free the star";
+        protected override float Toughness => 1.6f;
         public override float Z => 20f;
         static readonly Color Violet = new Color(0.65f, 0.35f, 1f), Gold = new Color(1f, 0.75f, 0.3f);
         readonly Transform[] rings = new Transform[3];

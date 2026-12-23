@@ -15,6 +15,7 @@ namespace StarGyre
     {
         public override string Title => "RIME BLOOM";
         public override string Subtitle => "Break the six petals - shoot the heart while it's bare";
+        protected override float Toughness => 1.4f;
 
         const int PetalCount = 6;
         static readonly Color PetalColor = new Color(0.7f, 0.9f, 1f);

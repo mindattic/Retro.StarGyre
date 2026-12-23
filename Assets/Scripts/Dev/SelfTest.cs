@@ -50,6 +50,7 @@ namespace StarGyre
                     case "-autoplay": Active = true; int.TryParse(next, out t.level); t.level = Mathf.Clamp(t.level, 1, Levels.Count); break;
                     case "-god": God = true; break;
                     case "-boss": t.toBoss = true; break;        // skip straight to the sector's boss
+                    case "-power": int.TryParse(next, out t.power); break;   // start with this gun, 1 to 3
                     case "-ring": t.toRing = true; break;        // skip to the sector's extra-life ring (RSG-T97)
                     case "-blind": t.blind = true; break;        // don't dodge: does running into things kill?
                     case "-rollEvery": float.TryParse(next, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out t.rollEvery); break;
@@ -81,6 +82,7 @@ namespace StarGyre
                 foreach (Hazard h in Game.I.HazardsView) if (h is LifeRing) toRing = skipNow = false;
                 if (toRing && now > nextSkip) { nextSkip = now + 0.3f; skipNow = true; }
             }
+            if (started && Game.I.State == Game.Mode.Playing) while (Game.I.Player.Power < Mathf.Min(power, 3)) Game.I.Player.PowerUp();
             if (toBoss && Game.I.Boss != null) toBoss = skipNow = false;
             if (Active && started && Game.I.State == Game.Mode.Playing && !Game.I.Paused && timeScale != 1f && Time.timeScale > 0.5f)
                 Time.timeScale = timeScale;
@@ -132,6 +134,7 @@ namespace StarGyre
             }
         }
 
+        int power;
         bool skipNow, toBoss, toRing, blind;
         float rollEvery, nextRoll;
         float bossSince = -1f;
@@ -141,7 +144,7 @@ namespace StarGyre
         {
             if (me == null || !me.skipNow) return false;
             me.skipNow = false;
-            return true;
+            return Tour || Game.I.Boss == null;   // never past the boss it was looking for
         }
 
         static bool RealInput(out bool quit)

@@ -14,6 +14,7 @@ namespace StarGyre
     {
         public override string Title => "THE WARDEN";
         public override string Subtitle => "Destroy its turret pods, then the eye behind the iris";
+        protected override float Toughness => 1.9f;
         public override float Z => 18f;
 
         static readonly Color Frame = new Color(0.55f, 0.6f, 0.68f);

@@ -13,6 +13,7 @@ namespace StarGyre
     {
         public override string Title => "HOLLOW MAW";
         public override string Subtitle => "Shoot down its throat when the jaw opens";
+        protected override float Toughness => 1.8f;
         public override float Z => 19f;
 
         Transform head, jawTop, jawBottom, maw;

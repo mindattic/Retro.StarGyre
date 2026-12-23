@@ -37,6 +37,12 @@ namespace StarGyre
         public abstract string Title { get; }
         public abstract string Subtitle { get; }
         public virtual float Z => 17f;
+
+        /// <summary>
+        /// Health against plasma, as a multiple of what it was built with (RSG-T98), set from timed fights so none is over
+        /// in seconds. Twin lasers meet a third of the extra, the single laser none, so a better gun is always quicker.
+        /// </summary>
+        protected virtual float Toughness => 1f;
         public St State { get; private set; } = St.Intro;
         public float CurrentZ { get; private set; }
         public bool CoreOpen { get; protected set; }
@@ -69,6 +75,10 @@ namespace StarGyre
             transform.position = new Vector3(0, 0, CurrentZ);
             beam = BossBeam.Create(transform.parent);
             Build();
+            int gun = game.Player != null ? game.Player.Power : 1;
+            float tough = 1f + (Toughness - 1f) * (gun >= 3 ? 1f : gun == 2 ? 0.35f : 0f);
+            foreach (Part p in Parts) p.Hp = p.Max = Mathf.RoundToInt(p.Max * tough);
+            if (Core != null) Core.Hp = Core.Max = Mathf.RoundToInt(Core.Max * tough);
             foreach (Part p in Parts) Capture(p);
             if (Core != null) Capture(Core);
             AudioHub.I.Play(Sfx.Warning, 0.8f);
@@ -175,6 +185,7 @@ namespace StarGyre
             AudioHub.I.Play(Sfx.Hit, 0.4f, p == Core ? 0.8f : 1f);
             if (p.Hp > 0) return;
             p.Alive = false;
+            if (p == Core && SelfTest.Active) Debug.Log($"[StarGyre] boss down: {Title} in {FightTime:0.0}s, gun {G.Player.WeaponName}");
             Vector3 pos = p == Core ? CentrePos : PartPos(p);
             Effects.I.Burst(pos, p.Color, 2.6f * p.Size, 22);
             AudioHub.I.Play(Sfx.BigBoom, 0.8f, 1.2f);

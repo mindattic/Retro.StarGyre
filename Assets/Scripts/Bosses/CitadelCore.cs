@@ -18,6 +18,7 @@ namespace StarGyre
     {
         public override string Title => "CITADEL CORE";
         public override string Subtitle => "Silence the batteries, then strike the reactor while its armour is open";
+        protected override float Toughness => 1.3f;
         public override float Z => 19f;
 
         const int PetalCount = 8;

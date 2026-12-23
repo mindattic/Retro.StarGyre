@@ -12,6 +12,7 @@ namespace StarGyre
     {
         public override string Title => "RELAY WARDEN";
         public override string Subtitle => "Break the four pods, then the core";
+        protected override float Toughness => 1.8f;
 
         Transform hull, cover, coreT;
         Transform[] plates;

@@ -14,6 +14,7 @@ namespace StarGyre
     {
         public override string Title => "THE GREAT MOUTH";
         public override string Subtitle => "Burst its gills, then fire down its throat";
+        protected override float Toughness => 2.2f;
         public override float Z => 20f;
 
         Transform rim, gullet, throat, jawTop, jawBottom;

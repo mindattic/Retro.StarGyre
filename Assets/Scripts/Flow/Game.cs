@@ -285,6 +285,7 @@ namespace StarGyre
         public IEnumerator RunBoss(Func<Boss> make)
         {
             Shots.ClearEnemyShots();
+            skipRequested = false;   // a skip asked for on the way here was for that step, not the boss (RSG-T98)
             Boss = make();
             Boss.transform.SetParent(bossRoot, false);
             Boss.Init(this);

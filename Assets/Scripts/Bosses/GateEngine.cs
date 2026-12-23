@@ -13,6 +13,7 @@ namespace StarGyre
     {
         public override string Title => "GATE ENGINE";
         public override string Subtitle => "Destroy the shield generators, then the reactor";
+        protected override float Toughness => 1.7f;
         public override float Z => 18f;
 
         Transform frame, inner, reactor;
