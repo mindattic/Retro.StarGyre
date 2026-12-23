@@ -11,14 +11,13 @@ namespace StarGyre
     /// the planet and station sectors (RSG-T70..T74); Clockwork, City, Storm, Prisms and BlackHole the far frontier's
     /// (RSG-T91), which share the <see cref="Scenic"/> base and are built the first time they are flown.
     /// </summary>
-    public enum Scenery { None, Battle, Ocean, Cavern, Gut, Rig, Graveyard, Nebula, Ice, Lava, Jungle, Facility, Labyrinth, Clockwork, City, Storm, Prisms, BlackHole }
+    public enum Scenery { None, Battle, Ocean, Cavern, Gut, Rig, Graveyard, Nebula, Ice, Lava, Jungle, Facility, Labyrinth, Clockwork, City, Storm, Prisms, BlackHole, Canyon, Asteroids, AsteroidCanyon }
 
     /// <summary>
     /// The ride on a rail (RSG-T52): instead of concentric rings, space itself streams past - drifting dust, rocks
-    /// sliding by outside the orbit, or the broken walls of a cavern. The rail bends: everything ahead is pushed
-    /// sideways by an amount that grows with the square of its distance (the old road-racer curve), so distant
-    /// scenery swings in toward the centre as it nears and the view reads as a turning flight. The camera banks
-    /// into the turn. None of it collides or blocks shots; the hazards stay on the cone of fire, where they were.
+    /// sliding by outside the orbit, or the broken walls of a cavern. The rail winds (RSG-T102): what lies ahead is
+    /// drawn along a path of S-bends, climbs and dives, so distant scenery swings in toward the centre as it nears
+    /// and the view reads as a turning flight. The camera banks into each turn. None of it collides or blocks shots; the hazards stay on the cone of fire, where they were.
     /// Backdrop owns it and ticks it before laying out its stars, so both use the same bend.
     /// </summary>
     public sealed class Railscape : MonoBehaviour
@@ -65,7 +64,7 @@ namespace StarGyre
 
         /// <summary>Whether the backdrop's star streaks belong in this view (not inside rock or under water).</summary>
         public bool StarsVisible => theme.Scenery == Scenery.None || theme.Scenery == Scenery.Battle || theme.Scenery == Scenery.Graveyard
-                                    || theme.Scenery == Scenery.BlackHole
+                                    || theme.Scenery == Scenery.BlackHole || theme.Scenery == Scenery.Asteroids || theme.Scenery == Scenery.AsteroidCanyon
                                     || (theme.Scenery == Scenery.Ocean && ocean.StarsVisible);
 
         /// <summary>Multiplies the rail's speed; negative flies backwards (the expulsion, RSG-T60).</summary>
@@ -99,13 +98,57 @@ namespace StarGyre
         public static Railscape I { get; private set; }
         public bool Active => theme.Scenery != Scenery.None;
 
-        /// <summary>Sideways offset of the rail at depth z: zero at the camera, growing with distance squared.</summary>
+        // The rail is a real winding path (RSG-T102): it swings left and right, climbs and dives as a sum of waves along
+        // its length, and we fly along it. What lies ahead is drawn where the path goes from here, so an S-bend shows as
+        // an S and slides toward you. Curl is how tightly it turns; Reach how much track one bend takes, set by speed so a
+        // full left-and-right lasts about six seconds in every sector.
+        const int PathSamples = 82;
+        const float PathStep = 2f, OpenSpeed = 30f;
+        readonly Vector2[] path = new Vector2[PathSamples + 1];
+        float along = 40f, curl;
+
+        static Vector2 PathAt(float u) => new Vector2(
+            Mathf.Sin(u) + 0.3f * Mathf.Sin(u * 1.63f + 1.7f) + 1.5f * Mathf.Sin(u * 0.41f + 0.6f),
+            0.75f * Mathf.Sin(u * 0.79f + 2.1f) + 0.25f * Mathf.Sin(u * 1.37f) + 0.9f * Mathf.Sin(u * 0.33f + 4f));
+        static Vector2 SlopeAt(float u) => new Vector2(
+            Mathf.Cos(u) + 0.489f * Mathf.Cos(u * 1.63f + 1.7f) + 0.615f * Mathf.Cos(u * 0.41f + 0.6f),
+            0.593f * Mathf.Cos(u * 0.79f + 2.1f) + 0.343f * Mathf.Cos(u * 1.37f) + 0.297f * Mathf.Cos(u * 0.33f + 4f));
+        static Vector2 CurveAt(float u) => new Vector2(
+            -Mathf.Sin(u) - 0.797f * Mathf.Sin(u * 1.63f + 1.7f) - 0.252f * Mathf.Sin(u * 0.41f + 0.6f),
+            -0.468f * Mathf.Sin(u * 0.79f + 2.1f) - 0.469f * Mathf.Sin(u * 1.37f) - 0.098f * Mathf.Sin(u * 0.33f + 4f));
+
+        float Reach => Mathf.Max(26f, Active ? theme.RailSpeed : OpenSpeed);
+
+        /// <summary>Which way, and how sharply, the rail is turning at depth z.</summary>
+        public Vector2 TurnAhead(float z) => CurveAt(along + (z - Tunnel.CameraZ) / Reach);
+
+        void FollowPath(float dt, float speed)
+        {
+            float reach = Reach;
+            along += speed / reach * dt;
+            float want = Active ? 0.0032f + 0.0042f * theme.RailBend + 0.0014f * theme.RailSwoop : 0.0075f;
+            curl = Mathf.Lerp(curl, want, 1f - Mathf.Exp(-dt * 0.8f));
+            float size = curl * reach * reach;
+            Vector2 here = PathAt(along), slope = SlopeAt(along);
+            for (int i = 0; i <= PathSamples; i++)
+            {
+                float u = i * PathStep / reach;
+                path[i] = (PathAt(along + u) - here - slope * u) * size;
+            }
+            // The turn right here, on the scale the bank and the sway have always used.
+            Vector2 turn = CurveAt(along) * (curl / 0.0032f);
+            bendX = turn.x;
+            bendY = turn.y;
+        }
+
+        /// <summary>Sideways offset of the rail at depth z: zero at the camera, then wherever the path winds to.</summary>
         public Vector3 Bend(float z)
         {
-            if (!Active) return Vector3.zero;
             float d = Mathf.Max(0f, z - Tunnel.CameraZ);
-            float k = d * d * 0.0016f;
-            return new Vector3(bendX * k, bendY * k - Lift * (0.3f + d * 0.02f), 0f);
+            float at = Mathf.Min(d / PathStep, PathSamples - 1.001f);
+            int i = (int)at;
+            Vector2 p = Vector2.LerpUnclamped(path[i], path[i + 1], d / PathStep - i);   // past the last sample it runs on straight
+            return new Vector3(p.x, p.y - (Active ? Lift * (0.3f + d * 0.02f) : 0f), 0f);
         }
 
         void Awake()
@@ -347,36 +390,21 @@ namespace StarGyre
         /// <summary>Advance the rail: the bend, the dust and the props. speedBoost is the backdrop's (a roll surges it).</summary>
         public void Tick(float dt, float speedBoost)
         {
-            if (!Active) return;
             clock += dt;
 
-            // The rail's turn wanders slowly; caverns turn gentler so the far end never closes over the centre.
-            float amp = theme.RailBend;
-            float tx = (Mathf.PerlinNoise(clock * 0.07f, 3.1f) - 0.5f) * 2.4f * amp;
-            float ty = (Mathf.PerlinNoise(8.7f, clock * 0.055f) - 0.5f) * 1.6f * amp;
-            float surge = 1f;
-            if (theme.RailSwoop > 0f)
-            {
-                // A roller coaster (RSG-T56): big sweeping turns, climbs and drops on top of the wander, and the
-                // ride speeding into each drop.
-                float w = theme.RailSwoop;
-                tx += (Mathf.Sin(clock * 0.31f) + 0.5f * Mathf.Sin(clock * 0.73f + 1.3f)) * 0.9f * w;
-                float dip = Mathf.Sin(clock * 0.43f + 0.7f) + 0.4f * Mathf.Sin(clock * 1.07f);
-                ty += dip * 0.8f * w;
-                surge = 1f + 0.3f * w * Mathf.Clamp(-dip, -0.6f, 1.2f);
-            }
-            float ease = 1f - Mathf.Exp(-dt * (theme.RailSwoop > 0f ? 1.6f : 0.8f));
-            bendX = Mathf.Lerp(bendX, tx, ease);
-            bendY = Mathf.Lerp(bendY, ty, ease);
+            // How fast the ride is going: quicker into each drop, slower up each climb.
+            float surge = 1f + 0.3f * theme.RailSwoop * Mathf.Clamp(-bendY * 0.5f, -0.6f, 1f);
+            float speed = (Active ? theme.RailSpeed : OpenSpeed) * speedBoost * surge * SpeedScale;
+            FollowPath(dt, speed);
             if (Juice.I != null)
             {
-                Juice.I.Bank = -bendX * (9f + 7f * theme.RailSwoop) + SpinDeg;
+                Juice.I.Bank = Mathf.Clamp(-bendX * (9f + 4f * theme.RailSwoop), -30f, 30f) + SpinDeg;
                 // The car you ride heaves with the track: up into a climb, dropping into a dive.
-                Juice.I.Sway = new Vector3(-bendX * 0.35f, bendY * 0.45f, 0f) * theme.RailSwoop;
+                Juice.I.Sway = new Vector3(-bendX * 0.3f, bendY * 0.4f, 0f) * theme.RailSwoop;
                 banking = true;
             }
+            if (!Active) return;
 
-            float speed = theme.RailSpeed * speedBoost * surge * SpeedScale;
             if (theme.Scenery == Scenery.Battle) battle.Tick(dt, speed);
             if (theme.Scenery == Scenery.Ocean || theme.Scenery == Scenery.Rig) ocean.Tick(dt, speed);
             if (theme.Scenery == Scenery.Gut) gut.Tick(dt, speed);
@@ -413,7 +441,7 @@ namespace StarGyre
                 Vector3 side = new Vector3(-radial.y, radial.x, 0f) * dustSize[i];
                 Vector3 up = radial * dustSize[i];
                 int v = i * 4;
-                dustVerts[v] = at - side - up; dustVerts[v + 1] = at + side - up; dustVerts[v + 2] = tail + side + up; dustVerts[v + 3] = tail - side + up;
+                dustVerts[v] = at - side - up; dustVerts[v + 1] = at + side - up; dustVerts[v + 2] = dustVerts[v + 3] = tail + up;   // to a point (RSG-T99)
             }
             dustMesh.vertices = dustVerts;
 

@@ -115,20 +115,19 @@ namespace StarGyre
             ring.Tick(dt, SpeedBoost);
             starRenderer.enabled = rail.StarsVisible;   // no sky inside rock or under water (RSG-T52, RSG-T57)
             float speed = theme.StarSpeed * SpeedBoost;
-            bool bent = rail.Active;
             for (int i = 0; i < StarCount; i++)
             {
                 Vector3 p = starPos[i];
                 p.z -= speed * starSpeedMul[i] * dt;
                 if (p.z < Tunnel.CameraZ + 1f) { Respawn(i, Random.Range(120f, 140f)); p = starPos[i]; }
                 starPos[i] = p;
-                if (bent) p += rail.Bend(p.z);
+                p += rail.Bend(p.z);
                 float len = Mathf.Clamp(speed * starSpeedMul[i] * 0.045f, 0.3f, 9f);
-                Vector3 tail = p + Vector3.forward * len;
+                Vector3 tail = p + Vector3.forward * len + rail.Bend(starPos[i].z + len) - rail.Bend(starPos[i].z);
                 Vector3 radial = new Vector3(p.x, p.y, 0f).normalized;
                 Vector3 side = new Vector3(-radial.y, radial.x, 0f) * 0.045f;
                 int v = i * 4;
-                verts[v] = p - side; verts[v + 1] = p + side; verts[v + 2] = tail + side; verts[v + 3] = tail - side;
+                verts[v] = p - side; verts[v + 1] = p + side; verts[v + 2] = verts[v + 3] = tail;   // to a point (RSG-T99)
             }
             starMesh.vertices = verts;
 
