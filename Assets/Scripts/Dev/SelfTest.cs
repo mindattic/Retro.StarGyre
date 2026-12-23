@@ -8,14 +8,14 @@ namespace StarGyre
     /// An unattended run for checking a build (RSG-T32): command-line switches start a level with an autopilot
     /// that orbits toward targets, fires, and rolls out of walls; optional invincibility, periodic screenshots and
     /// a timed quit.
-    ///   -autoplay N      start at sector N with the autopilot
+    ///   -autoplay N      start at stage N (1 to 100), or the next one built, with the autopilot
     ///   -god             the player can't die; every death it is spared is logged with what would have done it
     ///   -bossOf N        fight stage N's boss (1 to 100) and nothing else, in its stage's colours, then quit (RSG-T111)
     ///   -bossCheck       log the stages with no boss, and any boss class or signature used twice; alone, then quit
     ///   -shots DIR       a screenshot every -shotEvery seconds (default 5) into DIR
     ///   -quitAfter S     quit after S seconds
     ///   -timeScale X     run faster
-    ///   -progress N      show the title and sector select as if the first N sectors were cleared; saves nothing
+    ///   -progress N      show the title and sector select as if the built stages up to N were cleared; saves nothing
     ///   -select          open sector select, a page on with every screenshot (RSG-T109)
     ///   --tour           a filmable showcase: the autopilot plays every sector's opening, skips ahead to its boss,
     ///                    then moves on, looping; unkillable, its scores never reach the hi score. Esc quits, any
@@ -132,21 +132,8 @@ namespace StarGyre
                 return;
             }
             Debug.Log($"[StarGyre] boss of stage {stage.number}, {stage.title}: a plasma fight should last about {KitBoss.PlasmaSeconds(stage.number, 0f):0} to {KitBoss.PlasmaSeconds(stage.number, 1f):0} s");
-            var arena = new LevelDef { Name = stage.title, Subtitle = "Stage " + stage.number, Theme = ThemeOf(stage) };
-            Game.I.StartBossFight(arena, stage.existing - 1, make);
-        }
-
-        static Theme ThemeOf(Campaign.Stage s)
-        {
-            if (s.existing > 0) return Levels.Get(s.existing - 1).Theme;
-            var t = new Theme
-            {
-                Background = s.palette.Sky, Fog = s.palette.Fog, Rock = s.palette.Rock, Accent = s.palette.Accent, Tunnel = s.palette.Accent,
-                RailSpeed = s.speed, RailBend = 0.5f + s.twist * 0.5f, OrbitGuide = false
-            };
-            if (System.Enum.TryParse(s.scenery, out Scenery scenery)) t.Scenery = scenery;     // open space until its scenery is built
-            else Debug.Log($"[StarGyre] no {s.scenery} scenery yet; fighting in open space");
-            return t;
+            var arena = new LevelDef { Name = stage.title, Subtitle = "Stage " + stage.number, Theme = Levels.Get(stage.number - 1)?.Theme ?? StageKit.ThemeOf(stage) };
+            Game.I.StartBossFight(arena, stage.number - 1, make);
         }
 
         static float sparedUntil;
@@ -179,7 +166,8 @@ namespace StarGyre
 
         void StartTourSector(int sector)
         {
-            tourSector = sector % Levels.Count;
+            tourSector = Levels.Next(sector);
+            if (tourSector < 0) tourSector = Levels.Next(0);    // past the last: round again
             sectorStart = Time.unscaledTime;
             Game.I.StartCampaign(tourSector);
         }
@@ -194,7 +182,7 @@ namespace StarGyre
                 return;
             }
             Game g = Game.I;
-            float perSector = Mathf.Max(8f, tourMinutes * 60f / Levels.Count);
+            float perSector = Mathf.Max(8f, tourMinutes * 60f / Levels.BuiltCount);
             float age = Time.unscaledTime - sectorStart;
             if (g.State != Game.Mode.Playing) { if (age > 3f) StartTourSector(tourSector + 1); return; }
             if (g.Paused) return;

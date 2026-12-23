@@ -3,7 +3,7 @@ using UnityEngine;
 namespace StarGyre
 {
     /// <summary>
-    /// Sectors 16-20 (RSG-T91): past the Citadel, out to the edge of the map. Each is built round one kind of
+    /// The five far stages (RSG-T91), once sectors 16 to 20: past the Citadel, out to the edge of the map. Each is built round one kind of
     /// obstacle - spinning doors, a street to race down, lightning, turning frames - and the last uses them all.
     /// Same arc as the others: a calm opener, the obstacle alone, then with enemies, a breather, the climax, the boss.
     /// </summary>
@@ -15,12 +15,12 @@ namespace StarGyre
         static BarGate SpinDoor(Game g, int vanes, float speed, float spin, Color trim) => BarGate.Door(g.HazardRoot, vanes, speed, spin, trim);
         static Bolt BoltAt(Game g, float off, float warn) => Bolt.Create(g.HazardRoot, (g.Player.Alive ? g.Player.Angle : 0f) + off, warn, StormBlue);
 
-        /// <summary>Sector 16: inside a clock the size of a moon. Spinning doors, slow ones first; ends at the Clockmaker.</summary>
+        /// <summary>Stage 80: inside a clock the size of a moon. Spinning doors, slow ones first; ends at the Clockmaker.</summary>
         static LevelDef Cogworks()
         {
             var l = new LevelDef
             {
-                Name = "THE COGWORKS", Subtitle = "Sector 16",
+                Name = "THE COGWORKS", Subtitle = "Sector 80",
                 Theme = new Theme
                 {
                     Background = new Color(0.035f, 0.022f, 0.012f), Fog = new Color(0.1f, 0.062f, 0.03f),
@@ -29,7 +29,7 @@ namespace StarGyre
                     RailSpeed = 24f, RailBend = 0.35f, FogStart = 30f, FogEnd = 165f
                 }
             };
-            l.Add(new BannerStep("SECTOR 16", "THE COGWORKS", 2.6f));
+            l.Add(new BannerStep("SECTOR 80", "THE COGWORKS", 2.6f));
             l.Add(new PowerUpStep());
             l.Add(new WaveStep(new WaveSpec { Pattern = "1111111111111111", Streams = 2, SpinTurns = 1.4f, FormationSpin = 0.35f, DiveEvery = 2.3f, FireEvery = 99f, TimeLimit = 24f }));
             l.Add(new BannerStep("", "Spinning doors - fly the gap as it comes round", 2.4f));
@@ -65,13 +65,13 @@ namespace StarGyre
             return l;
         }
 
-        /// <summary>Sector 17: a race down a neon street that bends, splits and dead-ends; ends at the Highway King.</summary>
+        /// <summary>Stage 82: a race down a neon street that bends, splits and dead-ends; ends at the Highway King.</summary>
         static LevelDef NeonMile()
         {
             Color wall = new Color(0.17f, 0.12f, 0.36f);
             var l = new LevelDef
             {
-                Name = "NEON MILE", Subtitle = "Sector 17",
+                Name = "NEON MILE", Subtitle = "Sector 82",
                 Theme = new Theme
                 {
                     Background = new Color(0.03f, 0.008f, 0.055f), Fog = new Color(0.12f, 0.03f, 0.17f),
@@ -80,7 +80,7 @@ namespace StarGyre
                     RailSpeed = 52f, RailBend = 0.5f, RailSwoop = 0.2f, FogStart = 35f, FogEnd = 190f
                 }
             };
-            l.Add(new BannerStep("SECTOR 17", "NEON MILE", 2.6f));
+            l.Add(new BannerStep("SECTOR 82", "NEON MILE", 2.6f));
             l.Add(new PowerUpStep());
             l.Add(new WaveStep(new WaveSpec { Pattern = "333333333333", Streams = 3, SpinTurns = 1.2f, EnterTime = 2.1f, FormationSpin = 0.4f, DiveEvery = 1.5f, FireEvery = 99f, TimeLimit = 22f }));
             l.Add(new BannerStep("", "Stay in the lane - the walls are real", 2.4f));
@@ -109,12 +109,12 @@ namespace StarGyre
             return l;
         }
 
-        /// <summary>Sector 18: down a hurricane's throat. Bolts mark their slice, then fall; the wind drags you round.</summary>
+        /// <summary>Stage 88: down a hurricane's throat. Bolts mark their slice, then fall; the wind drags you round.</summary>
         static LevelDef Stormwall()
         {
             var l = new LevelDef
             {
-                Name = "STORMWALL", Subtitle = "Sector 18",
+                Name = "STORMWALL", Subtitle = "Sector 88",
                 Theme = new Theme
                 {
                     Background = new Color(0.03f, 0.04f, 0.075f), Fog = new Color(0.1f, 0.125f, 0.2f),
@@ -123,7 +123,7 @@ namespace StarGyre
                     RailSpeed = 34f, RailBend = 0.8f, RailSwoop = 0.7f, FogStart = 25f, FogEnd = 150f
                 }
             };
-            l.Add(new BannerStep("SECTOR 18", "STORMWALL", 2.6f));
+            l.Add(new BannerStep("SECTOR 88", "STORMWALL", 2.6f));
             l.Add(new PowerUpStep());
             l.Add(new WaveStep(new WaveSpec { Pattern = "5555555555555555", Streams = 2, SpinTurns = 1.8f, DiveEvery = 2.2f, FireEvery = 99f, TimeLimit = 24f }));
             l.Add(new BannerStep("", "Lightning - get off the slice that flickers", 2.4f));
@@ -158,12 +158,12 @@ namespace StarGyre
             return l;
         }
 
-        /// <summary>Sector 19: inside a kaleidoscope. Turning frames, and Mirrors that throw your shots back.</summary>
+        /// <summary>Stage 93: inside a kaleidoscope. Turning frames, and Mirrors that throw your shots back.</summary>
         static LevelDef PrismHalls()
         {
             var l = new LevelDef
             {
-                Name = "PRISM HALLS", Subtitle = "Sector 19",
+                Name = "PRISM HALLS", Subtitle = "Sector 93",
                 Theme = new Theme
                 {
                     Background = new Color(0.03f, 0.015f, 0.05f), Fog = new Color(0.09f, 0.05f, 0.14f),
@@ -172,7 +172,7 @@ namespace StarGyre
                     RailSpeed = 26f, RailBend = 0.3f, FogStart = 30f, FogEnd = 160f
                 }
             };
-            l.Add(new BannerStep("SECTOR 19", "PRISM HALLS", 2.6f));
+            l.Add(new BannerStep("SECTOR 93", "PRISM HALLS", 2.6f));
             l.Add(new PowerUpStep());
             l.Add(new WaveStep(new WaveSpec { Pattern = "777777777777", Streams = 6, SpinTurns = 1.5f, FormationSpin = 0.4f, DiveEvery = 2.3f, FireEvery = 2.8f, ShotSpeed = 16f, TimeLimit = 24f }));
             l.Add(new BannerStep("", "Turning frames - pass outside a bar, never across it", 2.2f));
@@ -208,13 +208,13 @@ namespace StarGyre
             return l;
         }
 
-        /// <summary>Sector 20: the fall into the black hole, with everything so far in the way; ends at the Stargyre.</summary>
+        /// <summary>Stage 100: the fall into the black hole, with everything so far in the way; ends at the Stargyre.</summary>
         static LevelDef EventHorizon()
         {
             Color wall = new Color(0.2f, 0.14f, 0.32f), rock = new Color(0.4f, 0.3f, 0.5f);
             var l = new LevelDef
             {
-                Name = "EVENT HORIZON", Subtitle = "Sector 20",
+                Name = "EVENT HORIZON", Subtitle = "Sector 100",
                 Theme = new Theme
                 {
                     Background = new Color(0.006f, 0.003f, 0.014f), Fog = new Color(0.03f, 0.014f, 0.05f),
@@ -223,7 +223,7 @@ namespace StarGyre
                     RailSpeed = 40f, RailBend = 0.35f, RailSwoop = 0.2f, FogStart = 60f, FogEnd = 260f
                 }
             };
-            l.Add(new BannerStep("SECTOR 20", "EVENT HORIZON", 2.8f));
+            l.Add(new BannerStep("SECTOR 100", "EVENT HORIZON", 2.8f));
             l.Add(new PowerUpStep());
             l.Add(new WaveStep(new WaveSpec { Pattern = "9999999999999999", Streams = 2, SpinTurns = 2f, DiveEvery = 1.9f, FireEvery = 2.6f, ShotSpeed = 16f, TimeLimit = 24f }));
             l.Add(new BannerStep("", "It pulls - keep turning", 2f));

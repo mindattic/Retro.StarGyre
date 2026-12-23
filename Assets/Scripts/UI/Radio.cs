@@ -14,7 +14,7 @@ namespace StarGyre
         public static Radio I { get; private set; }
 
         /// <summary>Whose lines are being spoken: the stage the sector being flown is in the script.</summary>
-        static Campaign.Stage StageOf(Game g) => Campaign.ForSector(g.LevelIndex + 1);
+        static Campaign.Stage StageOf(Game g) => Campaign.StageAt(g.LevelIndex + 1);
 
         sealed class Said
         {

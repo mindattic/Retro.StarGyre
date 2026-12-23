@@ -11,7 +11,7 @@ namespace StarGyre
     public sealed class Hud : MonoBehaviour
     {
         static readonly Color Cyan = new Color(0.45f, 1f, 0.95f);
-        static readonly Color Dim = new Color(1f, 1f, 1f, 0.7f);
+        static readonly Color Dim = new Color(1f, 1f, 1f, 0.7f), Faint = new Color(1f, 1f, 1f, 0.3f);
 
         // ---------------------------------------------------------------- sector select (RSG-T69, RSG-T109)
 
@@ -32,7 +32,18 @@ namespace StarGyre
         public void OpenSelect(int page = -1)
         {
             SelectOpen = true;
-            cursor = page >= 0 ? Save.Pages[Mathf.Min(page, Save.Pages.Count - 1)].Sectors[0].Index : Save.Furthest;
+            cursor = page >= 0 ? Nearest(Save.Pages[Mathf.Min(page, Save.Pages.Count - 1)].Sectors, 0) : Save.Furthest;
+        }
+
+        /// <summary>The built sector on a page nearest a place on it (RSG-T120): the highlight never rests on one still to be made.</summary>
+        static int Nearest(System.Collections.Generic.List<Save.Sector> on, int place)
+        {
+            for (int d = 0; d < on.Count; d++)
+            {
+                if (place + d < on.Count && Levels.Built(on[place + d].Index)) return on[place + d].Index;
+                if (place - d >= 0 && Levels.Built(on[place - d].Index)) return on[place - d].Index;
+            }
+            return on[place].Index;
         }
 
         void TurnTo(int page, int place = 0)
@@ -40,18 +51,26 @@ namespace StarGyre
             page = Mathf.Clamp(page, 0, Save.Pages.Count - 1);
             if (page == PageIndex) return;
             var to = Save.Pages[page].Sectors;
-            cursor = to[Mathf.Clamp(place, 0, to.Count - 1)].Index;
+            cursor = Nearest(to, Mathf.Clamp(place, 0, to.Count - 1));
             AudioHub.I.Play(Sfx.MenuMove, 0.4f);
         }
 
         /// <summary>Left and right run on from page to page; up and down stay on the page.</summary>
         void MoveCursor(int dx, int dy)
         {
-            int moved = Mathf.Clamp(cursor + dx, 0, Levels.Count - 1);
+            int moved = cursor + dx;
+            while (dx != 0 && moved >= 0 && moved < Levels.Count && !Levels.Built(moved)) moved += dx;
+            if (moved < 0 || moved >= Levels.Count) moved = cursor;
             var on = Save.Pages[PageIndex].Sectors;
-            int place = moved - on[0].Index;
+            int place = cursor - on[0].Index;
             int row = place / SelectColumns + dy, last = on.Count - 1;
-            if (dy != 0 && row >= 0 && row <= last / SelectColumns) moved = on[Mathf.Min(place + dy * SelectColumns, last)].Index;
+            if (dy != 0 && row >= 0 && row <= last / SelectColumns)
+            {
+                // The nearest built one along the row above or below, if it has any.
+                int want = Mathf.Min(place + dy * SelectColumns, last), first = row * SelectColumns;
+                moved = Nearest(on.GetRange(first, Mathf.Min(SelectColumns, last + 1 - first)), want - first);
+                if (!Levels.Built(moved)) moved = cursor;
+            }
             if (moved != cursor) AudioHub.I.Play(Sfx.MenuMove, 0.4f);
             cursor = moved;
         }
@@ -158,13 +177,14 @@ namespace StarGyre
                 int inRow = Mathf.Min(SelectColumns, page.Sectors.Count - r * SelectColumns);
                 float gx = (w - (cw * inRow + gap * (inRow - 1))) * 0.5f;
                 Rect card = new Rect(gx + c * (cw + gap), gy + r * (ch + gap), cw, ch);
-                bool sel = s.Index == cursor, done = Save.Cleared(s.Index), next = Save.CanContinue && s.Index == furthest;
-                if (Ui.Button(card, "", 18, sel)) { SelectOpen = false; g.StartCampaign(s.Index); }
+                bool built = Levels.Built(s.Index), sel = s.Index == cursor, done = Save.Cleared(s.Index), next = Save.CanContinue && s.Index == furthest;
+                if (built && Ui.Button(card, "", 18, sel)) { SelectOpen = false; g.StartCampaign(s.Index); }
                 if (sel) Outline(card, Cyan);
                 // A strip of the sector's colour, its number and name, then how you have done there.
-                Ui.Fill(new Rect(card.x, card.y, card.width, 6f), new Color(s.Accent.r, s.Accent.g, s.Accent.b, sel ? 0.95f : 0.6f));
-                Ui.Text(new Rect(card.x, card.y + 10, cw, 40), (s.Index + 1).ToString(), 30, sel ? Cyan : Color.white);
-                Ui.Text(new Rect(card.x + 6, card.y + 50, cw - 12, 46), s.Name, 16, sel ? Color.white : Dim);
+                Ui.Fill(new Rect(card.x, card.y, card.width, 6f), new Color(s.Accent.r, s.Accent.g, s.Accent.b, sel ? 0.95f : built ? 0.6f : 0.2f));
+                Ui.Text(new Rect(card.x, card.y + 10, cw, 40), (s.Index + 1).ToString(), 30, sel ? Cyan : built ? Color.white : Faint);
+                Ui.Text(new Rect(card.x + 6, card.y + 50, cw - 12, 46), s.Name, 16, sel ? Color.white : built ? Dim : Faint);
+                if (!built) Ui.Text(new Rect(card.x, card.y + 96, cw, 22), "STILL TO COME", 14, Faint);
                 if (done) Ui.Text(new Rect(card.x, card.y + 96, cw, 22), "CLEARED", 14, Look.Gold);
                 else if (next) Ui.Text(new Rect(card.x, card.y + 96, cw, 22), "UP NEXT", 14, Cyan);
                 int best = Save.Best(s.Index);

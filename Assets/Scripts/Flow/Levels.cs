@@ -538,39 +538,83 @@ namespace StarGyre
 
     public static partial class Levels
     {
-        public const int Count = 20;
+        /// <summary>Every stage of the campaign script; index i is stage i + 1, built or not (RSG-T120).</summary>
+        public const int Count = 100;
 
         // Clock positions on the ring, in radians.
         const float Three = 0f, Twelve = Mathf.PI * 0.5f, Nine = Mathf.PI, Six = -Mathf.PI * 0.5f;
 
+        // Five stages to a file, in order.
+        static readonly Func<int, LevelDef>[] Acts =
+        {
+            Act01A.Stage, Act01B.Stage, Act02A.Stage, Act02B.Stage, Act03A.Stage,
+            Act03B.Stage, Act04A.Stage, Act04B.Stage, Act05A.Stage, Act05B.Stage,
+            Act06A.Stage, Act06B.Stage, Act07A.Stage, Act07B.Stage, Act08A.Stage,
+            Act08B.Stage, Act09A.Stage, Act09B.Stage, Act10A.Stage, Act10B.Stage
+        };
+        static readonly bool?[] built = new bool?[Count];
+
+        /// <summary>
+        /// The stage at an index (its campaign number less one), or null while it isn't built: from its act's file, or else
+        /// the hand-made sector it was before the campaign, with the boss now registered for it if there is a new one.
+        /// </summary>
         public static LevelDef Get(int index)
         {
-            switch (index)
+            if (index < 0 || index >= Count) return null;
+            int number = index + 1;
+            LevelDef l = Acts[index / 5](number);
+            if (l != null) return l;
+            l = Sector(Campaign.StageAt(number)?.existing ?? 0);
+            if (l == null) return null;
+            for (int i = 0; i < l.Steps.Count; i++)
+                if (l.Steps[i] is BossStep) l.Steps[i] = new BossStep(BossCatalog.For(number));
+            return l;
+        }
+
+        public static bool Built(int index) => index >= 0 && index < Count && (built[index] ??= Get(index) != null);
+
+        /// <summary>The first built stage at or after an index, or -1 past the last.</summary>
+        public static int Next(int index)
+        {
+            for (int i = Mathf.Max(0, index); i < Count; i++) if (Built(i)) return i;
+            return -1;
+        }
+
+        public static int BuiltCount
+        {
+            get { int n = 0; for (int i = 0; i < Count; i++) if (Built(i)) n++; return n; }
+        }
+
+        /// <summary>One of the twenty sectors made before the campaign, by its old number (the script's "existing"), or null.</summary>
+        public static LevelDef Sector(int sector)
+        {
+            switch (sector)
             {
-                case 0: return OuterRelay();
-                case 1: return ShardDrift();
-                case 2: return FurnaceGate();
-                case 3: return GlassFront();
-                case 4: return Tidefall();
-                case 5: return LongGut();
-                case 6: return RigField();
-                case 7: return Graveyard();
-                case 8: return Nebula();
-                case 9: return DeepHollow();
-                case 10: return Frostfall();
-                case 11: return Caldera();
-                case 12: return Verdance();
-                case 13: return BlackLab();
-                case 14: return IronCitadel();
-                case 15: return Cogworks();
-                case 16: return NeonMile();
-                case 17: return Stormwall();
-                case 18: return PrismHalls();
-                default: return EventHorizon();
+                case 1: return OuterRelay();
+                case 2: return ShardDrift();
+                case 3: return FurnaceGate();
+                case 4: return GlassFront();
+                case 5: return Tidefall();
+                case 6: return LongGut();
+                case 7: return RigField();
+                case 8: return Graveyard();
+                case 9: return Nebula();
+                case 10: return DeepHollow();
+                case 11: return Frostfall();
+                case 12: return Caldera();
+                case 13: return Verdance();
+                case 14: return BlackLab();
+                case 15: return IronCitadel();
+                case 16: return Cogworks();
+                case 17: return NeonMile();
+                case 18: return Stormwall();
+                case 19: return PrismHalls();
+                case 20: return EventHorizon();
+                default: return null;
             }
         }
 
-        /// <summary>Level 1: open space. Teaches orbiting, shooting and the roll; ends at the Relay Warden.</summary>
+        /// <summary>Stage 1: open space. Teaches orbiting, shooting and the roll; ends at the Relay Warden.</summary>
         static LevelDef OuterRelay()
         {
             var l = new LevelDef
@@ -598,14 +642,14 @@ namespace StarGyre
             return l;
         }
 
-        /// <summary>Level 2: an asteroid drift with half-ring barriers you must roll across; ends at the Hollow Maw.</summary>
+        /// <summary>Stage 3: an asteroid drift with half-ring barriers you must roll across; ends at the Hollow Maw.</summary>
         static LevelDef ShardDrift()
         {
             Color rock = new Color(0.45f, 0.38f, 0.34f);
             var l = new LevelDef
             {
                 Name = "SHARD DRIFT",
-                Subtitle = "Sector 2",
+                Subtitle = "Sector 3",
                 Theme = new Theme
                 {
                     Background = new Color(0.025f, 0.02f, 0.02f), Fog = new Color(0.06f, 0.045f, 0.035f),
@@ -614,7 +658,7 @@ namespace StarGyre
                     Scenery = Scenery.AsteroidCanyon, Rock = new Color(0.5f, 0.37f, 0.28f), RailSpeed = 30f, RailBend = 0.85f, RailSwoop = 0.3f, FogStart = 35f, FogEnd = 150f   // RSG-T103
                 }
             };
-            l.Add(new BannerStep("SECTOR 2", "SHARD DRIFT", 2.6f));
+            l.Add(new BannerStep("SECTOR 3", "SHARD DRIFT", 2.6f));
             l.Add(new AsteroidStep(9f, 0.55f, 0.15f, 30f));
             l.Add(new WaveStep(new WaveSpec { Pattern = "DWDWDWDWDWDWDWDW", Streams = 2, SpinTurns = 1.4f, DiveEvery = 2.4f, FireEvery = 2.8f, TimeLimit = 24f }));
             l.Add(new BannerStep("", "The drift closes - roll to the open side", 2.2f));
@@ -628,14 +672,14 @@ namespace StarGyre
             return l;
         }
 
-        /// <summary>Level 3: closing bulkheads with moving windows (3 o'clock, then 9, then 12); ends at the Gate Engine.</summary>
+        /// <summary>Stage 10: closing bulkheads with moving windows (3 o'clock, then 9, then 12); ends at the Gate Engine.</summary>
         static LevelDef FurnaceGate()
         {
             Color metal = new Color(0.55f, 0.3f, 0.15f);
             var l = new LevelDef
             {
                 Name = "FURNACE GATE",
-                Subtitle = "Sector 3",
+                Subtitle = "Sector 10",
                 Theme = new Theme
                 {
                     Background = new Color(0.04f, 0.012f, 0.008f), Fog = new Color(0.1f, 0.035f, 0.015f),
@@ -644,7 +688,7 @@ namespace StarGyre
                     Scenery = Scenery.Canyon, Rock = new Color(0.5f, 0.24f, 0.15f), RailSpeed = 36f, RailBend = 0.75f, RailSwoop = 0.3f, FogStart = 30f, FogEnd = 150f   // RSG-T103
                 }
             };
-            l.Add(new BannerStep("SECTOR 3", "FURNACE GATE", 2.6f));
+            l.Add(new BannerStep("SECTOR 10", "FURNACE GATE", 2.6f));
             l.Add(new WaveStep(new WaveSpec { Pattern = "GWGWGWGWGWGWGWGW", Streams = 2, SpinTurns = 1.6f, DiveEvery = 2.2f, FireEvery = 2.3f, ShotSpeed = 17f, TimeLimit = 24f }));
             l.Add(new BannerStep("", "Bulkheads - make the window", 2f));
             l.Add(new WallStep(metal).Bulkhead(0.4f, Three, 70f, 32f, 28f).Bulkhead(2.4f, Nine, 70f, 32f, 30f).Bulkhead(2.4f, Twelve, 70f, 30f, 30f));
@@ -681,7 +725,7 @@ namespace StarGyre
         /// The breather (RSG-T79): a harmless string of gold stars spiralling past, like the bonus run's - they never
         /// dive or shoot, just fly their path and leave. Free points between the hazard and the climax.
         /// </summary>
-        static void GoldRun(LevelDef l, string line, float spin, int count = 12)
+        public static void GoldRun(LevelDef l, string line, float spin, int count = 12)
         {
             l.Add(new BannerStep("", line, 1.8f));
             l.Add(new WaveStep(new WaveSpec
@@ -692,7 +736,7 @@ namespace StarGyre
         }
 
         /// <summary>
-        /// Level 4 (RSG-T56): a roller-coaster rail through a field of crystal asteroids that break apart as they
+        /// Stage 11 (RSG-T56): a roller-coaster rail through a field of crystal asteroids that break apart as they
         /// come, while two rival empires fight a battle all around you; ends at the Relay Warden.
         /// RSG-T79 - the crystal coaster: the widest, swoopiest ride, sparse crystals taught alone, then weavers
         /// through them, then a shard storm.
@@ -703,7 +747,7 @@ namespace StarGyre
             var l = new LevelDef
             {
                 Name = "GLASS FRONT",
-                Subtitle = "Sector 4",
+                Subtitle = "Sector 11",
                 Theme = new Theme
                 {
                     Background = new Color(0.015f, 0.01f, 0.04f), Fog = new Color(0.04f, 0.025f, 0.08f),
@@ -714,7 +758,7 @@ namespace StarGyre
                     RailSpeed = 34f, RailBend = 1.1f, RailSwoop = 1f, FogStart = 50f, FogEnd = 170f
                 }
             };
-            l.Add(new BannerStep("SECTOR 4", "GLASS FRONT", 2.6f));
+            l.Add(new BannerStep("SECTOR 11", "GLASS FRONT", 2.6f));
             l.Add(new PowerUpStep());   // shoot it for twin laser, then plasma (RSG-T68)
             l.Add(new BannerStep("", "Two empires at war - you're just passing through", 2.4f));
             // Calm opener: drones and weavers, nobody shooting yet.
@@ -738,7 +782,7 @@ namespace StarGyre
         }
 
         /// <summary>
-        /// Level 5 (RSG-T57): down to an ocean planet - the descent, skimming the sea, a plunge into a tube, then
+        /// Stage 27 (RSG-T57): down to an ocean planet - the descent, skimming the sea, a plunge into a tube, then
         /// on under the water fighting alien whales and angler fish; ends at the Giant Mouth, which swallows you
         /// (RSG-T58) and runs straight into sector 6.
         /// RSG-T79 - three movements, sky, sea and deep, each with its own foes; under water the anglers' lantern
@@ -747,9 +791,9 @@ namespace StarGyre
         static LevelDef Tidefall()
         {
             Color coral = new Color(1f, 0.45f, 0.6f);
-            var l = new LevelDef { Name = "TIDEFALL", Subtitle = "Sector 5", Theme = TidefallTheme(), FlowsOn = true };
+            var l = new LevelDef { Name = "TIDEFALL", Subtitle = "Sector 27", Theme = TidefallTheme(), FlowsOn = true };
             l.Add(new OceanCueStep(OceanPhase.Descent));
-            l.Add(new BannerStep("SECTOR 5", "TIDEFALL", 2.6f));
+            l.Add(new BannerStep("SECTOR 27", "TIDEFALL", 2.6f));
             l.Add(new PowerUpStep());   // shoot it for twin laser, then plasma (RSG-T68)
             // The sky: weavers only, then gunners join.
             l.Add(new WaveStep(new WaveSpec { Pattern = "WWWWWWWWWWWWWWWW", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.6f, FireEvery = 99f, TimeLimit = 22f }));
@@ -790,7 +834,7 @@ namespace StarGyre
         };
 
         /// <summary>
-        /// Level 6 (RSG-T59, RSG-T60): inside the sea eel that swallowed you - germs, bugs and leeches, fatty
+        /// Stage 28 (RSG-T59, RSG-T60): inside the sea eel that swallowed you - germs, bugs and leeches, fatty
         /// blockages to steer through, and at the back the leg parasite. Beating it gets you thrown out backwards,
         /// all the way up out of the sea.
         /// RSG-T79 - the squeeze: a slow, heaving ride where the fat starts still with two ways through, then creeps,
@@ -807,8 +851,8 @@ namespace StarGyre
                 Rock = new Color(0.6f, 0.25f, 0.28f), Dust = new Color(1f, 0.85f, 0.7f),
                 RailSpeed = 24f, RailBend = 0.45f, RailSwoop = 0.3f, FogStart = 18f, FogEnd = 95f
             };
-            var l = new LevelDef { Name = "LONG GUT", Subtitle = "Sector 6", Theme = gut, FlowsOn = true };
-            l.Add(new BannerStep("SECTOR 6", "LONG GUT", 2.6f));
+            var l = new LevelDef { Name = "LONG GUT", Subtitle = "Sector 28", Theme = gut, FlowsOn = true };
+            l.Add(new BannerStep("SECTOR 28", "LONG GUT", 2.6f));
             l.Add(new PowerUpStep());   // shoot it for twin laser, then plasma (RSG-T68)
             l.Add(new WaveStep(new WaveSpec { Pattern = "EEEEEEEEEEEEEEEE", Streams = 2, SpinTurns = 1.4f, DiveEvery = 2.4f, FireEvery = 99f, TimeLimit = 22f }));
             l.Add(new BannerStep("", "Fat blockages - find the way through", 2.2f));
@@ -831,7 +875,7 @@ namespace StarGyre
         }
 
         /// <summary>
-        /// Level 7 (RSG-T61, RSG-T62): back over the sea, into a vast field of oil platforms and its construction
+        /// Stage 29 (RSG-T61, RSG-T62): back over the sea, into a vast field of oil platforms and its construction
         /// crews; ends at the burning oil tanker, then the climb up through its smoke into space.
         /// RSG-T79 - shift work: no hazards, all formation-craft. Pincer crews rush and dive but never shoot, crane
         /// crews hang back and snipe; then they mix, the claws join, and at the end two crews work at once.
@@ -842,7 +886,7 @@ namespace StarGyre
             {
                 FlowsOn = true,
                 Name = "RIG FIELD",
-                Subtitle = "Sector 7",
+                Subtitle = "Sector 29",
                 Theme = new Theme
                 {
                     Background = new Color(0.05f, 0.04f, 0.06f), Fog = new Color(0.25f, 0.16f, 0.12f),
@@ -854,7 +898,7 @@ namespace StarGyre
                     RailSpeed = 36f, RailBend = 0.55f, RailSwoop = 0.45f, FogStart = 60f, FogEnd = 260f
                 }
             };
-            l.Add(new BannerStep("SECTOR 7", "RIG FIELD", 2.6f));
+            l.Add(new BannerStep("SECTOR 29", "RIG FIELD", 2.6f));
             l.Add(new PowerUpStep());   // shoot it for twin laser, then plasma (RSG-T68)
             l.Add(new WaveStep(new WaveSpec { Pattern = "PPPPPPPPPPPPPPPP", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.6f, FireEvery = 99f, TimeLimit = 22f }));
             l.Add(new BannerStep("", "Loose girders - go round, never through", 2.2f));
@@ -895,15 +939,15 @@ namespace StarGyre
         };
 
         /// <summary>
-        /// Level 8 (RSG-T63): back in space, through the graveyard of the Glass Front war - both empires' wrecks,
+        /// Stage 30 (RSG-T63): back in space, through the graveyard of the Glass Front war - both empires' wrecks,
         /// automated turrets still firing, debris colliding, and jams with one narrow way through.
         /// RSG-T79 - threading the needle: wide jams first, then scissoring ones, then jams while dead turrets hang
         /// back and keep firing, then a long run of tight, turning, closing jams.
         /// </summary>
         static LevelDef Graveyard()
         {
-            var l = new LevelDef { Name = "SHIP GRAVEYARD", Subtitle = "Sector 8", Theme = GraveyardTheme() };
-            l.Add(new BannerStep("SECTOR 8", "SHIP GRAVEYARD", 2.6f));
+            var l = new LevelDef { Name = "SHIP GRAVEYARD", Subtitle = "Sector 30", Theme = GraveyardTheme() };
+            l.Add(new BannerStep("SECTOR 30", "SHIP GRAVEYARD", 2.6f));
             l.Add(new PowerUpStep());   // shoot it for twin laser, then plasma (RSG-T68)
             l.Add(new WaveStep(new WaveSpec { Pattern = "SSSSSSSSSSSSSSSS", Streams = 2, SpinTurns = 1.4f, DiveEvery = 2.6f, FireEvery = 99f, TimeLimit = 22f }));
             l.Add(new BannerStep("", "Wreckage ahead - squeeze through the gap", 2.2f));
@@ -927,7 +971,7 @@ namespace StarGyre
         }
 
         /// <summary>
-        /// Level 9 (RSG-T65, RSG-T66): a psychedelic nebula - lights flashing unseen in the fog, ribbons of light
+        /// Stage 33 (RSG-T65, RSG-T66): a psychedelic nebula - lights flashing unseen in the fog, ribbons of light
         /// that come to look at you - and an endless space worm diving across your path; its mosquito-faced head is
         /// the boss.
         /// RSG-T79 - the dream: the slowest, floatiest ride, waves on long lazy spirals, and the worm growing from a
@@ -938,7 +982,7 @@ namespace StarGyre
             var l = new LevelDef
             {
                 Name = "DREAMING NEBULA",
-                Subtitle = "Sector 9",
+                Subtitle = "Sector 33",
                 Theme = new Theme
                 {
                     Background = new Color(0.04f, 0.01f, 0.06f), Fog = new Color(0.2f, 0.05f, 0.25f),
@@ -949,7 +993,7 @@ namespace StarGyre
                     RailSpeed = 22f, RailBend = 0.8f, RailSwoop = 0.35f, FogStart = 25f, FogEnd = 130f
                 }
             };
-            l.Add(new BannerStep("SECTOR 9", "DREAMING NEBULA", 2.6f));
+            l.Add(new BannerStep("SECTOR 33", "DREAMING NEBULA", 2.6f));
             l.Add(new PowerUpStep());   // shoot it for twin laser, then plasma (RSG-T68)
             l.Add(new WaitStep(4f));
             l.Add(new BannerStep("", "Something is watching", 2.2f));
@@ -972,7 +1016,7 @@ namespace StarGyre
         }
 
         /// <summary>
-        /// Level 10: down a winding cavern lit by crystals, its roof and floor closing in; ends at the Hollow Maw.
+        /// Stage 38: down a winding cavern lit by crystals, its roof and floor closing in; ends at the Hollow Maw.
         /// RSG-T79 - the cave-in: rockfalls from roof and floor taught one at a time, loose rock with weavers in it,
         /// then the cavern collapsing - falls from every side and right on top of you.
         /// </summary>
@@ -981,7 +1025,7 @@ namespace StarGyre
             var l = new LevelDef
             {
                 Name = "DEEP HOLLOW",
-                Subtitle = "Sector 10",
+                Subtitle = "Sector 38",
                 Theme = new Theme
                 {
                     Background = new Color(0.012f, 0.008f, 0.01f), Fog = new Color(0.03f, 0.02f, 0.025f),
@@ -992,7 +1036,7 @@ namespace StarGyre
                     RailSpeed = 32f, RailBend = 0.5f, FogStart = 22f, FogEnd = 105f
                 }
             };
-            l.Add(new BannerStep("SECTOR 10", "DEEP HOLLOW", 2.6f));
+            l.Add(new BannerStep("SECTOR 38", "DEEP HOLLOW", 2.6f));
             l.Add(new PowerUpStep());   // shoot it for twin laser, then plasma (RSG-T68)
             l.Add(new WaveStep(new WaveSpec { Pattern = "DDDDDDDDDDDDDDDD", Streams = 2, SpinTurns = -1.5f, DiveEvery = 2.6f, FireEvery = 99f, TimeLimit = 22f }));
             l.Add(new BannerStep("", "The roof is coming down - roll clear", 2f));
@@ -1017,7 +1061,7 @@ namespace StarGyre
         // ---------------------------------------------------------------- planets and stations (RSG-T70..T74)
 
         /// <summary>
-        /// Level 11 (RSG-T70): low over an ice planet - frozen sea, spires, blizzard, aurora; ends at the Rime Bloom.
+        /// Stage 41 (RSG-T70): low over an ice planet - frozen sea, spires, blizzard, aurora; ends at the Rime Bloom.
         /// RSG-T79 - the gathering blizzard: a slow glide where the shard fields grow from a scatter to a storm and
         /// the frost flies in tight, fast-turning flocks that never shoot - the glaciers' spreads do the shooting.
         /// </summary>
@@ -1026,7 +1070,7 @@ namespace StarGyre
             Color ice = new Color(0.72f, 0.84f, 0.95f);
             var l = new LevelDef
             {
-                Name = "FROSTFALL", Subtitle = "Sector 11",
+                Name = "FROSTFALL", Subtitle = "Sector 41",
                 Theme = new Theme
                 {
                     Background = new Color(0.14f, 0.2f, 0.33f), Fog = new Color(0.3f, 0.4f, 0.54f),
@@ -1036,7 +1080,7 @@ namespace StarGyre
                     RailSpeed = 26f, RailBend = 0.6f, RailSwoop = 0.25f, FogStart = 30f, FogEnd = 170f
                 }
             };
-            l.Add(new BannerStep("SECTOR 11", "FROSTFALL", 2.6f));
+            l.Add(new BannerStep("SECTOR 41", "FROSTFALL", 2.6f));
             l.Add(new PowerUpStep());
             l.Add(new WaveStep(new WaveSpec { Pattern = "FFFFFFFFFFFFFFFF", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.4f, FireEvery = 99f, TimeLimit = 22f }));
             l.Add(new BannerStep("", "Ice shards - break them or slip between", 2f));
@@ -1065,7 +1109,7 @@ namespace StarGyre
         static readonly Vector3 VentL = new Vector3(-30f, 25f, 60f), VentR = new Vector3(30f, 25f, 60f), VentTop = new Vector3(0f, 35f, 70f);
 
         /// <summary>
-        /// Level 12 (RSG-T71): over a lava sea under erupting volcanoes that rain bombs; ends at the Caldera.
+        /// Stage 46 (RSG-T71): over a lava sea under erupting volcanoes that rain bombs; ends at the Caldera.
         /// RSG-T79 - the eruption: the fastest, swoopiest ride. Single bombs taught one at a time, then bombs
         /// falling among embers, then the volcanoes erupt - a barrage that builds to volleys of three.
         /// </summary>
@@ -1073,7 +1117,7 @@ namespace StarGyre
         {
             var l = new LevelDef
             {
-                Name = "CALDERA", Subtitle = "Sector 12",
+                Name = "CALDERA", Subtitle = "Sector 46",
                 Theme = new Theme
                 {
                     Background = new Color(0.08f, 0.02f, 0.01f), Fog = new Color(0.28f, 0.07f, 0.03f),
@@ -1083,7 +1127,7 @@ namespace StarGyre
                     RailSpeed = 36f, RailBend = 0.7f, RailSwoop = 0.75f, FogStart = 25f, FogEnd = 150f
                 }
             };
-            l.Add(new BannerStep("SECTOR 12", "CALDERA", 2.6f));
+            l.Add(new BannerStep("SECTOR 46", "CALDERA", 2.6f));
             l.Add(new PowerUpStep());
             l.Add(new WaveStep(new WaveSpec { Pattern = "MMMMMMMMMMMMMMMM", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.6f, FireEvery = 3.0f, ShotSpeed = 15f, TimeLimit = 22f }));
             l.Add(new BannerStep("", "Lava bombs - get off the slice where the mark blinks", 2.4f));
@@ -1130,7 +1174,7 @@ namespace StarGyre
         }
 
         /// <summary>
-        /// Level 13 (RSG-T72): down a river gorge through an alien jungle; ends at its monstrous bloom.
+        /// Stage 48 (RSG-T72): down a river gorge through an alien jungle; ends at its monstrous bloom.
         /// RSG-T79 - the swarm: a winding gorge where wasps pour in from six sides at once and thorn walls tighten
         /// from two wide openings to one narrow, turning one; spore pods burst into seed rings when popped.
         /// </summary>
@@ -1138,7 +1182,7 @@ namespace StarGyre
         {
             var l = new LevelDef
             {
-                Name = "VERDANCE", Subtitle = "Sector 13",
+                Name = "VERDANCE", Subtitle = "Sector 48",
                 Theme = new Theme
                 {
                     Background = new Color(0.02f, 0.06f, 0.05f), Fog = new Color(0.08f, 0.2f, 0.15f),
@@ -1148,7 +1192,7 @@ namespace StarGyre
                     RailSpeed = 27f, RailBend = 0.85f, RailSwoop = 0.4f, FogStart = 20f, FogEnd = 130f
                 }
             };
-            l.Add(new BannerStep("SECTOR 13", "VERDANCE", 2.6f));
+            l.Add(new BannerStep("SECTOR 48", "VERDANCE", 2.6f));
             l.Add(new PowerUpStep());
             l.Add(new WaveStep(new WaveSpec { Pattern = "JJJJJJJJJJJJ", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.4f, FireEvery = 99f, TimeLimit = 22f }));
             l.Add(new BannerStep("", "Thorn walls - fly the gap", 2f));
@@ -1188,7 +1232,7 @@ namespace StarGyre
         }
 
         /// <summary>
-        /// Level 14 (RSG-T73): through a secret research facility's halls and laser gates; ends at the Warden.
+        /// Stage 53 (RSG-T73): through a secret research facility's halls and laser gates; ends at the Warden.
         /// RSG-T79 - the timing sector: a tight, dead-steady ride. Laser gates taught slow and still, then a run of
         /// gates on a beat, then gates while sentries snipe from the back, then fast-blinking turning gates.
         /// </summary>
@@ -1196,7 +1240,7 @@ namespace StarGyre
         {
             var l = new LevelDef
             {
-                Name = "BLACK LAB", Subtitle = "Sector 14",
+                Name = "BLACK LAB", Subtitle = "Sector 53",
                 Theme = new Theme
                 {
                     Background = new Color(0.025f, 0.035f, 0.055f), Fog = new Color(0.07f, 0.1f, 0.15f),
@@ -1206,7 +1250,7 @@ namespace StarGyre
                     RailSpeed = 28f, RailBend = 0.3f, RailSwoop = 0f, FogStart = 15f, FogEnd = 118f
                 }
             };
-            l.Add(new BannerStep("SECTOR 14", "BLACK LAB", 2.6f));
+            l.Add(new BannerStep("SECTOR 53", "BLACK LAB", 2.6f));
             l.Add(new PowerUpStep());
             l.Add(new WaveStep(new WaveSpec { Pattern = "NNNNNNNNNNNN", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.6f, FireEvery = 3.0f, ShotSpeed = 15f, TimeLimit = 22f }));
             l.Add(new BannerStep("", "Security lasers - slip between, or cross while they're dark", 2.4f));
@@ -1260,7 +1304,7 @@ namespace StarGyre
             => MazeWall.Create(g.HazardRoot, new[] { Away(g, 1.4f, 2.8f) }, halfDeg, speed, drift);
 
         /// <summary>
-        /// Level 15 (RSG-T74): the labyrinth inside the Iron Citadel battle station; ends at its reactor core.
+        /// Stage 70 (RSG-T74): the labyrinth inside the Iron Citadel battle station; ends at its reactor core.
         /// RSG-T79 - the maze run: the fastest ride with the hardest bends. Bulkheads with wide doors, then doors that
         /// slam, then guards between the bulkheads, then the lockdown - narrower doors, faster walls, more slams.
         /// </summary>
@@ -1268,7 +1312,7 @@ namespace StarGyre
         {
             var l = new LevelDef
             {
-                Name = "IRON CITADEL", Subtitle = "Sector 15",
+                Name = "IRON CITADEL", Subtitle = "Sector 70",
                 Theme = new Theme
                 {
                     Background = new Color(0.008f, 0.008f, 0.012f), Fog = new Color(0.035f, 0.036f, 0.045f),
@@ -1278,7 +1322,7 @@ namespace StarGyre
                     RailSpeed = 34f, RailBend = 0.6f, RailSwoop = 0f, FogStart = 18f, FogEnd = 125f
                 }
             };
-            l.Add(new BannerStep("SECTOR 15", "IRON CITADEL", 2.6f));
+            l.Add(new BannerStep("SECTOR 70", "IRON CITADEL", 2.6f));
             l.Add(new PowerUpStep());
             l.Add(new WaveStep(new WaveSpec { Pattern = "XXXXXXXXXXXXXXXX", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.4f, FireEvery = 99f, TimeLimit = 22f }));
             l.Add(new BannerStep("", "Bulkheads - find the open door", 2f));

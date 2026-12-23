@@ -102,12 +102,12 @@ namespace StarGyre
         public static bool Cleared(int index) => MarkOf(index)?.cleared ?? false;
         public static int Best(int index) => MarkOf(index)?.best ?? 0;
 
-        /// <summary>The furthest sector reached: the one after the last cleared, or the last one of all.</summary>
+        /// <summary>The furthest sector reached: the next one built after the last cleared, or the last of all.</summary>
         public static int Furthest
         {
             get
             {
-                for (int i = Levels.Count - 1; i >= 0; i--) if (Cleared(i)) return Mathf.Min(i + 1, Levels.Count - 1);
+                for (int i = Levels.Count - 1; i >= 0; i--) if (Cleared(i)) { int next = Levels.Next(i + 1); return next < 0 ? i : next; }
                 return 0;
             }
         }
@@ -144,7 +144,7 @@ namespace StarGyre
             preview = true;
             data = new Data();
             marks.Clear();
-            for (int i = 0; i < Mathf.Min(cleared, Levels.Count); i++) Put(i, 8000 + i * 4370, true);
+            for (int i = 0; i < Mathf.Min(cleared, Levels.Count); i++) if (Levels.Built(i)) Put(i, 8000 + i * 4370, true);
             Read(JsonUtility.ToJson(data));   // through the saved form, so a look at the screens checks that too
         }
 

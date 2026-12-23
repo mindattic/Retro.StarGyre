@@ -55,7 +55,7 @@ namespace StarGyre
 
         static Func<Boss> OfSector(int sector)
         {
-            foreach (Step step in Levels.Get(sector - 1).Steps) if (step is BossStep b) return b.Make;
+            foreach (Step step in Levels.Sector(sector).Steps) if (step is BossStep b) return b.Make;
             return null;
         }
 

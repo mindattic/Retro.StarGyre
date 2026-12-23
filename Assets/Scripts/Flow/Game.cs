@@ -189,8 +189,10 @@ namespace StarGyre
 
         IEnumerator Campaign(int start)
         {
-            for (int i = start; i < Levels.Count; i++)
+            int next;
+            for (int i = Levels.Next(start); i >= 0; i = next)   // stages not built yet are flown past (RSG-T120)
             {
+                next = Levels.Next(i + 1);
                 LevelIndex = i;
                 sectorScoreFrom = SelfTest.Active ? -1 : Score;   // the autopilot's points are not yours
                 Level = Levels.Get(i);
@@ -205,12 +207,12 @@ namespace StarGyre
                 RecordSector(true);
                 // A sector that runs straight into the next (swallowed, then thrown out: RSG-T58..T60) skips the
                 // clear banner and the bonus run, so the story doesn't stop.
-                if (Level.FlowsOn && i < Levels.Count - 1) continue;
+                if (Level.FlowsOn && next == i + 1) continue;
                 yield return Wait(1.2f);
                 ShowBanner("SECTOR CLEAR", Level.Name, 2.6f);
                 AudioHub.I.Play(Sfx.ExtraLife, 0.6f);
                 yield return Wait(3f);
-                if (i < Levels.Count - 1) yield return BonusRound();
+                if (next >= 0) yield return BonusRound();
             }
             State = Mode.Victory;
             SaveHi();

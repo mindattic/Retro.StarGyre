@@ -9,9 +9,11 @@ namespace StarGyre
     /// with the platforms on it), Graveyard the wreck-strewn aftermath of the Glass Front battle (RSG-T63), Nebula the
     /// psychedelic cloud the endless worm lives in (RSG-T65); Ice, Lava, Jungle, Facility and Labyrinth
     /// the planet and station sectors (RSG-T70..T74); Clockwork, City, Storm, Prisms and BlackHole the far frontier's
-    /// (RSG-T91), which share the <see cref="Scenic"/> base and are built the first time they are flown.
+    /// (RSG-T91), which share the <see cref="Scenic"/> base and are built the first time they are flown. The last ten are
+    /// the campaign's (RSG-T120); until each is made, Railscape.StandIn shows another in its place.
     /// </summary>
-    public enum Scenery { None, Battle, Ocean, Cavern, Gut, Rig, Graveyard, Nebula, Ice, Lava, Jungle, Facility, Labyrinth, Clockwork, City, Storm, Prisms, BlackHole, Canyon, Asteroids, AsteroidCanyon }
+    public enum Scenery { None, Battle, Ocean, Cavern, Gut, Rig, Graveyard, Nebula, Ice, Lava, Jungle, Facility, Labyrinth, Clockwork, City, Storm, Prisms, BlackHole, Canyon, Asteroids, AsteroidCanyon,
+                           Bridges, Antennas, RingPlane, Reef, Bones, Cathedral, Dunes, Tollway, Spindle, Amber }
 
     /// <summary>
     /// The ride on a rail (RSG-T52): instead of concentric rings, space itself streams past - drifting dust, rocks
@@ -65,6 +67,7 @@ namespace StarGyre
         /// <summary>Whether the backdrop's star streaks belong in this view (not inside rock or under water).</summary>
         public bool StarsVisible => theme.Scenery == Scenery.None || theme.Scenery == Scenery.Battle || theme.Scenery == Scenery.Graveyard
                                     || theme.Scenery == Scenery.BlackHole || theme.Scenery == Scenery.Asteroids || theme.Scenery == Scenery.AsteroidCanyon
+                                    || theme.Scenery == Scenery.Antennas || theme.Scenery == Scenery.RingPlane
                                     || (theme.Scenery == Scenery.Ocean && ocean.StarsVisible);
 
         /// <summary>Multiplies the rail's speed; negative flies backwards (the expulsion, RSG-T60).</summary>
@@ -280,6 +283,7 @@ namespace StarGyre
         /// <summary>The frontier sectors' scenery, built on first use (RSG-T91); null for every other kind.</summary>
         Scenic ScenicFor(Scenery kind)
         {
+            kind = StandIn(kind);
             if (scenics.TryGetValue(kind, out Scenic s)) return s;
             var go = new GameObject(kind.ToString());
             go.transform.SetParent(transform, false);
@@ -298,6 +302,28 @@ namespace StarGyre
             s.Init(this);
             scenics[kind] = s;
             return s;
+        }
+
+        /// <summary>
+        /// What is shown for a scenery still to be made (RSG-T120). Make one: add it to ScenicFor, take its line out here,
+        /// and say in StarsVisible and StageKit.OpenSky whether the stars show through it.
+        /// </summary>
+        static Scenery StandIn(Scenery kind)
+        {
+            switch (kind)
+            {
+                case Scenery.Bridges: return Scenery.Canyon;
+                case Scenery.Antennas: return Scenery.Asteroids;
+                case Scenery.RingPlane: return Scenery.Asteroids;
+                case Scenery.Reef: return Scenery.Asteroids;
+                case Scenery.Bones: return Scenery.Canyon;
+                case Scenery.Cathedral: return Scenery.Canyon;
+                case Scenery.Dunes: return Scenery.Canyon;
+                case Scenery.Tollway: return Scenery.Canyon;
+                case Scenery.Spindle: return Scenery.AsteroidCanyon;
+                case Scenery.Amber: return Scenery.AsteroidCanyon;
+                default: return kind;
+            }
         }
 
         void SpawnDust(int i, float z)
