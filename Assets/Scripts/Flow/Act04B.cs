@@ -6,9 +6,9 @@ using Random = UnityEngine.Random;
 namespace StarGyre
 {
     /// <summary>
-    /// Campaign stages 36 to 40, the second half of act 4, SEVEN TIMES EIGHT (RSG-T120, RSG-T131). Everything about them is
-    /// wired from here, bosses included, so building one edits no shared file. Each is built round one thing the Dreaming
-    /// does with sound or light: an echo, threads, a tune, voices.
+    /// Campaign stages 36 to 40, the second half of act 4, THE DREAMING (RSG-T120, RSG-T131, RSG-T170). Everything about
+    /// them is wired from here, bosses included, so building one edits no shared file. Each is built round one thing the
+    /// nebula does with sound or light: an echo, baited threads, a repeated signal, stolen voices.
     /// </summary>
     public static class Act04B
     {
@@ -19,10 +19,10 @@ namespace StarGyre
         {
             switch (number)
             {
-                case 36: return TuningCut();
-                case 37: return GlowwormFalls();
-                // 38  DEEP HOLLOW, boss THE PITBOSS (hand-made already, in Levels; a case here would replace it)
-                case 39: return OrganPipes();
+                case 36: return ResonanceCut();
+                case 37: return LumenFalls();
+                // 38  DEEP HOLLOW, boss THE OVERSEER (hand-made already, in Levels; a case here would replace it)
+                case 39: return Pipes();
                 case 40: return Lull();
                 default: return null;
             }
@@ -32,46 +32,47 @@ namespace StarGyre
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void RegisterBosses()
         {
-            BossCatalog.Add<Tuner>(36, "a hum that shakes all the ring but four still places");
-            BossCatalog.Add<Lacemaker>(37, "a web tied knot by knot, then drawn tight through the ring");
-            BossCatalog.Add<HurdyGurdy>(39, "twelve pipes blasting a scale round the ring");
-            BossCatalog.Add<Lullaby>(40, "a voice that says which way to go, and sometimes lies");
+            BossCatalog.Add<Resonator>(36, "a hum that shakes all the ring but four still places");
+            BossCatalog.Add<Weaver>(37, "a web tied knot by knot, then drawn tight through the ring");
+            BossCatalog.Add<Howler>(39, "twelve barrels firing solid air round the ring in sequence");
+            BossCatalog.Add<Mimic>(40, "a voice that says which way to go, and sometimes lies");
         }
 
         static HazardStep Do(float delay, Func<Game, Hazard> make) => new HazardStep().Add(delay, make);
 
         // ---------------------------------------------------------------- 36
 
-        static LevelDef TuningCut()
+        static LevelDef ResonanceCut()
         {
             LevelDef l = StageKit.Open(36);
             l.Theme.Background = new Color(0.085f, 0.04f, 0.13f);
             l.Theme.Fog = new Color(0.22f, 0.11f, 0.34f);
-            l.Theme.Rock = new Color(0.6f, 0.42f, 0.7f);
+            l.Theme.Rock = new Color(0.31f, 0.22f, 0.37f);
             l.Theme.FogEnd = 175f;
             ObstacleLook steel = ObstacleLook.Of(36), stone = ObstacleLook.Of(36, Skin.Stone);
+            steel.Body *= 0.6f; stone.Body *= 0.62f;        // textured, they come out twice as bright as flat ones
             Hazard Say(Game g, float seconds, float every, float delay) => Echo.Create(g.HazardRoot, seconds, every, delay, stone);
 
             l.Add(new WaveStep(new WaveSpec { Pattern = "555555555555", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.3f, FireEvery = 99f, TimeLimit = 14f }));
-            l.Add(new BannerStep("", "The canyon answers - rock falls where you were", 2.2f));
+            l.Add(new BannerStep("", "Echoes break the wall - rock falls where you were", 2.2f));
             l.Add(Do(0.1f, g => Say(g, 6.5f, 0.95f, 3f)));
             // The same, with something to shoot: each place you stop to aim is a place to leave.
             l.Add(new TogetherStep(
                 Do(0.6f, g => Say(g, 12f, 0.8f, 3f)),
                 new WaveStep(new WaveSpec { Pattern = "5W5W5W5W5W5W", Streams = 3, SpinTurns = -1.4f, FormationSpin = 0.35f, DiveEvery = 2.1f, FireEvery = 2.6f, ShotSpeed = 16f, TimeLimit = 16f })));
             // Gates send you back across your own trail.
-            l.Add(new BannerStep("", "Don't go behind you", 1.6f));
+            l.Add(new BannerStep("", "Don't cross your own track", 1.6f));
             l.Add(new TogetherStep(
                 Do(0.1f, g => Say(g, 8f, 0.7f, 2.8f)),
                 new HazardStep()
                     .Add(0.4f, g => Obstacles.Gate(g.HazardRoot, stone, 32f, g.Player.Angle + 1.9f, 46f))
                     .Add(2.6f, g => Obstacles.Gate(g.HazardRoot, stone, 32f, g.Player.Angle - 2.1f, 44f))
                     .Add(2.6f, g => Obstacles.Gate(g.HazardRoot, stone, 32f, g.Player.Angle + 2.3f, 44f, 0.3f))));
-            // The moment: a call goes down the canyon, and the canyon opens its mouth.
-            l.Add(new BannerStep("", "Bight calls - and the canyon answers", 1.8f));
+            // The moment: a call goes down the canyon, and something built into it answers.
+            l.Add(new BannerStep("", "The canyon is answering", 1.8f));
             l.Add(CanyonSpeaks(steel, stone));
-            StageKit.Breather(l, "It's only an echo - free points", 1.8f);
-            l.Add(new BannerStep("", "All the echoes at once!", 1.6f));
+            StageKit.Breather(l, "Echoes fading - free points", 1.8f);
+            l.Add(new BannerStep("", "The whole wall is coming down", 1.6f));
             l.Add(new TogetherStep(
                 Do(0.1f, g => Say(g, 11f, 0.52f, 2.4f)),
                 new HazardStep()
@@ -82,21 +83,21 @@ namespace StarGyre
             l.Add(new TogetherStep(
                 Do(1.5f, g => Say(g, 12f, 0.8f, 2.6f)),
                 new WaveStep(new WaveSpec { Pattern = "6W556W556W556W55", Streams = 4, SpinTurns = 1.7f, TwoRings = true, FormationSpin = 0.35f, DiveEvery = 1.7f, FireEvery = 2.1f, ShotSpeed = 17.5f, TimeLimit = 20f })));
-            StageKit.BossFight(l, 36, "One note, over and over");
+            StageKit.BossFight(l, 36, "Weapon resonance ahead - find the still points");
             return l;
         }
 
         /// <summary>
-        /// A face of rock comes up the canyon, its lips moving. Rings of sound come off it in the rhythm of the call, each
-        /// broken a little further round; the last one's break slides upward, as a question does. Then it opens wide and you
-        /// go through, at the corners of its mouth.
+        /// A gate as old as the canyon comes up it, two great jaws of rock and metal working. Rings of sound come off it in the
+        /// rhythm of the call, each broken a little further round; the last one's break slides upward, as a question does.
+        /// Then it opens wide and you go through, at the corners.
         /// </summary>
         static HazardStep CanyonSpeaks(ObstacleLook steel, ObstacleLook stone)
         {
             const float pace = 13f;
             float asked = 0f;
             var step = new HazardStep();
-            step.Add(0.2f, g => { asked = g.Player.Angle; return StoneFace(g.HazardRoot, stone, pace); });
+            step.Add(0.2f, g => { asked = g.Player.Angle; return SoundingGate(g.HazardRoot, stone, pace); });
             float at = 0f;
             // Three words, a breath, and the answer: the same places back again, then one more.
             float[] when = { 1.5f, 2.35f, 3.2f, 4.5f, 5.3f, 6.1f }, round = { 0.9f, 1.75f, 2.6f, 1.75f, 0.9f, 0f };
@@ -114,67 +115,72 @@ namespace StarGyre
             return step;
         }
 
-        static Obstacle StoneFace(Transform parent, ObstacleLook look, float speed)
+        static Obstacle SoundingGate(Transform parent, ObstacleLook look, float speed)
         {
-            // Lips together between words, wide open from a second before it arrives.
-            Obstacle.Motion Lip(float side) => t =>
+            // Shut between words, wide open from a second before it arrives.
+            Obstacle.Motion Jaw(float side) => t =>
             {
                 float word = Mathf.Abs(Mathf.Sin(t * 3.7f)) * (0.6f + 0.4f * Mathf.Sin(t * 1.3f));
                 float open = t < 1.7f ? Mathf.Lerp(1f, word, Mathf.Clamp01(t - 0.7f)) : word;
                 return new Obstacle.Pose { Shift = new Vector2(0f, side * -0.42f * (1f - open)), Warn = Mathf.Clamp01(2f - t) };
             };
-            Obstacle o = Obstacle.Create(parent, "Canyon Mouth", look, speed, 0.5f, 800);
-            o.Bar(new Vector2(-1.35f, 0.98f), new Vector2(1.35f, 0.98f), 0.36f, Lip(1f));
-            o.Bar(new Vector2(-1.35f, -0.98f), new Vector2(1.35f, -0.98f), 0.36f, Lip(-1f));
-            Color rock = Color.Lerp(look.Body, Color.white, 0.12f), pale = Color.Lerp(look.Body, new Color(1f, 0.86f, 0.9f), 0.45f), eye = look.Trim;
+            Obstacle o = Obstacle.Create(parent, "Sounding Gate", look, speed, 0.5f, 800);
+            o.Bar(new Vector2(-1.35f, 0.98f), new Vector2(1.35f, 0.98f), 0.36f, Jaw(1f));
+            o.Bar(new Vector2(-1.35f, -0.98f), new Vector2(1.35f, -0.98f), 0.36f, Jaw(-1f));
+            Material rock = Skins.Grown(Surface.Rock, look.Body, 1.3f, 0.1f), iron = Skins.Grown(Surface.Plate, new Color(0.22f, 0.21f, 0.3f), 0.7f, 0.06f, look.Trim * 0.8f), steel = Skins.Grown(Surface.Plate, new Color(0.2f, 0.2f, 0.28f), 0.5f, 0.06f);
             return o.Dress((on, i) =>
             {
                 float s = i == 0 ? 1f : -1f;
-                // Of the plain slab's hot edges only the lip's own is wanted.
+                // Of the plain slab's hot edges only the jaw's own is wanted.
                 foreach (Transform c in on) if (c.name == "End" || (c.name == "Edge" && c.localPosition.y * s > 0f)) c.localScale = Vector3.zero;
-                // The lip, bowed and full; behind it the head, a great boulder with a brow, or a chin.
-                for (int k = -5; k <= 5; k++)
+                Sculpt crag = new Sculpt(), jaw = new Sculpt(), prongs = new Sculpt(), lit = new Sculpt();
+                // The canyon it is grown into: ledges stepping back and away.
+                for (int k = 0; k < 9; k++)
                 {
-                    float bow = 1f - k * k / 30f;
-                    Transform l = MeshKit.Child(on, "Lip", MeshKit.Ico(0.27f, 1, 0.12f, k + 5), Look.Lit(k % 2 == 0 ? pale : Color.Lerp(pale, rock, 0.3f), 0.2f), new Vector3(k * 0.255f, s * (-0.2f + 0.14f * bow), -0.16f), Vector3.zero).transform;
-                    l.localScale = new Vector3(1f, 0.55f + 0.35f * bow, 1f);
-                    if (k > -5 && k < 5) MeshKit.Child(on, "Tooth", MeshKit.Pyramid(4, 0.1f, 0.26f), Look.Lit(new Color(0.95f, 0.92f, 1f), 0.35f), new Vector3((k + 0.5f) * 0.255f, s * -0.28f, 0.02f), new Vector3(0f, 0f, i == 0 ? 180f : 0f));
+                    float x = (k - 4) * 0.36f, h = Forms.Hash(k, 11 + i), up = 0.42f + 0.5f * h + 0.05f * Mathf.Abs(k - 4);
+                    crag.Lump(new Vector3(x, s * (0.3f + up * 0.5f), 0.22f), new Vector3(0.3f, up, 0.32f), Quaternion.Euler(0f, 0f, (h - 0.5f) * 30f), 0.16f, 7, 5);
                 }
-                Transform head = MeshKit.Child(on, i == 0 ? "Head" : "Chin", MeshKit.Ico(1.3f, 1, 0.16f, 3 + i), Look.Lit(rock, 0.12f), new Vector3(0f, s * (i == 0 ? 0.85f : 0.45f), 0.55f), Vector3.zero).transform;
-                head.localScale = new Vector3(1.2f, i == 0 ? 0.85f : 0.5f, 0.4f);
-                if (i != 0) return;
-                MeshKit.Child(on, "Nose", MeshKit.Pyramid(4, 0.27f, 0.8f), Look.Lit(pale, 0.15f), new Vector3(0f, 0.3f, -0.2f), Vector3.zero);
-                for (int e = -1; e <= 1; e += 2)
+                for (int k = 0; k < 6; k++)          // an armoured lip, lapped plate over plate
                 {
-                    MeshKit.Child(on, "Socket", MeshKit.Octa(0.42f, 0.27f, 0.2f), Look.Lit(rock * 0.2f), new Vector3(e * 0.64f, 0.82f, -0.1f), new Vector3(0f, 0f, e * 14f));
-                    MeshKit.Child(on, "Eye", MeshKit.Octa(0.2f, 0.17f, 0.15f), Look.Glow(eye, 1.9f), new Vector3(e * 0.6f, 0.82f, -0.26f), Vector3.zero);
-                    MeshKit.Child(on, "Brow", MeshKit.Box(new Vector3(0.95f, 0.17f, 0.4f)), Look.Lit(pale, 0.12f), new Vector3(e * 0.64f, 1.14f, -0.16f), new Vector3(0f, 0f, e * -16f));
+                    float x = (k - 2.5f) * 0.46f;
+                    jaw.Wedge(new Vector3(x - 0.25f, s * -0.17f, -0.2f), new Vector3(x + 0.25f, s * -0.17f, -0.2f), k % 2 == 0 ? 0.185f : 0.16f, k % 2 == 0 ? 0.185f : 0.16f, 0.16f, 0.16f);
+                    lit.Box(new Vector3(x, s * -0.06f, -0.37f), new Vector3(0.3f, 0.018f, 0.02f));
                 }
+                for (int k = 0; k < 14; k++)         // and along it the prongs that sound, tuned long to short
+                {
+                    float x = (k - 6.5f) * 0.195f, top = 0.3f - 0.028f * Mathf.Abs(k - 6.5f);
+                    prongs.Tube(new[] { new Vector3(x, s * 0.3f * top / 0.3f, -0.42f), new Vector3(x, 0f, -0.44f), new Vector3(x, s * -0.34f, -0.3f) }, new[] { 0f, 0.05f, 0.032f }, 5);
+                }
+                on.gameObject.AddComponent<OwnMeshes>();
+                Forms.Put(on, "Crag", crag, rock);
+                Forms.Put(on, "Jaw", jaw, iron);
+                Forms.Put(on, "Prongs", prongs, steel);
+                Forms.Put(on, "Conductor", lit, Look.Glow(look.Trim, 1.6f));
             });
         }
 
         // ---------------------------------------------------------------- 37
 
-        static LevelDef GlowwormFalls()
+        static LevelDef LumenFalls()
         {
             LevelDef l = StageKit.Open(37);
             l.Theme.Background = new Color(0.02f, 0.05f, 0.08f);
             l.Theme.Fog = new Color(0.05f, 0.13f, 0.19f);
             l.Theme.Dust = new Color(0.5f, 0.95f, 1f);
-            l.Theme.Rock = new Color(0.58f, 0.78f, 0.9f);
+            l.Theme.Rock = new Color(0.27f, 0.36f, 0.43f);
             l.Theme.FogEnd = 170f;
             ObstacleLook bone = ObstacleLook.Of(37, Skin.Slab);
-            Obstacle Cords(Game g, float speed, float from, float to, Func<float, float> foot, Obstacle.Motion move = null) => GlowCords(g.HazardRoot, bone, speed, from, to, foot, move);
+            Obstacle Cords(Game g, float speed, float from, float to, Func<float, float> foot, Obstacle.Motion move = null) => WebCables(g.HazardRoot, bone, speed, from, to, foot, move);
             Hazard Loose(Game g, float speed, params float[] xs) => StickyThreads.Create(g.HazardRoot, speed, xs);
-            // How far down the cords hang, across the curtain.
+            // How far down the cables hang, across the curtain.
             Func<float, float> floor = x => -1.5f, half = x => 0.12f, arch = x => -1.35f + 1.3f * (1f - Mathf.Abs(x));
 
             l.Add(new WaveStep(new WaveSpec { Pattern = "OOOOOOOOOO", Streams = 2, SpinTurns = 1.2f, EnterTime = 3.1f, DiveEvery = 2.6f, FireEvery = 99f, TimeLimit = 14f }));
-            l.Add(new BannerStep("", "Pale threads stick - a roll shakes them off", 2.2f));
+            l.Add(new BannerStep("", "Single threads drag at you - a roll breaks them", 2.2f));
             l.Add(new HazardStep()
                 .Add(0.1f, g => Loose(g, 28f, -0.75f, -0.3f, 0.1f, 0.5f))
                 .Add(1.5f, g => Loose(g, 28f, -0.55f, -0.05f, 0.45f, 0.8f)));
-            l.Add(new BannerStep("", "Where the lights hang thick, they cut", 2f));
+            l.Add(new BannerStep("", "Red web is solid - go where the lights are sparse", 2f));
             l.Add(new HazardStep()
                 .Add(0.1f, g => Cords(g, 28f, -1.3f, -0.12f, floor)).Add(0f, g => Loose(g, 28f, 0.35f))
                 .Add(2.3f, g => Cords(g, 28f, 0.12f, 1.3f, floor)).Add(0f, g => Loose(g, 28f, -0.4f))
@@ -185,11 +191,11 @@ namespace StarGyre
                     .Add(1f, g => Loose(g, 27f, -0.6f, 0f, 0.6f)).Add(3f, g => Cords(g, 28f, 0.05f, 1.3f, floor)).Add(3f, g => Loose(g, 27f, -0.8f, -0.25f, 0.3f)).Add(3f, g => Cords(g, 28f, -1.3f, -0.05f, floor)),
                 new WaveStep(new WaveSpec { Pattern = "OLOOLOOLOOLO", Streams = 3, SpinTurns = -1.3f, EnterTime = 3f, FormationSpin = 0.25f, DiveEvery = 2.3f, FireEvery = 2.8f, ShotSpeed = 15f, TimeLimit = 17f })));
             // The moment: the lights along the wall go out, one after the next. Something is walking there.
-            l.Add(new BannerStep("", "The lights are going out", 1.8f));
+            l.Add(new BannerStep("", "The lights are going out - something is walking", 1.8f));
             l.Add(Do(0.1f, g => WalkingDark.Create(g.HazardRoot, bone)));
-            StageKit.Breather(l, "Lights that come loose - free points", 1.3f, 14);
+            StageKit.Breather(l, "Nothing moving - free points", 1.3f, 14);
             // The falls: curtains that drop, part and sway.
-            l.Add(new BannerStep("", "Down the falls!", 1.6f));
+            l.Add(new BannerStep("", "Webs dropping - watch the open side", 1.6f));
             Obstacle.Motion Drop(float land) => t => new Obstacle.Pose { Shift = new Vector2(0f, 2.4f * (1f - Tunnel.EaseOut((land + 0.5f - t) / 0.5f))), Warn = Mathf.Clamp01((land + 1.2f - t) * 3f) };
             Obstacle.Motion Sway(float by) => t => new Obstacle.Pose { Shift = new Vector2(by * Mathf.Sin(t * 1.9f), 0f), Warn = Mathf.Clamp01(1.6f - t) };
             l.Add(new HazardStep()
@@ -201,82 +207,93 @@ namespace StarGyre
                 .Add(1.7f, g => Cords(g, 32f, -1.3f, -0.1f, floor, Drop(0.8f)))
                 .Add(1.6f, g => Cords(g, 33f, 0.1f, 1.3f, floor, Drop(0.8f))));
             l.Add(new WaveStep(new WaveSpec { Pattern = "LOOOALOOOALOOO", Streams = 4, SpinTurns = 1.5f, TwoRings = true, EnterTime = 2.9f, FormationSpin = 0.3f, DiveEvery = 1.9f, FireEvery = 2.3f, ShotSpeed = 16.5f, TimeLimit = 19f }));
-            StageKit.BossFight(l, 37, "Every hole is deliberate");
+            StageKit.BossFight(l, 37, "Large predator ahead - it is building a web");
             return l;
         }
 
-        /// <summary>A curtain of cut-glass cords hung side by side, too close to fly between: solid from out of sight above to
-        /// wherever foot says each one ends.</summary>
-        static Obstacle GlowCords(Transform parent, ObstacleLook look, float speed, float from, float to, Func<float, float> foot, Obstacle.Motion move)
+        /// <summary>A curtain of web: barbed cables hung side by side and tied across, too close to fly between: solid from out
+        /// of sight above to wherever foot says each one ends.</summary>
+        static Obstacle WebCables(Transform parent, ObstacleLook look, float speed, float from, float to, Func<float, float> foot, Obstacle.Motion move)
         {
-            ObstacleLook hot = look.Lit(new Color(1f, 0.12f, 0.3f));
-            Obstacle o = Obstacle.Create(parent, "Glow Cords", hot, speed, 0.2f, 300);
+            ObstacleLook hot = look.Lit(new Color(1f, 0.1f, 0.12f));
+            Obstacle o = Obstacle.Create(parent, "Web Cables", hot, speed, 0.2f, 300);
             int n = Mathf.Max(2, Mathf.CeilToInt((to - from) / 0.19f));
-            var lengths = new List<float>();
+            float gap = (to - from) / n;
+            var feet = new List<float>();
             for (int i = 0; i <= n; i++)
             {
                 float x = Mathf.Lerp(from, to, (float)i / n), y = foot(x) + 0.05f * Mathf.Sin(i * 2.4f);
                 o.Bar(new Vector2(x, 1.5f), new Vector2(x, y), 0.032f, move);
-                lengths.Add(1.5f - y);
+                feet.Add(y);
             }
+            Material silk = Skins.Grown(Surface.Hide, new Color(0.27f, 0.33f, 0.4f), 0.07f, 0.12f), barb = Look.Lit(new Color(0.24f, 0.28f, 0.36f), 0.05f), red = Look.Glow(new Color(1f, 0.1f, 0.1f), 1.9f), tie = Look.Lit(new Color(0.62f, 0.74f, 0.86f), 0.3f);
             return o.Dress((on, i) =>
             {
-                float len = lengths[i], low = len * 0.5f;       // x runs down the cord
+                float len = 1.5f - feet[i], low = len * 0.5f;       // x runs down the cable
                 foreach (Transform c in on)
                 {
-                    if (c.name == "Edge") c.localScale = new Vector3(c.localScale.x, 0.007f, 0.03f);     // a hair of red down each side
-                    if (c.name == "End") c.localScale = Vector3.zero;
+                    if (c.name == "Edge") c.localScale = new Vector3(c.localScale.x, 0.006f, 0.03f);     // a hair of red down each side
+                    if (c.name == "End" || c.name.StartsWith("Lamp")) c.localScale = Vector3.zero;      // a lamp to each would be a wall of lamps
                 }
-                Color rose = new Color(1f, 0.35f, 0.5f), glass = new Color(0.75f, 0.9f, 1f);
-                MeshKit.Child(on, "Cord", MeshKit.Box(new Vector3(1f, 0.02f, 0.02f)), Look.Lit(glass, 0.35f), new Vector3(-0.9f, 0f, 0f), Vector3.zero).transform.localScale = new Vector3(len + 1.8f, 1f, 1f);
-                for (float x = -low + 0.1f + 0.07f * (i % 3); x < low; x += 0.23f)
-                    MeshKit.Child(on, "Bead", MeshKit.Octa(0.075f, 0.05f, 0.05f), Look.Glow(rose, 1.8f), new Vector3(x, 0f, -0.05f), Vector3.zero);
-                MeshKit.Child(on, "Drop", MeshKit.Octa(0.12f, 0.055f, 0.055f), Look.Glow(rose, 2.2f), new Vector3(low, 0f, -0.05f), Vector3.zero);
+                Sculpt cable = new Sculpt(), hooks = new Sculpt(), ties = new Sculpt(), lure = new Sculpt();
+                cable.Tube(new[] { new Vector3(-low - 1.8f, 0f, 0f), new Vector3(-low, 0f, 0f), new Vector3(low - 0.1f, 0f, 0f), new Vector3(low + 0.06f, 0f, 0f) }, new[] { 0.034f, 0.03f, 0.024f, 0f }, 6);
+                for (float x = -low + 0.12f + 0.09f * (i % 3); x < low - 0.1f; x += 0.3f)
+                    for (int s = -1; s <= 1; s += 2) hooks.Thorn(new Vector3(x + 0.05f * s, s * 0.015f, -0.01f), new Vector3(0.05f, s * 0.05f, -0.02f), new Vector3(-0.05f, s * 0.012f, 0f), 0.013f);
+                // Tied to its neighbour, slack, wherever both of them reach.
+                if (i < n)
+                    for (float x = -low + 0.1f + 0.11f * (i % 4); x < 1.5f - Mathf.Max(feet[i], feet[i + 1]) - low - 0.06f; x += 0.42f)
+                        ties.Tube(new[] { new Vector3(x, 0f, 0f), new Vector3(x + 0.09f, gap * 0.5f, 0.01f), new Vector3(x + 0.05f, gap, 0f) }, new[] { 0.009f, 0.007f, 0.009f }, 3);
+                lure.Lump(new Vector3(low - 0.03f, 0f, -0.03f), new Vector3(0.05f, 0.03f, 0.03f), Quaternion.identity, 0.05f, 6, 4);
+                for (int k = 0; k < 3; k++) lure.Lump(new Vector3(-low + len * (0.22f + 0.24f * k) + 0.06f * (i % 3), 0f, -0.035f), new Vector3(0.026f, 0.018f, 0.018f), Quaternion.identity, 0f, 5, 3);
+                on.gameObject.AddComponent<OwnMeshes>();
+                Forms.Put(on, "Cable", cable, silk);
+                Forms.Put(on, "Hooks", hooks, barb);
+                if (i < n) Forms.Put(on, "Ties", ties, tie);
+                Forms.Put(on, "Lure", lure, red);
             }, true);
         }
 
         // ---------------------------------------------------------------- 39
 
-        /// <summary>The tune Tolly hums, as steps of the scale; -1 is a rest. The bottom of the ring is note 2. Its last three
-        /// notes are left for you.</summary>
-        public static readonly int[] Tune = { 2, 2, 5, -1, 3, 3, 6, -1, 5, 4, 3, 2, 1, -1, 2, 4, 6, -1, 2, 1, 0 };
-        /// <summary>Low notes on the left, then round by the bottom and the right to the top.</summary>
-        public static float NoteAngle(int note) => Mathf.PI + note * Mathf.PI * 0.25f;
-        static readonly float[] Scale = { 1f, 1.122f, 1.26f, 1.335f, 1.498f, 1.682f, 1.888f, 2f };
-        public static float NotePitch(int note) => 0.6f * Scale[((note % 8) + 8) % 8] * (note >= 8 ? 2f : 1f);
+        /// <summary>The repeated signal, three long and two short: which place on the ring each column takes, and -1 for a rest.
+        /// The bottom of the ring is place 2; from 5 up a column comes right across, for you.</summary>
+        static readonly int[] Signal = { 2, -1, 2, -1, 5, -1, 3, 3 }, Twice = { 2, -1, 2, -1, 5, -1, 3, 3, -1, 3, -1, 3, -1, 6, -1, 4, 4 },
+            Surge = { 2, -1, 2, -1, 5, -1, 3, 3, -1, 3, -1, 3, -1, 6, -1, 4, 4, -1, 2, -1, 4, -1, 6, -1, 1, 1, -1, 2, -1, 3, -1, 5, -1, 2, 2 };
+        /// <summary>Low places on the left, then round by the bottom and the right to the top.</summary>
+        public static float PlaceAngle(int place) => Mathf.PI + place * Mathf.PI * 0.25f;
 
-        static LevelDef OrganPipes()
+        static LevelDef Pipes()
         {
             LevelDef l = StageKit.Open(39);
             l.Theme.Background = new Color(0.08f, 0.05f, 0.14f);
             l.Theme.Fog = new Color(0.2f, 0.13f, 0.32f);
             l.Theme.RailBend = 1.15f;
-            l.Theme.Rock = new Color(0.62f, 0.55f, 0.8f);
+            l.Theme.Rock = new Color(0.26f, 0.23f, 0.34f);
             l.Theme.FogEnd = 180f;
-            ObstacleLook basalt = ObstacleLook.Of(39, Skin.Slab);
-            int[] bim = { 2, 2, 5 }, twice = { 2, 2, 5, -1, 3, 3, 6 };
-            Hazard Play(Game g, int[] tune, float beat, float speed, bool ranks = false, int second = 0) => Organ.Create(g.HazardRoot, basalt, tune, beat, speed, ranks, second);
+            ObstacleLook basalt = ObstacleLook.Of(39, Skin.Stone);
+            basalt.Body *= 0.7f;
+            Hazard Drive(Game g, int[] order, float beat, float speed, bool ranks = false, int second = 0) => ColumnRow.Create(g.HazardRoot, basalt, order, beat, speed, ranks, second);
 
             l.Add(new WaveStep(new WaveSpec { Pattern = "1111111111111", Streams = 2, SpinTurns = 1.6f, DiveEvery = 2.2f, FireEvery = 99f, TimeLimit = 14f }));
-            l.Add(new BannerStep("", "Bom, bom, BIM", 1.6f));
-            l.Add(new HazardStep().Add(0.1f, g => Play(g, bim, 0.95f, 32f)).Add(3.6f, g => Play(g, bim, 0.8f, 33f)));
-            l.Add(new BannerStep("", "Low on the left, high at the top", 1.8f));
-            l.Add(Do(0.1f, g => Play(g, twice, 0.75f, 34f)));
+            l.Add(new BannerStep("", "Columns strike in sequence - three long, two short", 1.6f));
+            l.Add(new HazardStep().Add(0.1f, g => Drive(g, Signal, 0.5f, 32f)).Add(4.6f, g => Drive(g, Signal, 0.45f, 33f)));
+            l.Add(new BannerStep("", "Low on the left, high at the top - the last long comes across", 1.8f));
+            l.Add(Do(0.1f, g => Drive(g, Twice, 0.42f, 34f)));
             l.Add(new TogetherStep(
-                Do(1.2f, g => Play(g, new[] { 2, -1, 5, -1, 2, -1, 6, -1, 2, -1, 3, -1, 1 }, 0.75f, 34f)),
+                Do(1.2f, g => Drive(g, new[] { 2, -1, 5, -1, 2, -1, 6, -1, 2, -1, 3, -1, 1 }, 0.75f, 34f)),
                 new WaveStep(new WaveSpec { Pattern = "1G11G11G11G1", Streams = 3, SpinTurns = -1.5f, TwoRings = true, FormationSpin = 0.35f, DiveEvery = 2f, FireEvery = 2.3f, ShotSpeed = 16.5f, TimeLimit = 17f })));
-            // The moment: round the long bend the whole canyon is playing it.
-            l.Add(new BannerStep("", "Listen", 1.5f));
-            l.Add(Do(0.1f, g => Play(g, Tune, 0.62f, 36f, true)));
-            StageKit.Breather(l, "Half its takings - free points", -1.8f, 14);
-            l.Add(new BannerStep("", "Once more, with both hands!", 1.7f));
+            // The moment: round the long bend every column in the canyon is striking the same signal.
+            l.Add(new BannerStep("", "Every column - the same signal", 1.5f));
+            l.Add(Do(0.1f, g => Drive(g, Surge, 0.4f, 36f, true)));
+            StageKit.Breather(l, "Columns at rest - free points", -1.8f, 14);
+            l.Add(new BannerStep("", "Both walls striking", 1.7f));
             l.Add(new HazardStep()
-                .Add(0.1f, g => Play(g, new[] { 2, 3, 5, 2, 1, 6, 2 }, 0.62f, 38f, false, 3))
-                .Add(5.4f, g => Obstacles.Columns(g.HazardRoot, basalt, 36f, 0.16f, 0.7f, 0.5f, 0.24f, NoteAngle(0), NoteAngle(1), NoteAngle(2), NoteAngle(3), NoteAngle(4)))
-                .Add(2.3f, g => Obstacles.Columns(g.HazardRoot, basalt, 36f, 0.16f, 0.7f, 0.5f, 0.24f, NoteAngle(7), NoteAngle(6), NoteAngle(5), NoteAngle(4), NoteAngle(3)))
-                .Add(2.2f, g => Play(g, new[] { 2, 2, 5, 3, 3, 6, 5, 4, 3, 2 }, 0.55f, 38f)));
+                .Add(0.1f, g => Drive(g, new[] { 2, 3, 5, 2, 1, 6, 2 }, 0.62f, 38f, false, 3))
+                .Add(5.4f, g => Obstacles.Columns(g.HazardRoot, basalt, 36f, 0.16f, 0.7f, 0.5f, 0.24f, PlaceAngle(0), PlaceAngle(1), PlaceAngle(2), PlaceAngle(3), PlaceAngle(4)))
+                .Add(2.3f, g => Obstacles.Columns(g.HazardRoot, basalt, 36f, 0.16f, 0.7f, 0.5f, 0.24f, PlaceAngle(7), PlaceAngle(6), PlaceAngle(5), PlaceAngle(4), PlaceAngle(3)))
+                .Add(2.2f, g => Drive(g, new[] { 2, 2, 5, 3, 3, 6, 5, 4, 3, 2 }, 0.55f, 38f)));
             l.Add(new WaveStep(new WaveSpec { Pattern = "2G112G112G112G11", Streams = 4, SpinTurns = 1.8f, TwoRings = true, FormationSpin = 0.4f, DiveEvery = 1.7f, FireEvery = 2f, ShotSpeed = 18f, FireWhileEntering = true, TimeLimit = 20f }));
-            StageKit.BossFight(l, 39, "It takes requests");
+            StageKit.BossFight(l, 39, "Pressure building ahead - it fires in sequence");
             return l;
         }
 
@@ -290,10 +307,10 @@ namespace StarGyre
             l.Theme.FogEnd = 165f;
             Color warm = new Color(1f, 0.8f, 0.42f);
             // S speaks and is solid, . is only light; the first is where you are, the rest go round from there.
-            Hazard Say(Game g, string who, float speed, float spin = 0f) => Voices.Create(g.HazardRoot, g.Player.Angle, who, speed, spin, warm);
+            Hazard Say(Game g, string who, float speed, float spin = 0f) => Callers.Create(g.HazardRoot, g.Player.Angle, who, speed, spin, warm);
 
             l.Add(new WaveStep(new WaveSpec { Pattern = "9999999999", Streams = 2, SpinTurns = 1f, EnterTime = 3.3f, DiveEvery = 2.8f, FireEvery = 99f, TimeLimit = 15f }));
-            l.Add(new BannerStep("", "The lights that speak are solid - the silent ones are only light", 2.6f));
+            l.Add(new BannerStep("", "The lights that speak are solid - silent ones are only light", 2.6f));
             l.Add(new HazardStep()
                 .Add(0.1f, g => Say(g, "S  .  .  ", 24f))
                 .Add(2.4f, g => Say(g, "S . . S . . ", 24f))
@@ -301,13 +318,13 @@ namespace StarGyre
             l.Add(new TogetherStep(
                 new HazardStep().Add(1.5f, g => Say(g, "SS.S.S.S", 24f)).Add(4f, g => Say(g, "S.SSS.SS", 24f, 0.25f)).Add(4f, g => Say(g, "SS.SSS.S", 25f, -0.25f)),
                 new WaveStep(new WaveSpec { Pattern = "959959959959", Streams = 3, SpinTurns = -1.1f, EnterTime = 3.2f, FormationSpin = 0.2f, DiveEvery = 2.5f, FireEvery = 2.9f, ShotSpeed = 14.5f, TimeLimit = 18f })));
-            // The moment: the fog clears.
-            l.Add(new BannerStep("", "The fog clears", 1.8f));
+            // The moment: the dust clears, and there is Outer Relay.
+            l.Add(new BannerStep("", "The dust is clearing", 1.8f));
             l.Add(new TogetherStep(
-                Do(0.1f, g => FarthingMirage.Create(g.HazardRoot)),
+                Do(0.1f, g => RelayMirage.Create(g.HazardRoot)),
                 new HazardStep().Add(7f, g => Say(g, "S...S...", 22f)).Add(4.2f, g => Say(g, "SSSS.SSSS.", 24f))));
-            StageKit.Breather(l, "Supper's on the table - free points", 1.2f, 14);
-            l.Add(new BannerStep("", "They all say your name", 1.8f));
+            StageKit.Breather(l, "No signals - free points", 1.2f, 14);
+            l.Add(new BannerStep("", "They all know your name", 1.8f));
             l.Add(new TogetherStep(
                 new HazardStep().Add(0.2f, g => Pull.Create(g.HazardRoot, 0.8f, 6.5f, warm)).Add(7f, g => Pull.Create(g.HazardRoot, -0.9f, 6.5f, warm)),
                 new HazardStep()
@@ -317,14 +334,14 @@ namespace StarGyre
                     .Add(2.5f, g => Say(g, "S.SSSSS.SS", 27f, 0.45f))
                     .Add(2.4f, g => Say(g, "SSS.SSSSSS", 27f, -0.45f))));
             l.Add(new WaveStep(new WaveSpec { Pattern = "09959995999599", Streams = 4, SpinTurns = 1.3f, TwoRings = true, EnterTime = 3f, FormationSpin = 0.25f, DiveEvery = 2f, FireEvery = 2.4f, ShotSpeed = 16f, TimeLimit = 20f }));
-            StageKit.BossFight(l, 40, "It has a lovely voice. It isn't its own");
+            StageKit.BossFight(l, 40, "That is not Outer Relay");
             return l;
         }
     }
 
     // ================================================================ what only these stages have
 
-    /// <summary>The Tuning Cut's echo: it notes where you are, and so many seconds later a slab off the wall has come down
+    /// <summary>Resonance Cut's echo: it notes where you are, and so many seconds later a slab off the wall has come down
     /// just there. Keep moving, and not back the way you came.</summary>
     public sealed class Echo : Hazard
     {
@@ -376,20 +393,31 @@ namespace StarGyre
             r.edge = look.Edge; r.spin = new Vector3(50f + seed % 3 * 30f, 80f, 40f);
             r.model = new GameObject("Slab").transform;
             r.model.SetParent(go.transform, false);
-            MeshKit.Child(r.model, "Rock", MeshKit.Ico(2.1f, 1, 0.3f, seed % 6), Look.Lit(Color.Lerp(look.Body, new Color(1f, 0.85f, 0.8f), 0.5f), 0.22f), Vector3.zero, new Vector3(seed * 50f, seed * 70f, 0f)).transform.localScale = new Vector3(1.1f, 0.8f, 0.9f);
-            r.hot = new MeshRenderer[9];
+            Color stone = Color.Lerp(look.Body, new Color(0.6f, 0.5f, 0.55f), 0.3f);
+            var body = new Sculpt();
+            body.Lump(Vector3.zero, new Vector3(2.15f, 1.6f, 1.8f), Quaternion.Euler(seed * 50f, seed * 70f, 0f), 0.24f, 9, 7);
+            for (int i = 0; i < 4; i++)              // broken corners of the strata it was torn from
+            {
+                Vector3 way = Quaternion.Euler(seed * 40f + i * 95f, i * 137f, 0f) * Vector3.right;
+                body.Box(Vector3.Scale(way, new Vector3(1.5f, 1.1f, 1.25f)), new Vector3(1.3f, 0.7f, 1.1f), Quaternion.LookRotation(way) * Quaternion.Euler(20f, 0f, i * 40f));
+            }
+            Forms.Put(r.model, "Rock", body, Skins.Of(Surface.Rock, stone, 4.5f, 0.12f));
+            r.hot = new MeshRenderer[7];
             for (int i = 0; i < r.hot.Length; i++)
             {
-                // Cracks lying in its skin, all the way round, white hot at the edges.
+                // Cracks lying in its skin, all the way round, still ringing hot.
                 float up = 1f - 2f * (i + 0.5f) / r.hot.Length, round = i * 2.4f, flat = Mathf.Sqrt(1f - up * up);
                 var way = new Vector3(Mathf.Cos(round) * flat, up, Mathf.Sin(round) * flat);
-                Transform c = MeshKit.Child(r.model, "Crack", MeshKit.Octa(0.16f, 1.25f, 0.5f), Look.Glow(look.Edge, 2.4f), Vector3.Scale(way, new Vector3(1.95f, 1.45f, 1.6f)), Vector3.zero).transform;
+                var crack = new Sculpt();
+                crack.Tube(new[] { new Vector3(-0.15f, -1.1f, 0f), new Vector3(0.12f, -0.4f, 0.1f), new Vector3(-0.1f, 0.25f, 0.1f), new Vector3(0.2f, 1.1f, 0f) }, new[] { 0f, 0.12f, 0.1f, 0f }, 4);
+                Transform c = Forms.Put(r.model, "Crack", crack, Look.Glow(look.Edge, 2.4f));
+                c.localPosition = Vector3.Scale(way, new Vector3(2f, 1.55f, 1.7f));
                 c.localRotation = Quaternion.LookRotation(way) * Quaternion.Euler(0f, 0f, i * 55f);
                 r.hot[i] = c.GetComponent<MeshRenderer>();
             }
             r.ember = MeshKit.Child(go.transform, "Ember", Look.HaloCard, Look.Halo(look.Edge, 0.5f), new Vector3(0f, 0f, 1.5f), Vector3.zero, 9f).GetComponent<MeshRenderer>();
-            for (int i = 0; i < 3; i++)
-                MeshKit.Child(go.transform, "Chip", MeshKit.Ico(0.45f, 0, 0.3f, i), Look.Lit(look.Body, 0.1f), new Vector3(Mathf.Cos(i * 2.1f) * 2.7f, Mathf.Sin(i * 2.1f) * 2.7f, 2f + i), Vector3.zero);
+            for (int i = 0; i < 4; i++)
+                MeshKit.Child(go.transform, "Chip", MeshKit.Ico(0.5f, 0, 0.3f, i), Skins.Of(Surface.Rock, stone, 2f, 0.1f), new Vector3(Mathf.Cos(i * 1.7f) * 2.8f, Mathf.Sin(i * 1.7f) * 2.8f, 2f + i), new Vector3(i * 40f, i * 70f, 0f), 0.6f + 0.2f * i);
             r.Place();
             return r;
         }
@@ -419,6 +447,7 @@ namespace StarGyre
             if (Z < -14f) Remove();
         }
 
+        void OnDestroy() => MeshKit.ReleaseOwned(gameObject);
         protected override bool Touches(Vector2 p, float hull) => (p - new Vector2(Mathf.Cos(angle), Mathf.Sin(angle))).magnitude < Radius + hull;
         public override bool Threatens(float a, float within) => left < within && left > -0.1f && Mathf.Abs(Tunnel.Delta(angle, a)) < Radius + 0.12f;
 
@@ -431,7 +460,7 @@ namespace StarGyre
     }
 
     /// <summary>
-    /// Glowworm threads hung across the tunnel here and there. They don't kill: one that brushes the ship comes away with it
+    /// Baited threads hung across the tunnel here and there. They don't kill: one that brushes the ship comes away with it
     /// and drags, for a second and a half or until a roll shakes it off.
     /// </summary>
     public sealed class StickyThreads : Hazard
@@ -459,9 +488,12 @@ namespace StarGyre
                 Transform c = s.cords[i] = new GameObject("Thread").transform;
                 c.SetParent(s.curtain, false);
                 c.localPosition = new Vector3(xs[i], 0f, 0f);
-                MeshKit.Child(c, "Silk", MeshKit.Box(new Vector3(0.012f, 4.4f, 0.012f)), Look.Glow(Pale, 0.8f), new Vector3(0f, 0.9f, 0f), Vector3.zero);
-                for (int k = 0; k < 11; k++)
-                    MeshKit.Child(c, "Light", MeshKit.Octa(0.026f, 0.045f, 0.026f), Look.Glow(Pale, k % 3 == 0 ? 2.6f : 1.5f), new Vector3(0f, -1.2f + k * 0.26f + 0.06f * Mathf.Sin(k * 5f + i), 0f), Vector3.zero);
+                Sculpt silk = new Sculpt(), lights = new Sculpt();
+                silk.Tube(new[] { new Vector3(0f, 3.1f, 0f), new Vector3(0.02f, 1.2f, 0f), new Vector3(-0.015f, 0f, 0f), new Vector3(0f, -1.35f, 0f) }, new[] { 0.007f, 0.007f, 0.006f, 0f }, 4);
+                for (int k = 0; k < 12; k++) lights.Lump(new Vector3(0.004f * (k % 3 - 1), -1.2f + k * 0.25f + 0.07f * Mathf.Sin(k * 5f + i), 0f), Vector3.one * (k % 3 == 0 ? 0.021f : 0.012f), Quaternion.identity, 0f, 5, 3);
+                Forms.Put(c, "Silk", silk, Look.Glow(Pale, 0.7f));
+                Forms.Put(c, "Lights", lights, Look.Glow(Pale, 2.3f));
+                for (int k = 0; k < 12; k += 3) MeshKit.Child(c, "Gleam", Look.HaloCard, Look.Halo(Pale, 0.35f), new Vector3(0f, -1.2f + k * 0.25f + 0.07f * Mathf.Sin(k * 5f + i), 0.01f), Vector3.zero, 0.24f);
             }
             s.tangle = new GameObject("Tangle").transform;
             s.tangle.SetParent(go.transform, false);
@@ -471,7 +503,7 @@ namespace StarGyre
                 t.SetParent(s.tangle, false);
                 t.localRotation = Quaternion.Euler(0f, 0f, (k - 1) * 16f);
                 MeshKit.Child(t, "Silk", MeshKit.Pyramid(4, 0.09f, 7f), Look.Glow(Pale, 1.4f), new Vector3((k - 1) * 0.5f, 0f, 0.2f), Vector3.zero);     // runs to a point
-                for (int b = 1; b < 5; b++) MeshKit.Child(t, "Light", MeshKit.Octa(0.13f, 0.2f, 0.13f), Look.Glow(Pale, 2.4f), new Vector3((k - 1) * 0.5f, b * 1.1f, 0.1f), Vector3.zero);
+                for (int b = 1; b < 5; b++) MeshKit.Child(t, "Light", MeshKit.Ico(0.1f, 1), Look.Glow(Pale, 2.4f), new Vector3((k - 1) * 0.5f, b * 1.1f, 0.1f), Vector3.zero);
             }
             s.tangle.gameObject.SetActive(false);
             s.Draw();
@@ -535,11 +567,12 @@ namespace StarGyre
             return false;
         }
 
+        void OnDestroy() => MeshKit.ReleaseOwned(gameObject);
         public override bool ShotHits(float angle, float prevZ, float zz, Vector3 a, Vector3 b, int damage, Game game) => false;
     }
 
     /// <summary>
-    /// The falls' set piece: the cavern wall comes up covered in blue lights, and along it they go out, from far off toward
+    /// Lumen Falls' set piece: the cavern wall comes up covered in blue lights, and along it they go out, from far off toward
     /// you, in the path of something with long thin legs. Where the wall goes dark is where the next leg comes down.
     /// </summary>
     public sealed class WalkingDark : Hazard
@@ -549,7 +582,7 @@ namespace StarGyre
         const int Steps = 11;
         static readonly Color Blue = new Color(0.25f, 0.8f, 1f);
 
-        sealed class Light { public Transform T; public MeshRenderer R; public float Angle, Radius, Z, On = 1f; }
+        sealed class Light { public Transform T; public MeshRenderer R, Glow; public float Angle, Radius, Z, On = 1f; }
         readonly List<Light> lights = new List<Light>();
         readonly List<(float angle, float born)> legs = new List<(float, float)>();
         ObstacleLook look;
@@ -566,10 +599,10 @@ namespace StarGyre
                 for (int k = 0; k < Round; k++)
                 {
                     var l = new Light { Angle = (k + 0.5f * (i % 2)) * Tunnel.TwoPi / Round + Random.Range(-0.05f, 0.05f), Radius = Random.Range(12.5f, 16.5f), Z = 142f + i * Gap + Random.Range(-4f, 4f) };
-                    l.T = new GameObject("Glowworm").transform;
-                    l.T.SetParent(go.transform, false);
-                    l.R = MeshKit.Child(l.T, "Light", MeshKit.Octa(0.42f, 0.7f, 0.42f), Look.Glow(Blue, 2f), Vector3.zero, Vector3.zero).GetComponent<MeshRenderer>();
-                    MeshKit.Child(l.T, "Thread", MeshKit.Pyramid(4, 0.06f, 3.4f), Look.Lit(Blue * 0.5f, 0.3f), new Vector3(0f, 0.4f, 0f), Vector3.zero);
+                    l.T = Smith.Node(go.transform, "Lure");
+                    l.R = MeshKit.Child(l.T, "Light", MeshKit.Ico(0.26f, 1), Look.Glow(Blue, 2f), Vector3.zero, Vector3.zero).GetComponent<MeshRenderer>();
+                    l.Glow = MeshKit.Child(l.T, "Gleam", Look.HaloCard, Look.Halo(Blue, 1f), new Vector3(0f, 0f, 0.1f), Vector3.zero, 4.2f).GetComponent<MeshRenderer>();
+                    MeshKit.Child(l.T, "Thread", MeshKit.Pyramid(4, 0.05f, 4.2f), Look.Lit(Blue * 0.45f, 0.3f), new Vector3(0f, 0.15f, 0f), Vector3.zero);
                     w.lights.Add(l);
                 }
             return w;
@@ -608,7 +641,9 @@ namespace StarGyre
                 if (l.On < 1f) l.On = Mathf.Max(0f, l.On - dt * 7f);
                 Vector3 p = new Vector3(Mathf.Cos(l.Angle) * l.Radius, Mathf.Sin(l.Angle) * l.Radius, l.Z);
                 l.T.localPosition = p + (Railscape.I != null ? Railscape.I.Bend(l.Z) : Vector3.zero);
-                Look.Fade(l.R, Blue * (0.06f + 2f * l.On * (0.8f + 0.2f * Mathf.Sin(age * 3f + l.Angle * 7f))), Color.black, 0.999f);
+                float lit = l.On * (0.8f + 0.2f * Mathf.Sin(age * 3f + l.Angle * 7f));
+                Look.Fade(l.R, Blue * (0.06f + 2f * lit), Color.black, 0.999f);
+                Look.Fade(l.Glow, Blue * (0.5f * lit), Color.black, Mathf.Min(0.999f, Mathf.Clamp01((112f - l.Z) / 40f)));        // it adds its light, so it fades itself in
             }
             if (!any && steps >= Steps) Remove();
         }
@@ -619,61 +654,68 @@ namespace StarGyre
             var d = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
             Obstacle o = Obstacle.Create(transform.parent, "Needle Leg", look, LegSpeed, 0.24f, 300);
             o.Bar(d * 0.45f, d * 2.7f, 0.12f, t => new Obstacle.Pose { Shift = d * (1.1f * (1f - Tunnel.EaseOut((0.95f - t) / 0.25f))), Warn = Mathf.Clamp01((1.6f - t) * 2f) });
-            Color silver = new Color(0.72f, 0.8f, 0.9f), dark = new Color(0.34f, 0.4f, 0.5f);
             return o.Dress((on, i) =>
             {
-                foreach (Transform c in on) if (c.name == "End") c.localScale = Vector3.zero;
-                MeshKit.Child(on, "Needle", MeshKit.Pyramid(5, 0.13f, 1.2f), Look.Lit(silver, 0.25f), new Vector3(-0.35f, 0f, 0f), new Vector3(0f, 0f, 90f));
-                MeshKit.Child(on, "Knee", MeshKit.Ico(0.2f, 1), Look.Lit(dark, 0.1f), new Vector3(-0.2f, 0f, 0f), Vector3.zero);
-                MeshKit.Child(on, "Thigh", MeshKit.Box(new Vector3(2.4f, 0.2f, 0.2f)), Look.Lit(silver, 0.15f), new Vector3(1f, 0f, 0.05f), Vector3.zero);
-                for (int k = 0; k < 4; k++) MeshKit.Child(on, "Band", MeshKit.Box(new Vector3(0.05f, 0.23f, 0.23f)), Look.Lit(dark, 0.1f), new Vector3(0.1f + k * 0.3f, 0f, 0.05f), Vector3.zero);
+                foreach (Transform c in on) { if (c.name == "End") c.localScale = Vector3.zero; else if (c.name == "Edge") c.localScale = new Vector3(c.localScale.x, 0.012f, 0.04f); }
+                // The needle to the knee, then the limb it hangs from, on up out of the light.
+                Sculpt needle = new Sculpt(), limb = new Sculpt();
+                needle.Tube(new[] { new Vector3(-1.2f, 0f, 0f), new Vector3(-0.85f, 0f, 0f), new Vector3(-0.35f, 0f, 0f), new Vector3(0.1f, 0f, 0f) }, new[] { 0f, 0.075f, 0.13f, 0.09f }, 7);
+                for (int k = 0; k < 4; k++) for (int s = -1; s <= 1; s += 2) needle.Thorn(new Vector3(-0.75f + 0.2f * k, s * (0.06f + 0.015f * k), 0f), new Vector3(0.14f, s * 0.07f, 0f), new Vector3(0.09f, 0f, 0f), 0.03f);
+                limb.Lump(new Vector3(0.14f, 0f, 0f), new Vector3(0.2f, 0.17f, 0.17f), Quaternion.identity, 0.08f, 8, 5);
+                limb.Tube(new[] { new Vector3(0.14f, 0f, 0f), new Vector3(0.7f, 0.05f, 0.06f), new Vector3(1.6f, 0.08f, 0.2f), new Vector3(2.8f, 0f, 0.4f) }, new[] { 0.1f, 0.16f, 0.13f, 0.1f }, 8);
+                on.gameObject.AddComponent<OwnMeshes>();
+                Forms.Put(on, "Needle", needle, Skins.Grown(Surface.Plate, new Color(0.4f, 0.45f, 0.53f), 0.5f, 0.1f));
+                Forms.Put(on, "Limb", limb, Skins.Grown(Surface.Hide, new Color(0.17f, 0.2f, 0.28f), 0.6f, 0.08f));
             }, true);
         }
 
+        void OnDestroy() => MeshKit.ReleaseOwned(gameObject);
         public override bool ShotHits(float angle, float prevZ, float z, Vector3 a, Vector3 b, int damage, Game game) => false;
     }
 
     /// <summary>
-    /// The Organ Pipes' tune: a basalt column for every note, thrust out of the wall at that note's place and sounding as it
-    /// goes; the high ones, BIM, come right across, and for you. With ranks, pillars stand along both walls of the canyon and
-    /// jump and light to the same notes.
+    /// The Pipes' columns: basalt thrust out of the wall in a fixed sequence, each at its own place on the ring, with a report
+    /// as it goes; the high ones come right across, and for you. With ranks, pillars stand along both walls of the canyon
+    /// and jump and light to the same signal.
     /// </summary>
-    public sealed class Organ : Hazard
+    public sealed class ColumnRow : Hazard
     {
         const float Lands = 0.8f, Gap = 12f;
         const int Pillars = 15;
-        sealed class Pillar { public Transform T; public MeshRenderer Crown; public float X, Z, Jump; public int Note; }
+        sealed class Pillar { public Transform T; public MeshRenderer Crown; public float X, Z, Jump; public int Place; }
 
         readonly List<Pillar> pillars = new List<Pillar>();
         ObstacleLook look;
-        int[] tune;
+        int[] order;
         float beat, speed, age;
         int sent, sounded, second;
 
-        /// <summary>second: a second hand, playing this many notes higher at the same time.</summary>
-        public static Organ Create(Transform parent, ObstacleLook look, int[] tune, float beat, float speed, bool ranks, int second)
+        /// <summary>second: a second row, striking this many places further on at the same time.</summary>
+        public static ColumnRow Create(Transform parent, ObstacleLook look, int[] order, float beat, float speed, bool ranks, int second)
         {
-            var go = new GameObject("Organ");
+            var go = new GameObject("Column Row");
             go.transform.SetParent(parent, false);
-            var o = go.AddComponent<Organ>();
-            o.look = look; o.tune = tune; o.beat = beat; o.speed = speed; o.second = second;
+            var o = go.AddComponent<ColumnRow>();
+            o.look = look; o.order = order; o.beat = beat; o.speed = speed; o.second = second;
             if (ranks)
                 for (int i = 0; i < Pillars; i++)
                     for (int s = -1; s <= 1; s += 2)
                     {
-                        var p = new Pillar { X = s * (14.5f + 2.5f * (i % 3)), Z = 145f + i * Gap + (s > 0 ? Gap * 0.5f : 0f), Note = s < 0 ? i % 4 : 4 + i % 4 };
+                        var p = new Pillar { X = s * (14.5f + 2.5f * (i % 3)), Z = 145f + i * Gap + (s > 0 ? Gap * 0.5f : 0f), Place = s < 0 ? i % 4 : 4 + i % 4 };
                         p.T = new GameObject("Pillar").transform;
                         p.T.SetParent(go.transform, false);
-                        for (int k = 0; k < 3; k++)
-                            MeshKit.Child(p.T, "Basalt", Hex, Look.Lit(new Color(0.62f, 0.52f, 0.8f) * (0.85f + 0.12f * k), 0.12f), new Vector3((k - 1) * 3.6f, -22f - Mathf.Abs(k - 1) * 3f - k, (k % 2) * 2.4f), new Vector3(90f, 0f, 0f)).transform.localScale = new Vector3(2.3f, 2.3f, 44f);
-                        p.Crown = MeshKit.Child(p.T, "Crown", Hex, Look.Glow(NoteColor(p.Note), 1f), new Vector3(0f, -0.4f, 2.4f), new Vector3(90f, 0f, 0f)).GetComponent<MeshRenderer>();
-                        p.Crown.transform.localScale = new Vector3(2.45f, 2.45f, 1.6f);
+                        for (int k = 0; k < 4; k++)
+                            MeshKit.Child(p.T, "Basalt", Hex, Skins.Of(Surface.Rock, new Color(0.27f, 0.24f, 0.36f) * (0.8f + 0.13f * k), 7f, 0.05f), new Vector3((k - 1.3f) * 3.1f, -22f - Mathf.Abs(k - 1) * 2.6f - k, (k % 2) * 2.4f), new Vector3(90f, 0f, 0f)).transform.localScale = new Vector3(2.3f, 2.3f, 44f);
+                        // A collar of heat under the cap, where it grinds against the wall.
+                        p.Crown = MeshKit.Child(p.T, "Heat", Hex, Look.Glow(Heat(p.Place), 1f), new Vector3(-0.93f, -1.6f, 0f), new Vector3(90f, 0f, 0f)).GetComponent<MeshRenderer>();
+                        p.Crown.transform.localScale = new Vector3(2.36f, 2.36f, 0.35f);
                         o.pillars.Add(p);
                     }
             return o;
         }
 
-        static Color NoteColor(int note) => Color.HSVToRGB(Mathf.Repeat(0.88f - note * 0.09f, 1f), 0.75f, 1f);
+        /// <summary>Low places smoulder, high ones burn white: how near the top of the sequence it is.</summary>
+        static Color Heat(int place) => Color.Lerp(new Color(0.95f, 0.16f, 0.3f), new Color(1f, 0.62f, 0.72f), Mathf.Clamp01(place / 7f));
 
         static Mesh hex;
         /// <summary>A six-sided column along z, flat at both ends.</summary>
@@ -684,26 +726,26 @@ namespace StarGyre
         public override void Tick(float dt, Game game)
         {
             age += dt;
-            while (sent < tune.Length && age >= sent * beat)
+            while (sent < order.Length && age >= sent * beat)
             {
-                int n = tune[sent];
+                int n = order[sent];
                 if (n >= 0)
                 {
-                    // Low notes keep to their places. BIM comes for wherever you were when it set off, and right across.
-                    game.AddHazard(n >= 5 ? Pipe(n, true, game.Player.Angle) : Pipe(n, false, Act04B.NoteAngle(n)));
-                    if (second > 0) game.AddHazard(Pipe((n + second) % 8, false, Act04B.NoteAngle(n + second)));
+                    // Low ones keep to their places. A high one comes for wherever you were when it set off, and right across.
+                    game.AddHazard(n >= 5 ? Column(n, true, game.Player.Angle) : Column(n, false, Act04B.PlaceAngle(n)));
+                    if (second > 0) game.AddHazard(Column((n + second) % 8, false, Act04B.PlaceAngle(n + second)));
                 }
                 sent++;
             }
-            while (sounded < tune.Length && age >= sounded * beat + ArrivesAfter - Lands)
+            while (sounded < order.Length && age >= sounded * beat + ArrivesAfter - Lands)
             {
-                int n = tune[sounded++];
+                int n = order[sounded++];
                 if (n < 0) continue;
-                AudioHub.I.Play(Sfx.Ping, 1f, Act04B.NotePitch(n));
-                AudioHub.I.Play(Sfx.Boom, n >= 5 ? 0.55f : 0.3f, 0.6f + 0.08f * n);
-                foreach (Pillar p in pillars) if (p.Note == n) p.Jump = 1f;
+                bool quick = sounded >= 2 && order[sounded - 2] >= 0 || sounded < order.Length && order[sounded] >= 0;        // the short beats ring higher
+                AudioHub.I.Play(n >= 5 ? Sfx.BigBoom : Sfx.Boom, 0.75f, quick ? 1.15f : 0.55f);
+                foreach (Pillar p in pillars) if (p.Place == n) p.Jump = 1f;
             }
-            float ends = tune.Length * beat + ArrivesAfter;
+            float ends = order.Length * beat + ArrivesAfter;
             bool any = false;
             foreach (Pillar p in pillars)
             {
@@ -717,17 +759,17 @@ namespace StarGyre
                 p.Jump = Mathf.MoveTowards(p.Jump, 0f, dt * 1.6f);
                 float up = Tunnel.EaseInOut(p.Jump);
                 Vector3 bend = Railscape.I != null ? Railscape.I.Bend(p.Z) : Vector3.zero;
-                p.T.localPosition = new Vector3(p.X, -8f + p.Note % 4 * 2.6f + 6.5f * up, p.Z) + bend;
-                Look.Fade(p.Crown, NoteColor(p.Note) * (0.75f + 2f * up), Color.black, 0.999f);
+                p.T.localPosition = new Vector3(p.X, -8f + p.Place % 4 * 2.6f + 6.5f * up, p.Z) + bend;
+                Look.Fade(p.Crown, Heat(p.Place) * (0.75f + 2f * up), Color.black, 0.999f);
             }
             if (age > ends && !any) Remove();
         }
 
-        Obstacle Pipe(int note, bool across, float a)
+        Obstacle Column(int place, bool across, float a)
         {
             float tip = across ? -1.5f : 0.42f, half = across ? 0.2f : 0.25f;
             var d = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
-            Obstacle o = Obstacle.Create(transform.parent, across ? "Bim" : "Pipe", look, speed, 0.4f, 200);
+            Obstacle o = Obstacle.Create(transform.parent, across ? "Crossing Column" : "Column", look, speed, 0.4f, 200);
             o.Bar(d * tip, d * 2.5f, half, t => new Obstacle.Pose
             {
                 Shift = d * ((1.6f - tip) * (1f - Tunnel.EaseOut((Lands + 0.12f - t) / 0.22f))), Warn = Mathf.Clamp01((Lands + 0.7f - t) * 3f)
@@ -735,16 +777,27 @@ namespace StarGyre
             float len = 2.5f - tip;
             return o.Dress((on, i) =>
             {
-                Color c = NoteColor(note);
-                for (int k = 0; k < 3; k++)       // three columns grown together, the middle one longest
+                Color c = Heat(place);
+                Material rock = Skins.Grown(Surface.Rock, look.Body, 0.9f, 0.1f), dark = Skins.Grown(Surface.Rock, look.Body * 0.6f, 0.9f, 0.08f);
+                // Columns grown together, the middle one longest, each a stack of six-sided drums as basalt breaks; the drums
+                // nearest the end still glow in their joints.
+                Sculpt light = new Sculpt(), shade = new Sculpt(), joints = new Sculpt();
+                for (int k = 0; k < 5; k++)
                 {
-                    float thin = half * (k == 1 ? 1f : 0.72f), cut = k == 1 ? 0f : 0.22f;
-                    Transform col = MeshKit.Child(on, "Basalt", Hex, Look.Lit(Color.Lerp(look.Body, Color.white, 0.08f * k), 0.1f), new Vector3(cut * 0.5f, (k - 1) * half * 0.55f, k == 1 ? -0.02f : 0.12f), new Vector3(0f, 90f, 0f)).transform;
-                    col.localScale = new Vector3(thin * 0.75f, thin, len - cut);
+                    float off = (k - 2) * 0.46f * half * 1.05f, thin = half * (k == 2 ? 0.5f : k % 2 == 1 ? 0.44f : 0.36f), x = -len * 0.5f + (k == 2 ? 0f : k % 2 == 1 ? 0.1f + 0.05f * k : 0.28f + 0.04f * k), z = k == 2 ? -0.1f : k % 2 == 1 ? -0.02f : 0.08f;
+                    for (int j = 0; x < len * 0.5f; j++)
+                    {
+                        float h = Forms.Hash(place * 7 + k, j), drum = Mathf.Min(0.2f + 0.2f * h, len * 0.5f - x + 0.02f), r = thin * (0.94f + 0.12f * h);
+                        ((j + k) % 3 == 0 ? shade : light).Tube(new[] { new Vector3(x, off, z), new Vector3(x + 0.02f, off, z), new Vector3(x + drum - 0.025f, off, z), new Vector3(x + drum - 0.005f, off, z) }, new[] { r * 0.86f, r, r, r * 0.86f }, 6);
+                        if (j < 3) joints.Tube(new[] { new Vector3(x + drum - 0.03f, off, z), new Vector3(x + drum + 0.03f, off, z) }, new[] { r * 0.9f, r * 0.9f }, 6);
+                        x += drum;
+                    }
                 }
-                Transform cap = MeshKit.Child(on, "Mouth", Hex, Look.Glow(c, 2.2f), new Vector3(-len * 0.5f, 0f, -0.02f), new Vector3(0f, 90f, 0f)).transform;
-                cap.localScale = new Vector3(half * 0.8f, half * 1.05f, 0.12f);
-                for (int k = 0; k < 3; k++) MeshKit.Child(on, "Stop", MeshKit.Box(new Vector3(0.05f, half * 1.2f, 0.05f)), Look.Glow(c, 1.6f), new Vector3(-len * 0.5f + 0.35f + k * 0.3f, 0f, -half * 0.8f), Vector3.zero);
+                on.gameObject.AddComponent<OwnMeshes>();
+                Forms.Put(on, "Basalt", light, rock);
+                Forms.Put(on, "Dark Basalt", shade, dark);
+                Forms.Put(on, "Joints", joints, Look.Glow(c, 1.8f));
+                foreach (Transform t in on) if (t.name == "Edge") t.localScale = new Vector3(t.localScale.x, 0.014f, 0.05f);
             }, true);
         }
 
@@ -752,27 +805,36 @@ namespace StarGyre
     }
 
     /// <summary>
-    /// The Lull's lights, coming in a ring: warm, soft and all alike, except that some are speaking. A speaking one opens and
-    /// shuts its mouth, says something, and is as solid as rock; a silent one is only light, and you fly through it.
+    /// The Lull's lights, coming in a ring: warm, soft and all alike, except that some are speaking. A speaking one is a husk
+    /// of shell round a lit throat, opening as it talks, and as solid as rock; a silent one is only light, and you fly
+    /// through it.
     /// </summary>
-    public sealed class Voices : Hazard
+    public sealed class Callers : Hazard
     {
-        const float Size = 0.23f;
-        static readonly string[] Words = { "Sixpence", "come home", "Tolly", "courier", "come in", "it's late", "supper", "this way" };
-        static readonly Color Mouth = new Color(1f, 0.2f, 0.1f);
+        const float Size = 0.23f, Joined = 26f;        // nearer than this they are on the line of fire, and stop shots
+        static readonly string[] Words = { "Kestrel", "come home", "Ines", "Captain", "come in", "respond", "Outer Relay", "this way" };
+        static readonly Color Red = new Color(1f, 0.2f, 0.1f);
 
-        sealed class One { public float Angle, Beat; public bool Speaks; public Transform T, Up, Glow; public MeshRenderer Tongue, Halo; }
+        sealed class One { public float Angle, Beat; public bool Speaks; public Transform T, Glow; public Transform[] Shell; public MeshRenderer Throat, Halo; }
         readonly List<One> all = new List<One>();
         float left, speed, spin, age, next = 0.4f;
         int word;
         Color warm;
+        Mesh plate, rim;
 
-        public static Voices Create(Transform parent, float first, string who, float speed, float spin, Color warm)
+        public static Callers Create(Transform parent, float first, string who, float speed, float spin, Color warm)
         {
-            var go = new GameObject("Voices");
+            var go = new GameObject("Callers");
             go.transform.SetParent(parent, false);
-            var v = go.AddComponent<Voices>();
+            var v = go.AddComponent<Callers>();
             v.speed = speed; v.spin = spin; v.warm = warm; v.left = SpawnZ / speed; v.word = Random.Range(0, Words.Length);
+            // One plate of the husk: from its root behind, out round the side, to a hooked lip in front.
+            var s = new Sculpt();
+            s.Wedge(new Vector3(Size * 0.32f, 0f, 0.1f), new Vector3(Size * 0.8f, 0f, 0.02f), 0.05f, 0.105f, 0.03f, 0.05f);
+            s.Wedge(new Vector3(Size * 0.72f, 0f, -0.02f), new Vector3(Size * 0.98f, 0f, -0.06f), 0.105f, 0.05f, 0.05f, 0.035f);
+            s.Tube(new[] { new Vector3(Size * 0.92f, 0f, -0.05f), new Vector3(Size * 0.8f, 0f, -0.15f), new Vector3(Size * 0.5f, 0f, -0.2f), new Vector3(Size * 0.12f, 0f, -0.17f) }, new[] { 0.055f, 0.06f, 0.045f, 0f }, 5);      // folded in over the throat
+            v.plate = s.Done("husk");
+            v.rim = MeshKit.Arc(Size * 0.98f, Size * 1.04f, 0f, Tunnel.TwoPi, 26, 0.03f);
             for (int i = 0; i < who.Length; i++)
                 if (who[i] != ' ') v.all.Add(v.Make(first + i * Tunnel.TwoPi / who.Length, who[i] == 'S', i));
             v.Draw();
@@ -782,28 +844,26 @@ namespace StarGyre
         One Make(float angle, bool speaks, int i)
         {
             var o = new One { Angle = angle, Speaks = speaks, Beat = 6f + 1.3f * (i % 4) };
-            o.T = new GameObject(speaks ? "Speaker" : "Silent").transform;
-            o.T.SetParent(transform, false);
-            o.Glow = MeshKit.Child(o.T, "Soft", Look.HaloCard, Look.Halo(warm, 1f), new Vector3(0f, 0f, -0.05f), Vector3.zero, speaks ? 0.95f : 1.15f).transform;
+            o.T = Smith.Node(transform, speaks ? "Caller" : "Silent");
+            o.Glow = MeshKit.Child(o.T, "Soft", Look.HaloCard, Look.Halo(warm, 1f), new Vector3(0f, 0f, speaks ? 0.12f : -0.05f), Vector3.zero, speaks ? 0.95f : 1.15f).transform;
             o.Halo = o.Glow.GetComponent<MeshRenderer>();
             if (!speaks)
             {
-                MeshKit.Child(o.T, "Wick", MeshKit.Ico(0.045f, 1), Look.Glow(warm, 1.6f), Vector3.zero, Vector3.zero);
+                MeshKit.Child(o.T, "Spark", MeshKit.Ico(0.045f, 1), Look.Glow(warm, 1.6f), Vector3.zero, Vector3.zero);
                 return o;
             }
-            // A round warm face, eyes shut, singing; the red round it is what tells you it is there to be hit.
-            o.Up = MeshKit.Child(o.T, "Face", MeshKit.Ico(Size, 2), Look.Lit(new Color(1f, 0.78f, 0.42f), 0.75f), Vector3.zero, Vector3.zero).transform;
-            if (rim == null) rim = MeshKit.Arc(Size * 0.97f, Size * 1.07f, 0f, Tunnel.TwoPi, 26, 0.03f);
-            MeshKit.Child(o.T, "Rim", rim, Look.Glow(Mouth, 2.2f), new Vector3(0f, 0f, -0.03f), Vector3.zero);
-            for (int s = -1; s <= 1; s += 2)
+            // The red round it is what tells you it is there to be hit.
+            MeshKit.Child(o.T, "Rim", rim, Look.Glow(Red, 2.2f), new Vector3(0f, 0f, 0.02f), Vector3.zero);
+            Material shell = Skins.Grown(Surface.Hide, new Color(0.34f, 0.26f, 0.3f), 0.3f, 0.12f);
+            o.Shell = new Transform[6];
+            for (int k = 0; k < 6; k++)
             {
-                if (lash == null) lash = MeshKit.Arc(0.04f, 0.056f, Mathf.PI * 1.1f, Mathf.PI * 0.8f, 7, 0.02f);
-                MeshKit.Child(o.T, "Lash", lash, Look.Lit(new Color(0.32f, 0.14f, 0.16f)), new Vector3(s * 0.082f, 0.065f, -0.215f), Vector3.zero);
+                o.Shell[k] = Smith.Node(o.T, "Shell");
+                MeshKit.Child(o.Shell[k], "Plate", plate, shell, Vector3.zero, Vector3.zero);
             }
-            o.Tongue = MeshKit.Child(o.T, "Mouth", MeshKit.Ico(0.062f, 1), Look.Glow(new Color(0.75f, 0.06f, 0.05f), 1.2f), new Vector3(0f, -0.075f, -0.2f), Vector3.zero).GetComponent<MeshRenderer>();
+            o.Throat = MeshKit.Child(o.T, "Throat", MeshKit.Ico(Size * 0.42f, 2), Look.Glow(new Color(1f, 0.6f, 0.2f), 1.4f), new Vector3(0f, 0f, 0.05f), Vector3.zero).GetComponent<MeshRenderer>();
             return o;
         }
-        static Mesh rim, lash;
 
         float Z => left * speed;
         float AngleOf(One o, float at) => o.Angle - spin * at;
@@ -816,11 +876,15 @@ namespace StarGyre
             foreach (One o in all)
             {
                 float a = AngleOf(o, left), talk = o.Speaks ? Mathf.Abs(Mathf.Sin(age * o.Beat)) * (0.55f + 0.45f * Mathf.Sin(age * 2.3f + o.Beat)) : 0f;
-                o.T.localPosition = new Vector3(Mathf.Cos(a), Mathf.Sin(a) + (o.Speaks ? 0.02f * talk : 0.03f * Mathf.Sin(age * 1.2f + o.Angle)), 0f);
+                // They drift in from wide of the line of fire, and close up into their ring as they near.
+                Vector3 wide = Entries.Drift(a, z) - Tunnel.Point(a, z);
+                float full = Mathf.Lerp(1f, Mathf.Min(1.9f, Tunnel.RingRadius / scale * 0.75f), Mathf.Clamp01((z - Joined) / 30f));      // and no smaller for being far off than a thing that size should be
+                o.T.localPosition = new Vector3(Mathf.Cos(a) + wide.x / scale, Mathf.Sin(a) + wide.y / scale + (o.Speaks ? 0.02f * talk : 0.03f * Mathf.Sin(age * 1.2f + o.Angle)), 0f);
+                o.T.localScale = Vector3.one * full;
                 Look.Fade(o.Halo, warm * ((o.Speaks ? 0.35f + 0.5f * talk : 0.75f) * dim), Color.black, Mathf.Min(near, 0.999f));
                 if (!o.Speaks) continue;
-                o.Up.localScale = new Vector3(1f - 0.03f * talk, 1f + 0.05f * talk, 1f);
-                o.Tongue.transform.localScale = new Vector3(1.1f - 0.35f * talk, 0.18f + 1.25f * talk, 0.6f);
+                for (int k = 0; k < o.Shell.Length; k++) o.Shell[k].localRotation = Quaternion.Euler(0f, 0f, k * 60f + o.Beat * 40f) * Quaternion.Euler(0f, 6f - 34f * talk, 0f);
+                Look.Fade(o.Throat, new Color(1f, 0.55f, 0.18f) * ((0.9f + 1.8f * talk) * dim), Color.black, 0.999f);
             }
         }
 
@@ -837,7 +901,7 @@ namespace StarGyre
                 if (talkers.Count > 0)
                 {
                     game.Popups.Add((talkers[word % talkers.Count].T.position, Words[word % Words.Length], 0.8f));
-                    AudioHub.I.Play(Sfx.Flick, 0.3f, 0.5f + 0.13f * (word % 5));
+                    AudioHub.I.Play(Sfx.Flick, 0.3f, 0.4f + 0.08f * (word % 5));
                     word += 3;
                 }
             }
@@ -860,102 +924,154 @@ namespace StarGyre
 
         public override bool ShotHits(float angle, float prevZ, float z, Vector3 a, Vector3 b, int damage, Game game)
         {
-            if (prevZ > Z || z < Z || !Meets(new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)), 0.01f, left)) return false;
-            Effects.I.Sparks(Tunnel.Point(angle, Z), Mouth, 2);
+            if (Z > Joined || prevZ > Z || z < Z || !Meets(new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)), 0.01f, left)) return false;
+            Effects.I.Sparks(Tunnel.Point(angle, Z), Red, 2);
             return true;
         }
+
+        void OnDestroy() => MeshKit.ReleaseOwned(gameObject);
     }
 
     /// <summary>
-    /// The Lull's set piece: Farthing Relay out of the fog, its wheel turning and every window warm, where it cannot be. It
-    /// comes close enough to see in; then the windows go out one by one, and what goes by is a dark shape in the fog.
+    /// The Lull's set piece: Outer Relay out of the dust, its ring turning and its docking lights on, where it cannot be. It
+    /// comes close enough to read the hull; then the lights go out section by section, and what goes by is a dark shape.
     /// </summary>
-    public sealed class FarthingMirage : Hazard
+    public sealed class RelayMirage : Hazard
     {
         const float From = 172f, Seconds = 17f;
-        readonly List<MeshRenderer> windows = new List<MeshRenderer>(), hull = new List<MeshRenderer>();
-        readonly List<Color> tint = new List<Color>();
-        static readonly Color Warm = new Color(1f, 0.66f, 0.26f), Shell = new Color(0.86f, 0.8f, 0.82f), Trim = new Color(0.62f, 0.46f, 0.5f);
-        Transform wheel, dish;
+        const int Sectors = 16;
+        readonly List<MeshRenderer> lights = new List<MeshRenderer>(), hull = new List<MeshRenderer>(), dock = new List<MeshRenderer>();
+        static readonly Color Warm = new Color(1f, 0.72f, 0.36f), Shell = new Color(0.58f, 0.6f, 0.68f), Dull = new Color(0.32f, 0.33f, 0.41f), Trim = new Color(0.42f, 0.24f, 0.13f);
+        Transform ring, dish;
         float age;
         int dark;
 
-        public static FarthingMirage Create(Transform parent)
+        public static RelayMirage Create(Transform parent)
         {
-            var go = new GameObject("Farthing Relay");
+            var go = new GameObject("Outer Relay");
             go.transform.SetParent(parent, false);
-            var f = go.AddComponent<FarthingMirage>();
+            var f = go.AddComponent<RelayMirage>();
             f.Build();
             f.Place();
             return f;
         }
 
-        Transform Put(Transform on, string name, Mesh mesh, Color c, Vector3 at, Vector3 turn = default)
-        {
-            MeshRenderer r = MeshKit.Child(on, name, mesh, Look.Lit(c, 0.5f), at, turn).GetComponent<MeshRenderer>();
-            hull.Add(r); tint.Add(c);
-            return r.transform;
-        }
-        void Window(Transform on, Vector3 at, float degrees = 0f, float size = 0.8f) =>
-            windows.Add(MeshKit.Child(on, "Window", MeshKit.Box(new Vector3(size * 1.3f, size * 1.6f, 0.3f)), Look.Glow(Warm, 2.2f), at, new Vector3(0f, 0f, degrees)).GetComponent<MeshRenderer>());
+        void Put(Transform on, string name, Sculpt s, Color c, float tile) => hull.Add(Forms.Put(on, name, s, Skins.Of(Surface.Plate, c, tile, 0.12f)).GetComponent<MeshRenderer>());
+        void Lit(Transform on, Sculpt s) => lights.Add(Forms.Put(on, "Lights", s, Look.Glow(Warm, 1.9f)).GetComponent<MeshRenderer>());
 
         void Build()
         {
-            // The house: a stubby tower with a lit porch, a chimney and rows of windows.
-            Put(transform, "Tower", MeshKit.Prism(8, 5.5f, 9f, 0.39f), Shell, Vector3.zero);
-            Put(transform, "Collar", MeshKit.Prism(8, 6.4f, 2f, 0.39f), Trim, new Vector3(0f, 0f, 1.5f));
-            Put(transform, "Upper", MeshKit.Box(new Vector3(6.5f, 7f, 6f)), Shell, new Vector3(0f, 7.5f, 0f));
-            Put(transform, "Roof", MeshKit.Pyramid(4, 5.8f, 4f), Trim, new Vector3(0f, 11f, 0f), new Vector3(0f, 45f, 0f));
-            Put(transform, "Chimney", MeshKit.Box(new Vector3(1.1f, 4f, 1.1f)), Shell, new Vector3(2.4f, 13f, 0f));
-            Put(transform, "Mast", MeshKit.Box(new Vector3(0.35f, 14f, 0.35f)), Trim, new Vector3(-2.6f, 17f, 0f));
-            for (int x = -1; x <= 1; x++) for (int y = 0; y < 2; y++) Window(transform, new Vector3(x * 1.9f, 6f + y * 2.8f, -3.1f), 0f, 1f);
-            for (int i = 0; i < 6; i++) { float a = i * Mathf.PI / 3f; Window(transform, new Vector3(Mathf.Cos(a) * 3.4f, Mathf.Sin(a) * 3.4f, -5.2f), 0f, 1.1f); }
-            // The wheel it turns in, windows all round.
-            wheel = new GameObject("Wheel").transform;
-            wheel.SetParent(transform, false);
-            Put(wheel, "Rim", MeshKit.Arc(15.5f, 18.5f, 0f, Tunnel.TwoPi, 32, 3.4f), Shell, new Vector3(0f, 0f, 3f));
-            Put(wheel, "Rail", MeshKit.Arc(18.5f, 19.3f, 0f, Tunnel.TwoPi, 32, 1.4f), Trim, new Vector3(0f, 0f, 3f));
-            for (int i = 0; i < 6; i++)
+            BuildSpine();
+            // The ring the crew lives in: plated sectors with a gap of truss between, and two decks of windows.
+            ring = Smith.Node(transform, "Ring");
+            Sculpt sector = new Sculpt(), armour = new Sculpt(), truss = new Sculpt();
+            for (int k = 0; k < Sectors; k++)
             {
-                float a = i * Mathf.PI / 3f;
-                Put(wheel, "Spoke", MeshKit.Box(new Vector3(11f, 1f, 1f)), Trim, new Vector3(Mathf.Cos(a) * 10.5f, Mathf.Sin(a) * 10.5f, 3f), new Vector3(0f, 0f, a * Mathf.Rad2Deg));
+                float a = k * Tunnel.TwoPi / Sectors, step = Tunnel.TwoPi / Sectors, mid = a + step * 0.5f;
+                Sculpt on = k % 4 == 0 ? armour : sector;
+                float w = k % 4 == 0 ? 2.1f : 1.6f;
+                on.Wedge(Around.At(a + 0.03f, 17f, 3f), Around.At(mid, 17.3f, 3f), w, w, 1.9f, 2f).Wedge(Around.At(mid, 17.3f, 3f), Around.At(a + step - 0.03f, 17f, 3f), w, w, 2f, 1.9f);
+                truss.Beam(Around.At(a - 0.05f, 15.8f, 2.2f), Around.At(a + 0.05f, 18.2f, 2.2f), 0.3f).Beam(Around.At(a - 0.05f, 18.2f, 2.2f), Around.At(a + 0.05f, 15.8f, 2.2f), 0.3f);
+                armour.Box(Around.At(mid, 18.9f, 3f), new Vector3(0.7f, 2.6f, 1.6f), Quaternion.Euler(0f, 0f, mid * Mathf.Rad2Deg));
+                var windows = new Sculpt();
+                for (int row = 0; row < 2; row++)
+                    for (int i = 0; i < 9; i++)
+                    {
+                        if (Forms.Hash(k * 9 + i, row) < 0.22f) continue;
+                        float t = a + step * (0.12f + 0.76f * i / 8f);
+                        windows.Box(Around.At(t, 16.75f + row * 0.62f, 1.0f), new Vector3(0.24f, 0.36f, 0.24f), Quaternion.Euler(0f, 0f, t * Mathf.Rad2Deg));
+                    }
+                Lit(ring, windows);
             }
-            for (int i = 0; i < 28; i++)
+            for (int k = 0; k < 4; k++)              // four spokes, each a lift shaft in its bracing
             {
-                float a = (i + 0.5f) * Tunnel.TwoPi / 28f;
-                if (i % 7 != 6) Window(wheel, new Vector3(Mathf.Cos(a) * 17f, Mathf.Sin(a) * 17f, 1.2f), a * Mathf.Rad2Deg);
+                float a = k * Mathf.PI * 0.5f + 0.4f;
+                sector.Wedge(Around.At(a, 4.6f, 3f), Around.At(a, 15.6f, 3f), 0.75f, 0.6f, 0.75f, 0.6f);
+                for (int s = -1; s <= 1; s += 2) truss.Beam(Around.At(a + s * 0.2f, 5f, 3.4f), Around.At(a + s * 0.02f, 15.4f, 3.4f), 0.24f);
+                for (int i = 0; i < 6; i++) truss.Beam(Around.At(a - 0.16f + 0.02f * i, 5.6f + 1.7f * i, 3.4f), Around.At(a + 0.14f - 0.02f * i, 6.6f + 1.7f * i, 3.4f), 0.16f);
             }
-            dish = new GameObject("Dish").transform;
-            dish.SetParent(transform, false);
-            dish.localPosition = new Vector3(-2.6f, 24f, 0f);
-            Put(dish, "Bowl", MeshKit.Prism(12, 3.4f, 0.7f), Shell, Vector3.zero, new Vector3(-20f, 25f, 0f));
-            Put(dish, "Horn", MeshKit.Pyramid(4, 0.4f, 2.6f), Trim, new Vector3(0f, 0f, -0.6f), new Vector3(-90f, 0f, 0f));
+            Put(ring, "Sectors", sector, Shell, 4f);
+            Put(ring, "Armour", armour, Dull * 1.3f, 3f);
+            Put(ring, "Truss", truss, Dull, 2f);
+        }
+
+        void BuildSpine()
+        {
+            Sculpt body = new Sculpt(), collar = new Sculpt(), mast = new Sculpt(), panel = new Sculpt(), windows = new Sculpt();
+            // The spine lies along the lane, its docking end toward you: drums, collars, and four arms with berths.
+            float[] z = { -9f, -7.6f, -7.4f, -3f, -2.8f, 0.6f, 0.8f, 6f, 6.2f, 13f }, r = { 1.7f, 2.4f, 3.3f, 3.5f, 4.6f, 4.8f, 3.6f, 3.4f, 2.4f, 1.8f };
+            var p = new Vector3[z.Length];
+            for (int i = 0; i < z.Length; i++) p[i] = new Vector3(0f, 0f, z[i]);
+            body.Tube(p, r, 14);
+            for (int k = 0; k < 14; k++) { float a = k * Tunnel.TwoPi / 14f; collar.Box(Around.At(a, 4.9f, -1.1f), new Vector3(0.5f, 1.2f, 2.6f), Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg)); if (k % 2 == 0) collar.Box(Around.At(a, 3.6f, -5.2f), new Vector3(0.4f, 0.9f, 3f), Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg)); }
+            for (int k = 0; k < 26; k++) { float a = k * Tunnel.TwoPi / 26f; if (Forms.Hash(k, 77) > 0.25f) windows.Box(Around.At(a, 3.95f, -3f), new Vector3(0.42f, 0.3f, 0.3f), Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg)); if (k % 2 == 0) windows.Box(Around.At(a, 2.1f, -7.55f), new Vector3(0.36f, 0.26f, 0.2f), Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg)); }
+            Lit(transform, windows);
+            // The berth: a dark mouth with a lit sill.
+            collar.Tube(new[] { new Vector3(0f, 0f, -9.1f), new Vector3(0f, 0f, -9.6f) }, new[] { 1.9f, 1.5f }, 10);
+            MeshKit.Child(transform, "Berth", MeshKit.Prism(10, 1.15f, 0.2f), Look.Lit(new Color(0.02f, 0.02f, 0.03f)), new Vector3(0f, 0f, -9.65f), Vector3.zero);
+            for (int k = 0; k < 4; k++)
+            {
+                float a = k * Mathf.PI * 0.5f + Mathf.PI * 0.25f;
+                collar.Wedge(Around.At(a, 3.4f, -6f), Around.At(a, 9.2f, -6.8f), 0.7f, 0.45f, 0.6f, 0.4f);
+                body.Box(Around.At(a, 9.6f, -7f), new Vector3(1.4f, 2.6f, 2f), Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg));
+                for (int i = 0; i < 4; i++)          // docking lights, port and starboard, run in along the arm
+                {
+                    MeshRenderer l = MeshKit.Child(transform, "Dock Light", MeshKit.Ico(0.26f, 1), Look.Glow(Mathf.Cos(a) < 0f ? new Color(1f, 0.14f, 0.1f) : new Color(0.15f, 1f, 0.4f), 2.2f), Around.At(a, 9.4f - 1.6f * i, -7.9f + 0.12f * i), Vector3.zero).GetComponent<MeshRenderer>();
+                    dock.Add(l);
+                }
+            }
+            // The mast, its yards, and the great dish; radiators off the far end.
+            mast.Beam(new Vector3(0f, 3f, 3f), new Vector3(0f, 26f, 5f), 0.55f);
+            for (int k = 0; k < 9; k++) mast.Beam(new Vector3(k % 2 == 0 ? -1f : 1f, 4f + 2.3f * k, 4f), new Vector3(k % 2 == 0 ? 1f : -1f, 6.3f + 2.3f * k, 4.2f), 0.2f);
+            for (int s = -1; s <= 1; s += 2)
+            {
+                mast.Beam(new Vector3(s * 1f, 4f, 4f), new Vector3(s * 0.7f, 24f, 5f), 0.26f).Beam(new Vector3(0f, 23f, 5f), new Vector3(s * 5.5f, 24.5f, 5f), 0.3f).Beam(new Vector3(s * 5.5f, 22f, 5f), new Vector3(s * 5.5f, 28f, 5f), 0.18f);
+                for (int k = 0; k < 3; k++) panel.Box(new Vector3(s * (7.4f + 5.2f * k), -0.4f, 13.5f), new Vector3(4.7f, 7.5f, 0.3f), Quaternion.Euler(0f, s * 14f, 0f));
+                mast.Beam(new Vector3(0f, -0.4f, 13f), new Vector3(s * 20f, -0.4f, 13.8f), 0.6f);
+            }
+            dish = Smith.Node(transform, "Dish", new Vector3(0f, 28f, 4f));
+            Sculpt bowl = new Sculpt(), horn = new Sculpt();
+            bowl.Lathe(new[] { new Vector2(0.3f, 1.6f), new Vector2(1.8f, 1.25f), new Vector2(3.4f, 0.5f), new Vector2(4.6f, -0.6f) }, 16, Vector3.zero, Quaternion.Euler(90f, 0f, 0f));
+            for (int k = 0; k < 3; k++) horn.Beam(Around.At(k * 2.09f, 3f, 0.4f), new Vector3(0f, 0f, -3.4f), 0.16f);
+            horn.Lump(new Vector3(0f, 0f, -3.4f), Vector3.one * 0.5f, Quaternion.identity, 0f, 6, 4);
+            Put(dish, "Bowl", bowl, Shell * 1.1f, 2.5f);
+            Put(dish, "Horn", horn, Dull, 2f);
+            Put(transform, "Spine", body, Shell, 4f);
+            Put(transform, "Collars", collar, Dull * 1.3f, 2.4f);
+            Put(transform, "Mast", mast, Dull, 2f);
+            Put(transform, "Radiators", panel, Trim, 2.4f);
         }
 
         float K => age / Seconds;
 
         void Place()
         {
-            // Slowly up out of the fog, a long look at it, then past on the left, well outside the ring.
+            // Slowly up out of the dust, a long look at it, then past on the left, well outside the ring.
             float z = Mathf.Lerp(From, 48f, Tunnel.EaseOut(K / 0.62f)) - 96f * Mathf.Pow(Mathf.Clamp01((K - 0.55f) / 0.45f), 2f);
             Vector3 bend = Railscape.I != null ? Railscape.I.Bend(Mathf.Max(0f, z)) * 0.5f : Vector3.zero;
             transform.position = new Vector3(Mathf.Lerp(-7f, -39f, Tunnel.EaseInOut((K - 0.45f) / 0.5f)), 3f, z) + bend;
+            transform.rotation = Quaternion.Euler(0f, Mathf.Lerp(-16f, 12f, K), 0f);      // never quite square to you, so its length shows
         }
 
         public override void Tick(float dt, Game game)
         {
             age += dt;
             Place();
-            wheel.localRotation = Quaternion.Euler(0f, 0f, age * 9f);
+            ring.localRotation = Quaternion.Euler(0f, 0f, age * 9f);
             dish.localRotation = Quaternion.Euler(0f, 40f * Mathf.Sin(age * 0.5f), 0f);
-            int off = Mathf.FloorToInt(windows.Count * Mathf.Clamp01((K - 0.5f) / 0.32f));
+            int off = Mathf.FloorToInt(lights.Count * Mathf.Clamp01((K - 0.5f) / 0.32f));
             while (dark < off)
             {
-                windows[dark].sharedMaterial = Look.Lit(new Color(0.05f, 0.05f, 0.09f));
-                if (dark++ % 3 == 0) AudioHub.I.Play(Sfx.Ping, 0.35f, 0.5f);
+                lights[dark++].sharedMaterial = Look.Lit(new Color(0.03f, 0.03f, 0.05f));
+                AudioHub.I.Play(Sfx.Hit, 0.35f, 0.35f);
+            }
+            for (int i = 0; i < dock.Count; i++)
+            {
+                bool on = K < 0.82f && Mathf.Repeat(age * 1.1f + (i % 4) * 0.2f, 1f) < 0.45f;      // running in, berth-ward
+                if (dock[i].enabled != on) dock[i].enabled = on;
             }
             float left = 1f - 0.75f * Mathf.Clamp01((K - 0.55f) / 0.3f);
-            if (left < 1f) for (int i = 0; i < hull.Count; i++) Look.Fade(hull[i], tint[i], tint[i] * 0.5f, left);
+            if (left < 1f) foreach (MeshRenderer r in hull) Look.Fade(r, r.sharedMaterial.GetColor("_BaseColor"), r.sharedMaterial.GetColor("_EmissionColor"), left);
             if (K >= 1f) Remove();
         }
 
