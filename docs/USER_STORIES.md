@@ -105,3 +105,12 @@ _Nothing recorded yet._
 | RSG-T82 | 2026-12-18 | feature | closed | Barrel roll shows a ghost ship where it will land on the far side of the ring; Q (or controller Y) inserts a quarter for an extra ship with a coin sound and CREDIT banner | c4fbbc9 |
 | RSG-T83 | 2026-12-18 | feature | closed | Tour flag (--tour): self-playing filmable showcase looping every sector's opening and boss on the autopilot, scores kept off the hi score, Esc quits and other input returns to the title; run menu Tour passes it. SFX for sector-grid move/back, pause/resume, game over and victory. | ac8fbf3 |
 | RSG-T84 | 2026-12-20 | fix | closed | StarGyre bughunt (MAT-T741): a pending game over no longer ends the next run or a won campaign, and a late extra ship respawns instead; quitting from pause or the app saves the hi score and un-ducks the music; per-boss and per-wall arc meshes are freed; a non-lethal shot hit keeps walking the shot list; the tuner overlay pauses a running game | 21d69f6 |
+| RSG-T85 | 2026-12-22 | feature | open | StarGyre polished to production level: real roll, lethal obstacles, sprite enemies, more sectors (owner request 2026-12-22) | — |
+| RSG-T86 | 2026-12-22 | feature | open | Everything you can hit kills you, the barrel roll rolls and recharges, enemies are sprites with polygon parts, and there are more sectors | — |
+| RSG-T87 | 2026-12-22 | feature | open | Barrel roll: landing bracket and ghost removed (where you land is your guess), the ship truly rolls about its nose as it crosses, and the roll runs on a visible recharge bar | — |
+| RSG-T88 | 2026-12-22 | fix | open | Everything solid you run into kills you, mid-roll too: walls, doors, rocks, enemies and lit lasers, judged over their whole thickness and the ship hull width; scenery that only looked like obstacles is taken off the ring | — |
+| RSG-T89 | 2026-12-22 | feature | open | New solid obstacles: girder bars, revolving doors and twisting corridors, added to the existing station sectors | — |
+| RSG-T90 | 2026-12-22 | feature | open | Original animated sprite art for every enemy kind, combined with simple polygon parts | — |
+| RSG-T91 | 2026-12-22 | feature | open | Sectors 16-20, each with its own scenery, enemies, obstacle and boss | — |
+| RSG-T92 | 2026-12-22 | docs | open | README, site and screenshots match the production pass | — |
+| RSG-T93 | 2026-12-22 | feature | open | The orbit ring round the screen is off; the ship's engines scorch the circle and the burn cools away behind it, so the ring is only suggested | — |

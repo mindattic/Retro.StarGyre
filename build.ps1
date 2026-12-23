@@ -12,9 +12,12 @@ $root = $PSScriptRoot
 $method = @{ Windows = 'BuildWindows'; Android = 'BuildAndroid'; Setup = 'SetupAndExit' }[$Target]
 $log = Join-Path $root "Logs\build-$($Target.ToLower()).log"
 New-Item -ItemType Directory -Force (Split-Path $log) | Out-Null
-$p = Start-Process -FilePath $Unity -Wait -PassThru -NoNewWindow -ArgumentList @(
+# Not -Wait: that also waits for the compiler server Unity leaves behind, ten idle minutes after the build is done.
+$p = Start-Process -FilePath $Unity -PassThru -NoNewWindow -ArgumentList @(
     '-batchmode', '-nographics', '-projectPath', "`"$root`"",
     '-executeMethod', "StarGyre.EditorTools.BuildScript.$method", '-logFile', "`"$log`"")
+$null = $p.Handle   # keeps ExitCode readable once it has exited
+$p.WaitForExit()
 if ($p.ExitCode -ne 0) { Get-Content $log -Tail 60; throw "Unity $Target build failed ($($p.ExitCode)); see $log" }
 switch ($Target) {
     'Windows' { Write-Host "Built $(Join-Path $root 'Build\Windows\StarGyre.exe')" }

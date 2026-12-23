@@ -5,9 +5,8 @@
 <!-- /mindattic:showcase -->
 
 A tunnel orbit shooter in Unity 7. You fly around the rim of a 3D tunnel, fire into it at enemies spiralling
-out of the vanishing point, and barrel-roll straight across the tunnel to escape. This build is a **feel check**:
-three levels, each ending in a multi-part boss, to find out whether the controls and pacing feel right before
-going further.
+out of the vanishing point, and barrel-roll straight across the tunnel to escape. Twenty handmade sectors, each
+built round its own idea and ending in a multi-part boss.
 
 **Site:** https://mindattic.github.io/Retro.StarGyre/
 
@@ -27,6 +26,10 @@ Captured from the Windows build by the self-test autopilot (see below).
 | Sector 3: a bulkhead closing down to one window | The **Gate Engine** behind its shield generators |
 | ![The bonus run](docs/img/bonus-run-00.jpg) | ![The title screen](docs/img/title-00.jpg) |
 | The bonus run between sectors | Title and sector select |
+| ![A spinning door](docs/img/cogworks-door-00.jpg) | ![A corridor](docs/img/neon-mile-corridor-00.jpg) |
+| Sector 16: a spinning door in **the Cogworks** | Sector 17: a corridor on the **Neon Mile** |
+| ![Racers and Enforcers](docs/img/neon-mile-wave-00.jpg) | ![The black hole](docs/img/event-horizon-00.jpg) |
+| Racers and Enforcers over the street | Sector 20: **Event Horizon** |
 
 ## Controls
 
@@ -38,10 +41,17 @@ The same three moves on every device:
 | **Controller** | left stick or d-pad | RT | LT | Y |
 | **Keyboard** | A / D (or arrows) | Enter | Space | Q |
 
-The barrel roll throws the ship straight across the tunnel (3 o'clock lands at 9). You can't be hit during the
-roll or for a moment after it, and then it needs a short cooldown (the ROLL bar on the HUD). A ghost of the ship
-waits in the bracket on the far side of the ring, showing exactly where the roll will land; it flickers bright once
-the roll is ready.
+The barrel roll throws the ship straight across the tunnel, tumbling as it goes: 3 o'clock lands at 9. Nothing marks
+where that is - judging it is the skill. Shots, beams and lightning miss you during the roll and for a moment after,
+but **solid things don't**: roll into a bar and you're gone. Then it recharges, on the ROLL bar at the bottom left; it
+chimes when it is ready.
+
+There is no ring on the screen. Your engines scorch the circle as you fly it and the burn cools away behind you, so
+the orbit is only suggested by where you have just been.
+
+**If you can run into it, it kills you**: walls, bars, spinning doors, corridor walls, rocks and enemies, whatever they
+are doing. Bars, doors and corridor walls have a bright glowing edge; scenery is dim and stays
+outside the ring. Only the shield you respawn with lets you through.
 
 Insert a coin (Q, or Y on a controller) during a run for an extra ship, arcade style.
 
@@ -58,9 +68,10 @@ Sectors 1-3 play in open space around the orbit:
 2. **Shard Drift** - asteroid runs and half-ring barriers you roll across. Boss: **Hollow Maw**, a tunnel creature
    whose jaw opens to expose its throat; it lunges and looses bat swarms.
 3. **Furnace Gate** - closing bulkheads with windows at 3, 9 and 12 o'clock, then moving ones. Boss: **Gate
-   Engine**, three shield generators, then a reactor with a telegraphed sweeping beam.
+   Engine**, three shield generators, then a reactor with a telegraphed sweeping beam. Between the bulkheads,
+   spinning blast doors.
 
-Sectors 4-15 ride a rail: no orbit guide and no ring-shaped walls, the world streams past and the rail bends.
+Sectors 4-20 ride a rail: the world streams past and the rail bends.
 
 4. **Glass Front** - a roller-coaster ride through crystal asteroids that break apart into pieces you steer
    through, while two rival empires fight a battle all around you: sparse crystals, weavers among them, then a
@@ -72,7 +83,7 @@ Sectors 4-15 ride a rail: no orbit guide and no ring-shaped walls, the world str
    creeping, then with germs swarming through them, then the gut clenching. Boss: the **Gut Louse**, whose planted
    legs you stay between; beating it throws you back out and up out of the sea.
 7. **Rig Field** - over the sea into a field of oil platforms and their construction crews: pincer crews that rush
-   and dive, cranes that hang back and snipe, then two crews at once. Boss: a burning **oil tanker** lobbing
+   and dive, loose girders tumbling across the way, cranes that hang back and snipe, then two crews at once. Boss: a burning **oil tanker** lobbing
    cannonballs and flaming drums; then you rocket up through its smoke into space.
 8. **Ship Graveyard** - the wreckage of the Glass Front war, dead turrets still firing from the back, jams of wreck
    to squeeze through that close and turn as they come. Boss: the **Wrecker**, a many-armed salvage robot, open only
@@ -89,10 +100,20 @@ Sectors 4-15 ride a rail: no orbit guide and no ring-shaped walls, the world str
 13. **Verdance** - down a gorge through an alien jungle: wasps swarming from every side, spore pods that burst into
     seeds, thorn walls narrowing to one turning gap. Boss: a monstrous bloom.
 14. **Black Lab** - a secret research facility: machinery halls, specimen tanks and blinking security-laser gates
-    that come on a beat, with sentries sniping between them. Boss: **the Warden**.
+    that come on a beat, with sentries sniping between them, and spinning doors in the lockdown. Boss: **the Warden**.
 15. **Iron Citadel** - the labyrinth inside a vast battle station: twisting corridors and bulkheads with one or two
-    doors, some slamming shut, guards between them, ending in a lockdown of narrow doors coming fast. Boss: the
-    **Citadel Core**.
+    doors, some slamming shut, a service corridor you fly down between solid walls, guards, and a lockdown of narrow
+    doors coming fast. Boss: the **Citadel Core**.
+16. **The Cogworks** - inside a clock the size of a moon: spinning doors, slow and single, then winding up against each
+    other, then at the stroke of twelve all at once. Boss: **the Clockmaker**, who throws more of them.
+17. **Neon Mile** - flat out down a night city's street. The lane bends, splits in two and dead-ends, and the only way
+    on is a roll to the other lane. Boss: the **Highway King**, a police dreadnought.
+18. **Stormwall** - down a hurricane's throat: lightning flickers on a slice of the ring and then falls there, and the
+    wind drags you round into the next one. Boss: the **Thunderhead**.
+19. **Prism Halls** - a kaleidoscope: turning frames of bars, and Mirrors that throw your shots back. Boss: the
+    **Kaleidoscope**, which does everything six times round.
+20. **Event Horizon** - the fall into a black hole that grows as you fly: its pull, and everything else so far. Boss:
+    **the Stargyre**.
 
 Each rail sector has a breather before its climax: the satellite trio, then a string of gold stars to shoot for
 free points.
@@ -123,13 +144,15 @@ The autopilot orbits toward targets, fires, and rolls out of walls. `-timeScale 
 ## How it's made
 
 Everything is built in code at start-up: the scene is empty, and `Boot.cs` creates the game. Meshes are generated
-low-poly and flat-shaded (`Art/MeshKit.cs`), and sound and music are synthesised (`Audio/AudioHub.cs`). Original
-names, art and music throughout.
+low-poly and flat-shaded (`Art/MeshKit.cs`), and sound and music are synthesised (`Audio/AudioHub.cs`). Enemies are
+animated sprites with a few turning polygons round them (`Play/EnemyArt.cs`); `tools/make_sprites.py` draws the
+atlas. Original names, art and music throughout. The lettering is Audiowide and Rajdhani, both under the SIL Open Font
+License (`Assets/Resources/Fonts`).
 
 - `Core/` - tunnel coordinates, tuning, input (including `FlickDetector`), camera and juice.
-- `Play/` - player ship, shots, enemies, hazards (asteroids, walls) and wave specs.
-- `Bosses/` - the boss framework (`Boss.cs`) and the three bosses.
-- `Flow/` - `Levels.cs` (level data as steps) and `Game.cs` (the director).
+- `Play/` - player ship, shots, enemies, hazards (rocks, walls, bars, corridors, lightning) and wave specs.
+- `Bosses/` - the boss framework (`Boss.cs`) and the bosses.
+- `Flow/` - `Levels.cs` and `FrontierLevels.cs` (level data as steps) and `Game.cs` (the director).
 - `UI/` - HUD, menus and the flick tuner.
 
 One idea holds it together. A shot fired from angle *a* travels the line from the ring to the vanishing point, so
