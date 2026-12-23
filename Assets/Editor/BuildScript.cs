@@ -136,8 +136,10 @@ namespace StarGyre.EditorTools
                 m.SetFloat("_Metallic", 0.15f);
                 m.EnableKeyword("_EMISSION");
                 m.SetColor("_EmissionColor", new Color(0.5f, 0.5f, 0.5f));
-                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+                // Not None: URP's importer takes that to mean "no emission" and clears the keyword (RSG-T158).
+                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
             });
+            KeepEmission("flat-lit-glow-00");
             MakeMaterial("glow-unlit-00", "Universal Render Pipeline/Unlit", m => { });
             // The enemy sprites (RSG-T90): alpha blended, seen from both sides, still fogged by distance.
             MakeMaterial("sprite-unlit-00", "Universal Render Pipeline/Unlit", m =>
@@ -176,6 +178,18 @@ namespace StarGyre.EditorTools
                 m.SetFloat("_Cull", 0f);
                 m.renderQueue = (int)RenderQueue.Background;
             });
+        }
+
+        /// <summary>Without the keyword in the saved material the emission shader variant is stripped from the build, and nothing lit glows.</summary>
+        static void KeepEmission(string name)
+        {
+            var m = AssetDatabase.LoadAssetAtPath<Material>(MaterialDir + "/" + name + ".mat");
+            if (m == null) return;
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            m.EnableKeyword("_EMISSION");
+            EditorUtility.SetDirty(m);
+            AssetDatabase.SaveAssets();
+            if (!m.IsKeywordEnabled("_EMISSION")) Debug.LogError("[StarGyre] " + name + " lost its emission keyword: lit things won't glow");
         }
 
         static void MakeMaterial(string name, string shaderName, System.Action<Material> setup)
