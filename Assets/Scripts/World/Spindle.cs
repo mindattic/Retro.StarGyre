@@ -11,6 +11,9 @@ namespace StarGyre
     /// </summary>
     public sealed class Spindle : Winding
     {
+        protected override Surface StoneIs => Surface.Plate;
+        protected override float StoneTile => 9f;
+
         const float Pitch = 36f, Turns = 3f, Hand = 1f;
         Length coil;
         float wound;                 // how far the coil has gone past, all told
@@ -20,7 +23,7 @@ namespace StarGyre
 
         protected override void Raise()
         {
-            Material steel = Solid(t => Color.Lerp(t.Rock, new Color(0.62f, 0.66f, 0.74f), 0.6f), 0.12f), chart = Shine(t => t.Accent * 1.15f), etched = Shine(t => Color.Lerp(t.Rock, t.Accent, 0.55f) * 0.7f);
+            Material steel = Solid(t => Color.Lerp(t.Rock, new Color(0.62f, 0.66f, 0.74f), 0.6f), 0.12f, Surface.Plate, 9f), chart = Shine(t => t.Accent * 1.15f), etched = Shine(t => Color.Lerp(t.Rock, t.Accent, 0.55f) * 0.7f);
             // The coil: a channel open toward the lane, so the balls have somewhere to run. Lips pale, bed dark.
             const float w = 6f;
             var body = new[] { new Vector2(23.6f, -w + 1.4f), new Vector2(23.6f, w - 1.4f), new Vector2(26.5f, w), new Vector2(26.5f, -w) };

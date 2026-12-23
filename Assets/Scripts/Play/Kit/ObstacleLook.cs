@@ -94,7 +94,7 @@ namespace StarGyre
         public static void Ball(Transform on, ObstacleLook look, float radius, List<Mesh> made, List<MeshRenderer> edges)
         {
             bool rough = look.Skin == Skin.Stone || look.Skin == Skin.Crystal;
-            MeshKit.Child(on, "Ball", MeshKit.Ico(radius, rough ? 1 : 2, rough ? 0.18f : 0f, Random.Range(0, 6)), Look.Lit(look.Body, 0.12f), Vector3.zero, new Vector3(0f, 0f, Random.value * 360f));
+            MeshKit.Child(on, "Ball", MeshKit.Ico(radius, rough ? 1 : 2, rough ? 0.18f : 0f, Random.Range(0, 6)), Cover(look), Vector3.zero, new Vector3(0f, 0f, Random.value * 360f));
             if (!rough) MeshKit.Child(on, "Band", MeshKit.Prism(20, radius * 1.03f, radius * 0.22f), Look.Lit(look.Trim, 0.3f), Vector3.zero, new Vector3(68f, 24f, 0f));
             Mesh rim = MeshKit.Arc(radius * 0.97f, radius * 0.97f + 0.022f, 0f, Tunnel.TwoPi, 28, 0.03f);
             made.Add(rim);
@@ -112,6 +112,11 @@ namespace StarGyre
 
         /// <summary>How far a skin's surface stands out toward the camera.</summary>
         static float Relief(ObstacleLook look) => look.Skin == Skin.Stone ? 0.07f : look.Skin == Skin.Crystal ? 0.17f : 0f;
+
+        /// <summary>The body's surface: cratered stone, cracked crystal or riveted plate, sized to an obstacle that grows as it nears.</summary>
+        static Material Cover(ObstacleLook look) => look.Skin == Skin.Stone ? Skins.Grown(Surface.Rock, look.Body, 1.1f, 0.15f)
+            : look.Skin == Skin.Crystal ? Skins.Grown(Surface.Ice, look.Body, 1f, 0.35f, look.Trim * 0.7f)
+            : Skins.Grown(Surface.Plate, look.Body, look.Skin == Skin.Slab ? 1.2f : 0.8f, 0.15f, look.Trim * 1.1f);
 
         static Vector3 Polar(float a, float r, float z) => new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, z);
 
@@ -155,7 +160,7 @@ namespace StarGyre
             m.RecalculateNormals();
             m.RecalculateBounds();
             made.Add(m);
-            MeshKit.Make("Body", m, Look.Lit(look.Body, look.Skin == Skin.Crystal ? 0.4f : 0.18f), on);
+            MeshKit.Make("Body", m, Cover(look), on);
         }
 
         static void Side(List<Vector3> verts, Vector3 a, Vector3 b, Vector3 inside, float h)

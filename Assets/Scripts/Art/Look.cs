@@ -13,7 +13,7 @@ namespace StarGyre
         static Material litBase, litEmissiveBase, glowBase;
         static readonly Dictionary<long, Material> cache = new Dictionary<long, Material>();
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
-        static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
+        static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor"), Dim = Shader.PropertyToID("_Dim");
 
         static void Ensure()
         {
@@ -92,6 +92,51 @@ namespace StarGyre
             return m;
         }
 
+        /// <summary>Smoke: soft clouds that darken what is behind them, coloured by each particle (RSG-T177).</summary>
+        public static Material Smoke()
+        {
+            Material m = Particle(1f);
+            m.SetFloat("_Blend", 0f);
+            m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            m.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent - 5;      // the fire burns in front of it
+            var clouds = Resources.Load<Texture2D>("Surfaces/mist");
+            if (clouds != null) m.SetTexture("_BaseMap", clouds);
+            return m;
+        }
+
+        static readonly Mesh[] cloudCards = new Mesh[4];
+
+        /// <summary>One of four soft clouds as a flat 2x2 card (radius 1) facing the camera, for <see cref="Cloud"/> (RSG-T174).</summary>
+        public static Mesh CloudCard(int i)
+        {
+            i = (i % 4 + 4) % 4;
+            if (cloudCards[i] != null) return cloudCards[i];
+            float u = i % 2 * 0.5f, v = i / 2 * 0.5f;
+            return cloudCards[i] = new Mesh
+            {
+                name = "cloud " + i,
+                vertices = new[] { new Vector3(-1f, -1f), new Vector3(1f, -1f), new Vector3(1f, 1f), new Vector3(-1f, 1f) },
+                uv = new[] { new Vector2(u, v), new Vector2(u + 0.5f, v), new Vector2(u + 0.5f, v + 0.5f), new Vector2(u, v + 0.5f) },
+                colors = new[] { Color.white, Color.white, Color.white, Color.white },
+                triangles = new[] { 0, 2, 1, 0, 3, 2 },
+            };
+        }
+
+        /// <summary>Soft cloud in one colour: glowing gas adds its light; otherwise it hides what is behind it, by its alpha.</summary>
+        public static Material Cloud(Color c, bool glowing)
+        {
+            Material m = Smoke();
+            if (glowing)
+            {
+                m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
+                m.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+            }
+            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent - 30;
+            m.SetColor(BaseColor, c);
+            return m;
+        }
+
         static Mesh halo;
 
         /// <summary>A flat 1x1 card for <see cref="Particle"/> materials: a soft round glow on a solid thing (RSG-T100).</summary>
@@ -128,6 +173,7 @@ namespace StarGyre
             tintBlock.Clear();
             tintBlock.SetColor(BaseColor, b);
             tintBlock.SetColor(EmissionColor, emission * fade);
+            tintBlock.SetFloat(Dim, fade);     // a skin's windows and veins (RSG-T173)
             r.SetPropertyBlock(tintBlock);
         }
 

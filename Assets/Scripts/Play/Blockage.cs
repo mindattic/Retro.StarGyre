@@ -93,7 +93,7 @@ namespace StarGyre
             fatMesh.SetTriangles(tris, 0);
             fatMesh.RecalculateNormals();
             fatMesh.RecalculateBounds();
-            GameObject fat = MeshKit.Make("Fat", fatMesh, Look.Lit(FatColor, 0.2f), pivot);
+            GameObject fat = MeshKit.Make("Fat", fatMesh, Skins.Grown(Surface.Hide, FatColor * 0.8f, 0.8f, 0.12f), pivot);
             fatR = fat.GetComponent<MeshRenderer>();
 
             // Red edges where the fat meets an opening (and at the ends of a partial blockage).

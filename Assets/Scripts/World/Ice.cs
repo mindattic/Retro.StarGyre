@@ -23,8 +23,8 @@ namespace StarGyre
         const float FarMin = 145f, FarMax = 185f, NearMin = -12f, NearMax = 4f;
         const float BackLimit = Tunnel.CameraZ - 14f, FrontLimit = 195f;
 
-        static readonly Color IceColor = new Color(0.72f, 0.84f, 0.95f);
-        static readonly Color DeepIce = new Color(0.42f, 0.58f, 0.78f);
+        static readonly Color IceColor = new Color(0.4f, 0.52f, 0.66f);
+        static readonly Color DeepIce = new Color(0.27f, 0.39f, 0.56f);
         static readonly Color CrackColor = new Color(0.35f, 0.95f, 1f);
         static readonly Color FogColor = new Color(0.3f, 0.4f, 0.54f);
         static readonly Color Background = new Color(0.14f, 0.2f, 0.33f);
@@ -58,7 +58,7 @@ namespace StarGyre
             for (int i = 0; i < FloeCount; i++)
             {
                 Color c = Shade(i % 3 == 0 ? DeepIce : IceColor, 0.08f);
-                var t = new Thing { T = MeshKit.Make("Floe", slab, Look.Lit(c, 0.12f), transform).transform };
+                var t = new Thing { T = MeshKit.Make("Floe", slab, Skins.Of(Surface.Ice, c, 9f, 0.12f), transform).transform };
                 t.T.localScale = new Vector3(Random.Range(6f, 15f), Random.Range(0.4f, 1.1f), Random.Range(6f, 16f));
                 floes[i] = t;
                 PlaceFloe(t, Random.Range(NearMin, FarMax));
@@ -79,8 +79,8 @@ namespace StarGyre
                 // Spires are pyramids rising off the sea; every third is a broad slab of canyon wall instead.
                 bool wall = i % 3 == 0;
                 GameObject go = wall
-                    ? MeshKit.Make("Canyon Wall", MeshKit.Prism(5, 1f, 1f, 0.3f), Look.Lit(Shade(DeepIce, 0.1f), 0.08f), transform)
-                    : MeshKit.Make("Spire", MeshKit.Pyramid(5, 1f, 1f), Look.Lit(Shade(IceColor, 0.1f), 0.18f), transform);
+                    ? MeshKit.Make("Canyon Wall", MeshKit.Prism(5, 1f, 1f, 0.3f), Skins.Of(Surface.Ice, Shade(DeepIce, 0.1f), 14f, 0.08f, CrackColor * 0.5f), transform)
+                    : MeshKit.Make("Spire", MeshKit.Pyramid(5, 1f, 1f), Skins.Of(Surface.Ice, Shade(IceColor, 0.1f), 11f, 0.15f, CrackColor * 0.4f), transform);
                 var t = new Thing { T = go.transform, Phase = wall ? 1f : 0f };
                 spires[i] = t;
                 PlaceSpire(t, Random.Range(NearMin, FarMax));

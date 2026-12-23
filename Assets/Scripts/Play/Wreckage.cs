@@ -75,7 +75,7 @@ namespace StarGyre
                     float a = dir * (0.08f + (i + 0.5f) / plates * (reach - 0.08f)) + Random.Range(-0.05f, 0.05f) * dir;
                     float arc = reach / plates * r * 1.25f;
                     Color c = (i + row) % 3 == 0 ? Crimson : (i + row) % 3 == 1 ? Azure : Hull;
-                    Add(side, "Plate", MeshKit.Box(Vector3.one), Look.Lit(c, 0.15f), c, c * 0.15f,
+                    Add(side, "Plate", MeshKit.Box(Vector3.one), Skins.Grown(Surface.Plate, c, 0.9f, 0.12f), c, c * 0.12f,
                         new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, Random.Range(-0.05f, 0.05f)),
                         new Vector3(Random.Range(-8f, 8f), Random.Range(-8f, 8f), a * Mathf.Rad2Deg + 90f + Random.Range(-12f, 12f)),
                         new Vector3(arc, 0.52f, 0.07f));
@@ -96,7 +96,7 @@ namespace StarGyre
                 float a = dir * Random.Range(1.0f, 2.2f);
                 Vector3 at = new Vector3(Mathf.Cos(a) * 0.85f, Mathf.Sin(a) * 0.85f, -0.12f);
                 Vector3 euler = new Vector3(0f, 0f, a * Mathf.Rad2Deg + 90f);
-                Add(side, "Section", MeshKit.Box(Vector3.one), Look.Lit(Hull, 0.1f), Hull, Hull * 0.1f, at, euler, new Vector3(0.9f, 0.34f, 0.16f));
+                Add(side, "Section", MeshKit.Box(Vector3.one), Skins.Grown(Surface.Plate, Hull, 0.9f, 0.1f), Hull, Hull * 0.1f, at, euler, new Vector3(0.9f, 0.34f, 0.16f));
                 Quaternion q = Quaternion.Euler(euler);
                 for (int k = 0; k < 4; k++)
                     Add(side, "Port", MeshKit.Box(Vector3.one), Look.Glow(PortColor, 1f), PortColor, Color.black,

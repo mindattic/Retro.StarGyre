@@ -112,7 +112,7 @@ namespace StarGyre
             float c = Random.Range(2.6f, 5f);
             p.Scale = new Vector3(c * Random.Range(0.9f, 1.4f), c * Random.Range(0.45f, 0.75f), c * Random.Range(1f, 1.8f));
             p.T.GetComponent<MeshFilter>().sharedMesh = MeshKit.Ico(1f, 1, 0.3f, i % 6);
-            p.R.sharedMaterial = Look.Lit(Random.value < 0.5f ? Flesh : FleshDark, 0.18f);
+            p.R.sharedMaterial = Skins.Of(Surface.Hide, Random.value < 0.5f ? Flesh : FleshDark, 7f, 0.18f, Villus * 0.7f);
             // Flatten against the wall: local +Y points at the axis.
             p.T.localRotation = Quaternion.Euler(0f, 0f, p.Angle * Mathf.Rad2Deg + 90f) * Quaternion.Euler(Random.Range(-10f, 10f), Random.Range(0f, 360f), 0f);
         }
@@ -125,7 +125,7 @@ namespace StarGyre
             p.Radius = 15.5f;
             p.Scale = new Vector3(Random.Range(1.2f, 2.2f), Random.Range(1.4f, 2.4f), Random.Range(18f, 34f));
             p.T.GetComponent<MeshFilter>().sharedMesh = MeshKit.Prism(5, 0.5f, 1f, 0.3f);
-            p.R.sharedMaterial = Look.Lit(Fold, 0.22f);
+            p.R.sharedMaterial = Skins.Of(Surface.Hide, Fold, 5f, 0.22f, Villus * 0.5f);
             p.T.localRotation = Quaternion.Euler(0f, 0f, p.Angle * Mathf.Rad2Deg + 90f) * Quaternion.Euler(0f, Random.Range(-6f, 6f), 0f);
         }
 

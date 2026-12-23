@@ -59,7 +59,8 @@ namespace StarGyre
             var root = new GameObject("Platform" + i).transform;
             root.SetParent(transform, false);
             p.T = root;
-            Material steel = Look.Lit(SteelGrey), deck = Look.Lit(DeckGrey), yellow = Look.Lit(Yellow, 0.2f), rust = Look.Lit(Rust);
+            Material steel = Skins.Of(Surface.Plate, SteelGrey, 5f, 0.05f, new Color(1.8f, 1.3f, 0.6f)), deck = Skins.Of(Surface.Plate, DeckGrey, 7f, 0.05f, new Color(1.8f, 1.3f, 0.6f));
+            Material yellow = Skins.Of(Surface.Hazard, Yellow, 3f, 0.15f), rust = Skins.Of(Surface.Plate, Rust, 4f);
 
             // Four legs from under the water up to the deck (built with the waterline at local y = 0).
             for (int k = 0; k < 4; k++)

@@ -33,7 +33,8 @@ namespace StarGyre
         /// <summary>An unlit colour; above 1 it blooms.</summary>
         protected Material Shine(Func<Theme, Color> mix) => Add(new Recipe { M = new Material(Look.Glow(Color.white, 1f)), Mix = mix });
         /// <summary>A lit colour with some light of its own.</summary>
-        protected Material Solid(Func<Theme, Color> mix, float emission) => Add(new Recipe { M = new Material(Look.Lit(Color.gray, 0.1f)), Mix = mix, Emission = emission });
+        protected Material Solid(Func<Theme, Color> mix, float emission, Surface? surface = null, float tile = 9f)
+            => Add(new Recipe { M = new Material(surface.HasValue ? Skins.Of(surface.Value, Color.gray, tile, 0.1f) : Look.Lit(Color.gray, 0.1f)), Mix = mix, Emission = emission });
         /// <summary>A colour for the landmark, seen through the haze as it is given.</summary>
         protected Material Distant(Func<Theme, Color> mix) => Add(new Recipe { M = SkyDome.Landmark(new Material(Look.Glow(Color.white, 1f))), Mix = mix, Far = true });
 
@@ -63,7 +64,7 @@ namespace StarGyre
             var l = new Length { Mesh = mesh, Rest = mesh.vertices, Period = period, Drift = drift };
             l.Now = new Vector3[l.Rest.Length];
             mesh.bounds = new Bounds(new Vector3(0f, 0f, 80f), Vector3.one * 700f);
-            MeshKit.Make(name, mesh, mat, transform);
+            Skins.Ride(MeshKit.Make(name, mesh, mat, transform));
             lengths.Add(l);
             return l;
         }

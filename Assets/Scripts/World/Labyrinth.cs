@@ -52,7 +52,7 @@ namespace StarGyre
             root = new GameObject("Labyrinth Root").transform;
             root.SetParent(transform, false);
             Mesh box = MeshKit.Box(Vector3.one);
-            Material[] wall = { Look.Lit(Gunmetal, 0.04f), Look.Lit(DarkMetal), Look.Lit(Gunmetal * 1.15f, 0.04f) };
+            Material[] wall = { Skins.Of(Surface.Plate, Gunmetal, 10f, 0.04f, new Color(1.6f, 0.5f, 0.3f)), Skins.Of(Surface.Plate, DarkMetal, 8f), Skins.Of(Surface.Plate, Gunmetal * 1.15f, 12f, 0.04f, new Color(0.4f, 1.2f, 1.6f)) };
 
             // Wall panels: long plates in lanes round the corridor, staggered along z with dark gaps between.
             panels = new Item[Lanes * PanelsPerLane];

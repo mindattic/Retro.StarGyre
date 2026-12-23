@@ -52,9 +52,9 @@ namespace StarGyre
         protected virtual void Live(float dt, float speed) { }
 
         /// <summary>A lit material of this scenery's own, mixed from whichever stage's palette is showing.</summary>
-        protected Material Paint(System.Func<Theme, Color> mix, float glow = 0.1f)
+        protected Material Paint(System.Func<Theme, Color> mix, float glow = 0.1f, Surface? surface = null, float tile = 9f)
         {
-            var m = new Material(Look.Lit(new Color(0.4f, 0.4f, 0.4f), 0.08f)) { name = "wayside" };
+            var m = new Material(surface.HasValue ? Skins.Of(surface.Value, Color.gray, tile, 0.08f) : Look.Lit(new Color(0.4f, 0.4f, 0.4f), 0.08f)) { name = "wayside" };
             paints.Add(new KeyValuePair<Material, System.Func<Theme, Color>>(m, t => { Color c = mix(t); m.SetColor(EmissionColor, c * glow); return c; }));
             return m;
         }

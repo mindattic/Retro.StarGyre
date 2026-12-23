@@ -11,6 +11,9 @@ namespace StarGyre
     /// </summary>
     public sealed class Tollway : Winding
     {
+        protected override Surface StoneIs => Surface.Plate;
+        protected override float StoneTile => 12f;
+
         // Three turns to the span, so whatever streams keeps its place against the ramps for good.
         const float Pitch = Span / 3f, Road = 21.5f;
         sealed class Booth { public Item It; public Transform Arm, Stop, Go; public float Turn, Up; }
@@ -29,7 +32,7 @@ namespace StarGyre
             line = Shine(t => t.Accent * 1.15f);
             white = Shine(t => Color.Lerp(t.Rock, Color.white, 0.55f) * 0.75f);
             go = Shine(t => Color.Lerp(t.Accent, Color.white, 0.75f) * 1.5f);
-            dark = Solid(t => t.Rock * 0.34f, 0.16f);
+            dark = Solid(t => t.Rock * 0.34f, 0.16f, Surface.Plate, 12f);
             stripe = Solid(t => Color.Lerp(t.Rock, Color.white, 0.6f), 0.25f);
             Yard();
             Ramps();

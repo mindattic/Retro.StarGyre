@@ -11,6 +11,9 @@ namespace StarGyre
     /// </summary>
     public sealed class Cathedral : Winding
     {
+        protected override Surface StoneIs => Surface.Stone;
+        protected override float StoneTile => 12f;
+
         const float Bay = 220f / 6f;
         sealed class Crowd { public Item It; public Transform Lamps; public float Phase; }
         readonly List<Crowd> crowds = new List<Crowd>();

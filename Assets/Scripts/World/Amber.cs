@@ -39,8 +39,8 @@ namespace StarGyre
             faint = Shine(t => Color.Lerp(t.Rock, t.Accent, 0.6f) * 0.6f);
             fire = Shine(t => Color.Lerp(t.Accent, new Color(1f, 0.4f, 0.08f), 0.8f) * 1.15f);
             hot = Shine(t => Color.Lerp(t.Accent, new Color(1f, 0.93f, 0.75f), 0.7f) * 1.5f);
-            soot = Solid(t => Color.Lerp(t.Background, t.Rock, 0.16f), 0.1f);
-            hull = Solid(t => Color.Lerp(t.Rock, new Color(0.78f, 0.82f, 0.88f), 0.75f) * 1.5f, 0.15f);
+            soot = Solid(t => Color.Lerp(t.Background, t.Rock, 0.16f), 0.1f, Surface.Rock, 12f);
+            hull = Solid(t => Color.Lerp(t.Rock, new Color(0.78f, 0.82f, 0.88f), 0.75f) * 1.5f, 0.15f, Surface.Plate, 6f);
             trim = Solid(t => Color.Lerp(t.Accent, new Color(0.75f, 0.2f, 0.12f), 0.7f) * 1.5f, 0.15f);
             glass = Shine(t => Color.Lerp(t.Accent, Color.white, 0.5f) * 0.8f);
 

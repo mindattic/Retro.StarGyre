@@ -57,7 +57,7 @@ namespace StarGyre
                 Mesh.vertices = Verts;
                 Mesh.triangles = tris;
                 Mesh.bounds = new Bounds(new Vector3(0f, 0f, 90f), new Vector3(400f, 200f, 400f));
-                MeshKit.Make(name, Mesh, mat, parent);
+                Skins.Ride(MeshKit.Make(name, Mesh, mat, parent));
             }
         }
 
@@ -110,7 +110,7 @@ namespace StarGyre
         {
             this.rail = rail;
             lavaSheet = new Sheet("Lava Sea", transform, 10, 14, -140f, 140f, NearZ - 2f, 200f, Look.Glow(Molten, 1.6f));
-            crust = new Sheet("Crust", transform, 26, 28, -130f, 130f, NearZ - 2f, 195f, Look.Lit(Basalt, 0.05f));
+            crust = new Sheet("Crust", transform, 26, 28, -130f, 130f, NearZ - 2f, 195f, Skins.Of(Surface.Molten, Basalt, 22f, 0.05f, Molten * 1.3f));
 
             volcanoes = new Volcano[VolcanoCount];
             for (int i = 0; i < VolcanoCount; i++) volcanoes[i] = BuildVolcano(i);
@@ -129,7 +129,7 @@ namespace StarGyre
             for (int i = 0; i < PuffCount; i++)
             {
                 Color c = Color.Lerp(Smoke, Ash, (i % 4) / 3f);
-                GameObject go = MeshKit.Make("Smoke", MeshKit.Ico(1f, 1, 0.25f, i % 6), Look.Lit(c), transform);
+                GameObject go = MeshKit.Make("Smoke", Look.CloudCard(i), Look.Cloud(new Color(c.r, c.g, c.b, 0.85f), false), transform);
                 go.SetActive(false);
                 puffs[i] = new Puff { T = go.transform };
             }
@@ -162,8 +162,8 @@ namespace StarGyre
             v.T = new GameObject("Volcano" + i).transform;
             v.T.SetParent(transform, false);
             // A unit cone (base radius 1, height 1, base at local y = 0), scaled per placement.
-            MeshKit.Child(v.T, "Cone", MeshKit.Pyramid(7, 1f, 1f), Look.Lit(i % 2 == 0 ? Basalt : BasaltLight), Vector3.zero, new Vector3(0f, i * 23f, 0f));
-            MeshKit.Child(v.T, "Shoulder", MeshKit.Pyramid(6, 0.55f, 0.55f), Look.Lit(BasaltLight), new Vector3(0.55f, 0f, 0.3f), new Vector3(0f, i * 41f, 0f));
+            MeshKit.Child(v.T, "Cone", MeshKit.Pyramid(7, 1f, 1f), Skins.Of(Surface.Molten, i % 2 == 0 ? Basalt : BasaltLight, 20f, 0.03f, Molten * 0.8f), Vector3.zero, new Vector3(0f, i * 23f, 0f));
+            MeshKit.Child(v.T, "Shoulder", MeshKit.Pyramid(6, 0.55f, 0.55f), Skins.Of(Surface.Rock, BasaltLight, 14f), new Vector3(0.55f, 0f, 0.3f), new Vector3(0f, i * 41f, 0f));
             // Lava running down the flanks: thin glowing ribbons laid along the slope.
             for (int k = 0; k < 3; k++)
             {
@@ -191,7 +191,7 @@ namespace StarGyre
                 float h = Mathf.Round(Random.Range(3f, 11f));   // whole units: the prism mesh is cached per size
                 Vector3 at = new Vector3(Random.Range(-1.6f, 1.6f), h * 0.5f, Random.Range(-1.6f, 1.6f));
                 // Prism's depth runs along its local z: stand it up.
-                MeshKit.Child(c.T, "Column", MeshKit.Prism(6, 0.9f, h), Look.Lit(k % 2 == 0 ? Basalt : BasaltLight), at, new Vector3(90f, 0f, 0f));
+                MeshKit.Child(c.T, "Column", MeshKit.Prism(6, 0.9f, h), Skins.Of(Surface.Rock, k % 2 == 0 ? Basalt : BasaltLight, 8f), at, new Vector3(90f, 0f, 0f));
                 if (k == 0) MeshKit.Child(c.T, "Glow", MeshKit.Prism(6, 0.7f, 0.2f), Look.Glow(Molten, 2f), at + new Vector3(0f, h * 0.5f + 0.05f, 0f), new Vector3(90f, 0f, 0f));
             }
             c.T.gameObject.SetActive(false);
@@ -418,7 +418,7 @@ namespace StarGyre
                 p.Pos = at;
                 // Rising, and blown outward, away from the line.
                 p.Vel = new Vector3(side * Random.Range(0.8f, 2.6f), Random.Range(4f, 6.5f), Random.Range(-0.5f, 1.5f));
-                p.T.localRotation = Random.rotation;
+                p.T.localRotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
                 p.T.gameObject.SetActive(true);
                 return;
             }
@@ -477,8 +477,8 @@ namespace StarGyre
                 }
                 float u = p.Age / p.Life;
                 p.T.localPosition = p.Pos + B(p.Pos.z);
-                p.T.localScale = Vector3.one * p.Size * (0.6f + u * 2.6f);
-                p.T.Rotate(6f * dt, 11f * dt, 0f, Space.Self);
+                p.T.localScale = Vector3.one * p.Size * (0.9f + u * 3.4f);
+                p.T.Rotate(0f, 0f, 9f * dt, Space.Self);
             }
         }
 

@@ -86,7 +86,7 @@ namespace StarGyre
             // Alternate slabs a shade apart: the banding is what shows the speed.
             s.Base = wall * (index % 2 == 0 ? 1f : 0.72f);
             s.Base.a = 1f;
-            GameObject go = MeshKit.Make("Slab", wm, Look.Lit(s.Base, 0.3f), transform);
+            GameObject go = MeshKit.Make("Slab", wm, Skins.Grown(Surface.Plate, s.Base, 7f, 0.25f, edge * 0.7f), transform);
             s.T = go.transform;
             s.Wall = go.GetComponent<MeshRenderer>();
             s.T.localRotation = Quaternion.Euler(0f, 0f, s.Centre * Mathf.Rad2Deg);

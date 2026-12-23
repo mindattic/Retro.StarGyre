@@ -199,7 +199,7 @@ namespace StarGyre
             spires = new Thing[12];
             for (int i = 0; i < spires.Length; i++)
             {
-                var t = new Thing { T = MeshKit.Make("Spire", MeshKit.Ico(1f, 1, 0.3f, i % 6), Look.Lit(new Color(0.22f, 0.2f, 0.26f)), skimGroup).transform };
+                var t = new Thing { T = MeshKit.Make("Spire", MeshKit.Ico(1f, 1, 0.3f, i % 6), Skins.Of(Surface.Rock, new Color(0.2f, 0.19f, 0.25f), 11f, 0.04f), skimGroup).transform };
                 spires[i] = t;
                 DressSpire(t, Random.Range(10f, SpawnMax));
             }

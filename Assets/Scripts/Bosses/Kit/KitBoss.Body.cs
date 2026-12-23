@@ -16,23 +16,23 @@ namespace StarGyre
         static Vector3 Polar(float angle, float radius, float z = 0f) => new Vector3(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius, z);
 
         /// <summary>A many-sided disc facing down the tunnel.</summary>
-        protected static Transform Drum(Transform on, int sides, float radius, float depth, Color color, float z = 0f, float turn = 0f)
-            => MeshKit.Child(on, "Drum", MeshKit.Prism(sides, radius, depth, turn), Look.Lit(color, 0.03f), new Vector3(0f, 0f, z), Vector3.zero).transform;
+        protected Transform Drum(Transform on, int sides, float radius, float depth, Color color, float z = 0f, float turn = 0f)
+            => MeshKit.Child(on, "Drum", MeshKit.Prism(sides, radius, depth, turn), Metal(color, 0f), new Vector3(0f, 0f, z), Vector3.zero).transform;
 
         /// <summary>A flat ring, or part of one; glow above 0 makes it light instead of metal.</summary>
-        protected static Transform Band(Transform on, float inner, float outer, float depth, Color color, float glow = 0f, float z = 0f, float start = 0f, float sweep = Tunnel.TwoPi)
+        protected Transform Band(Transform on, float inner, float outer, float depth, Color color, float glow = 0f, float z = 0f, float start = 0f, float sweep = Tunnel.TwoPi)
             => MeshKit.Child(on, "Band", MeshKit.Arc(inner, outer, start, sweep, Mathf.Max(3, Mathf.CeilToInt(sweep * 6f)), depth), Metal(color, glow), new Vector3(0f, 0f, z), Vector3.zero).transform;
 
         /// <summary>A box, turned about the tunnel's axis.</summary>
-        protected static Transform Slab(Transform on, Vector3 size, Vector3 at, Color color, float degrees = 0f, float glow = 0f)
+        protected Transform Slab(Transform on, Vector3 size, Vector3 at, Color color, float degrees = 0f, float glow = 0f)
             => MeshKit.Child(on, "Slab", MeshKit.Box(size), Metal(color, glow), at, new Vector3(0f, 0f, degrees)).transform;
 
         /// <summary>A low-poly ball; lumpy above 0 makes it rock.</summary>
-        protected static Transform Ball(Transform on, float radius, Vector3 at, Color color, float glow = 0f, float lumpy = 0f, int seed = 0)
+        protected Transform Ball(Transform on, float radius, Vector3 at, Color color, float glow = 0f, float lumpy = 0f, int seed = 0)
             => MeshKit.Child(on, "Ball", MeshKit.Ico(radius, 1, lumpy, seed), Metal(color, glow), at, Vector3.zero).transform;
 
         /// <summary>Bars from one radius to another, evenly round the centre: spokes, legs, arms.</summary>
-        protected static Transform[] Spokes(Transform on, int count, float from, float to, float width, Color color, float z = 0f, float first = 0f, float glow = 0f)
+        protected Transform[] Spokes(Transform on, int count, float from, float to, float width, Color color, float z = 0f, float first = 0f, float glow = 0f)
         {
             var made = new Transform[count];
             for (int i = 0; i < count; i++)
@@ -44,7 +44,7 @@ namespace StarGyre
         }
 
         /// <summary>Points sticking outward, evenly round the centre: thorns, teeth (a negative length points them in).</summary>
-        protected static Transform[] Spikes(Transform on, int count, float radius, float length, float thick, Color color, float z = 0f, float first = 0f)
+        protected Transform[] Spikes(Transform on, int count, float radius, float length, float thick, Color color, float z = 0f, float first = 0f)
         {
             var made = new Transform[count];
             for (int i = 0; i < count; i++)
@@ -56,7 +56,7 @@ namespace StarGyre
         }
 
         /// <summary>Small lights round a circle: windows, rivets, runway lamps. They are decoration, never lit by a lock.</summary>
-        protected static Transform[] Studs(Transform on, int count, float radius, float size, Color color, float z, float glow = 1.8f)
+        protected Transform[] Studs(Transform on, int count, float radius, float size, Color color, float z, float glow = 1.8f)
         {
             var made = new Transform[count];
             for (int i = 0; i < count; i++)
@@ -68,7 +68,7 @@ namespace StarGyre
         }
 
         /// <summary>Armour leaves closed over the middle; swing them with <see cref="Fold"/>.</summary>
-        protected static Transform[] Petals(Transform on, int count, float radius, float depth, Color color, float z)
+        protected Transform[] Petals(Transform on, int count, float radius, float depth, Color color, float z)
         {
             var made = new Transform[count];
             for (int i = 0; i < count; i++)
@@ -112,6 +112,14 @@ namespace StarGyre
             return Core = new Part { Name = name, T = t, Hp = share, Max = share, Color = color, Size = 2.2f };
         }
 
-        static Material Metal(Color color, float glow) => glow > 0f ? Look.Glow(color, glow) : Look.Lit(color, 0.03f);
+        /// <summary>What this boss is made of (RSG-T173): plated unless it says otherwise. Its seams' lights take the hull's own hue.</summary>
+        protected virtual Surface Made => Surface.Plate;
+        protected virtual float MadeTile => 2.6f;
+        Material Metal(Color color, float glow)
+        {
+            if (glow > 0f) return Look.Glow(color, glow);
+            Color.RGBToHSV(color, out float h, out float s, out _);
+            return Skins.Of(Made, color * 1.15f, MadeTile, 0.05f, Color.HSVToRGB(h, Mathf.Min(1f, s + 0.25f), 1f) * 1.5f);
+        }
     }
 }

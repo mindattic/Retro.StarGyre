@@ -11,19 +11,24 @@ namespace StarGyre
     {
         protected const float Clear = 12.5f;
         const int Shades = 4;
-        protected readonly Material[] Stone = new Material[Shades];
+        protected readonly Material[] Stone = new Material[Shades], Masonry = new Material[Shades];     // as found, and as cut and laid
         protected Material Lamp, Girder;
 
         protected sealed override void Build()
         {
             // Its own materials, so one sector's colours never leak into another's.
-            for (int i = 0; i < Shades; i++) Stone[i] = new Material(Look.Lit(new Color(0.4f, 0.4f, 0.4f), 0.08f)) { name = "rockway-" + i };
+            for (int i = 0; i < Shades; i++) Stone[i] = new Material(Skins.Of(StoneIs, new Color(0.4f, 0.4f, 0.4f), StoneTile, 0.08f)) { name = "rockway-" + i };
+            for (int i = 0; i < Shades; i++) Masonry[i] = new Material(Skins.Of(Surface.Stone, new Color(0.4f, 0.4f, 0.4f), 10f, 0.08f)) { name = "masonry-" + i };
             Lamp = new Material(Look.Glow(Color.white, 1.2f)) { name = "rockway-lamp" };
-            Girder = new Material(Look.Lit(new Color(0.3f, 0.3f, 0.3f), 0.05f)) { name = "rockway-girder" };
+            Girder = new Material(Skins.Of(Surface.Plate, new Color(0.3f, 0.3f, 0.3f), 6f, 0.05f, new Color(1.6f, 1.2f, 0.7f))) { name = "rockway-girder" };
             Raise();
         }
 
         protected abstract void Raise();
+
+        /// <summary>What this scenery's stone is, and how many metres one repeat of its surface covers (RSG-T173).</summary>
+        protected virtual Surface StoneIs => Surface.Rock;
+        protected virtual float StoneTile => 14f;
 
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor"), EmissionColor = Shader.PropertyToID("_EmissionColor");
 
@@ -31,10 +36,12 @@ namespace StarGyre
         {
             for (int i = 0; i < Shades; i++)
             {
-                Color c = Color.Lerp(t.Rock * (0.55f + 0.17f * i), t.Accent, 0.03f * i);
+                Color c = Color.Lerp(t.Rock * (0.36f + 0.11f * i), t.Accent, 0.02f * i);
                 c.a = 1f;
                 Stone[i].SetColor(BaseColor, c);
                 Stone[i].SetColor(EmissionColor, c * 0.1f);
+                Masonry[i].SetColor(BaseColor, c * 1.15f);
+                Masonry[i].SetColor(EmissionColor, c * 0.1f);
             }
             Color lamp = t.Accent * 1.5f;
             lamp.a = 1f;

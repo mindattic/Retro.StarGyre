@@ -75,7 +75,7 @@ namespace StarGyre
         void Build()
         {
             Mesh box = MeshKit.Box(Vector3.one);
-            Material lit = Look.Lit(Plate, 0.04f), dark = Look.Lit(PlateDark), trim = Look.Glow(Trim, 1.5f);
+            Material lit = Skins.Grown(Surface.Plate, Plate, 1.1f, 0.04f, Trim * 1.2f), dark = Skins.Grown(Surface.Plate, PlateDark, 0.8f, 0f, Trim), trim = Look.Glow(Trim, 1.5f);
             Material edge = Look.Glow(DoorEdge, 3f), alarm = Look.Glow(Alarm, 3.2f);
             float plateW = 2f * Outer * Mathf.Tan(SectorRad * 0.5f) * 1.04f;
             for (int s = 0; s < Sectors; s++)

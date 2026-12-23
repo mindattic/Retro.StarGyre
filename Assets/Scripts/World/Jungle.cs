@@ -70,7 +70,7 @@ namespace StarGyre
             tileZ = new float[TileCount];
             Mesh tileMesh = MeshKit.Box(new Vector3(220f, 1f, TileDepth + 4f));
             for (int i = 0; i < TileCount; i++)
-                tiles[i] = MeshKit.Child(transform, "Floor" + i, tileMesh, Look.Lit(i % 2 == 0 ? Moss : Moss * 0.85f), Vector3.zero, Vector3.zero).transform;
+                tiles[i] = MeshKit.Child(transform, "Floor" + i, tileMesh, Skins.Of(Surface.Rock, Moss * 0.95f, 12f, 0.05f), Vector3.zero, Vector3.zero).transform;
 
             trees = new Thing[TreeCount];
             for (int i = 0; i < TreeCount; i++) trees[i] = BuildTree(i);
@@ -107,7 +107,7 @@ namespace StarGyre
             Transform root = new GameObject("Tree" + i).transform;
             root.SetParent(transform, false);
             t.T = root;
-            Material bark = Look.Lit(i % 3 == 0 ? BarkDark : Bark);
+            Material bark = Skins.Of(Surface.Hide, i % 3 == 0 ? BarkDark : Bark, 6f, 0.05f);
             // Built with the floor at local y = 0. The trunk rises 40, slightly tapering in two pieces.
             MeshKit.Child(root, "Trunk", MeshKit.Prism(7, 1.6f, 22f), bark, new Vector3(0f, 11f, 0f), new Vector3(90f, 0f, 0f));
             MeshKit.Child(root, "Trunk Top", MeshKit.Prism(7, 1.25f, 20f, 0.3f), bark, new Vector3(0f, 30f, 0f), new Vector3(90f, 0f, 0f));

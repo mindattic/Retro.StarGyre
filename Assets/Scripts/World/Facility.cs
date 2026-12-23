@@ -163,7 +163,7 @@ namespace StarGyre
             p.Angle = (i + Random.Range(-0.25f, 0.25f)) * Tunnel.TwoPi / BeamCount;
             p.Radius = Random.Range(16f, 18.5f);
             p.Scale = new Vector3(Random.Range(0.6f, 1.1f), Random.Range(0.8f, 1.4f), Random.Range(26f, 44f));
-            p.R.sharedMaterial = Look.Lit(Random.value < 0.6f ? Steel : SteelDark);
+            p.R.sharedMaterial = Skins.Of(Surface.Plate, Random.value < 0.6f ? Steel : SteelDark, 6f);
             p.T.localRotation = Wall(p.Angle, Random.Range(-4f, 4f));
         }
 
@@ -174,7 +174,7 @@ namespace StarGyre
             p.Radius = Random.Range(19.5f, 21f);
             p.Scale = new Vector3(Random.Range(3.5f, 6f), 0.3f, Random.Range(6f, 12f));
             float tone = Random.Range(0.75f, 1f);
-            p.R.sharedMaterial = Look.Lit(new Color(Panel.r * tone, Panel.g * tone, Panel.b * tone), 0.04f);
+            p.R.sharedMaterial = Skins.Of(Surface.Plate, Panel * (tone > 0.87f ? 1f : 0.8f), 9f, 0.04f, new Color(0.7f, 1.5f, 1f));
             p.T.localRotation = Wall(p.Angle);
         }
 
@@ -184,7 +184,7 @@ namespace StarGyre
             p.Angle = (i + 0.5f) * Tunnel.TwoPi / TrayCount + Random.Range(-0.15f, 0.15f);
             p.Radius = Random.Range(15.2f, 15.8f);
             p.Scale = new Vector3(0.9f, 0.25f, Random.Range(20f, 36f));
-            p.R.sharedMaterial = Look.Lit(i % 3 == 0 ? HazardOrange : SteelDark, i % 3 == 0 ? 0.2f : 0f);
+            p.R.sharedMaterial = Skins.Of(i % 3 == 0 ? Surface.Hazard : Surface.Plate, i % 3 == 0 ? HazardOrange : SteelDark, i % 3 == 0 ? 3f : 5f, i % 3 == 0 ? 0.15f : 0f);
             p.T.localRotation = Wall(p.Angle);
         }
 
@@ -197,7 +197,7 @@ namespace StarGyre
             p.Scale = new Vector3(Random.Range(2f, 4.5f), h, Random.Range(2.5f, 6f));
             // Keep the machine's face from reaching in past radius 14.
             p.Radius = Mathf.Max(p.Radius, 14f + h * 0.5f);
-            p.R.sharedMaterial = Look.Lit(i % 4 == 0 ? HazardOrange : SteelDark, i % 4 == 0 ? 0.12f : 0f);
+            p.R.sharedMaterial = Skins.Of(Surface.Plate, i % 4 == 0 ? HazardOrange : SteelDark, 5f, i % 4 == 0 ? 0.12f : 0f, new Color(1.4f, 1f, 0.4f));
             p.T.localRotation = Wall(p.Angle, Random.Range(-8f, 8f));
         }
 

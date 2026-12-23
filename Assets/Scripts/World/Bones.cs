@@ -29,10 +29,10 @@ namespace StarGyre
             for (int i = 0; i < bone.Length; i++)
             {
                 float k = 0.95f + i * 0.17f;
-                bone[i] = Paint(t => t.Rock * k, 0.3f);
+                bone[i] = Paint(t => t.Rock * k, 0.3f, Surface.Rock, 10f);
             }
             for (int i = 0; i < Glows; i++) life[i] = Shine(t => t.Accent);
-            crust = Paint(t => Color.Lerp(t.Rock * 0.6f, Shift(t.Accent, 0.06f, 0.8f, 0.4f), 0.45f), 0.15f);
+            crust = Paint(t => Color.Lerp(t.Rock * 0.6f, Shift(t.Accent, 0.06f, 0.8f, 0.4f), 0.45f), 0.15f, Surface.Hide, 6f);
             marrow = Paint(t => Color.Lerp(t.Rock * 0.3f, t.Accent, 0.4f) * 0.8f, 0.4f);
             Cage();
             Ranges();

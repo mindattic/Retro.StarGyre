@@ -129,7 +129,7 @@ namespace StarGyre
         protected override void Build()
         {
             Mesh[] gears = { Gear(12, 0.16f), Gear(18, 0.12f), Gear(26, 0.1f) };
-            Material[] metal = { Look.Lit(Brass, 0.12f), Look.Lit(DarkBrass, 0.1f), Look.Lit(new Color(0.4f, 0.22f, 0.12f), 0.1f) };
+            Material[] metal = { Skins.Of(Surface.Plate, Brass * 1.3f, 4f, 0.1f), Skins.Of(Surface.Plate, DarkBrass * 1.4f, 3f, 0.08f), Skins.Of(Surface.Plate, new Color(0.5f, 0.28f, 0.16f), 5f, 0.08f) };
             for (int i = 0; i < 26; i++)
             {
                 // Meshed in pairs: neighbours turn opposite ways.
@@ -184,7 +184,14 @@ namespace StarGyre
         protected override void Build()
         {
             Mesh box = MeshKit.Box(Vector3.one);
-            Material[] wall = { Look.Lit(new Color(0.07f, 0.06f, 0.14f)), Look.Lit(new Color(0.05f, 0.07f, 0.13f)), Look.Lit(new Color(0.1f, 0.06f, 0.13f)) };
+            // Real windows by the hundred (RSG-T173): warm offices, cold ones, and a pink block now and then.
+            Material[] wall =
+            {
+                Skins.Of(Surface.Windows, new Color(0.1f, 0.09f, 0.17f), 12f, 0.05f, new Color(1.5f, 1f, 0.5f)),
+                Skins.Of(Surface.Windows, new Color(0.07f, 0.1f, 0.17f), 14f, 0.05f, new Color(0.55f, 1.1f, 1.5f)),
+                Skins.Of(Surface.Windows, new Color(0.13f, 0.08f, 0.16f), 10f, 0.05f, new Color(1.4f, 0.7f, 0.9f))
+            };
+            Material car = Skins.Of(Surface.Plate, new Color(0.12f, 0.12f, 0.18f), 3f);
             for (int i = 0; i < 44; i++)
             {
                 int side = i % 2 == 0 ? -1 : 1;
@@ -194,7 +201,7 @@ namespace StarGyre
                 Part(b, "Block", box, wall[i % 3], Vector3.zero, Vector3.zero, new Vector3(w, h, d));
                 Color c = Neon[Random.Range(0, Neon.Length)];
                 // Lit floors on the face toward you and the face over the street.
-                for (int k = 0; k < 7; k++)
+                for (int k = 0; k < 2; k++)
                 {
                     float y = Random.Range(-h * 0.45f, h * 0.45f);
                     Part(b, "Floor", box, Look.Glow(k == 0 ? c : Color.Lerp(new Color(1f, 0.8f, 0.5f), c, 0.3f), k == 0 ? 1.3f : 0.55f), new Vector3(0f, y, 0f), Vector3.zero, new Vector3(w * 1.01f, k == 0 ? 0.7f : 0.28f, d * 1.01f));
@@ -214,11 +221,11 @@ namespace StarGyre
             for (int i = 0; i < 30; i++)
             {
                 bool toward = i % 2 == 0;
-                Transform car = Node("Car", Vector3.zero);
-                Part(car, "Body", box, wall[i % 3], Vector3.zero, Vector3.zero, new Vector3(1.3f, 0.5f, 2.8f));
-                Part(car, "Lights", box, Look.Glow(toward ? new Color(0.9f, 0.95f, 1f) : new Color(1f, 0.15f, 0.2f), 1.6f), new Vector3(0f, 0f, -1.45f), Vector3.zero, new Vector3(1.1f, 0.18f, 0.1f));
+                Transform flier = Node("Car", Vector3.zero);
+                Part(flier, "Body", box, car, Vector3.zero, Vector3.zero, new Vector3(1.3f, 0.5f, 2.8f));
+                Part(flier, "Lights", box, Look.Glow(toward ? new Color(0.9f, 0.95f, 1f) : new Color(1f, 0.15f, 0.2f), 1.6f), new Vector3(0f, 0f, -1.45f), Vector3.zero, new Vector3(1.1f, 0.18f, 0.1f));
                 float x = (toward ? -1f : 1f) * Random.Range(3f, 11f), y = i % 3 == 0 ? Random.Range(15f, 19f) : Random.Range(-16.5f, -14.5f);
-                Stream(car, new Vector3(x, y, AnyZ), default, toward ? Random.Range(1.5f, 1.9f) : Random.Range(0.35f, 0.6f));
+                Stream(flier, new Vector3(x, y, AnyZ), default, toward ? Random.Range(1.5f, 1.9f) : Random.Range(0.35f, 0.6f));
             }
             sun = Node("Sun", Vector3.zero);
             // A striped sun, its slats thinning toward the top.
@@ -241,19 +248,19 @@ namespace StarGyre
     /// <summary>The Stormwall (sector 18): down the throat of a hurricane, the clouds lit from inside.</summary>
     public sealed class Storm : Scenic
     {
-        static readonly Color Cloud = new Color(0.17f, 0.2f, 0.3f);
+        static Color Tone(float r, float g, float b) => new Color(r, g, b, 0.8f);
         readonly List<Item> rain = new List<Item>();
         Transform eye;
         float flash, next = 1.5f;
 
         protected override void Build()
         {
-            Material[] mats = { Look.Lit(Cloud, 0.4f), Look.Lit(Cloud * 0.75f, 0.4f), Look.Lit(new Color(0.22f, 0.22f, 0.36f), 0.4f) };
+            Material[] mats = { Look.Cloud(Tone(0.17f, 0.2f, 0.31f), false), Look.Cloud(Tone(0.1f, 0.12f, 0.2f), false), Look.Cloud(Tone(0.26f, 0.29f, 0.44f), false) };
             for (int i = 0; i < 92; i++)
             {
                 float a = i * 2.399f, size = Random.Range(3.5f, 8f), r = 13.5f + size + Random.Range(0f, 9f);
-                Stream("Cloud", MeshKit.Ico(1f, 2, 0.1f, i % 6), mats[i % 3], Around(a, r, Back + (i + 0.5f) * Span / 92f), Random.insideUnitSphere * 180f,
-                    new Vector3(size * 1.3f, size, size * 1.7f), new Vector3(0f, 0f, Random.Range(-9f, 9f)), Random.Range(0.9f, 1.1f));
+                Stream("Cloud", Look.CloudCard(i), mats[i % 3], Around(a, r, Back + (i + 0.5f) * Span / 92f), new Vector3(0f, 0f, Random.Range(0f, 360f)),
+                    new Vector3(size * 1.9f, size * 1.6f, 1f), new Vector3(0f, 0f, Random.Range(-9f, 9f)), Random.Range(0.9f, 1.1f));
             }
             Material drop = Look.Glow(new Color(0.55f, 0.75f, 1f), 0.55f);
             for (int i = 0; i < 70; i++)

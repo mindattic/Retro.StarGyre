@@ -23,7 +23,7 @@ namespace StarGyre
         protected override void Raise()
         {
             // One palette turned round the wheel: every kind of coral has a colour of its own, whatever the stage's are.
-            bed = Paint(t => Color.Lerp(t.Rock, t.Fog, 0.5f), 0.3f);
+            bed = Paint(t => Color.Lerp(t.Rock, t.Fog, 0.5f), 0.3f, Surface.Sand, 12f);
             coral[0] = Paint(t => Shift(t.Rock, 0f, 1.05f, 1.2f), 0.55f);
             coral[1] = Paint(t => Shift(t.Rock, 0.09f, 1.1f, 1.15f), 0.42f);
             coral[2] = Paint(t => Shift(t.Rock, -0.14f, 0.85f, 1.05f), 0.55f);

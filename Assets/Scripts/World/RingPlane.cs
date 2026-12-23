@@ -28,9 +28,9 @@ namespace StarGyre
         protected override void Raise()
         {
             Color Ice(Theme t, float light, float tint) => Color.Lerp(Color.Lerp(t.Rock, new Color(0.8f, 0.92f, 1f), 0.5f), t.Accent, tint) * light;
-            ice[0] = Over(Paint(t => Color.Lerp(t.Rock, t.Fog, 0.45f) * 0.6f, 0.12f));
-            ice[1] = Over(Paint(t => Ice(t, 0.62f, 0f), 0.16f));
-            ice[2] = Over(Paint(t => Ice(t, 0.98f, 0f), 0.2f));
+            ice[0] = Over(Paint(t => Color.Lerp(t.Rock, t.Fog, 0.45f) * 0.6f, 0.12f, Surface.Ice, 8f));
+            ice[1] = Over(Paint(t => Ice(t, 0.62f, 0f), 0.16f, Surface.Ice, 8f));
+            ice[2] = Over(Paint(t => Ice(t, 0.98f, 0f), 0.2f, Surface.Ice, 6f));
             ice[3] = Over(Paint(t => Ice(t, 0.95f, 0.45f), 0.18f));
             Planet();
             Sheets();
@@ -49,7 +49,7 @@ namespace StarGyre
             var floes = new Mesh[3, 3];
             for (int d = 0; d < 3; d++) for (int k = 0; k < 3; k++) floes[d, k] = Floe(d == 0 ? 9 : d == 1 ? 18 : 30);
             Mesh hull = Buoy(out Mesh trim), bulb = MeshKit.Octa(0.75f, 1f, 0.75f);
-            Material steel = Over(Paint(t => Color.Lerp(t.Rock, new Color(0.3f, 0.33f, 0.4f), 0.6f) * 0.7f, 0.1f)), lit = Over(Shine(t => t.Accent * 2.2f));
+            Material steel = Over(Paint(t => Color.Lerp(t.Rock, new Color(0.3f, 0.33f, 0.4f), 0.6f) * 0.7f, 0.1f, Surface.Plate, 6f)), lit = Over(Shine(t => t.Accent * 2.2f));
             var halo = Look.Particle(1f);
             glow = halo;
             for (int i = 0; i < Rows; i++)
@@ -288,7 +288,7 @@ namespace StarGyre
         void Moon()
         {
             moon = Node("Shepherd Moon", Vector3.zero);
-            Part(moon, "Rock", MeshKit.Ico(1f, 3, 0.05f, 3), Over(Paint(t => Color.Lerp(t.Rock, t.Accent, 0.12f) * 1.6f, 0.05f)), Vector3.zero, new Vector3(20f, 40f, 0f), new Vector3(9f, 8.2f, 8.6f));
+            Part(moon, "Rock", MeshKit.Ico(1f, 3, 0.05f, 3), Over(Paint(t => Color.Lerp(t.Rock, t.Accent, 0.12f) * 1.6f, 0.05f, Surface.Rock, 14f)), Vector3.zero, new Vector3(20f, 40f, 0f), new Vector3(9f, 8.2f, 8.6f));
         }
 
         // ---------------------------------------------------------------- colour and motion

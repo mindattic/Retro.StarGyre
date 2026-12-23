@@ -26,7 +26,7 @@ namespace StarGyre
             {
                 bool gone = i == 2;
                 Transform v = Node("Viaduct", Vector3.zero);
-                Part(v, "Stone", gone ? broken : stone, Stone[1 + i % 3], Vector3.zero, Vector3.zero, Vector3.one);
+                Part(v, "Stone", gone ? broken : stone, Masonry[1 + i % 3], Vector3.zero, Vector3.zero, Vector3.one);
                 Part(v, "Trim", gone ? brokenTrim : trim, Girder, Vector3.zero, Vector3.zero, Vector3.one);
                 Part(v, "Lamps", gone ? brokenLamps : lamps, Lamp, Vector3.zero, Vector3.zero, Vector3.one);
                 Lay(v, new Vector3(0f, i % 2 == 0 ? 0f : -2.5f, Back + (i + 0.5f) * Span / 5f), Quaternion.Euler(0f, i * 17f % 24f - 12f, i % 2 == 0 ? 2.5f : -3f));
@@ -36,7 +36,7 @@ namespace StarGyre
             for (int i = 0; i < 16; i++)
             {
                 Transform d = Node("High Road", Vector3.zero);
-                Part(d, "Steel", truss, i % 3 == 0 ? Stone[0] : Girder, Vector3.zero, Vector3.zero, Vector3.one);
+                Part(d, "Steel", truss, i % 3 == 0 ? Masonry[0] : Girder, Vector3.zero, Vector3.zero, Vector3.one);
                 Part(d, "Lamps", dots, Lamp, Vector3.zero, Vector3.zero, Vector3.one);
                 float far = 27f + (i / 2 % 4) * 9f;
                 Stream(d, new Vector3(0f, i % 2 == 0 ? far : -far, Back + (i + 0.3f) * Span / 16f));
@@ -195,7 +195,7 @@ namespace StarGyre
                 Part(d, "Deck", deck, Girder, Vector3.zero, Vector3.zero, Vector3.one);
                 if (i % 2 == 0) Part(d, "Lamp", lamp, Lamp, Vector3.zero, Vector3.zero, Vector3.one);
                 Vector3 at = Line(z);
-                if (i % 2 == 0 && (Mathf.Abs(at.x) > 18f || at.y < -12f)) Part(d, "Pier", pier, Stone[2], Vector3.zero, Vector3.zero, Vector3.one);
+                if (i % 2 == 0 && (Mathf.Abs(at.x) > 18f || at.y < -12f)) Part(d, "Pier", pier, Masonry[2], Vector3.zero, Vector3.zero, Vector3.one);
                 Lay(d, at, Lean(z));
             }
             var c = new Sculpt();
