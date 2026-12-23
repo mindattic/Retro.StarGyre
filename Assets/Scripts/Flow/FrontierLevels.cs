@@ -140,6 +140,14 @@ namespace StarGyre
                     .Add(1.5f, g => Asteroid.Create(g.HazardRoot, g.Player.Angle, true, 34f)).Add(1.3f, g => Asteroid.Create(g.HazardRoot, g.Player.Angle + 0.5f, true, 34f))
                     .Add(1.2f, g => BoltAt(g, 0f, 1f)).Add(1.3f, g => BoltAt(g, 0.3f, 1f)).Add(1.6f, g => Asteroid.Create(g.HazardRoot, g.Player.Angle - 0.5f, true, 34f))
                     .Add(1.2f, g => BoltAt(g, -0.3f, 1f)).Add(1.2f, g => BoltAt(g, 0f, 0.95f)).Add(1.2f, g => BoltAt(g, 0f, 0.95f))));
+            // What the storm has torn loose (RSG-T165): masts and plating, turning on the wind.
+            ObstacleLook mast = ObstacleLook.Of(88), torn = ObstacleLook.Of(88, Skin.Slab);
+            l.Add(new BannerStep("", "Wreckage on the wind - solid", 2f));
+            l.Add(new HazardStep()
+                .Add(0.2f, g => Obstacles.Crossed(g.HazardRoot, mast, 35f, g.Player.Angle, 0.7f, 0.07f, 0.5f))
+                .Add(2.0f, g => Obstacles.Block(g.HazardRoot, torn, 35f, g.Player.Angle, 70f, 0.35f))
+                .Add(2.3f, g => Obstacles.Arm(g.HazardRoot, mast, 35f, g.Player.Angle))
+                .Add(2.3f, g => Obstacles.Wheel(g.HazardRoot, torn, 36f, 6, g.Player.Angle, 0.5f, 2, 3)));
             l.Add(new SatelliteStep());
             GoldRun(l, "The eye of the storm - breathe", 2f);
             l.Add(new BannerStep("", "The far wall!", 1.6f));

@@ -929,6 +929,14 @@ namespace StarGyre
             l.Add(new WaveStep(new WaveSpec { Pattern = "PPPPPPPPPPPPPPPPPPPP", Streams = 4, SpinTurns = -1.8f, FormationSpin = 0.5f, DiveEvery = 1.4f, FireEvery = 99f, TimeLimit = 24f }));
             // The snipers: a few cranes holding far back and firing.
             l.Add(new WaveStep(new WaveSpec { Pattern = "RRRRRRRR", Streams = 2, SpinTurns = 1.2f, HoldZ = 15f, DiveEvery = 4f, FireEvery = 1.9f, ShotSpeed = 17f, TimeLimit = 22f }));
+            // The yard itself (RSG-T165): booms swinging down and a derrick to thread, all aimed at the ship.
+            ObstacleLook boom = ObstacleLook.Of(29);
+            l.Add(new BannerStep("", "Into the yard - booms coming down", 2.2f));
+            l.Add(new HazardStep()
+                .Add(0.2f, g => Obstacles.Arm(g.HazardRoot, boom, 33f, g.Player.Angle))
+                .Add(2.2f, g => Obstacles.Pendulum(g.HazardRoot, boom, 33f, g.Player.Angle, 0.5f))
+                .Add(2.4f, g => Obstacles.Gate(g.HazardRoot, boom, 34f, g.Player.Angle + 1.5f, 40f))
+                .Add(2.6f, g => Obstacles.Crossed(g.HazardRoot, boom, 34f, g.Player.Angle, 0.7f, 0.07f, 0.4f)));
             l.Add(new SatelliteStep());
             GoldRun(l, "Payday on the wind - free points", 1.5f);
             l.Add(new WaveStep(new WaveSpec { Pattern = "RPRPRPRPRPRPRPRP", Streams = 3, SpinTurns = -1.5f, TwoRings = true, DiveEvery = 2.0f, FireEvery = 2.2f, ShotSpeed = 17f, TimeLimit = 26f }));
@@ -1060,6 +1068,14 @@ namespace StarGyre
             l.Add(new ClusterStep().At(0.3f, Twelve, 140f, 6, 28f).At(3.0f, Six, 140f, 6, 28f));
             l.Add(new WaveStep(new WaveSpec { Pattern = "GDDGDDGDDGDDGDDG", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.1f, FireEvery = 2.2f, ShotSpeed = 17f, TimeLimit = 24f }));
             l.Add(new ClusterStep().At(0.3f, Twelve, 150f, 7, 30f).At(2.4f, Six, 150f, 7, 30f).At(2.2f, Twelve, 160f, 8, 32f));
+            // The old workings (RSG-T165): stone jaws and props, still moving in the dark.
+            ObstacleLook mine = ObstacleLook.Of(38, Skin.Stone), prop = ObstacleLook.Of(38);
+            l.Add(new BannerStep("", "The old workings - the walls still move", 2.2f));
+            l.Add(new HazardStep()
+                .Add(0.2f, g => Obstacles.Block(g.HazardRoot, mine, 31f, g.Player.Angle, 70f))
+                .Add(2.4f, g => Obstacles.Jaws(g.HazardRoot, mine, 31f, g.Player.Angle, 0.55f))
+                .Add(2.8f, g => Obstacles.Crossed(g.HazardRoot, prop, 32f, g.Player.Angle, 0.7f))
+                .Add(2.4f, g => Obstacles.Gate(g.HazardRoot, mine, 32f, g.Player.Angle + 2f, 42f)));
             l.Add(new SatelliteStep());
             GoldRun(l, "Crystal glints - free points", -1.6f);
             // Loose rock with weavers in it.
@@ -1172,6 +1188,14 @@ namespace StarGyre
                     .Add(2.0f, g => LavaBomb.Lob(g.HazardRoot, VentTop, g.Player.Angle, 2.2f, true))
                     .Add(2.0f, g => LavaBomb.Create(g.HazardRoot, g.Player.Angle, 30f)),
                 new WaveStep(new WaveSpec { Pattern = "MMMMMMMM", Streams = 2, SpinTurns = 1.4f, DiveEvery = 2.8f, FireEvery = 3.0f, ShotSpeed = 15f, TimeLimit = 20f })));
+            // Basalt (RSG-T165): cooled lava, solid, thrust up in the way.
+            ObstacleLook basalt = ObstacleLook.Of(46, Skin.Stone).Lit(new Color(1f, 0.85f, 0.35f));   // red would be lost over lava
+            l.Add(new BannerStep("", "Basalt - solid rock, thread the pillars", 2.2f));
+            l.Add(new HazardStep()
+                .Add(0.2f, g => Obstacles.Columns(g.HazardRoot, basalt, 34f, 0.2f, 0.7f, 0.5f, 0.24f, g.Player.Angle - 0.7f, g.Player.Angle, g.Player.Angle + 0.7f))
+                .Add(2.4f, g => Obstacles.Block(g.HazardRoot, basalt, 34f, g.Player.Angle, 75f))
+                .Add(2.4f, g => Obstacles.Gate(g.HazardRoot, basalt, 35f, g.Player.Angle - 1.7f, 40f))
+                .Add(2.6f, g => Obstacles.Block(g.HazardRoot, basalt, 35f, g.Player.Angle, 90f, 0.3f)));
             l.Add(new SatelliteStep());
             GoldRun(l, "Embers on the updraft - free points", 1.6f);
             l.Add(new BannerStep("", "The volcanoes erupt!", 1.6f));
