@@ -23,7 +23,7 @@ namespace StarGyre
         static readonly Color PlasmaSpark = new Color(0.6f, 0.85f, 1f);
 
         // Plasma (RSG-T68): a ball wider than a bolt, so it also catches what sits just beside its line.
-        const float PlasmaSpread = 0.07f;
+        const float PlasmaSpread = 0.09f;
 
         public int PlayerShotCount => player.Count;
 
@@ -34,13 +34,13 @@ namespace StarGyre
             pMat = Look.Glow(Look.PlayerShot, 3.2f);
             eMat = Look.Glow(Look.EnemyShot, 2.6f);
             eCoreMat = Look.Glow(Color.white, 2.4f);
-            plasmaMesh = MeshKit.Ico(0.42f, 1);
-            plasmaMat = Look.Glow(new Color(0.4f, 0.7f, 1f), 3.4f);
-            plasmaCoreMat = Look.Glow(Color.white, 4f);
-            plasmaTrailMat = Look.Glow(new Color(0.4f, 0.7f, 1f), 2.4f);
+            plasmaMesh = MeshKit.Ico(0.72f, 1);
+            plasmaMat = Look.Glow(new Color(0.1f, 0.38f, 1f), 1.9f);
+            plasmaCoreMat = Look.Glow(new Color(0.75f, 0.92f, 1f), 1.8f);
+            plasmaTrailMat = Look.Glow(new Color(0.12f, 0.45f, 1f), 1.5f);
         }
 
-        /// <summary>A plasma ball (RSG-T68): the top gun's big blue-white shot.</summary>
+        /// <summary>A plasma ball (RSG-T68): the top gun's big blue-white shot, one of a staggered pair (RSG-T96).</summary>
         public void FirePlasma(float angle, int damage)
         {
             if (player.Count > 60) return;
@@ -48,12 +48,12 @@ namespace StarGyre
             if (s == null)
             {
                 GameObject go = MeshKit.Make("Plasma", plasmaMesh, plasmaMat, transform);
-                Transform core = MeshKit.Child(go.transform, "Core", MeshKit.Octa(0.22f, 0.22f, 0.22f), plasmaCoreMat, Vector3.zero, Vector3.zero).transform;
+                Transform core = MeshKit.Child(go.transform, "Core", MeshKit.Octa(0.34f, 0.34f, 0.34f), plasmaCoreMat, new Vector3(0f, 0f, -0.62f), Vector3.zero).transform;
                 // A short comet tail behind the ball (RSG-T78): two stretched glows on a holder that grows in as it leaves the gun.
                 Transform trail = new GameObject("Trail").transform;
                 trail.SetParent(go.transform, false);
-                MeshKit.Child(trail, "Tail A", MeshKit.Octa(0.28f, 0.28f, 0.75f), plasmaTrailMat, new Vector3(0f, 0f, -0.75f), Vector3.zero);
-                MeshKit.Child(trail, "Tail B", MeshKit.Octa(0.16f, 0.16f, 0.7f), plasmaTrailMat, new Vector3(0f, 0f, -1.75f), Vector3.zero);
+                MeshKit.Child(trail, "Tail A", MeshKit.Octa(0.48f, 0.48f, 1.1f), plasmaTrailMat, new Vector3(0f, 0f, -0.6f), Vector3.zero);
+                MeshKit.Child(trail, "Tail B", MeshKit.Octa(0.27f, 0.27f, 1.1f), plasmaTrailMat, new Vector3(0f, 0f, -2f), Vector3.zero);
                 s = new PShot { T = go.transform, Core = core, Trail = trail, Plasma = true };
             }
             s.Phase = Random.Range(0f, 6.28f);

@@ -38,6 +38,8 @@ namespace StarGyre
         static readonly Color PlasmaFlash = new Color(0.55f, 0.8f, 1f);
         float velocity;
         float fireTimer;
+        const float PlasmaLine = 0.095f;            // each plasma line's angle off the nose
+        int plasmaSide = 1;
         const float DeniedTime = 0.35f;
         const float NoseTip = 35f;                 // how far the nose tips into the tunnel
         const float RollTurns = 900f;              // two and a half turns: with the pull-over, it lands right side up
@@ -184,11 +186,14 @@ namespace StarGyre
             {
                 if (Power >= 3)
                 {
-                    // Plasma (RSG-T68): one heavy ball, a touch slower, hitting for three, with a deeper shot.
-                    fireTimer = t.fireInterval * 1.25f;
-                    game.Shots.FirePlasma(Angle, 3);
-                    Effects.I.Muzzle(MuzzleAt(Angle), PlasmaFlash, 1.35f);
-                    AudioHub.I.Play(Sfx.Shot, 0.45f, 0.7f);
+                    // Plasma (RSG-T68, RSG-T96): the twin laser's two lines, set wider, with big balls leaving left and
+                    // right in turn. Each hits for three, so it does over one and a half times the twin's damage.
+                    fireTimer = t.fireInterval * 0.9f;
+                    plasmaSide = -plasmaSide;
+                    float from = Angle + plasmaSide * PlasmaLine;
+                    game.Shots.FirePlasma(from, 3);
+                    Effects.I.Muzzle(MuzzleAt(from), PlasmaFlash, 1.35f);
+                    AudioHub.I.Play(Sfx.Shot, 0.4f, plasmaSide > 0 ? 0.74f : 0.66f);
                 }
                 else
                 {
