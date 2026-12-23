@@ -136,6 +136,21 @@ namespace StarGyre.EditorTools
                 m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             });
             MakeMaterial("glow-unlit-00", "Universal Render Pipeline/Unlit", m => { });
+            // The enemy sprites (RSG-T90): alpha blended, seen from both sides, still fogged by distance.
+            MakeMaterial("sprite-unlit-00", "Universal Render Pipeline/Unlit", m =>
+            {
+                m.SetFloat("_Surface", 1f);
+                m.SetFloat("_Blend", 0f);
+                m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+                m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+                m.SetFloat("_SrcBlendAlpha", (float)BlendMode.One);
+                m.SetFloat("_DstBlendAlpha", (float)BlendMode.OneMinusSrcAlpha);
+                m.SetFloat("_ZWrite", 0f);
+                m.SetFloat("_Cull", 0f);
+                m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                m.SetOverrideTag("RenderType", "Transparent");
+                m.renderQueue = (int)RenderQueue.Transparent;
+            });
             // The sky dome's vertex-coloured gradient (RSG-T77): URP's particle unlit shader multiplies in vertex colour.
             MakeMaterial("sky-vertex-00", "Universal Render Pipeline/Particles/Unlit", m =>
             {

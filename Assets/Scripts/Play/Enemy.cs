@@ -5,19 +5,19 @@ namespace StarGyre
     public enum EnemyKind
     {
         Drone, Weaver, Gunner, Bruiser, Satellite, SatelliteCore, Gold, Bat,
-        // Themed kinds (RSG-T58..T61): built in Enemy.Sea.cs, Enemy.Gut.cs and Enemy.Rig.cs, each flying and
-        // firing like the core kind its builder sets as its role.
-        Whale, Angler, Germ, Bug, Leech, Pincer, Claw, Crane,
-        Turret, Scrap,  // the ship graveyard (RSG-T63): Enemy.Wreck.cs
-        // RSG-T70..T74: Enemy.Ice.cs, Enemy.Lava.cs, Enemy.Jungle.cs, Enemy.Facility.cs, Enemy.Labyrinth.cs
-        Frost, Glacier, Ember, Magmite, Wasp, Spore, Sentry, Mech, Guard, Mine
+        // Themed kinds (RSG-T58..T61, T63, T70..T74), each flying and firing like the core kind its spec names.
+        Whale, Angler, Germ, Bug, Leech, Pincer, Claw, Crane, Turret, Scrap,
+        Frost, Glacier, Ember, Magmite, Wasp, Spore, Sentry, Mech, Guard, Mine,
+        // Sectors 16-20 (RSG-T91)
+        Cog, Welder, Racer, Enforcer, Wisp, Hulk, Prism, Mirror, Shade, Herald
+        // The order is the sprite atlas's: tools/make_sprites.py draws them in this order. Add at the end.
     }
 
     /// <summary>
     /// One enemy (RSG-T14). Waves bring them out of the vanishing point on a spiral that swoops close to the
     /// player's ring, then settle them into a slowly turning formation; from there they dive at the player's
     /// angle and come back round. Satellites hover in a trio and leave; Gold only flies a path (bonus round);
-    /// Bats are the Hollow Maw's swarm and dive straight away.
+    /// Bats are the Hollow Maw's swarm and dive straight away. EnemyArt.cs holds each kind's numbers and look.
     /// </summary>
     public sealed partial class Enemy : MonoBehaviour
     {
@@ -44,21 +44,8 @@ namespace StarGyre
         float diveFromAngle, diveAngle, diveZ0;
         Vector3 diveFrom;
         Color color;
-        Vector3 spinAxis;
-        /// <summary>The core kind it flies and fires like (itself for the core kinds; set by a themed builder).</summary>
+        /// <summary>The core kind it flies and fires like (itself for the core kinds; from its spec).</summary>
         EnemyKind role;
-
-        // Themed looks, one file per theme. Each sets done when it built this Kind: model children under
-        // `model`, and color, Hp, Radius, Points and role.
-        partial void BuildSea(ref bool done);
-        partial void BuildGut(ref bool done);
-        partial void BuildRig(ref bool done);
-        partial void BuildWreck(ref bool done);
-        partial void BuildIce(ref bool done);
-        partial void BuildLava(ref bool done);
-        partial void BuildJungle(ref bool done);
-        partial void BuildFacility(ref bool done);
-        partial void BuildLabyrinth(ref bool done);
 
         public static Enemy Create(EnemyKind kind, Transform parent)
         {
@@ -68,87 +55,6 @@ namespace StarGyre
             e.Kind = kind;
             e.Build();
             return e;
-        }
-
-        void Build()
-        {
-            model = new GameObject("Model").transform;
-            model.SetParent(transform, false);
-            role = Kind;
-            switch (Kind)
-            {
-                case EnemyKind.Drone:
-                    color = new Color(0.35f, 0.75f, 1f);
-                    MeshKit.Child(model, "Body", MeshKit.Octa(0.55f, 0.42f, 0.32f), Look.Lit(color, 0.45f), Vector3.zero, Vector3.zero);
-                    MeshKit.Child(model, "Eye", MeshKit.Octa(0.16f, 0.16f, 0.1f), Look.Glow(new Color(1f, 0.9f, 0.4f), 3f), new Vector3(0, 0, -0.3f), Vector3.zero);
-                    Hp = 1; Radius = 0.6f; Points = 100; break;
-                case EnemyKind.Weaver:
-                    color = new Color(0.85f, 0.4f, 1f);
-                    MeshKit.Child(model, "Body", MeshKit.Star(4, 0.7f, 0.22f, 0.25f), Look.Lit(color, 0.5f), Vector3.zero, Vector3.zero);
-                    MeshKit.Child(model, "Core", MeshKit.Octa(0.15f, 0.15f, 0.15f), Look.Glow(new Color(0.4f, 1f, 0.7f), 3f), new Vector3(0, 0, -0.18f), Vector3.zero);
-                    Hp = 2; Radius = 0.62f; Points = 150; break;
-                case EnemyKind.Gunner:
-                    color = new Color(1f, 0.5f, 0.25f);
-                    MeshKit.Child(model, "Body", MeshKit.Prism(5, 0.55f, 0.4f, Mathf.PI * 0.5f), Look.Lit(color, 0.45f), Vector3.zero, Vector3.zero);
-                    MeshKit.Child(model, "Barrel", MeshKit.Box(new Vector3(0.14f, 0.55f, 0.14f)), Look.Lit(new Color(0.3f, 0.3f, 0.35f)), new Vector3(0, -0.45f, -0.1f), Vector3.zero);
-                    MeshKit.Child(model, "Muzzle", MeshKit.Box(new Vector3(0.18f, 0.12f, 0.18f)), Look.Glow(Look.EnemyShot, 3f), new Vector3(0, -0.72f, -0.1f), Vector3.zero);
-                    Hp = 2; Radius = 0.6f; Points = 200; break;
-                case EnemyKind.Bruiser:
-                    color = new Color(0.95f, 0.25f, 0.3f);
-                    MeshKit.Child(model, "Body", MeshKit.Ico(0.75f, 0, 0f), Look.Lit(color, 0.4f), Vector3.zero, Vector3.zero);
-                    MeshKit.Child(model, "Plate", MeshKit.Prism(6, 0.5f, 0.2f), Look.Lit(new Color(0.35f, 0.35f, 0.4f)), new Vector3(0, 0, -0.62f), Vector3.zero);
-                    MeshKit.Child(model, "Eye", MeshKit.Octa(0.2f, 0.2f, 0.12f), Look.Glow(Look.Danger, 3f), new Vector3(0, 0, -0.78f), Vector3.zero);
-                    Hp = 4; Radius = 0.8f; Points = 400; break;
-                case EnemyKind.Satellite:
-                    color = new Color(0.7f, 0.75f, 0.8f);
-                    MeshKit.Child(model, "Body", MeshKit.Box(new Vector3(0.45f, 0.45f, 0.45f)), Look.Lit(color), Vector3.zero, new Vector3(45, 45, 0));
-                    MeshKit.Child(model, "Panel L", MeshKit.Box(new Vector3(0.7f, 0.3f, 0.04f)), Look.Lit(new Color(0.2f, 0.35f, 0.9f), 0.4f), new Vector3(-0.65f, 0, 0), Vector3.zero);
-                    MeshKit.Child(model, "Panel R", MeshKit.Box(new Vector3(0.7f, 0.3f, 0.04f)), Look.Lit(new Color(0.2f, 0.35f, 0.9f), 0.4f), new Vector3(0.65f, 0, 0), Vector3.zero);
-                    Hp = 1; Radius = 0.65f; Points = 300; break;
-                case EnemyKind.SatelliteCore:
-                    color = Look.Gold;
-                    MeshKit.Child(model, "Core", MeshKit.Ico(0.5f, 1), Look.Glow(Look.Gold, 2.4f), Vector3.zero, Vector3.zero);
-                    MeshKit.Child(model, "Halo", MeshKit.Circle(0.85f, 24), Look.Glow(Color.white, 2f), Vector3.zero, Vector3.zero);
-                    Hp = 1; Radius = 0.65f; Points = 1000; break;
-                case EnemyKind.Gold:
-                    color = Look.Gold;
-                    MeshKit.Child(model, "Body", MeshKit.Star(5, 0.6f, 0.28f, 0.22f), Look.Glow(Look.Gold, 2f), Vector3.zero, Vector3.zero);
-                    Hp = 1; Radius = 0.65f; Points = 500; break;
-                case EnemyKind.Bat:
-                    color = new Color(0.55f, 1f, 0.35f);
-                    MeshKit.Child(model, "Wings", MeshKit.Star(3, 0.65f, 0.18f, 0.12f), Look.Lit(color, 0.3f), Vector3.zero, Vector3.zero);
-                    MeshKit.Child(model, "Eye", MeshKit.Octa(0.12f, 0.12f, 0.12f), Look.Glow(Look.Danger, 3f), new Vector3(0, 0, -0.12f), Vector3.zero);
-                    Hp = 1; Radius = 0.55f; Points = 150; break;
-                default:
-                {
-                    bool done = false;
-                    BuildSea(ref done);
-                    if (!done) BuildGut(ref done);
-                    if (!done) BuildRig(ref done);
-                    if (!done) BuildWreck(ref done);
-                    if (!done) BuildIce(ref done);
-                    if (!done) BuildLava(ref done);
-                    if (!done) BuildJungle(ref done);
-                    if (!done) BuildFacility(ref done);
-                    if (!done) BuildLabyrinth(ref done);
-                    if (!done)
-                    {
-                        // A themed kind whose file isn't in yet: a plain drone, so nothing breaks.
-                        color = new Color(0.35f, 0.75f, 1f);
-                        MeshKit.Child(model, "Body", MeshKit.Octa(0.55f, 0.42f, 0.32f), Look.Lit(color, 0.45f), Vector3.zero, Vector3.zero);
-                        Hp = 1; Radius = 0.6f; Points = 100; role = EnemyKind.Drone;
-                    }
-                    break;
-                }
-            }
-            renderers = model.GetComponentsInChildren<MeshRenderer>();
-            baseMats = new Material[renderers.Length];
-            for (int i = 0; i < renderers.Length; i++) baseMats[i] = renderers[i].sharedMaterial;
-            spinAxis = Random.onUnitSphere;
-            // Formation depth makes them small on screen: scale up so they read at a glance.
-            float s = Kind == EnemyKind.Bat ? 1.5f : 1.65f;
-            model.localScale = Vector3.one * s;
-            Radius *= s * 0.9f;
         }
 
         // ---------------------------------------------------------------- spawning
@@ -272,13 +178,6 @@ namespace StarGyre
                     float ang = diveFromAngle + Tunnel.Delta(diveFromAngle, diveAngle) * Tunnel.EaseInOut(Mathf.Min(1f, u * 1.4f));
                     Vector3 target = Tunnel.Point(ang, z);
                     transform.position = Kind == EnemyKind.Bat && u < 0.2f ? Vector3.Lerp(diveFrom, target, u / 0.2f) : target;
-                    if (ship.Alive && !ship.Invulnerable && Mathf.Abs(transform.position.z) < 1.3f
-                        && Vector3.Distance(transform.position, ship.Position) < Radius + 0.5f)
-                    {
-                        game.PlayerHit();
-                        Die(game, false);
-                        return;
-                    }
                     if (role == EnemyKind.Gunner && u < 0.4f) TryFire(dt, game, ship, 2f);
                     if (u >= 1f)
                     {
@@ -299,14 +198,14 @@ namespace StarGyre
                 }
             }
 
-            float twirl = role == EnemyKind.Weaver ? holdT * 220f : Mathf.Sin(holdT * 2f) * 18f;
-            model.rotation = Tunnel.FaceCentre(Tunnel.AngleOf(transform.position)) * Quaternion.AngleAxis(twirl, Vector3.forward);
-            if (Kind == EnemyKind.Satellite || Kind == EnemyKind.SatelliteCore) model.Rotate(spinAxis, 90f * dt, Space.Self);
+            Animate(dt);
 
-            if (flash > 0f)
+            // Running into one is the end of both of you, whatever it was doing and rolling or not (RSG-T88).
+            if (Kind != EnemyKind.Gold && ship.Alive && !ship.Shielded
+                && Vector3.Distance(transform.position, ship.Position) < Radius * 0.85f + 0.4f)
             {
-                flash -= dt;
-                if (flash <= 0f) for (int i = 0; i < renderers.Length; i++) renderers[i].sharedMaterial = baseMats[i];
+                game.PlayerCrash();
+                Die(game, false);
             }
         }
 
@@ -335,7 +234,7 @@ namespace StarGyre
             diveAngle = game.Player.Alive ? game.Player.Angle : diveFromAngle;
             diveZ0 = diveFrom.z;
             t = 0f;
-            dur = Wave != null ? Wave.Spec.DiveTime : 1.7f;
+            dur = (Wave != null ? Wave.Spec.DiveTime : 1.7f) * (Kind == EnemyKind.Racer ? 0.7f : 1f);
             State = Phase.Dive;
             return true;
         }
@@ -347,7 +246,9 @@ namespace StarGyre
             Hp -= damage;
             if (Hp <= 0) { Die(game, true); return true; }
             flash = 0.06f;
-            foreach (MeshRenderer r in renderers) r.sharedMaterial = Look.Flash;
+            ShowFlash(true);
+            // A Mirror throws every hit back (RSG-T91).
+            if (Kind == EnemyKind.Mirror && game.Player.Alive) game.Shots.FireEnemy(transform.position, game.Player.Angle, 15f, 0.9f);
             AudioHub.I.Play(Sfx.Hit, 0.5f);
             return false;
         }
