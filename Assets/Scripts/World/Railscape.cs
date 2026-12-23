@@ -299,6 +299,7 @@ namespace StarGyre
                 case Scenery.AsteroidCanyon: s = go.AddComponent<AsteroidCanyon>(); break;
                 case Scenery.Cathedral: s = go.AddComponent<Cathedral>(); break;
                 case Scenery.Spindle: s = go.AddComponent<Spindle>(); break;
+                case Scenery.Tollway: s = go.AddComponent<Tollway>(); break;
                 case Scenery.Bridges: s = go.AddComponent<Bridges>(); break;
                 default: Destroy(go); return null;
             }
@@ -320,7 +321,6 @@ namespace StarGyre
                 case Scenery.Reef: return Scenery.Asteroids;
                 case Scenery.Bones: return Scenery.Canyon;
                 case Scenery.Dunes: return Scenery.Canyon;
-                case Scenery.Tollway: return Scenery.Canyon;
                 case Scenery.Amber: return Scenery.AsteroidCanyon;
                 default: return kind;
             }
