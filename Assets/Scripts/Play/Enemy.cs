@@ -14,8 +14,8 @@ namespace StarGyre
     }
 
     /// <summary>
-    /// One enemy (RSG-T14). Waves bring them out of the vanishing point on a spiral that swoops close to the
-    /// player's ring, then settle them into a slowly turning formation; from there they dive at the player's
+    /// One enemy (RSG-T14). Waves bring them in from the sides, from behind or from far ahead (Entries, RSG-T179) onto a spiral
+    /// that swoops close to the player's ring, then settle them into a slowly turning formation; from there they dive at the player's
     /// angle and come back round. Satellites hover in a trio and leave; Gold only flies a path (bonus round);
     /// Bats are the Hollow Maw's swarm and dive straight away. EnemyArt.cs holds each kind's numbers and look.
     /// </summary>
@@ -40,6 +40,7 @@ namespace StarGyre
         Material[] baseMats;
         float flash;
         float t, dur, a0, spin, swoopZ, startZ;
+        Vector3 start, lean;
         float holdT, fireTimer, life;
         float diveFromAngle, diveAngle, diveZ0;
         Vector3 diveFrom;
@@ -59,20 +60,20 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- spawning
 
-        /// <summary>Spiral in from the vanishing point (starting angle a0, turns of spin), swooping to swoopZ, then home.</summary>
-        public void Enter(WaveRun wave, float a0, float spinTurns, float duration, float swoopZ)
+        /// <summary>Come in from one of the ways in onto a spiral (starting angle a0, turns of spin), swooping to swoopZ, then home.</summary>
+        public void Enter(WaveRun wave, EntryFrom from, float a0, float spinTurns, float duration, float swoopZ)
         {
             Wave = wave;
             this.a0 = a0;
             spin = spinTurns * Tunnel.TwoPi;
             dur = duration;
             this.swoopZ = swoopZ;
-            startZ = Tunnel.FarZ - 6f;
+            Entries.Path(from, a0, out start, out lean, out startZ);
             t = 0f;
             State = Phase.Enter;
             fireTimer = Random.Range(0.5f, 2f);
-            transform.position = Tunnel.Point(a0, startZ);
-            Arrive(1.5f);
+            transform.position = was = start;
+            if (from == EntryFrom.Deep) Arrive(1.5f);     // the others are out of sight when they start
         }
 
         /// <summary>Hover near an angle at depth z for a while, then leave (satellite trio).</summary>
@@ -81,12 +82,11 @@ namespace StarGyre
             SlotAngle = angle;
             SlotZ = z;
             life = seconds;
-            startZ = Tunnel.FarZ - 6f;
-            dur = 1.1f;
+            Entries.Path(Entries.Pick(EntryFrom.Sides, 0, 0), angle, out start, out lean, out startZ);
+            dur = 1.6f;
             t = 0f;
             State = Phase.Enter;
-            transform.position = Tunnel.Point(angle, startZ);
-            Arrive(1.5f);
+            transform.position = was = start;
         }
 
         /// <summary>Launch straight into a dive from a point (boss swarms).</summary>
@@ -149,6 +149,8 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- behaviour
 
+        const float PastCamera = 1.3f;
+
         Vector3 HoldPos()
         {
             float rot = Wave != null ? Wave.FormationRot : 0f;
@@ -172,13 +174,14 @@ namespace StarGyre
                     float u = Mathf.Clamp01(t / dur);
                     if (Kind == EnemyKind.Satellite || Kind == EnemyKind.SatelliteCore)
                     {
-                        transform.position = Vector3.Lerp(Tunnel.Point(SlotAngle, startZ), Tunnel.Point(SlotAngle, SlotZ), Tunnel.EaseOut(u));
+                        transform.position = Entries.Along(start, lean, Tunnel.Point(SlotAngle, SlotZ), Tunnel.EaseOut(u));
                         if (u >= 1f) { State = Phase.Hold; holdT = 0f; }
                         break;
                     }
                     const float swoopEnd = 0.62f;
                     float z = u < swoopEnd ? Mathf.Lerp(startZ, swoopZ, Tunnel.EaseInOut(u / swoopEnd)) : swoopZ;
                     Vector3 path = Tunnel.Point(a0 + spin * u, z);
+                    if (u < swoopEnd) path = Entries.Along(start, lean, path, u / swoopEnd);
                     if (Kind == EnemyKind.Gold)
                     {
                         transform.position = path;
@@ -211,18 +214,18 @@ namespace StarGyre
                 }
                 case Phase.Dive:
                 {
-                    float u = Mathf.Clamp01(t / dur);
-                    if (ship.Alive) diveAngle += Mathf.Clamp(Tunnel.Delta(diveAngle, ship.Angle), -1.2f * dt, 1.2f * dt);
-                    float z = Mathf.Lerp(diveZ0, -7f, u * u * (Kind == EnemyKind.Bat ? 1f : 0.9f) + u * 0.1f);
+                    float u = Mathf.Min(PastCamera, t / dur);      // 1 is just behind the ring; it flies on out of sight
+                    if (ship.Alive && u < 1f) diveAngle += Mathf.Clamp(Tunnel.Delta(diveAngle, ship.Angle), -1.2f * dt, 1.2f * dt);
+                    float z = Mathf.LerpUnclamped(diveZ0, -7f, u * u * (Kind == EnemyKind.Bat ? 1f : 0.9f) + u * 0.1f);
                     float ang = diveFromAngle + Tunnel.Delta(diveFromAngle, diveAngle) * Tunnel.EaseInOut(Mathf.Min(1f, u * 1.4f));
                     Vector3 target = Tunnel.Point(ang, z);
                     transform.position = Kind == EnemyKind.Bat && u < 0.2f ? Vector3.Lerp(diveFrom, target, u / 0.2f) : target;
                     if (role == EnemyKind.Gunner && u < 0.4f) TryFire(dt, game, ship, 2f);
-                    if (u >= 1f)
+                    if (u >= PastCamera)
                     {
                         if (Kind == EnemyKind.Bat || Wave == null) { Despawn(); return; }
-                        // Come back round: re-enter from the far end and settle into the slot again.
-                        Enter(Wave, SlotAngle + Wave.FormationRot - 1.2f, 0.2f, 1.6f, SlotZ);
+                        // Come back round: past the ship again from behind, and settle into the slot.
+                        Enter(Wave, EntryFrom.Behind, SlotAngle + Wave.FormationRot - 1.2f, 0.2f, 2.1f, SlotZ);
                     }
                     break;
                 }
@@ -230,8 +233,8 @@ namespace StarGyre
                 {
                     float u = Mathf.Clamp01(t / 1.4f);
                     float ang = Tunnel.AngleOf(diveFrom) + u * 2.2f;
-                    float z = Mathf.Lerp(diveFrom.z, Tunnel.FarZ + 8f, u * u);
-                    transform.position = Tunnel.Point(ang, z);
+                    float z = Mathf.Lerp(diveFrom.z, Entries.Walled ? Tunnel.FarZ + 8f : 55f, u * u);
+                    transform.position = Tunnel.Point(ang, z) + (Entries.Walled ? Vector3.zero : Tunnel.Ring(ang) * (11f * u * u * u));   // off to the side and gone
                     if (u >= 1f) { Despawn(); return; }
                     break;
                 }

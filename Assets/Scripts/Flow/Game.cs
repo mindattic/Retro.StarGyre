@@ -183,6 +183,7 @@ namespace StarGyre
         void ApplyTheme(Theme t)
         {
             Juice.I.SetTheme(t);
+            Entries.SetPlace(t.Scenery);
             if (backdrop != null) backdrop.SetTheme(t);
             AudioHub.I.PlayMusic(t.Music);
         }
@@ -236,10 +237,12 @@ namespace StarGyre
                 float a = UnityEngine.Random.value * Tunnel.TwoPi;
                 float dir = g % 2 == 0 ? 1f : -1f;
                 var run = new WaveRun(new WaveSpec { Bonus = true });
+                EntryFrom way = Entries.Pick(EntryFrom.Auto, 0, g);
+                a = Entries.Angle(way, a, g);
                 for (int i = 0; i < 6; i++)
                 {
                     Enemy e = Enemy.Create(EnemyKind.Gold, enemyRoot);
-                    e.Enter(run, a + i * 0.09f * dir, 1.3f * dir, 3.4f, 3.5f);
+                    e.Enter(run, way, a + i * 0.09f * dir, 1.3f * dir, 3.4f, 3.5f);
                     enemies.Add(e);
                     BonusTotal++;
                     yield return Wait(0.11f);
@@ -285,18 +288,19 @@ namespace StarGyre
             var run = new WaveRun(spec);
             int n = spec.Pattern.Length;
             float baseAngle = UnityEngine.Random.value * Tunnel.TwoPi;
-            int streams = Mathf.Max(1, spec.Streams);
+            int streams = Mathf.Max(1, spec.Streams), wave = Entries.NextWave();
             for (int i = 0; i < n; i++)
             {
                 int stream = i % streams;
-                float entry = baseAngle + stream * Tunnel.TwoPi / streams;
+                EntryFrom way = Entries.Pick(spec.From, stream, wave);
+                float entry = Entries.Angle(way, baseAngle + stream * Tunnel.TwoPi / streams, stream);
                 float sign = stream % 2 == 0 ? 1f : -1f;
                 Enemy e = Enemy.Create(WaveSpec.KindOf(spec.Pattern[i]), enemyRoot);
                 bool inner = spec.TwoRings && i % 2 == 1;
                 e.SlotAngle = baseAngle + i * Tunnel.TwoPi / n;
                 e.SlotZ = inner ? spec.HoldZ + 5f : spec.HoldZ;
                 e.SlotScale = inner ? 0.82f : 1f;
-                e.Enter(run, entry, spec.SpinTurns * sign, spec.EnterTime, spec.SwoopZ);
+                e.Enter(run, way, entry, spec.SpinTurns * sign, spec.EnterTime, spec.SwoopZ);
                 enemies.Add(e);
                 run.Members.Add(e);
                 if (stream == streams - 1) yield return Wait(spec.SpawnGap);
@@ -381,8 +385,8 @@ namespace StarGyre
         public void AddHazard(Hazard h) => hazards.Add(h);
 
         /// <summary>A crystal asteroid (RSG-T56); z defaults to the far spawn point.</summary>
-        public void SpawnCrystal(float angle, float z, int tier, float speed, float spreadVel, Color color)
-            => hazards.Add(Crystal.Create(hazardRoot, angle, z, tier, speed, spreadVel, color));
+        public void SpawnCrystal(float angle, float z, int tier, float speed, float spreadVel, Color color, bool wide = false)
+            => hazards.Add(Crystal.Create(hazardRoot, angle, z, tier, speed, spreadVel, color, wide));
 
         public void SpawnWall(float centre, float halfStart, float halfEnd, float speed, float rot, Color color)
             => hazards.Add(ArcWall.Create(hazardRoot, centre, halfStart, halfEnd, speed, rot, color));

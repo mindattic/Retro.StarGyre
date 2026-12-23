@@ -17,7 +17,7 @@ namespace StarGyre
 
         float angle, z, speed, spread, selfBreakZ;
         int tier, hp;
-        bool broken;
+        bool broken, wide;     // wide: it came from far off, so it curves in, and so do its pieces (RSG-T179)
         Vector3 spin;
         Transform model;
         Color color;
@@ -29,12 +29,13 @@ namespace StarGyre
         public float R => Radius[tier];
 
         /// <summary>spreadVel: angular speed it flies apart with (radians/s), easing off as it travels.</summary>
-        public static Crystal Create(Transform parent, float angle, float z, int tier, float speed, float spreadVel, Color color)
+        public static Crystal Create(Transform parent, float angle, float z, int tier, float speed, float spreadVel, Color color, bool wide = false)
         {
             var go = new GameObject(tier == 2 ? "Big Crystal" : tier == 1 ? "Crystal" : "Crystal Shard");
             go.transform.SetParent(parent, false);
             var c = go.AddComponent<Crystal>();
             c.angle = angle;
+            c.wide = wide || z > 90f;
             c.z = z;
             c.tier = Mathf.Clamp(tier, 0, 2);
             c.speed = speed;
@@ -45,7 +46,7 @@ namespace StarGyre
             c.selfBreakZ = c.tier == 2 ? Random.Range(32f, 55f) : c.tier == 1 && Random.value < 0.4f ? Random.Range(14f, 24f) : -999f;
             c.spin = Random.insideUnitSphere * (c.tier == 2 ? 60f : 160f);
             c.Build();
-            go.transform.position = Tunnel.Point(angle, Mathf.Max(0f, z));
+            go.transform.position = c.Place();
             c.ShowFade();
             return c;
         }
@@ -79,6 +80,8 @@ namespace StarGyre
             emissions.Add(emission);
         }
 
+        Vector3 Place() => wide ? Entries.Drift(angle, Mathf.Max(0f, z)) : Tunnel.Point(angle, Mathf.Max(0f, z));
+
         void ShowFade()
         {
             float f = FadeAt(z);
@@ -95,7 +98,7 @@ namespace StarGyre
             z -= speed * dt;
             angle = Tunnel.Wrap(angle + spread * dt);
             spread = Mathf.MoveTowards(spread, 0f, Mathf.Abs(spread) * 0.9f * dt);
-            transform.position = Tunnel.Point(angle, Mathf.Max(0f, z));
+            transform.position = Place();
             if (z < 0f) transform.position = Tunnel.Point(angle, 0f) + new Vector3(0f, 0f, z);
             model.Rotate(spin * dt, Space.Self);
             ShowFade();
@@ -127,7 +130,7 @@ namespace StarGyre
                 for (int i = 0; i < n; i++)
                 {
                     float t = n == 1 ? 0f : i / (n - 1f) * 2f - 1f;
-                    game.SpawnCrystal(angle + t * 0.12f, z, tier - 1, speed * Random.Range(1.0f, 1.12f), t * fan + Random.Range(-0.08f, 0.08f), color);
+                    game.SpawnCrystal(angle + t * 0.12f, z, tier - 1, speed * Random.Range(1.0f, 1.12f), t * fan + Random.Range(-0.08f, 0.08f), color, wide);
                 }
             }
             Remove();

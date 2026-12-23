@@ -21,6 +21,7 @@ namespace StarGyre
         public float ShotSpeed = 15f;
         public bool FireWhileEntering;
         public float TimeLimit = 20f;
+        public EntryFrom From;          // RSG-T179
         public bool Bonus;
 
         public static EnemyKind KindOf(char c)
@@ -172,7 +173,7 @@ namespace StarGyre
         }
     }
 
-    /// <summary>A tumbling rock riding out from the centre along its angle. Small ones break; big ones take a beating.</summary>
+    /// <summary>A tumbling rock curving in from wide of the middle onto its angle (RSG-T179). Small ones break; big ones take a beating.</summary>
     public sealed class Asteroid : Hazard
     {
         float angle, z, speed, radius;
@@ -202,7 +203,7 @@ namespace StarGyre
             a.veinR = MeshKit.Child(a.model, "Vein", MeshKit.Octa(a.radius * 0.35f, a.radius * 0.2f, a.radius * 0.6f), Look.Glow(new Color(0.4f, 1f, 0.8f), 1.6f), Vector3.zero, Vector3.zero).GetComponent<MeshRenderer>();
             a.ShowFade();
             a.spin = Random.insideUnitSphere * 140f;
-            go.transform.position = Tunnel.Point(angle, a.z);
+            go.transform.position = Entries.Drift(angle, a.z);
             return a;
         }
 
@@ -210,7 +211,7 @@ namespace StarGyre
         {
             z -= speed * dt;
             angle += Mathf.Sin(z * 0.05f) * 0.15f * dt;
-            transform.position = Tunnel.Point(angle, z);
+            transform.position = Entries.Drift(angle, z);
             ShowFade();
             model.Rotate(spin * dt, Space.Self);
             PlayerShip ship = game.Player;

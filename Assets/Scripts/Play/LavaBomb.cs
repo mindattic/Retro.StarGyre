@@ -39,7 +39,7 @@ namespace StarGyre
             b.angle = Tunnel.Wrap(angle);
             b.z = SpawnZ;
             b.speed = speed;
-            b.transform.position = Tunnel.Point(b.angle, b.z);
+            b.transform.position = Entries.Drift(b.angle, b.z);
             b.ShowMarker(false);
             b.ShowFade();
             return b;
@@ -116,7 +116,7 @@ namespace StarGyre
             else
             {
                 z -= speed * dt;
-                transform.position = Tunnel.Point(angle, z);
+                transform.position = Entries.Drift(angle, z);
                 ShowFade();
                 closeness = Mathf.Clamp01(1f - z / MarkFromZ);
                 if (z <= 0.2f) { Land(game); return; }
