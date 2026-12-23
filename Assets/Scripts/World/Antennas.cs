@@ -61,7 +61,7 @@ namespace StarGyre
                 wave[i] = Shine(t => t.Accent);
                 rim[i] = Far(Shine(t => t.Accent));
             }
-            Material steel = Paint(t => Color.Lerp(t.Rock, Color.white, 0.22f), 0.14f, Surface.Plate, 7f), pale = Paint(t => Color.Lerp(t.Rock, Color.white, 0.5f), 0.12f);
+            Material steel = Paint(t => Color.Lerp(t.Rock, Color.white, 0.22f) * 0.42f, 0.1f, Surface.Plate, 7f), pale = Paint(t => Color.Lerp(t.Rock, Color.white, 0.5f) * 0.42f, 0.1f);
             Material red = Paint(t => Color.Lerp(t.Rock, t.Accent, 0.3f), 0.12f), earth = Paint(t => Color.Lerp(t.Rock, t.Fog, 0.55f) * 0.8f, 0.1f, Surface.Rock, 16f);
             ground = new Strand(transform, "Plain", earth);
             dim = new Strand(transform, "Cables", Shine(t => Color.Lerp(t.Accent, t.Rock, 0.45f) * 0.75f));

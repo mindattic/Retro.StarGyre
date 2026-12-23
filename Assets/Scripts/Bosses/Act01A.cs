@@ -9,20 +9,20 @@ namespace StarGyre
     // Bosses of stages 5 and 6, built on the kit (RSG-T124). Those of stages 2, 4 and 8 are in Act01.cs.
 
     /// <summary>
-    /// Stage 5: a drill mast with an iron ball on a chain. The ball swings right round the ring, each lap faster, until the
+    /// Stage 5, THE BREAKER: a drill mast with a demolition mass on a chain. The mass swings right round the ring, each lap faster, until the
     /// chain winds itself onto the mast; while it is wound tight the winch housing hangs open. Then it unwinds the other way.
     /// Its two red lamps can be shot at any time, and each one out leaves the housing open longer. From half health the
-    /// counterweight is loose as well, and swings opposite the ball.
+    /// counterweight is loose as well, and swings opposite the mass.
     /// </summary>
-    public sealed class Knocker : KitBoss
+    public sealed class Breaker : KitBoss
     {
-        static readonly Color Iron = new Color(0.5f, 0.56f, 0.68f), Rust = new Color(0.82f, 0.44f, 0.24f), Yellow = new Color(1f, 0.76f, 0.2f), Red = new Color(1f, 0.1f, 0.06f), Go = new Color(0.2f, 1f, 0.35f);
+        static readonly Color Iron = new Color(0.52f, 0.56f, 0.65f), Plate = new Color(0.34f, 0.37f, 0.44f), Dark = new Color(0.14f, 0.14f, 0.17f), Chain_ = new Color(0.5f, 0.54f, 0.62f), Amber = new Color(1f, 0.42f, 0.08f), Red = new Color(1f, 0.1f, 0.06f), Go = new Color(0.2f, 1f, 0.35f);
         const int Links = 24, Coils = 7;
 
-        Transform lower, upper, sheave, drill, drum, doorL, doorR, ball, weight;
+        Transform lower, upper, sheave, drill, drum, doorL, doorR, ball, weight, wounds;
         readonly Transform[] chain = new Transform[Links], strap = new Transform[8], coils = new Transform[Coils];
         Timed housing;
-        KnockBall swing;
+        DemolitionMass swing;
         float wrapped, slid, lean, way = 1f, clock, snap = -1f;
         Vector3 ballAt, weightAt;
         int lampsOut;
@@ -36,38 +36,62 @@ namespace StarGyre
             lower = NewNode("Lower Mast");
             upper = NewNode("Upper Mast");
             float foot = -R * 1.02f, mid = R * 0.3f, top = R * 1.2f;
-            // A lattice of two legs that lean together, braced in zigzag.
-            for (int s = -1; s <= 1; s += 2)
+            // Two box-girder legs that lean together, braced, with armour over the lower half.
+            Forge.Weld(lower, "Frame", Dark, 0f, s =>
             {
-                Beam(lower, new Vector2(s * 1.75f, foot), new Vector2(s * 1.15f, mid), 0.42f, Iron);
-                Beam(upper, new Vector2(s * 1.15f, mid), new Vector2(s * 0.62f, top), 0.38f, Iron);
-                Beam(lower, new Vector2(s * 1.6f, foot + 0.4f), new Vector2(s * 4.1f, foot - 0.7f), 0.5f, Rust);        // outriggers
-                Slab(lower, new Vector3(1.5f, 0.45f, 1.6f), new Vector3(s * 4.2f, foot - 0.8f, 0.4f), Yellow);
-            }
-            for (int i = 0; i < 6; i++)
+                for (int k = -1; k <= 1; k += 2)
+                {
+                    s.Truss(new Vector2(k * 1.9f, foot), new Vector2(k * 1.2f, mid), 0.2f, 0.8f, 0.9f, 0.24f, 7);
+                    s.Beam(new Vector3(k * 1.5f, foot + 1.6f, 0.5f), new Vector3(k * 4.6f, foot - 0.7f, 0.5f), 0.55f).Beam(new Vector3(k * 1.8f, foot + 0.2f, 0.9f), new Vector3(k * 4.6f, foot - 0.8f, 0.9f), 0.4f);       // outriggers
+                }
+                for (int i = 0; i < 5; i++) { float u = i / 5f, y0 = Mathf.Lerp(foot, mid, u), y1 = Mathf.Lerp(foot, mid, u + 0.2f), w = Mathf.Lerp(1.8f, 1.2f, u), e = i % 2 == 0 ? 1f : -1f; s.Beam(new Vector3(-e * w, y0, 0.2f), new Vector3(e * w, y1, 0.2f), 0.22f); }
+            });
+            Forge.Weld(lower, "Armour", Iron, 0f, s =>
             {
-                float y0 = Mathf.Lerp(foot, mid, i / 6f), y1 = Mathf.Lerp(foot, mid, (i + 1) / 6f), s = i % 2 == 0 ? 1f : -1f, w = Mathf.Lerp(1.7f, 1.2f, i / 6f);
-                Beam(lower, new Vector2(-s * w, y0), new Vector2(s * w, y1), 0.24f, Rust);
-                y0 = Mathf.Lerp(mid, top, i / 6f); y1 = Mathf.Lerp(mid, top, (i + 1) / 6f); w = Mathf.Lerp(1.1f, 0.65f, i / 6f);
-                Beam(upper, new Vector2(-s * w, y0), new Vector2(s * w, y1), 0.2f, Rust);
-            }
+                for (int k = -1; k <= 1; k += 2)
+                {
+                    for (int i = 0; i < 3; i++) s.Box(new Vector3(k * (2.05f - 0.12f * i), foot + 0.9f + i * 1.15f, -0.45f), new Vector3(0.95f, 1.25f, 0.35f), Quaternion.Euler(8f, k * 20f, k * 5f));
+                    s.Box(new Vector3(k * 4.7f, foot - 0.95f, 0.5f), new Vector3(1.9f, 0.55f, 1.9f)).Box(new Vector3(k * 4.7f, foot - 0.6f, 0.5f), new Vector3(1.1f, 0.4f, 1.3f));
+                }
+            });
+            Forge.Weld(upper, "Frame", Plate, 0f, s =>
+            {
+                for (int k = -1; k <= 1; k += 2) s.Truss(new Vector2(k * 1.2f, mid), new Vector2(k * 0.62f, top), 0.2f, 0.6f, 0.8f, 0.2f, 7);
+                for (int i = 0; i < 6; i++) { float y0 = Mathf.Lerp(mid, top, i / 6f), y1 = Mathf.Lerp(mid, top, (i + 1) / 6f), w = Mathf.Lerp(1.1f, 0.6f, i / 6f), e = i % 2 == 0 ? 1f : -1f; s.Beam(new Vector3(-e * w, y0, 0.2f), new Vector3(e * w, y1, 0.2f), 0.18f); }
+            });
+            Forge.Weld(upper, "Crown", Iron, 0f, s =>
+            {
+                s.Box(new Vector3(0f, top - 0.3f, 0.2f), new Vector3(2.1f, 0.5f, 1.4f));
+                for (int k = -1; k <= 1; k += 2) s.Box(new Vector3(k * 1.05f, top + 0.5f, 0.1f), new Vector3(0.3f, 1.9f, 1.1f), Forge.Turn(-k * 9f)).Rod(new Vector3(k * 0.9f, top + 1.2f, 0.2f), new Vector3(k * 1.7f, top + 2.7f, 0.2f), 0.16f, 5, 0f);
+            });
             sheave = new GameObject("Sheave").transform;
             sheave.SetParent(upper, false);
             sheave.localPosition = new Vector3(0f, top + 0.5f, 0f);
-            Band(sheave, 0.75f, 1.05f, 0.5f, Yellow);
+            Band(sheave, 0.7f, 0.95f, 0.5f, Chain_);
             Spokes(sheave, 5, 0f, 0.8f, 0.18f, Iron);
             drill = new GameObject("Drill").transform;
             drill.SetParent(lower, false);
             drill.localPosition = new Vector3(0f, foot, 0.4f);
-            for (int i = 0; i < 6; i++) MeshKit.Child(drill, "Flute", MeshKit.Prism(5, 1.25f - i * 0.19f, 0.34f), Look.Lit(i % 2 == 0 ? Iron : Yellow, 0.08f), new Vector3(0f, -i * 0.4f, 0f), new Vector3(90f, 0f, i * 24f));
+            for (int i = 0; i < 6; i++) MeshKit.Child(drill, "Flute", MeshKit.Prism(5, 1.25f - i * 0.19f, 0.34f), Look.Lit(i % 2 == 0 ? Iron : Plate, 0.08f), new Vector3(0f, -i * 0.4f, 0f), new Vector3(90f, 0f, i * 24f));
 
             // The winch: a drum in a housing whose doors swing back.
-            Slab(lower, new Vector3(4.5f, 0.45f, 2.6f), new Vector3(0f, 1.75f, -0.4f), Yellow);
-            Slab(lower, new Vector3(4.5f, 0.45f, 2.6f), new Vector3(0f, -1.75f, -0.4f), Yellow);
-            for (int s = -1; s <= 1; s += 2) Slab(lower, new Vector3(0.4f, 3.5f, 2.6f), new Vector3(s * 2.1f, 0f, -0.4f), Iron);
-            for (int i = 0; i < 7; i++) Slab(lower, new Vector3(0.3f, 0.46f, 0.1f), new Vector3(-1.9f + i * 0.63f, 1.75f, -1.75f), new Color(0.12f, 0.1f, 0.12f), 35f);        // hazard stripes
+            Forge.Weld(lower, "Winch Housing", Plate, 0f, s =>
+            {
+                for (int e = -1; e <= 1; e += 2)
+                {
+                    s.Box(new Vector3(0f, e * 1.8f, -0.4f), new Vector3(4.7f, 0.5f, 2.7f)).Box(new Vector3(0f, e * 2.15f, -0.7f), new Vector3(3.2f, 0.4f, 2.2f));
+                    s.Box(new Vector3(e * 2.2f, 0f, -0.4f), new Vector3(0.45f, 3.6f, 2.7f));
+                    for (int k = -1; k <= 1; k += 2) s.Box(new Vector3(e * 2.1f, k * 1.6f, -1.6f), new Vector3(1.2f, 1.2f, 0.5f), Forge.Turn(45f));
+                }
+            });
+            Forge.Weld(lower, "Warning Strips", Amber, 1.4f, s => { for (int e = -1; e <= 1; e += 2) for (int i = 0; i < 4; i++) s.Box(new Vector3((i - 1.5f) * 0.55f, e * 2.15f, -1.83f), new Vector3(0.12f, 0.36f, 0.05f), Forge.Turn(35f)); });
+            wounds = Forge.Weld(lower, "Wounds", Look.Danger, 1.9f, s =>
+            {
+                for (int i = 0; i < 9; i++) s.Box(new Vector3((i % 2 == 0 ? 1f : -1f) * (1.6f + 0.1f * (i % 4)), foot + 0.7f + i * 0.42f, -0.68f), new Vector3(0.7f, 0.08f, 0.08f), Forge.Turn(i * 61f));
+            });
+            wounds.gameObject.SetActive(false);
             drum = NewNode("Drum");
-            for (int i = 0; i < 5; i++) MeshKit.Child(drum, "Turn", MeshKit.Prism(12, i % 2 == 0 ? 1.15f : 1f, 0.55f), Look.Lit(i % 2 == 0 ? Rust : Iron, 0.1f), new Vector3((i - 2) * 0.6f, 0f, -0.6f), new Vector3(0f, 90f, 0f));
+            for (int i = 0; i < 5; i++) MeshKit.Child(drum, "Turn", MeshKit.Prism(12, i % 2 == 0 ? 1.15f : 1f, 0.55f), Look.Lit(i % 2 == 0 ? Dark : Chain_, 0.1f), new Vector3((i - 2) * 0.6f, 0f, -0.6f), new Vector3(0f, 90f, 0f));
             doorL = Door(-1f); doorR = Door(1f);
 
             // Each lamp on its bracket; a weak point's own +Y points at the middle.
@@ -75,51 +99,75 @@ namespace StarGyre
             {
                 Part p = WeakPoint(s < 0 ? "Left Lamp" : "Right Lamp", s < 0 ? Mathf.PI - 0.5f : 0.5f, 0.38f, 19, Red, 0.72f, -1.4f);
                 Slab(p.T, new Vector3(0.35f, 2.6f, 0.35f), new Vector3(0f, 1.3f, 0.6f), Iron);
-                Slab(p.T, new Vector3(1.7f, 1.7f, 0.7f), new Vector3(0f, 0f, 0.4f), Yellow, 45f);
-                Lamp(p.T, MeshKit.Ico(0.72f, 1), new Vector3(0f, 0f, -0.1f));
+                Forge.Weld(p.T, "Lamp Housing", Plate, 0f, c =>
+                {
+                    c.Box(new Vector3(0f, 0f, 0.4f), new Vector3(1.7f, 1.7f, 0.7f), Forge.Turn(45f));
+                    for (int k = 0; k < 4; k++) c.Box(Forge.Polar(k * Mathf.PI * 0.5f, 0.98f, -0.1f), new Vector3(0.36f, 0.8f, 0.8f), Forge.Turn(k * 90f));
+                });
+                Lamp(p.T, MeshKit.Prism(6, 0.7f, 0.5f), new Vector3(0f, 0f, -0.1f));
             }
             Heart("Winch", 66, Go, 0.95f, -1.7f);
             Guard(housing = new Timed(3.6f), Core);
 
-            ball = NewNode("Knocker Ball");
-            BuildBall(ball, 2.35f, Iron);
+            ball = NewNode("Demolition Mass");
+            BuildMass(ball, 2.35f, Iron);
             weight = NewNode("Counterweight");
-            BuildBall(weight, 1.7f, Rust);
-            for (int i = 0; i < Links; i++) chain[i] = MeshKit.Child(transform, "Link", MeshKit.Box(new Vector3(i % 2 == 0 ? 0.42f : 0.2f, i % 2 == 0 ? 0.2f : 0.42f, 1f)), Look.Lit(new Color(0.78f, 0.82f, 0.92f), 0.12f), Vector3.zero, Vector3.zero).transform;
-            for (int i = 0; i < strap.Length; i++) strap[i] = MeshKit.Child(transform, "Strap", MeshKit.Box(new Vector3(0.24f, 0.24f, 1f)), Look.Lit(Rust, 0.1f), Vector3.zero, Vector3.zero).transform;
+            BuildMass(weight, 1.7f, Plate);
+            for (int i = 0; i < Links; i++) chain[i] = MeshKit.Child(transform, "Link", MeshKit.Box(new Vector3(i % 2 == 0 ? 0.42f : 0.2f, i % 2 == 0 ? 0.2f : 0.42f, 1f)), Look.Lit(Chain_, 0.12f), Vector3.zero, Vector3.zero).transform;
+            for (int i = 0; i < strap.Length; i++) strap[i] = MeshKit.Child(transform, "Strap", MeshKit.Box(new Vector3(0.24f, 0.24f, 1f)), Look.Lit(Plate, 0.1f), Vector3.zero, Vector3.zero).transform;
             for (int i = 0; i < Coils; i++)
             {
-                coils[i] = MeshKit.Child(transform, "Coil", MeshKit.Prism(12, 2.5f, 0.3f), Look.Lit(i % 2 == 0 ? new Color(0.78f, 0.82f, 0.92f) : Iron, 0.12f), new Vector3(0f, -3.2f + i * 0.42f - (i > 3 ? 0f : 0.2f), -0.2f), new Vector3(90f, 0f, 0f)).transform;
+                coils[i] = MeshKit.Child(transform, "Coil", MeshKit.Prism(12, 2.5f, 0.3f), Look.Lit(i % 2 == 0 ? Chain_ : Iron, 0.12f), new Vector3(0f, -3.2f + i * 0.42f - (i > 3 ? 0f : 0.2f), -0.2f), new Vector3(90f, 0f, 0f)).transform;
                 coils[i].localScale = new Vector3(1f, 0.8f, 1f);
                 coils[i].gameObject.SetActive(false);
             }
             ballAt = Rest; weightAt = WeightRest;
         }
 
-        static void Beam(Transform on, Vector2 a, Vector2 b, float thick, Color c)
-            => Slab(on, new Vector3((b - a).magnitude, thick, thick), (a + b) * 0.5f, c, Mathf.Atan2(b.y - a.y, b.x - a.x) * Mathf.Rad2Deg);
-
         Transform Door(float s)
         {
             var hinge = new GameObject("Door").transform;
             hinge.SetParent(lower, false);
             hinge.localPosition = new Vector3(s * 2f, 0f, -3f);
-            Slab(hinge, new Vector3(1.95f, 3f, 0.3f), new Vector3(-s * 1f, 0f, 0f), Iron);
-            Slab(hinge, new Vector3(1.5f, 0.35f, 0.12f), new Vector3(-s * 1f, 0f, -0.2f), Yellow, s * 40f);
-            Slab(hinge, new Vector3(1.5f, 0.35f, 0.12f), new Vector3(-s * 1f, 0.8f, -0.2f), Yellow, s * 40f);
+            Forge.Weld(hinge, "Plate", Iron, 0f, c =>
+            {
+                c.Box(new Vector3(-s * 1f, 0f, 0f), new Vector3(1.95f, 3f, 0.3f)).Box(new Vector3(-s * 0.8f, 0f, -0.22f), new Vector3(1.2f, 2.3f, 0.2f));
+                for (int k = -1; k <= 1; k++) c.Box(new Vector3(-s * 1.1f, k * 0.95f, -0.3f), new Vector3(1.7f, 0.28f, 0.24f), Forge.Turn(s * 12f));
+            });
+            Forge.Weld(hinge, "Seam", Amber, 1.4f, c => c.Box(new Vector3(-s * 1.93f, 0f, -0.18f), new Vector3(0.07f, 2.8f, 0.06f)));
             return hinge;
         }
 
-        static void BuildBall(Transform on, float r, Color c)
+        /// <summary>A faceted iron mass, split by hot cracks and studded with breaker teeth; it is as big as the place it kills.</summary>
+        static void BuildMass(Transform on, float r, Color c)
         {
-            MeshKit.Child(on, "Iron", MeshKit.Ico(r, 2, 0.02f, 2), Look.Lit(c, 0.08f), Vector3.zero, Vector3.zero);
-            MeshKit.Child(on, "Seam", MeshKit.Prism(20, r * 1.03f, r * 0.16f), Look.Lit(Yellow, 0.15f), Vector3.zero, new Vector3(75f, 20f, 0f));
-            MeshKit.Child(on, "Rim", MeshKit.Arc(r * 0.98f, r * 1.06f, 0f, Tunnel.TwoPi, 28, 0.2f), Look.Glow(Red, 1.9f), Vector3.zero, Vector3.zero);
-            for (int i = 0; i < 9; i++)
+            MeshKit.Child(on, "Iron", MeshKit.Ico(r * 0.9f, 1, 0.1f, 2), Look.Lit(c, 0.08f), Vector3.zero, Vector3.zero);
+            Forge.Weld(on, "Straps", Dark, 0f, s =>
             {
-                float a = i * 2.4f, q = r * (0.3f + 0.06f * i);
-                MeshKit.Child(on, "Rivet", MeshKit.Octa(0.2f, 0.2f, 0.2f), Look.Lit(Color.Lerp(c, Color.white, 0.4f), 0.2f), new Vector3(Mathf.Cos(a) * q, Mathf.Sin(a) * q, -Mathf.Sqrt(Mathf.Max(0f, r * r - q * q)) - 0.02f), Vector3.zero);
-            }
+                for (int k = 0; k < 3; k++)
+                {
+                    Quaternion q = Quaternion.Euler(k * 60f + 15f, 35f, k * 40f);
+                    for (int i = 0; i < 14; i++) { float a = i * Tunnel.TwoPi / 14f; s.Box(q * new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * (r * 0.92f), new Vector3(r * 0.16f, r * 0.44f, r * 0.24f), q * Forge.Turn(a * Mathf.Rad2Deg)); }
+                }
+            });
+            Forge.Weld(on, "Teeth", Color.Lerp(c, Color.white, 0.25f), 0f, s =>
+            {
+                for (int i = 0; i < 18; i++)
+                {
+                    float y = 1f - (i + 0.5f) / 9f, a = i * 2.4f, q = Mathf.Sqrt(1f - y * y);
+                    Vector3 d = new Vector3(Mathf.Cos(a) * q, y, Mathf.Sin(a) * q);
+                    s.Rod(d * (r * 0.8f), d * (r * 1.12f), r * 0.17f, 4, r * 0.05f);
+                }
+            });
+            Forge.Weld(on, "Cracks", Red, 2f, s =>
+            {
+                for (int i = 0; i < 9; i++)
+                {
+                    float a = i * 2.4f + 0.7f, q = r * (0.28f + 0.055f * i);
+                    s.Box(new Vector3(Mathf.Cos(a) * q, Mathf.Sin(a) * q, -Mathf.Sqrt(Mathf.Max(0f, r * r * 0.86f - q * q))), new Vector3(r * 0.42f, r * 0.05f, r * 0.1f), Forge.Turn(a * 140f));
+                }
+                for (int i = 0; i < 6; i++) { float a = i * Mathf.PI / 3f; s.Box(new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * (r * 1.01f), new Vector3(r * 0.07f, r * 0.5f, r * 0.14f), Forge.Turn(a * Mathf.Rad2Deg)); }        // its edge, seen from anywhere ahead
+            });
         }
 
         // Where the two hang when nothing swings them.
@@ -146,7 +194,7 @@ namespace StarGyre
             wrapped = 1f;
             AudioHub.I.Play(Sfx.BigBoom, 0.5f, 1.3f);
             Juice.I.Shake(0.35f);
-            Effects.I.Sparks(CentrePos + new Vector3(0f, -2f, -3f), Yellow, 12);
+            Effects.I.Sparks(CentrePos + new Vector3(0f, -2f, -3f), Amber, 12);
             float open = 3.4f + 0.9f * lampsOut;
             housing.Show(open);
             yield return Wait(0.8f);
@@ -171,7 +219,7 @@ namespace StarGyre
 
         IEnumerator Swing(float from, float[] laps, float warn, bool release)
         {
-            swing = KnockBall.Create(G.HazardRoot, from, way, laps, warn, Halved, !release);
+            swing = DemolitionMass.Create(G.HazardRoot, from, way, laps, warn, Halved, !release);
             G.AddHazard(swing);
             yield return Until(swing);
             swing = null;
@@ -183,7 +231,9 @@ namespace StarGyre
         protected override void OnHalved()
         {
             AudioHub.I.Play(Sfx.BigBoom, 0.7f, 0.9f);
-            Effects.I.Sparks(weight.position, Yellow, 16);
+            Effects.I.Sparks(weight.position, Amber, 16);
+            Effects.I.Debris(CentrePos + new Vector3(0f, -R * 0.5f, -1f), Iron, 9, 1.4f);
+            wounds.gameObject.SetActive(true);
         }
 
         protected override void Pose(float dt)
@@ -210,7 +260,7 @@ namespace StarGyre
             if (!loose) weightAt = Vector3.Lerp(weightAt, WeightRest, 1f - Mathf.Exp(-dt * 4f));
             ball.position = ballAt;
             weight.position = weightAt;
-            // It leans after the ball it is swinging.
+            // It leans after the mass it is swinging.
             lean = Mathf.Lerp(lean, swing != null && swing.Reach > 0.9f ? -6f * Mathf.Cos(Tunnel.AngleOf(ballAt)) : 0f, 1f - Mathf.Exp(-dt * 6f));
             lower.localRotation = upper.localRotation = Quaternion.Euler(0f, 0f, lean);
             Chain();
@@ -246,7 +296,7 @@ namespace StarGyre
             t.localScale = new Vector3(1f, 1f, d.magnitude * full);
         }
 
-        /// <summary>The ball gets the last word: round once more, winding in, into its own mast. The top half goes over, and the ball with it.</summary>
+        /// <summary>The mass comes round once more, winding in, and shears through its own mast. The top half goes over, and the mass with it.</summary>
         protected override IEnumerator Die()
         {
             housing.Hide();
@@ -271,11 +321,11 @@ namespace StarGyre
             AudioHub.I.Play(Sfx.BigBoom, 1f, 0.6f);
             Juice.I.Shake(0.9f);
             Juice.I.HitStop(0.1f);
-            Juice.I.Flash(Yellow, 0.35f);
+            Juice.I.Flash(Amber, 0.35f);
             Vector3 hit = CentrePos + new Vector3(0f, R * 0.3f, -1f);
-            Effects.I.Burst(hit, Yellow, 3f, 26);
+            Effects.I.Burst(hit, Amber, 3f, 26);
             Effects.I.Debris(hit, Iron, 14);
-            // The top of the mast hinges over where it was struck; the ball sails off past you with a length of its chain.
+            // The top of the mast hinges over where it was struck; the mass goes past you with a length of its chain.
             Vector3 fly = new Vector3(way * 9f, 7f, -13f), pivot = new Vector3(0f, R * 0.3f, 0f), drop = Vector3.zero;
             for (float t = 0f; t < 1.9f; t += Time.deltaTime)
             {
@@ -289,15 +339,15 @@ namespace StarGyre
                 ball.Rotate(200f * Time.deltaTime, 90f * Time.deltaTime, 0f, Space.World);
                 weight.position += Vector3.down * (3f + 14f * t) * Time.deltaTime;
                 lower.localRotation = Quaternion.Euler(0f, 0f, way * 5f * Mathf.Sin(t * 14f) * Mathf.Exp(-t * 2.5f));
-                if (Random.value < 0.25f) Effects.I.Sparks(hit + (Vector3)Random.insideUnitCircle * 2f, Yellow, 3);
+                if (Random.value < 0.25f) Effects.I.Sparks(hit + (Vector3)Random.insideUnitCircle * 2f, Amber, 3);
                 yield return null;
             }
             Blast(5f);
         }
     }
 
-    /// <summary>The ball (and, later, the counterweight opposite it) going round the ring, lap after lap. It is wound in at the end.</summary>
-    public sealed class KnockBall : Standing
+    /// <summary>The mass (and, later, the counterweight opposite it) going round the ring, lap after lap. It is wound in at the end.</summary>
+    public sealed class DemolitionMass : Standing
     {
         const float Big = 0.3f, Small = 0.22f, WindIn = 0.8f;
         float first, way, total;
@@ -311,11 +361,11 @@ namespace StarGyre
         /// <summary>0 at the mast, 1 out on the ring.</summary>
         public float Reach => Tunnel.EaseInOut(Warned01) * (1f - Left01);
 
-        public static KnockBall Create(Transform parent, float first, float way, float[] laps, float warn, bool two, bool winds)
+        public static DemolitionMass Create(Transform parent, float first, float way, float[] laps, float warn, bool two, bool winds)
         {
             float total = 0f;
             foreach (float r in laps) total += Tunnel.TwoPi / r;
-            KnockBall k = New<KnockBall>(parent, "Knocker", warn, total, true);
+            DemolitionMass k = New<DemolitionMass>(parent, "Demolition Mass", warn, total, true);
             k.first = first; k.way = way; k.laps = laps; k.total = total; k.two = two; k.winds = winds;
             k.deep = 15f;
             k.marks = new MeshRenderer[two ? 2 : 1];
@@ -386,14 +436,14 @@ namespace StarGyre
     }
 
     /// <summary>
-    /// Stage 6: a dozen buoys tied in a knot with sagging cable. Two of them glow; a moment later lightning jumps from one to
-    /// the other, down onto the ring and straight across it. A glowing buoy can be shot, and burns out for good,
-    /// and hurts the one it was talking to. Now and then they all talk at once, all but one: only its place on the ring is quiet. The last one left is the heart.
+    /// Stage 6, THE LATTICE: eleven drones and a heart, linked by heavy cable. Two of them glow; a moment later current jumps from one to
+    /// the other, down onto the ring and straight across it. A glowing drone can be shot, and burns out for good,
+    /// and hurts the one it was linked to. Now and then all but one discharge together: only its place on the ring is safe. The last one left is the heart.
     /// </summary>
-    public sealed class PartyLine : KitBoss
+    public sealed class Lattice : KitBoss
     {
         const int Rim = 11, Sag = 6;
-        static readonly Color Steel = new Color(0.58f, 0.66f, 0.8f), Cable = new Color(0.8f, 0.72f, 0.6f), Spark = new Color(1f, 0.55f, 0.22f);
+        static readonly Color Steel = new Color(0.56f, 0.62f, 0.73f), Plate = new Color(0.38f, 0.43f, 0.53f), Dark = new Color(0.12f, 0.13f, 0.16f), Spark = new Color(1f, 0.55f, 0.22f), Current = new Color(1f, 0.2f, 0.03f);
 
         /// <summary>Open while it glows.</summary>
         sealed class Glowing : Lock
@@ -404,7 +454,7 @@ namespace StarGyre
             public void Show(Part p, float seconds) => Left[p] = seconds;
         }
 
-        readonly Part[] buoys = new Part[Rim];
+        readonly Part[] drones = new Part[Rim];
         readonly Transform[] husks = new Transform[Rim];
         readonly MeshRenderer[] husk = new MeshRenderer[Rim];
         readonly float[] outs = new float[Rim];
@@ -414,12 +464,10 @@ namespace StarGyre
         float clock, slack, turning;
         readonly int[] partner = new int[Rim];
         int round, lastA = -1;
-        bool hungUp;
+        bool cut;
 
         protected override float Uptime => 0.37f;
         protected override float Grade => 0.45f;
-
-        static Color Hue(int i) => Color.HSVToRGB(Mathf.Repeat(0.02f + i * 0.27f, 1f), 0.9f, 1f);
 
         protected override void Build()
         {
@@ -429,36 +477,63 @@ namespace StarGyre
             {
                 float a = Mathf.PI * 0.5f + i * Tunnel.TwoPi / Rim;
                 outs[i] = i % 3 == 0 ? 1.02f : i % 3 == 1 ? 0.66f : 0.88f;
-                Part p = buoys[i] = WeakPoint("Buoy " + (i + 1), a, 0.28f, 7, Hue(i), outs[i], -1.2f + 1.2f * (i % 2));
-                Buoy(p.T, Steel, i, 1.38f);
-                Lamp(p.T, MeshKit.Ico(0.95f, 1), new Vector3(0f, 0f, -1.1f));
+                Part p = drones[i] = WeakPoint("Drone " + (i + 1), a, 0.28f, 7, Current, outs[i], -1.2f + 1.2f * (i % 2));
+                Drone(p.T, i, 1.55f);
+                Lamp(p.T, Eye(1.05f), new Vector3(0f, 0f, -1.2f));
                 Guard(line, p);
                 // What is left when it has burnt out.
                 Transform h = husks[i] = NewNode("Husk");
-                husk[i] = MeshKit.Child(h, "Shell", MeshKit.Ico(1.3f, 1, 0.16f, i % 6), Look.Lit(new Color(0.2f, 0.19f, 0.22f), 0.03f), Vector3.zero, Vector3.zero).GetComponent<MeshRenderer>();
-                Slab(h, new Vector3(1.9f, 0.14f, 0.14f), new Vector3(0f, 0f, -1.2f), new Color(1f, 0.3f, 0.1f), i * 40f, 0.9f);
+                husk[i] = Forge.Weld(h, "Shell", new Color(0.15f, 0.14f, 0.16f), 0f, c =>
+                {
+                    c.Lump(new Vector3(0f, 0f, 0.3f), Vector3.one * 1.1f, Quaternion.Euler(0f, 0f, i * 50f), 0.25f, 7, 4);
+                    for (int k = 0; k < 5; k++) { float b = k * 1.26f + i; c.Rod(Forge.Polar(b, 0.8f), Forge.Polar(b + 0.2f, 1.75f, -0.5f), 0.22f, 4, 0f); }        // torn open
+                }).GetComponent<MeshRenderer>();
+                Forge.Weld(h, "Embers", new Color(1f, 0.25f, 0.06f), 1.1f, c => { for (int k = 0; k < 3; k++) c.Box(new Vector3(0.25f * (k - 1), 0.2f * (k % 2), -0.95f), new Vector3(0.8f, 0.07f, 0.1f), Forge.Turn(i * 40f + k * 55f)); });
                 h.gameObject.SetActive(false);
                 ropes.Add((i, (i + 1) % Rim));
             }
             foreach (int i in new[] { 0, 2, 4, 6, 8, 9 }) ropes.Add((i, -1));
             ropes.Add((1, 5)); ropes.Add((3, 8)); ropes.Add((7, 10));
-            Heart("Heart", 26, new Color(1f, 0.95f, 0.8f), R * 0.17f, -1.6f);
-            Buoy(Core.T, Steel, 3, 1.6f);
+            Heart("Heart", 26, new Color(0.55f, 0.85f, 1f), R * 0.17f, -1.6f);
+            Drone(Core.T, 3, 1.95f);
             Guard(line, Core);
-            for (int i = 0; i < ropes.Count * Sag; i++) cable.Add(MeshKit.Child(transform, "Cable", MeshKit.Box(new Vector3(0.27f, 0.27f, 1f)), Look.Lit(Cable, 0.15f), Vector3.zero, Vector3.zero).transform);
+            for (int i = 0; i < ropes.Count * Sag; i++) cable.Add(MeshKit.Child(transform, "Cable", MeshKit.Prism(6, 0.2f, 1f), Look.Lit(new Color(0.8f, 0.3f, 0.12f), 0.55f), Vector3.zero, Vector3.zero).transform);
         }
 
-        static void Buoy(Transform on, Color c, int i, float size = 1f)
+        /// <summary>An armoured sphere: a dark core in split shell plates, a socket for its one lamp, and three emitter spines.</summary>
+        static void Drone(Transform on, int i, float size)
         {
-            MeshKit.Child(on, "Shell", MeshKit.Ico(1.08f * size, 1), Look.Lit(c, 0.08f), new Vector3(0f, 0f, 0.35f), Vector3.zero);
-            MeshKit.Child(on, "Belt", MeshKit.Prism(14, 1.2f * size, 0.34f), Look.Lit(new Color(0.85f, 0.42f, 0.28f), 0.12f), new Vector3(0f, 0f, 0.35f), new Vector3(90f, 0f, 0f));
-            MeshKit.Child(on, "Collar", MeshKit.Arc(0.72f * size, 0.95f * size, 0f, Tunnel.TwoPi, 14, 0.4f), Look.Lit(Color.Lerp(c, Color.white, 0.3f), 0.1f), new Vector3(0f, 0f, -0.6f * size), Vector3.zero);
-            MeshKit.Child(on, "Aerial", MeshKit.Pyramid(4, 0.1f, 1.7f), Look.Lit(Color.white, 0.2f), new Vector3(0f, -1f * size, 0.3f), new Vector3(0f, 0f, 180f + (i % 3 - 1) * 18f));
+            Transform t = new GameObject("Shell").transform;
+            t.SetParent(on, false);
+            t.localRotation = Forge.Turn(i * 40f);
+            MeshKit.Child(t, "Core", MeshKit.Ico(0.92f * size, 1), Look.Lit(Dark, 0.05f), new Vector3(0f, 0f, 0.35f), Vector3.zero);
+            for (int k = 0; k < 6; k++)
+            {
+                float a = k * Mathf.PI / 3f;
+                Transform p = Forge.Weld(t, "Plate", k % 2 == 0 ? Steel : Plate, 0f, c =>
+                {
+                    c.Box(new Vector3(0f, 0f, 0f), new Vector3(0.3f, 0.92f, 0.95f) * size).Box(new Vector3(-0.2f, 0f, -0.6f) * size, new Vector3(0.34f, 0.74f, 0.5f) * size, Quaternion.Euler(0f, 40f, 0f));
+                });
+                p.localPosition = Forge.Polar(a, 0.95f * size, 0.35f);
+                p.localRotation = Forge.Turn(a * Mathf.Rad2Deg);
+            }
+            MeshKit.Child(t, "Socket", MeshKit.Arc(0.6f * size, 0.78f * size, 0f, Tunnel.TwoPi, 12, 0.4f), Look.Lit(Dark, 0.05f), new Vector3(0f, 0f, -0.62f * size), Vector3.zero);
+            MeshKit.Child(t, "Rim", MeshKit.Arc(0.8f * size, 0.88f * size, 0f, Tunnel.TwoPi, 18, 0.15f), Look.Lit(Spark, 0.9f), new Vector3(0f, 0f, -0.66f * size), Vector3.zero);
+            Forge.Weld(t, "Spines", Steel, 0f, c => { for (int k = 0; k < 3; k++) { float a = k * Tunnel.TwoPi / 3f + 0.5f; c.Rod(Forge.Polar(a, 0.9f * size, 0.3f), Forge.Polar(a, 1.7f * size, -0.1f), 0.17f * size, 4, 0f); } });
         }
 
-        Vector3 At(int i) => i < 0 ? CentrePos + new Vector3(0f, 0f, -0.8f) : PartPos(buoys[i]);
-        float AngleOf(int i) => buoys[i].WorldAngle(Spin);
-        List<int> Up() { var l = new List<int>(); for (int i = 0; i < Rim; i++) if (buoys[i].Alive) l.Add(i); return l; }
+        /// <summary>A drone's one lamp: a hot core behind six slits in its iris.</summary>
+        static Mesh Eye(float r)
+        {
+            var s = new Sculpt();
+            s.Lump(Vector3.zero, new Vector3(r * 0.42f, r * 0.42f, r * 0.3f), Quaternion.identity, 0f, 8, 4);
+            for (int k = 0; k < 6; k++) { float a = k * Mathf.PI / 3f; s.Box(Forge.Polar(a, r * 0.78f), new Vector3(r * 0.36f, r * 0.2f, 0.2f), Forge.Turn(a * Mathf.Rad2Deg)); }
+            return s.Done("eye");
+        }
+
+        Vector3 At(int i) => i < 0 ? CentrePos + new Vector3(0f, 0f, -0.8f) : PartPos(drones[i]);
+        float AngleOf(int i) => drones[i].WorldAngle(Spin);
+        List<int> Up() { var l = new List<int>(); for (int i = 0; i < Rim; i++) if (drones[i].Alive) l.Add(i); return l; }
 
         protected override IEnumerator Round()
         {
@@ -466,7 +541,7 @@ namespace StarGyre
             List<int> up = Up();
             if (up.Count == 0) { yield return HeartAlone(); yield break; }
             if (up.Count >= 4 && round % 5 == 4) { yield return Everyone(up); yield break; }
-            // One near you, so it can be shot, and one anywhere else; two calls at once when it is halved.
+            // One near you, so it can be shot, and one anywhere else; two pairs at once when it is halved.
             var wires = new List<int[]>();
             for (int w = 0; w < (Halved && up.Count >= 4 ? 2 : 1); w++)
             {
@@ -478,15 +553,15 @@ namespace StarGyre
             float warn = Halved ? 1.45f : 1.75f;
             foreach (int[] w in wires)
             {
-                foreach (int i in w) if (buoys[i].Alive) line.Show(buoys[i], warn + 0.75f);
+                foreach (int i in w) if (drones[i].Alive) line.Show(drones[i], warn + 0.75f);
                 partner[w[0]] = w[1]; partner[w[1]] = w[0];
-                G.AddHazard(PartyWire.Across(G.HazardRoot, At(w[0]), At(w[1]), AngleOf(w[0]), AngleOf(w[1]), warn, 0.45f, Spark));
-                AudioHub.I.Play(Sfx.Ping, 0.7f, 0.7f + 0.09f * w[0]);
-                AudioHub.I.Play(Sfx.Ping, 0.7f, 0.7f + 0.09f * w[1]);
+                G.AddHazard(LatticeArc.Across(G.HazardRoot, At(w[0]), At(w[1]), AngleOf(w[0]), AngleOf(w[1]), warn, 0.45f, Spark));
+                AudioHub.I.Play(Sfx.Ping, 0.7f, 0.5f);
+                AudioHub.I.Play(Sfx.Ping, 0.7f, 0.55f);
                 yield return Wait(0.12f);
             }
             yield return Wait(warn + 0.6f);
-            // The knot turns over between calls.
+            // The cluster turns over between discharges.
             turning = round % 2 == 0 ? 0.55f : -0.75f;
             if (round % 2 == 0) yield return AimedBurst(() => CentrePos, Halved ? 3 : 2, 0.15f, 14f);
             yield return Wait(0.5f);
@@ -506,10 +581,10 @@ namespace StarGyre
             return best;
         }
 
-        /// <summary>A burnt-out one still takes a call, well away round the ring from the first.</summary>
+        /// <summary>A burnt-out one still takes the current, well away round the ring from the first.</summary>
         int Dead(int from) => (from + 4 + Random.Range(0, 4)) % Rim;
 
-        /// <summary>All of them glow but one, and the lightning runs right round the ring; that one's place is quiet.</summary>
+        /// <summary>All of them glow but one, and the current runs right round the ring; that one's place is safe.</summary>
         IEnumerator Everyone(List<int> up)
         {
             Warn();
@@ -517,17 +592,17 @@ namespace StarGyre
             float far = -1f;
             foreach (int i in up) { float d = Mathf.Abs(Tunnel.Delta(AngleOf(i), G.Player.Angle)); if (d < 2.2f && d > far) { far = d; quiet = i; } }
             const float warn = 2.2f;
-            foreach (int i in up) { partner[i] = i; if (i != quiet) line.Show(buoys[i], warn + 0.7f); }
+            foreach (int i in up) { partner[i] = i; if (i != quiet) line.Show(drones[i], warn + 0.7f); }
             var from = new List<Vector3>();
             for (int i = 0; i < Rim; i++) if (i != quiet) from.Add(At(i));
-            for (int k = 0; k < 6; k++) AudioHub.I.Play(Sfx.Ping, 0.35f, 0.6f + 0.17f * k);
-            G.AddHazard(PartyWire.Round(G.HazardRoot, from, AngleOf(quiet), 0.42f, warn, 0.5f, Spark));
+            for (int k = 0; k < 6; k++) AudioHub.I.Play(Sfx.Ping, 0.3f, 0.42f + 0.03f * k);
+            G.AddHazard(LatticeArc.Round(G.HazardRoot, from, AngleOf(quiet), 0.42f, warn, 0.5f, Spark));
             yield return Wait(warn + 0.9f);
             turning = 0.9f;
             yield return Wait(0.9f);
         }
 
-        /// <summary>The last one: it calls every dead line in turn, and glows as it does.</summary>
+        /// <summary>The last one: it discharges through the dead drones in turn, and glows as it does.</summary>
         IEnumerator HeartAlone()
         {
             int a = 0;
@@ -536,10 +611,10 @@ namespace StarGyre
             const float warn = 1.3f;
             line.Show(Core, warn + 1.2f);
             AudioHub.I.Play(Sfx.Ping, 0.8f, 0.5f);
-            G.AddHazard(PartyWire.Across(G.HazardRoot, At(-1), At(Dead(a)), AngleOf(a), AngleOf(Dead(a)), warn, 0.4f, Spark));
+            G.AddHazard(LatticeArc.Across(G.HazardRoot, At(-1), At(Dead(a)), AngleOf(a), AngleOf(Dead(a)), warn, 0.4f, Spark));
             yield return Wait(0.35f);
             int c = Dead(a);
-            G.AddHazard(PartyWire.Across(G.HazardRoot, At(-1), At(c), AngleOf(c), AngleOf((c + 3) % Rim), warn, 0.4f, Spark));
+            G.AddHazard(LatticeArc.Across(G.HazardRoot, At(-1), At(c), AngleOf(c), AngleOf((c + 3) % Rim), warn, 0.4f, Spark));
             yield return Wait(warn + 0.8f);
             turning = 0.7f;
             yield return Wait(0.3f);
@@ -547,11 +622,11 @@ namespace StarGyre
 
         protected override void OnPartDestroyed(Part p)
         {
-            int i = Array.IndexOf(buoys, p);
+            int i = Array.IndexOf(drones, p);
             if (i < 0) return;
             husks[i].gameObject.SetActive(true);
-            // The call it was making has nowhere to go but back: whoever is still on the other end takes most of it.
-            Part other = buoys[partner[i]];
+            // Its charge has nowhere to go but back: the drone on the other end takes most of it.
+            Part other = drones[partner[i]];
             if (other != p && other.Alive && line.Open(other)) { Effects.I.Sparks(PartPos(other), Spark, 14); Strike(other, 0.65f); }
             Effects.I.Sparkle(PartPos(p), p.Color, 16);
             AudioHub.I.Play(Sfx.Flick, 0.9f, 0.5f);
@@ -570,13 +645,13 @@ namespace StarGyre
             if (State != St.Dying) { Spin += step; CoreOpen = line.Open(Core); }
             for (int i = 0; i < Rim; i++)
             {
-                buoys[i].RadiusScale = outs[i] + 0.035f * Mathf.Sin(clock * 1.5f + i * 1.9f);
-                if (!hungUp) { husks[i].position = At(i); husks[i].rotation = Quaternion.Euler(0f, 0f, AngleOf(i) * Mathf.Rad2Deg + 90f + 14f * Mathf.Sin(clock * 0.8f + i)); }
+                drones[i].RadiusScale = outs[i] + 0.035f * Mathf.Sin(clock * 1.5f + i * 1.9f);
+                if (!cut) { husks[i].position = At(i); husks[i].rotation = Quaternion.Euler(0f, 0f, AngleOf(i) * Mathf.Rad2Deg + 90f + 14f * Mathf.Sin(clock * 0.8f + i)); }
             }
             int n = 0;
             foreach ((int a, int b) in ropes)
             {
-                Vector3 p = hungUp ? husks[a].position : At(a), q = b < 0 ? (hungUp ? Core.T.position : At(-1)) : hungUp ? husks[b].position : At(b);
+                Vector3 p = cut ? husks[a].position : At(a), q = b < 0 ? (cut ? Core.T.position : At(-1)) : cut ? husks[b].position : At(b);
                 float sag = 0.7f + 0.09f * (q - p).magnitude + slack + 0.15f * Mathf.Sin(clock * 1.2f + a);
                 for (int k = 0; k < Sag; k++)
                 {
@@ -590,7 +665,7 @@ namespace StarGyre
             }
         }
 
-        /// <summary>Every lamp comes back and flicks through every colour, faster and faster, all together; then it hangs up. The knot goes slack and drops.</summary>
+        /// <summary>Every lamp relights and flickers in unison, faster and faster; then all go dark, the cables go slack and the cluster drops.</summary>
         protected override IEnumerator Die()
         {
             var lamps = new MeshRenderer[Rim + 1];
@@ -598,7 +673,7 @@ namespace StarGyre
             {
                 Transform on = i < Rim ? husks[i] : Core.T;
                 on.gameObject.SetActive(true);
-                lamps[i] = MeshKit.Child(on, "Last Lamp", MeshKit.Ico(i < Rim ? 1.05f : 1.4f, 1), Look.Glow(Color.white, 2f), new Vector3(0f, 0f, -1.1f), Vector3.zero).GetComponent<MeshRenderer>();
+                lamps[i] = MeshKit.Child(on, "Last Lamp", Eye(i < Rim ? 0.95f : 1.3f), Look.Glow(Color.white, 2f), new Vector3(0f, 0f, -1.1f), Vector3.zero).GetComponent<MeshRenderer>();
             }
             int step = 0;
             for (float t = 0f, next = 0f; t < 2.6f; t += Time.deltaTime)
@@ -607,18 +682,18 @@ namespace StarGyre
                 {
                     next = t + Mathf.Lerp(0.3f, 0.06f, t / 2.2f);
                     step++;
-                    AudioHub.I.Play(Sfx.Ping, 0.5f, 0.6f + 0.13f * (step * 3 % 8));
-                    for (int i = 0; i <= Rim; i++) lamps[i].sharedMaterial = Look.Glow(Color.HSVToRGB(Mathf.Repeat(step * 0.17f + (t < 1.5f ? i * 0.09f : 0f), 1f), 0.9f, 1f), 2.4f);
+                    AudioHub.I.Play(Sfx.Ping, 0.45f, 0.4f + 0.03f * step);
+                    for (int i = 0; i <= Rim; i++) lamps[i].sharedMaterial = step % 2 == 0 ? Look.Glow(Current, 2.4f) : Look.Lit(Dark);
                 }
                 yield return null;
             }
-            // Click.
+            // The current stops.
             AudioHub.I.Play(Sfx.Hit, 1f, 0.35f);
             AudioHub.I.Play(Sfx.Flick, 1f, 0.4f);
             Juice.I.Shake(0.4f);
             foreach (MeshRenderer m in lamps) m.sharedMaterial = Look.Lit(new Color(0.1f, 0.1f, 0.12f));
             yield return Wait(0.55f);
-            hungUp = true;
+            cut = true;
             for (float t = 0f; t < 1.8f; t += Time.deltaTime)
             {
                 slack = 5f * t;
@@ -637,10 +712,10 @@ namespace StarGyre
     }
 
     /// <summary>
-    /// A call going through: lightning from one buoy down to the ring, across it to another place, and up to the buoy there;
+    /// A discharge: current from one drone down to the ring, across it to another place, and up to the drone there;
     /// or round nearly the whole ring at once. It threads the way first. A roll goes through it.
     /// </summary>
-    public sealed class PartyWire : Standing
+    public sealed class LatticeArc : Standing
     {
         const float Thick = 0.07f, Foot = 0.2f;
         sealed class Line { public Vector3[] P; public Transform[] L; public int Full; }
@@ -652,9 +727,9 @@ namespace StarGyre
         Color color;
         float gapAt, gap, reroll;
 
-        public static PartyWire Across(Transform parent, Vector3 a, Vector3 b, float at, float to, float warn, float hold, Color color)
+        public static LatticeArc Across(Transform parent, Vector3 a, Vector3 b, float at, float to, float warn, float hold, Color color)
         {
-            PartyWire w = New<PartyWire>(parent, "Party Wire", warn, hold, false);
+            LatticeArc w = New<LatticeArc>(parent, "Lattice Arc", warn, hold, false);
             w.color = color;
             Vector3 p = Tunnel.Ring(at), q = Tunnel.Ring(to);
             w.deadly.Add(p / Tunnel.RingRadius); w.deadly.Add(q / Tunnel.RingRadius);
@@ -665,9 +740,9 @@ namespace StarGyre
             return w;
         }
 
-        public static PartyWire Round(Transform parent, List<Vector3> from, float gapAt, float gap, float warn, float hold, Color color)
+        public static LatticeArc Round(Transform parent, List<Vector3> from, float gapAt, float gap, float warn, float hold, Color color)
         {
-            PartyWire w = New<PartyWire>(parent, "Party Wire", warn, hold, false);
+            LatticeArc w = New<LatticeArc>(parent, "Lattice Arc", warn, hold, false);
             w.color = color; w.gapAt = gapAt; w.gap = gap;
             const int n = 40;
             for (int i = 0; i < n; i++)
