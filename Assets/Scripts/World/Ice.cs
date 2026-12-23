@@ -254,7 +254,7 @@ namespace StarGyre
                 Vector3 side = new Vector3(s, 0f, 0f), up = new Vector3(0f, s, 0f);
                 int v = i * 4;
                 snowVerts[v] = at - side - up; snowVerts[v + 1] = at + side - up;
-                snowVerts[v + 2] = at + side + up + tail; snowVerts[v + 3] = at - side + up + tail;
+                snowVerts[v + 2] = snowVerts[v + 3] = at + up + tail;   // to a point (RSG-T99)
             }
             snowMesh.vertices = snowVerts;
         }

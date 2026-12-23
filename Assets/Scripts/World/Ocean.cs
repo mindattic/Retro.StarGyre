@@ -596,7 +596,7 @@ namespace StarGyre
         {
             Vector3 side = new Vector3(size, 0f, 0f), up = new Vector3(0f, size, 0f), tail = new Vector3(0f, 0f, Mathf.Max(size, stretch));
             int v = i * 4;
-            verts[v] = at - side - up; verts[v + 1] = at + side - up; verts[v + 2] = at + side + up + tail; verts[v + 3] = at - side + up + tail;
+            verts[v] = at - side - up; verts[v + 1] = at + side - up; verts[v + 2] = verts[v + 3] = at + up + tail;   // to a point (RSG-T99)
         }
 
         void TickUnder(float dt, float railSpeed)

@@ -58,7 +58,7 @@ namespace StarGyre
                 Respawn(s, Random.Range(10f, 150f));
             }
             bolts = new Bolt[BoltCount];
-            Mesh boltMesh = MeshKit.Box(new Vector3(0.14f, 0.14f, 3.2f));
+            Mesh boltMesh = MeshKit.Octa(0.11f, 0.11f, 1.9f);
             for (int i = 0; i < BoltCount; i++)
             {
                 GameObject go = MeshKit.Make("Bolt", boltMesh, Look.Glow(Crimson, 3f), transform);

@@ -138,7 +138,7 @@ namespace StarGyre
                 PlaceTurret(i, Random.Range(10f, FarMax), true);
             }
 
-            Mesh boltMesh = MeshKit.Box(new Vector3(0.12f, 0.12f, 2.4f));
+            Mesh boltMesh = MeshKit.Octa(0.1f, 0.1f, 1.45f);
             bolts = new Bolt[BoltCount];
             for (int i = 0; i < BoltCount; i++)
             {
