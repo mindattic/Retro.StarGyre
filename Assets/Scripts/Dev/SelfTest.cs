@@ -67,6 +67,7 @@ namespace StarGyre
                     case "-shots": t.shotDir = next; break;
                     case "-shotEvery": float.TryParse(next, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out t.shotEvery); break;
                     case "-quitAfter": float.TryParse(next, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out t.quitAfter); break;
+                    case "-noVSync": t.freeRun = true; break;       // as fast as it can, to time a frame
                     case "-timeScale": float.TryParse(next, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out t.timeScale); break;
                 }
             }
@@ -109,8 +110,12 @@ namespace StarGyre
                 string path = Path.Combine(shotDir, $"shot-{shotIndex++:000}.png");
                 ScreenCapture.CaptureScreenshot(path);
             }
+            if (freeRun) { QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; }
+            frames++;
+            worst = Mathf.Max(worst, frames > 60 ? Time.unscaledDeltaTime : 0f);
             if (quitAfter > 0f && now >= quitAfter)
             {
+                Debug.Log($"[StarGyre] frames {frames} in {now:0.0}s, average {1000f * now / frames:0.0} ms, worst {1000f * worst:0} ms, vsync {QualitySettings.vSyncCount}");
                 Debug.Log($"[StarGyre] self-test done: state {Game.I.State} level {Game.I.LevelIndex + 1} score {Game.I.Score} lives {Game.I.Lives} boss {(Game.I.Boss != null ? Game.I.Boss.Title + " " + Game.I.Boss.Health01.ToString("0.00") : "none")}");
                 Application.Quit();
             }
@@ -201,7 +206,9 @@ namespace StarGyre
         }
 
         int power;
-        bool skipNow, toBoss, toRing, blind, selectPages;
+        bool skipNow, toBoss, toRing, blind, selectPages, freeRun;
+        int frames;
+        float worst;
         float rollEvery, nextRoll;
         float bossSince = -1f;
 

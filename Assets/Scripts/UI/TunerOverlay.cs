@@ -84,6 +84,7 @@ namespace StarGyre
             Row(cx1, "Roll time (s)", ref t.rollDuration, 0.02f, 0.12f, 0.8f, "0.00");
             Row(cx2, "Fire interval (s)", ref t.fireInterval, 0.01f, 0.04f, 0.4f, "0.00");
             Row(cx1, "Screen shake", ref t.shakeScale, 0.1f, 0f, 2f, "0.0");
+            if (Ui.Button(new Rect(cx2, ry + (row / 2) * (rowH + 6), col, rowH), "VSync: " + (t.vsync ? "ON" : "OFF"), 17, t.vsync)) { t.vsync = !t.vsync; Tuning.ApplyVSync(); changed = true; }
 
             float by = ry + ((row + 1) / 2) * (rowH + 6) + 6;
             string[] axes = { "Any direction", "Screen plane", "Toward / away" };

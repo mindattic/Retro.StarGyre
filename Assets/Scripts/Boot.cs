@@ -14,8 +14,7 @@ namespace StarGyre
             if (Object.FindAnyObjectByType<Game>() != null) return;
             System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
             System.Threading.Thread.CurrentThread.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
-            Application.targetFrameRate = 60;
-            QualitySettings.vSyncCount = 0;
+            Tuning.ApplyVSync();
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
 
             var root = new GameObject("StarGyre");

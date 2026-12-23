@@ -30,6 +30,7 @@ namespace StarGyre
         // Juice (RSG-T12)
         public float shakeScale = 1f;
         public bool hitStop = true;
+        public bool vsync = true;                // frames wait for the screen, so nothing tears (RSG-T176)
         public bool orbitRing = false;           // the full line of the orbit; off, the afterburn suggests it (RSG-T93)
     }
 
@@ -68,6 +69,14 @@ namespace StarGyre
         {
             data = new TuningData();
             Save();
+            ApplyVSync();
+        }
+
+        /// <summary>With vsync the screen sets the pace; without it (and on phones, which ignore the setting) 60 a second.</summary>
+        public static void ApplyVSync()
+        {
+            QualitySettings.vSyncCount = D.vsync ? 1 : 0;
+            Application.targetFrameRate = 60;
         }
     }
 }
