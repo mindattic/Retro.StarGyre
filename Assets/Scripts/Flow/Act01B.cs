@@ -14,7 +14,7 @@ namespace StarGyre
         {
             switch (number)
             {
-                // 6  DEAD AIR, boss PARTY LINE
+                case 6: return Act01A.Stage(6);      // built with the first half (RSG-T124)
                 // 7  SKIMMER'S GAP, boss THE SECOND HELPING
                 // 8  SNAKE CUT, boss THE PLOUGH
                 // 9  THE LAST LIGHTHOUSE, boss THE LAMPLIGHTER
