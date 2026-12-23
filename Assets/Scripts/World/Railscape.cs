@@ -62,6 +62,7 @@ namespace StarGyre
         Labyrinth labyrinth;
         float scenicBreakIn;
         Scenic scenic;
+        Surrounds surrounds;     // the land, roof and fog outside the course (RSG-T174)
         readonly System.Collections.Generic.Dictionary<Scenery, Scenic> scenics = new System.Collections.Generic.Dictionary<Scenery, Scenic>();
 
         /// <summary>Whether the backdrop's star streaks belong in this view (not inside rock or under water).</summary>
@@ -108,7 +109,10 @@ namespace StarGyre
         const int PathSamples = 110;
         const float PathStep = 2f, OpenSpeed = 30f;
         readonly Vector2[] path = new Vector2[PathSamples + 1];
-        float along = 40f, curl;
+        float along = 40f, curl, flown;
+        // The same path for the Skin shader, which pins patterns to strips that slide along it (RSG-T173).
+        readonly Vector4[] bends = new Vector4[PathSamples + 1];
+        static readonly int RailBend = Shader.PropertyToID("_RailBend"), RailRide = Shader.PropertyToID("_RailRide");
 
         static Vector2 PathAt(float u) => new Vector2(
             Mathf.Sin(u) + 0.3f * Mathf.Sin(u * 1.63f + 1.7f) + 1.5f * Mathf.Sin(u * 0.41f + 0.6f),
@@ -129,6 +133,7 @@ namespace StarGyre
         {
             float reach = Reach;
             along += speed / reach * dt;
+            flown += speed * dt;
             float want = Active ? 0.0032f + 0.0042f * theme.RailBend + 0.0014f * theme.RailSwoop : 0.0075f;
             curl = Mathf.Lerp(curl, want, 1f - Mathf.Exp(-dt * 0.8f));
             float size = curl * reach * reach;
@@ -138,6 +143,9 @@ namespace StarGyre
                 float u = i * PathStep / reach;
                 path[i] = (PathAt(along + u) - here - slope * u) * size;
             }
+            for (int i = 0; i <= PathSamples; i++) bends[i] = Bend(Tunnel.CameraZ + i * PathStep);
+            Shader.SetGlobalVectorArray(RailBend, bends);
+            Shader.SetGlobalVector(RailRide, new Vector4(flown, Tunnel.CameraZ, PathStep, 0f));
             // The turn right here, on the scale the bank and the sway have always used.
             Vector2 turn = CurveAt(along) * (curl / 0.0032f);
             bendX = turn.x;
@@ -185,6 +193,9 @@ namespace StarGyre
                 go.SetActive(false);
             }
 
+            surrounds = new GameObject("Surrounds").AddComponent<Surrounds>();
+            surrounds.transform.SetParent(transform, false);
+            surrounds.Init(this);
             battle = new GameObject("Battle").AddComponent<Battle>();
             battle.transform.SetParent(transform, false);
             battle.Init(this);
@@ -249,6 +260,7 @@ namespace StarGyre
                 p.T.gameObject.SetActive(live);
                 if (live) Dress(p, i, Random.Range(NearZ + 4f, FarSpawnMax));
             }
+            surrounds.SetTheme(t);
             battle.Show(t.Scenery == Scenery.Battle);
             ocean.Show(t.Scenery == Scenery.Ocean || t.Scenery == Scenery.Rig);
             // The rig sector rides the sea already in place: a second Skim skips the levelling-out and the planet.
@@ -350,16 +362,25 @@ namespace StarGyre
             {
                 case Scenery.Battle:
                 {
-                    // Crystalline asteroids drifting through the war: glowing spike clusters of every size, well
-                    // outside the ring. Scenery only - the ones you can hit are the hazards (Crystal).
-                    p.Radius = Random.Range(16f, 48f);
-                    float f = Random.value;
-                    float sz = f < 0.55f ? Random.Range(0.8f, 2f) : f < 0.9f ? Random.Range(2f, 4.5f) : Random.Range(4.5f, 9f);
-                    scale = new Vector3(sz * 0.7f, sz * Random.Range(1.1f, 1.9f), sz * 0.7f);
-                    bool spike = Random.value < 0.6f;
-                    mesh = spike ? MeshKit.Pyramid(4, 1f, 1f) : MeshKit.Octa(1f, 1f, 1f);
-                    Color c = Random.value < 0.5f ? theme.Rock : theme.Accent;
-                    mat = Look.Lit(Shade(c, 0.15f), Random.Range(0.25f, 0.6f));
+                    // What the war leaves behind: torn plate and burnt frames, with a few of the front's crystals among
+                    // them, all well outside the ring. Scenery only - the crystals you can hit are the hazards.
+                    p.Radius = Random.Range(17f, 48f);
+                    float sz;
+                    if (i % 4 == 0)
+                    {
+                        sz = Random.Range(0.6f, 1.8f);
+                        scale = new Vector3(sz * 0.6f, sz * Random.Range(1.2f, 2f), sz * 0.6f);
+                        mesh = MeshKit.Octa(1f, 1f, 1f);
+                        Color c = Random.value < 0.5f ? theme.Rock : theme.Accent;
+                        mat = Skins.Of(Surface.Ice, Shade(c * 0.6f, 0.15f), 3f, 0.12f, c * 0.5f);
+                    }
+                    else
+                    {
+                        sz = Random.value < 0.8f ? Random.Range(0.4f, 1.3f) : Random.Range(1.6f, 3.4f);
+                        scale = new Vector3(sz * Random.Range(0.8f, 2.4f), sz * Random.Range(0.5f, 1.4f), sz * Random.Range(0.1f, 0.5f));
+                        mesh = i % 3 == 0 ? MeshKit.Prism(5, 0.7f, 1f) : MeshKit.Box(Vector3.one);
+                        mat = Skins.Of(Surface.Plate, Shade(i % 2 == 0 ? new Color(0.2f, 0.12f, 0.13f) : new Color(0.13f, 0.16f, 0.22f), 0.2f), 2.5f, 0.05f);
+                    }
                     p.SpeedMul = Random.Range(0.8f, 1.1f);
                     p.Spin = Random.insideUnitSphere * Mathf.Lerp(50f, 8f, sz / 9f);
                     break;
@@ -377,7 +398,7 @@ namespace StarGyre
                         float c = Random.Range(2.8f, 5f);
                         scale = new Vector3(c * Random.Range(0.8f, 1.3f), c * Random.Range(0.5f, 0.8f), c * Random.Range(0.9f, 1.6f));
                         mesh = MeshKit.Ico(1f, 1, 0.38f, i % 6);
-                        mat = Look.Lit(Shade(theme.Rock, 0.22f));
+                        mat = Skins.Of(Surface.Rock, Shade(theme.Rock * 0.62f, 0.22f), 9f);
                     }
                     else if (roll < 0.9f)
                     {
@@ -385,7 +406,7 @@ namespace StarGyre
                         float h = Mathf.Min(Random.Range(3f, 7f), p.Radius - 11f);
                         scale = new Vector3(Random.Range(0.9f, 1.6f), h, Random.Range(0.9f, 1.6f));
                         mesh = MeshKit.Pyramid(5, 1f, 1f);
-                        mat = Look.Lit(Shade(theme.Rock, 0.18f));
+                        mat = Skins.Of(Surface.Rock, Shade(theme.Rock * 0.62f, 0.18f), 7f);
                         p.Radius += 1.5f;   // its base sits in the wall, its tip reaches toward you
                     }
                     else
@@ -432,7 +453,7 @@ namespace StarGyre
                 Juice.I.Sway = new Vector3(-bendX * 0.3f, bendY * 0.4f, 0f) * theme.RailSwoop;
                 banking = true;
             }
-            if (!Active) return;
+            if (!Active) { surrounds.Tick(dt, speed); return; }
 
             if (theme.Scenery == Scenery.Battle) battle.Tick(dt, speed);
             if (theme.Scenery == Scenery.Ocean || theme.Scenery == Scenery.Rig) ocean.Tick(dt, speed);
@@ -454,6 +475,8 @@ namespace StarGyre
                 RenderSettings.fogEndDistance = Mathf.Lerp(RenderSettings.fogEndDistance, OverrideEnd, w);
                 if (Juice.I != null) Juice.I.Cam.backgroundColor = Color.Lerp(Juice.I.Cam.backgroundColor, OverrideColor, w);
             }
+
+            surrounds.Tick(dt, speed);
 
             for (int i = 0; i < DustCount && dustRenderer.enabled; i++)
             {

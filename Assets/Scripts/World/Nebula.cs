@@ -6,7 +6,7 @@ namespace StarGyre
     /// The psychedelic nebula the endless worm lives in (RSG-T65). Everything here is scenery: nothing collides
     /// or can be shot, and nothing sits over the middle of the view where the fight comes from.
     ///   - The fog and sky slowly cycle through magenta, violet, teal and gold.
-    ///   - Soft cloud masses (lumpy glow shells, dim) stream past at radius 22-80.
+    ///   - Soft cloud masses (glowing gas on flat cards) stream past at radius 22-80.
     ///   - Strange lights flash deep in the fog: a sudden glare, sometimes sheet lightning tinting the whole fog,
     ///     never long or close enough to show what made it.
     ///   - Ribbons of light drift in from the distance, come close round the ring as if to inspect you, circle a
@@ -82,9 +82,10 @@ namespace StarGyre
             white = Look.Glow(Color.white, 1f);
 
             clouds = new Cloud[CloudCount];
+            Material gas = Look.Cloud(Color.white, true);
             for (int i = 0; i < CloudCount; i++)
             {
-                GameObject go = MeshKit.Make("Cloud", MeshKit.Ico(1f, 1, 0.4f, i % 6), white, transform);
+                GameObject go = MeshKit.Make("Cloud", Look.CloudCard(i), gas, transform);
                 var c = new Cloud { T = go.transform, R = go.GetComponent<MeshRenderer>() };
                 clouds[i] = c;
                 PlaceCloud(c, Random.Range(BackLimit + 10f, FrontLimit));
@@ -197,9 +198,9 @@ namespace StarGyre
             float s = Random.Range(8f, 25f);
             float r = Random.Range(22f, 80f) + s * 0.9f;
             c.Pos = new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, z);
-            c.T.localScale = new Vector3(s * Random.Range(0.9f, 1.6f), s * Random.Range(0.5f, 0.9f), s * Random.Range(0.8f, 1.4f));
-            c.T.localRotation = Random.rotation;
-            c.Spin = Random.insideUnitSphere * 4f;
+            c.T.localScale = new Vector3(s * Random.Range(1.3f, 2.1f), s * Random.Range(1f, 1.5f), 1f);
+            c.T.localRotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
+            c.Spin = new Vector3(0f, 0f, Random.Range(-3f, 3f));
             c.SpeedMul = Random.Range(0.4f, 0.8f);
             c.Phase = Random.value;
             c.Glow = Random.Range(0.18f, 0.4f);
@@ -273,6 +274,10 @@ namespace StarGyre
                 c.T.localPosition = Drawn(c.Pos);
                 c.T.Rotate(c.Spin * dt, Space.Self);
                 Color col = Hue(cycle + c.Phase) * (c.Glow * (0.85f + 0.15f * Mathf.Sin(clock * 0.7f + c.Phase * 9f)));
+                // Out of nothing in the distance, and gone again before the card reaches the camera.
+                float seen = Mathf.Clamp01((FrontLimit - c.Pos.z) / 40f) * Mathf.Clamp01((c.Pos.z - camPos.z - 2f) / 16f);
+                col *= 1.5f;
+                col.a = 0.55f * seen;
                 Look.Fade(c.R, col, Color.black, 0.999f);
             }
         }
