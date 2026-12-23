@@ -261,8 +261,8 @@ namespace StarGyre
                 l.Lump(p + Vector3.back * 0.7f, Vector3.one * 0.5f, Quaternion.identity, 0f, 5, 4);
                 last = p;
             }
-            Part(span, "Towers", s.Done("hanging-bridge"), SkyDome.Landmark(Paint(t => Color.Lerp(t.Fog, t.Rock, 0.5f), 0.25f)), Vector3.zero, Vector3.zero, Vector3.one);
-            Part(span, "Lights", l.Done("hanging-lights"), Shine(t => t.Accent * 2.4f), Vector3.zero, Vector3.zero, Vector3.one);
+            Part(span, "Towers", s.Done("hanging-bridge"), SkyDome.Keep(Paint(t => Color.Lerp(t.Fog, t.Rock, 0.5f), 0.25f)), Vector3.zero, Vector3.zero, Vector3.one);
+            Part(span, "Lights", l.Done("hanging-lights"), SkyDome.Keep(Shine(t => t.Accent * 2.4f)), Vector3.zero, Vector3.zero, Vector3.one);
         }
     }
 }

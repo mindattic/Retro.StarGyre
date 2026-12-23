@@ -104,6 +104,9 @@ namespace StarGyre
             foreach (MeshRenderer r in root.GetComponentsInChildren<MeshRenderer>(true)) r.sharedMaterial = Landmark(r.sharedMaterial);
         }
 
+        /// <summary>The same for a material of the scenery's own, without making a copy, so it still takes each stage's palette.</summary>
+        public static Material Keep(Material m) { m.renderQueue = LandmarkQueue; return m; }
+
         public static Material Landmark(Material m) => m.renderQueue == LandmarkQueue ? m : new Material(m) { renderQueue = LandmarkQueue };
 
         /// <summary>The shipped vertex-colour material (made by the build script) set to draw behind everything.</summary>
