@@ -93,6 +93,18 @@ namespace StarGyre
             r.MaxLife = r.Life = 0.35f + 0.1f * size;
         }
 
+        /// <summary>A lone shock ring (RSG-T100), e.g. where plasma lands.</summary>
+        public void Shock(Vector3 at, Color color, float size, float life = 0.22f)
+        {
+            Shard r = Get(Kind.Ring);
+            r.R.sharedMaterial = Look.Glow(color, 1.6f);
+            r.T.position = at;
+            r.T.rotation = Quaternion.identity;
+            r.Vel = r.Spin = Vector3.zero;
+            r.Size = size;
+            r.MaxLife = r.Life = life;
+        }
+
         /// <summary>A few small sparks, e.g. a shot glancing off armour.</summary>
         public void Sparks(Vector3 at, Color color, int count = 4)
         {

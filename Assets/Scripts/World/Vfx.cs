@@ -93,6 +93,7 @@ namespace StarGyre
         // few sparks thrown out of it. Particles stay where they were let go, so the plume bends as the ship turns.
         const float FlameRate = 150f, SparkRate = 22f;      // particles a second, each engine
         ParticleSystem flame, sparks;
+        ParticleSystem hitGlow, hitSparks;       // a shot landing (RSG-T100)
         float flameDue, sparkDue;
         bool fed, feeding;
         Vector3 feedL, feedR, feedBack, lastL, lastR;
@@ -105,6 +106,17 @@ namespace StarGyre
             tipR = new Ribbon("Roll Ribbon R", RollPoints, new Color(0.3f, 1f, 0.6f), 2.2f, transform);
             flame = MakeParticles("Thruster Flame", 400, new Color(1f, 0.95f, 0.8f), new Color(1f, 0.6f, 0.15f), new Color(0.9f, 0.12f, 0.03f), 0.75f, 1.35f);
             sparks = MakeParticles("Thruster Sparks", 120, Color.white, new Color(1f, 0.75f, 0.3f), new Color(1f, 0.3f, 0.05f), 1f, 2.4f);
+            hitGlow = MakeParticles("Hit Glow", 500, Color.white, Color.white, Color.white, 0.9f, 1.5f);
+            hitSparks = MakeParticles("Hit Sparks", 900, Color.white, Color.white, Color.white, 1f, 2.6f);
+            // Sparks are drawn out along their flight into needles.
+            var sr = hitSparks.GetComponent<ParticleSystemRenderer>();
+            sr.renderMode = ParticleSystemRenderMode.Stretch;
+            sr.velocityScale = 0.07f;
+            sr.lengthScale = 1.4f;
+            ParticleSystem.LimitVelocityOverLifetimeModule drag = hitSparks.limitVelocityOverLifetime;
+            drag.enabled = true;
+            drag.limit = 1000f;
+            drag.drag = 3.5f;
         }
 
         ParticleSystem MakeParticles(string name, int max, Color hot, Color mid, Color cool, float alpha, float intensity)
@@ -129,7 +141,7 @@ namespace StarGyre
             col.color = g;
             ParticleSystem.SizeOverLifetimeModule size = ps.sizeOverLifetime;
             size.enabled = true;
-            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 1f, 1f, 0.15f));
+            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 1f, 1f, 0f));
             var r = go.GetComponent<ParticleSystemRenderer>();
             r.renderMode = ParticleSystemRenderMode.Billboard;
             r.sharedMaterial = Look.Particle(intensity);
@@ -137,6 +149,54 @@ namespace StarGyre
             r.receiveShadows = false;
             ps.Play();
             return ps;
+        }
+
+        static readonly Color LaserHit = new Color(0.4f, 1f, 0.95f), PlasmaHit = new Color(0.2f, 0.5f, 1f), PlasmaHot = new Color(0.7f, 0.88f, 1f);
+
+        /// <summary>
+        /// A shot lands (RSG-T100): a white flash, and sparks splashed back off the surface toward the ship. Plasma
+        /// bursts: a bigger flash, a cloud of its own blue fire rolling outward and three times the sparks.
+        /// </summary>
+        public void Impact(Vector3 at, bool plasma)
+        {
+            at.z -= 0.5f;                                           // in front of what it hit, not inside it
+            var e = new ParticleSystem.EmitParams { position = at, velocity = Vector3.zero, startColor = Color.white, startSize = plasma ? 2.6f : 1.1f, startLifetime = plasma ? 0.1f : 0.07f };
+            hitGlow.Emit(e, 1);
+            e.startColor = plasma ? PlasmaHit : LaserHit;
+            e.startSize = plasma ? 4.6f : 1.9f;
+            e.startLifetime = plasma ? 0.22f : 0.13f;
+            hitGlow.Emit(e, 1);
+            for (int i = 0; plasma && i < 9; i++)
+            {
+                Vector2 d = Random.insideUnitCircle.normalized;
+                e.position = at + (Vector3)d * 0.3f;
+                e.velocity = new Vector3(d.x, d.y, Random.Range(-0.6f, 0.1f)) * Random.Range(3f, 6.5f);
+                e.startColor = i % 3 == 0 ? PlasmaHot : PlasmaHit;
+                e.startSize = Random.Range(0.7f, 1.3f);
+                e.startLifetime = Random.Range(0.2f, 0.38f);
+                hitGlow.Emit(e, 1);
+            }
+            int n = plasma ? 20 : 7;
+            for (int i = 0; i < n; i++)
+            {
+                Vector2 d = Random.insideUnitCircle;
+                e.position = at;
+                e.velocity = new Vector3(d.x, d.y, -Random.Range(0.15f, 0.7f)).normalized * Random.Range(7f, plasma ? 20f : 14f);
+                e.startColor = i % 3 == 0 ? Color.white : plasma ? PlasmaHot : LaserHit;
+                e.startSize = Random.Range(0.1f, 0.18f) * (plasma ? 1.4f : 1f);
+                e.startLifetime = Random.Range(0.16f, plasma ? 0.45f : 0.3f);
+                hitSparks.Emit(e, 1);
+            }
+        }
+
+        /// <summary>A mote of energy crackling off a plasma ball in flight (RSG-T100).</summary>
+        public void PlasmaMote(Vector3 at)
+        {
+            hitGlow.Emit(new ParticleSystem.EmitParams
+            {
+                position = at + Random.insideUnitSphere * 0.4f, velocity = Random.insideUnitSphere * 1.6f,
+                startColor = Random.value < 0.3f ? PlasmaHot : PlasmaHit, startSize = Random.Range(0.25f, 0.5f), startLifetime = Random.Range(0.12f, 0.24f),
+            }, 1);
         }
 
         public void RollBegin()
@@ -177,6 +237,8 @@ namespace StarGyre
             tipR.Hide();
             flame.Clear();
             sparks.Clear();
+            hitGlow.Clear();
+            hitSparks.Clear();
             fed = feeding = false;
         }
 
@@ -200,7 +262,7 @@ namespace StarGyre
                 if (fade <= 0f) { rollOn = false; tipL.Hide(); tipR.Hide(); return; }
             }
             int n = tipL.Count;
-            for (int i = 0; i < n; i++) tipL.Widths[i] = tipR.Widths[i] = RollWidth * (0.25f + 0.75f * i / Mathf.Max(1f, n - 1f)) * fade;
+            for (int i = 0; i < n; i++) tipL.Widths[i] = tipR.Widths[i] = RollWidth * i / Mathf.Max(1f, n - 1f) * fade;   // to a point at the tail (RSG-T99)
             tipL.Rebuild(eye, 0.25f + 0.6f * fade);
             tipR.Rebuild(eye, 0.25f + 0.6f * fade);
         }

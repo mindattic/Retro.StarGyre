@@ -92,6 +92,28 @@ namespace StarGyre
             return m;
         }
 
+        static Mesh halo;
+
+        /// <summary>A flat 1x1 card for <see cref="Particle"/> materials: a soft round glow on a solid thing (RSG-T100).</summary>
+        public static Mesh HaloCard => halo != null ? halo : halo = new Mesh
+        {
+            name = "halo",
+            vertices = new[] { new Vector3(-0.5f, -0.5f), new Vector3(0.5f, -0.5f), new Vector3(0.5f, 0.5f), new Vector3(-0.5f, 0.5f) },
+            uv = new[] { Vector2.zero, Vector2.right, Vector2.one, Vector2.up },
+            colors = new[] { Color.white, Color.white, Color.white, Color.white },
+            triangles = new[] { 0, 2, 1, 0, 3, 2 },
+        };
+
+        /// <summary>A <see cref="Particle"/> material in one colour, for <see cref="HaloCard"/>.</summary>
+        public static Material Halo(Color c, float intensity)
+        {
+            Material m = Particle(1f);
+            Color hdr = c * intensity;
+            hdr.a = 1f;
+            m.SetColor(BaseColor, hdr);
+            return m;
+        }
+
         static MaterialPropertyBlock tintBlock;
 
         /// <summary>

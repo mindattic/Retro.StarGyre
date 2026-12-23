@@ -10,7 +10,7 @@ namespace StarGyre
     /// </summary>
     public sealed class Shots : MonoBehaviour
     {
-        sealed class PShot { public Transform T, Core, Trail; public float Angle, Z, Phase; public int Damage; public bool Plasma; }
+        sealed class PShot { public Transform T, Orb, Core, Halo, Trail; public float Angle, Z, Phase, MoteIn; public int Damage; public bool Plasma; }
         sealed class EShot { public Transform T; public Vector3 Pos, Vel; public float Size; }
 
         readonly List<PShot> player = new List<PShot>();
@@ -19,7 +19,7 @@ namespace StarGyre
         readonly Stack<PShot> plasmaPool = new Stack<PShot>();
         readonly Stack<EShot> ePool = new Stack<EShot>();
         Mesh pMesh, eMesh, plasmaMesh;
-        Material pMat, eMat, eCoreMat, plasmaMat, plasmaCoreMat, plasmaTrailMat;
+        Material pMat, eMat, eCoreMat, plasmaMat, plasmaCoreMat, plasmaTrailMat, plasmaHaloMat;
         static readonly Color PlasmaSpark = new Color(0.6f, 0.85f, 1f);
 
         // Plasma (RSG-T68): a ball wider than a bolt, so it also catches what sits just beside its line.
@@ -29,32 +29,38 @@ namespace StarGyre
 
         void Awake()
         {
-            pMesh = MeshKit.Box(new Vector3(0.09f, 0.09f, 1.3f));
+            pMesh = MeshKit.Octa(0.08f, 0.08f, 0.85f);     // a needle: no square ends (RSG-T99)
             eMesh = MeshKit.Octa(0.3f, 0.3f, 0.3f);
             pMat = Look.Glow(Look.PlayerShot, 3.2f);
             eMat = Look.Glow(Look.EnemyShot, 2.6f);
             eCoreMat = Look.Glow(Color.white, 2.4f);
-            plasmaMesh = MeshKit.Ico(0.72f, 1);
+            plasmaMesh = MeshKit.Ico(0.62f, 0);       // big flat facets that flash as it spins, Star Fox style (RSG-T100)
+            plasmaHaloMat = Look.Halo(new Color(0.12f, 0.4f, 1f), 1.5f);
             plasmaMat = Look.Glow(new Color(0.1f, 0.38f, 1f), 1.9f);
             plasmaCoreMat = Look.Glow(new Color(0.75f, 0.92f, 1f), 1.8f);
             plasmaTrailMat = Look.Glow(new Color(0.12f, 0.45f, 1f), 1.5f);
         }
 
-        /// <summary>A plasma ball (RSG-T68): the top gun's big blue-white shot, one of a staggered pair (RSG-T96).</summary>
+        /// <summary>A plasma ball (RSG-T68): the top gun's big blue-white shot, one of a staggered pair (RSG-T96).
+        /// Modelled on Star Fox's plasma cannon (RSG-T100): a faceted orb spinning along its flight, a white-hot core
+        /// burning through it, a soft halo, and energy crackling off it.</summary>
         public void FirePlasma(float angle, int damage)
         {
             if (player.Count > 60) return;
             PShot s = plasmaPool.Count > 0 ? plasmaPool.Pop() : null;
             if (s == null)
             {
-                GameObject go = MeshKit.Make("Plasma", plasmaMesh, plasmaMat, transform);
+                var go = new GameObject("Plasma");
+                go.transform.SetParent(transform, false);
+                Transform orb = MeshKit.Child(go.transform, "Orb", plasmaMesh, plasmaMat, Vector3.zero, Vector3.zero).transform;
+                Transform halo = MeshKit.Child(go.transform, "Halo", Look.HaloCard, plasmaHaloMat, new Vector3(0f, 0f, -0.75f), Vector3.zero).transform;
                 Transform core = MeshKit.Child(go.transform, "Core", MeshKit.Octa(0.34f, 0.34f, 0.34f), plasmaCoreMat, new Vector3(0f, 0f, -0.62f), Vector3.zero).transform;
                 // A short comet tail behind the ball (RSG-T78): two stretched glows on a holder that grows in as it leaves the gun.
                 Transform trail = new GameObject("Trail").transform;
                 trail.SetParent(go.transform, false);
                 MeshKit.Child(trail, "Tail A", MeshKit.Octa(0.48f, 0.48f, 1.1f), plasmaTrailMat, new Vector3(0f, 0f, -0.6f), Vector3.zero);
-                MeshKit.Child(trail, "Tail B", MeshKit.Octa(0.27f, 0.27f, 1.1f), plasmaTrailMat, new Vector3(0f, 0f, -2f), Vector3.zero);
-                s = new PShot { T = go.transform, Core = core, Trail = trail, Plasma = true };
+                MeshKit.Child(trail, "Tail B", MeshKit.Octa(0.3f, 0.3f, 2.1f), plasmaTrailMat, new Vector3(0f, 0f, -1.2f), Vector3.zero);
+                s = new PShot { T = go.transform, Orb = orb, Core = core, Halo = halo, Trail = trail, Plasma = true };
             }
             s.Phase = Random.Range(0f, 6.28f);
             s.Trail.localScale = new Vector3(1f, 1f, 0.01f);
@@ -145,7 +151,12 @@ namespace StarGyre
                 {
                     // Hit sparks at the impact in the shot's colour (RSG-T78): the middle of this frame's sweep is
                     // closer to the target than its far end. A shot that just ran out of tunnel makes none.
-                    if (s.Z <= Tunnel.FarZ - 4f) Effects.I.Sparks((a + b) * 0.5f, s.Plasma ? PlasmaSpark : Look.PlayerShot, s.Plasma ? 5 : 3);
+                    if (s.Z <= Tunnel.FarZ - 4f) 
+                    {
+                        Vector3 at = (a + b) * 0.5f;
+                        Vfx.I.Impact(at, s.Plasma);
+                        if (s.Plasma) Effects.I.Shock(at, PlasmaSpark, 0.28f);
+                    }
                     s.T.gameObject.SetActive(false);
                     (s.Plasma ? plasmaPool : pPool).Push(s);
                     player[i] = player[player.Count - 1];
@@ -155,7 +166,11 @@ namespace StarGyre
                 Orient(s);
                 if (s.Plasma)
                 {
-                    s.T.localScale = Vector3.one * (1f + Mathf.Sin(s.Z * 0.9f) * 0.15f);
+                    s.Orb.localRotation = Quaternion.Euler(s.Phase * 57f + Time.time * 300f, 0f, Time.time * 900f);
+                    s.Orb.localScale = new Vector3(1f, 1f, 1.25f) * (1f + Mathf.Sin(s.Z * 0.9f) * 0.12f);
+                    s.Halo.localScale = Vector3.one * (3.3f + 0.5f * Mathf.Sin(Time.time * 31f + s.Phase));
+                    s.MoteIn -= dt;
+                    if (s.MoteIn <= 0f) { s.MoteIn = 0.03f; Vfx.I.PlasmaMote(s.T.position); }
                     // RSG-T78: the white core throbs fast inside the ball, and the tail stretches out behind it.
                     s.Core.localScale = Vector3.one * (1f + 0.4f * Mathf.Sin(Time.time * 42f + s.Phase));
                     s.Trail.localScale = new Vector3(1f, 1f, Mathf.Clamp((s.Z - 0.6f) / 3f, 0.01f, 1f));
