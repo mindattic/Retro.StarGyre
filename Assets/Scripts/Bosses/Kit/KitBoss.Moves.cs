@@ -201,8 +201,10 @@ namespace StarGyre
             ramIn = -1f; ramRate = 0f;
             G.Shots.ClearEnemyShots();
             yield return Die();
+            // Whatever an ending leaves standing blows apart; nothing just stops being there (RSG-T177).
+            BlowApart(1.8f);
             HideAll();
-            yield return Wait(1f);
+            yield return Wait(2f);
             Finish();
         }
 
@@ -219,8 +221,9 @@ namespace StarGyre
         /// <summary>The last flash and bang, sized to the fight.</summary>
         protected void Blast(float size = 6f)
         {
-            Effects.I.Burst(CentrePos, Color.white, size, 44);
-            if (Core != null) Effects.I.Burst(CentrePos, Core.Color, size * 0.75f, 28);
+            Vfx.I.Fireball(CentrePos, size * 0.75f, Core != null ? Core.Color : Color.white);
+            Effects.I.Burst(CentrePos, Core != null ? Core.Color : Color.white, size * 0.75f, 24, false);
+            BlowApart(1.6f + size * 0.08f);
             AudioHub.I.Play(Sfx.BigBoom, 1f, 0.7f);
             Juice.I.Shake(1f);
             Juice.I.Flash(Color.white, 0.7f);
@@ -281,7 +284,7 @@ namespace StarGyre
                 if (next <= 0f)
                 {
                     next = 0.22f;
-                    Effects.I.Burst(CentrePos + Random.insideUnitSphere * R * 0.6f, new Color(1f, 0.6f, 0.25f), 1.3f, 10);
+                    Vfx.I.Fireball(CentrePos + Random.insideUnitSphere * R * 0.6f, 1.3f, new Color(1f, 0.6f, 0.25f));
                     AudioHub.I.Play(Sfx.Boom, 0.5f, Random.Range(0.6f, 0.9f));
                 }
                 yield return null;
@@ -334,7 +337,8 @@ namespace StarGyre
             }
             yield return Wait(0.35f);
             for (int i = 0; i < all.Length; i += Mathf.Max(1, all.Length / 24))
-                if (all[i] != null) Effects.I.Debris(all[i].transform.position, new Color(0.8f, 0.92f, 1f), 5, 1.4f);
+                if (all[i] != null) Effects.I.Debris(all[i].transform.position, new Color(0.8f, 0.92f, 1f), 3, 1.2f);
+            Breakup.I.Wreck(transform, CentrePos, Vector3.zero, 1.5f, 1.9f, 0f, 130, 0f);       // cold: no fire
             HideAll();
             AudioHub.I.Play(Sfx.BigBoom, 0.9f, 1.7f);
             Juice.I.Flash(Color.white, 0.5f);

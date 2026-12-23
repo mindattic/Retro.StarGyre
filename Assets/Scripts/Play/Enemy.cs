@@ -72,6 +72,7 @@ namespace StarGyre
             State = Phase.Enter;
             fireTimer = Random.Range(0.5f, 2f);
             transform.position = Tunnel.Point(a0, startZ);
+            Arrive(1.5f);
         }
 
         /// <summary>Hover near an angle at depth z for a while, then leave (satellite trio).</summary>
@@ -85,6 +86,7 @@ namespace StarGyre
             t = 0f;
             State = Phase.Enter;
             transform.position = Tunnel.Point(angle, startZ);
+            Arrive(1.5f);
         }
 
         /// <summary>Launch straight into a dive from a point (boss swarms).</summary>
@@ -98,6 +100,43 @@ namespace StarGyre
             t = 0f;
             dur = 1.5f;
             State = Phase.Dive;
+            Arrive(0.7f);
+        }
+
+        // ---------------------------------------------------------------- arriving and dying (RSG-T177)
+
+        const float ArriveTime = 0.42f;
+        float arrived = ArriveTime, wakeIn;
+        Vector3 was, moving;
+
+        /// <summary>It drops out of a jump: a flare of its colour, drawn out long and white-hot, then snapping to its own shape.</summary>
+        void Arrive(float flare)
+        {
+            was = transform.position;
+            moving = Vector3.zero;
+            if (arrived < ArriveTime) return;
+            arrived = 0f;
+            flash = 0.16f;
+            ShowFlash(true);
+            Vfx.I.Warp(transform.position, color, flare * Mathf.Clamp(Radius, 0.7f, 1.6f));
+        }
+
+        void TickArrival(float dt)
+        {
+            if (dt > 0f) moving = Vector3.Lerp(moving, (transform.position - was) / dt, 0.4f);
+            was = transform.position;
+            if (arrived < ArriveTime)
+            {
+                arrived += dt;
+                float k = Mathf.Clamp01(arrived / ArriveTime), over = 1f + 0.35f * Mathf.Sin(k * Mathf.PI);
+                Vector3 s = model.localScale;
+                model.localScale = new Vector3(s.x * Mathf.Lerp(0.15f, 1f, k * k) * over, s.y * Mathf.Lerp(3.2f, 1f, Tunnel.EaseOut(k)), s.z);
+            }
+            if (State != Phase.Enter && State != Phase.Dive) return;
+            wakeIn -= dt;
+            if (wakeIn > 0f) return;
+            wakeIn = 0.03f;
+            Vfx.I.Wake(transform.position + Vector3.forward * 0.4f, color * 0.7f, Radius * (State == Phase.Dive ? 0.9f : 1.2f));
         }
 
         public void Leave()
@@ -199,6 +238,7 @@ namespace StarGyre
             }
 
             Animate(dt);
+            TickArrival(dt);
 
             // Running into one is the end of both of you, whatever it was doing and rolling or not (RSG-T88).
             if (Kind != EnemyKind.Gold && ship.Alive && !ship.Shielded
@@ -256,11 +296,16 @@ namespace StarGyre
         void Die(Game game, bool byPlayer)
         {
             Dead = true;
-            Effects.I.Burst(transform.position, color, role == EnemyKind.Bruiser ? 1.6f : 1f, shockRing: Railscape.I == null || !Railscape.I.Active);   // no rings on the rail (RSG-T78)
+            // It comes apart where it was, still moving the way it was going, and its pieces go off in turn (RSG-T177).
+            bool big = role == EnemyKind.Bruiser;
+            ShowFlash(false);
+            Vfx.I.Fireball(transform.position, big ? 1.7f : 0.95f, color);
+            Breakup.I.Wreck(model, transform.position, Vector3.ClampMagnitude(moving, 14f) * 0.55f, big ? 1.35f : 1.05f, big ? 1.5f : 1.1f, big ? 0.55f : 0.4f, big ? 18 : 10);
+            Effects.I.Burst(transform.position, color, big ? 1.4f : 0.9f, 8, false);
             AudioHub.I.Play(Sfx.Boom, 0.55f);
             Juice.I.Shake(role == EnemyKind.Bruiser ? 0.2f : 0.08f);
-            // RSG-T78: tumbling chunks of hull in its colour; a Bruiser breaks into more, bigger ones and a short hit-stop.
-            Effects.I.Debris(transform.position, color, role == EnemyKind.Bruiser ? 7 : 4, role == EnemyKind.Bruiser ? 1.3f : 0.85f);
+            // RSG-T78: solid lumps of hull among the torn pieces; a Bruiser also stops the clock for a moment.
+            Effects.I.Debris(transform.position, color, big ? 5 : 2, big ? 1.2f : 0.7f);
             if (byPlayer && role == EnemyKind.Bruiser) Juice.I.HitStop(0.04f);
             if (byPlayer)
             {

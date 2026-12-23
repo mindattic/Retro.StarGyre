@@ -311,13 +311,15 @@ namespace StarGyre
             Effects.I.Burst(transform.position + new Vector3(0f, -2f, 20f), Fire, 9f, 48, false);
             Effects.I.Burst(transform.position + new Vector3(0f, 2f, 30f), new Color(0.08f, 0.06f, 0.05f), 10f, 40, false);
             for (int i = 0; i < 24; i++) EmitPuff(Random.Range(0f, 2f));
+            Vfx.I.Fireball(transform.position + new Vector3(0f, -2f, 14f), 5f, Fire);
+            BlowApart(2.4f);
             AudioHub.I.Play(Sfx.BigBoom, 1f, 0.5f);
             Juice.I.Shake(1f);
             Juice.I.Flash(new Color(1f, 0.55f, 0.2f), 0.7f);
             Juice.I.HitStop(0.12f);
             yield return new WaitForSeconds(0.6f);
             Juice.I.Flash(new Color(0.04f, 0.03f, 0.03f), 0.9f);
-            yield return new WaitForSeconds(0.7f);
+            yield return new WaitForSeconds(1.5f);
             Finish();
         }
     }

@@ -263,6 +263,9 @@ namespace StarGyre
             Juice.I.Shake(1f);
             Juice.I.Flash(new Color(1f, 0.55f, 0.2f), 0.8f);
             Juice.I.HitStop(0.12f);
+            Vfx.I.Fireball(HeartPos, 4.5f, Molten);
+            Breakup.I.Wreck(heart, HeartPos, Vector3.zero, 1.8f, 1.8f, 0.6f, 14);
+            foreach (Transform p in plates) Breakup.I.Wreck(p, HeartPos, Vector3.zero, 1.9f, 2f, 0.5f, 7);
             heart.gameObject.SetActive(false);
             foreach (Transform p in plates) p.gameObject.SetActive(false);
             float s = 0f;

@@ -197,7 +197,7 @@ namespace StarGyre
             a.points = big ? 600 : 150;
             Color c = big ? new Color(0.48f, 0.42f, 0.4f) : new Color(0.58f, 0.5f, 0.44f);
             a.rockColor = c;
-            a.model = MeshKit.Child(go.transform, "Rock", MeshKit.Ico(a.radius, 1, 0.28f, Random.Range(0, 6)), Look.Lit(c), Vector3.zero, Random.rotation.eulerAngles).transform;
+            a.model = MeshKit.Child(go.transform, "Rock", MeshKit.Ico(a.radius, 1, 0.28f, Random.Range(0, 6)), Skins.Of(Surface.Rock, c, a.radius * 3.4f), Vector3.zero, Random.rotation.eulerAngles).transform;
             a.rockR = a.model.GetComponent<MeshRenderer>();
             a.veinR = MeshKit.Child(a.model, "Vein", MeshKit.Octa(a.radius * 0.35f, a.radius * 0.2f, a.radius * 0.6f), Look.Glow(new Color(0.4f, 1f, 0.8f), 1.6f), Vector3.zero, Vector3.zero).GetComponent<MeshRenderer>();
             a.ShowFade();
@@ -243,7 +243,9 @@ namespace StarGyre
             hp -= damage;
             if (hp <= 0)
             {
-                Effects.I.Burst(transform.position, new Color(0.75f, 0.65f, 0.55f), radius * 1.6f, 18);
+                // Split along its own faces (RSG-T177); stone doesn't burn, so no fire.
+                Breakup.I.Wreck(model, transform.position, new Vector3(0f, 0f, -speed * 0.35f), 0.9f, 1.3f, 0f, radius > 1f ? 16 : 9, 0f);
+                Effects.I.Burst(transform.position, new Color(0.75f, 0.65f, 0.55f), radius * 1.6f, 12, false);
                 AudioHub.I.Play(Sfx.Boom, 0.5f, radius > 1f ? 0.8f : 1.1f);
                 game.AddScore(points, transform.position);
                 Remove();
@@ -293,7 +295,7 @@ namespace StarGyre
             w.z = SpawnZ;   // beyond the vanishing point it is a black speck, then it grows out of the dark
             w.pivot = new GameObject("Pivot").transform;
             w.pivot.SetParent(go.transform, false);
-            GameObject s = MeshKit.Make("Slab", null, Look.Lit(color, 0.7f), w.pivot);
+            GameObject s = MeshKit.Make("Slab", null, Skins.Grown(Surface.Plate, color, 0.95f, 0.6f, color * 1.6f + Color.white * 0.3f), w.pivot);
             w.slab = s.GetComponent<MeshFilter>();
             w.edgeA = MeshKit.Make("Edge A", MeshKit.Box(new Vector3(0.06f, 1f, 0.5f)), Look.Glow(Look.Danger, 3f), w.pivot).transform;
             w.edgeB = MeshKit.Make("Edge B", MeshKit.Box(new Vector3(0.06f, 1f, 0.5f)), Look.Glow(Look.Danger, 3f), w.pivot).transform;

@@ -48,6 +48,7 @@ namespace StarGyre
                 MeshKit.Pyramid(4, 0.28f, 0.42f),
             };
             gameObject.AddComponent<Vfx>();
+            gameObject.AddComponent<Breakup>();
         }
 
         Shard Get(Kind kind)
@@ -184,6 +185,7 @@ namespace StarGyre
             foreach (Shard s in live) { s.T.gameObject.SetActive(false); pools[(int)s.Kind].Push(s); }
             live.Clear();
             if (Vfx.I != null) Vfx.I.Clear();
+            if (Breakup.I != null) Breakup.I.Clear();
         }
 
         void Update()

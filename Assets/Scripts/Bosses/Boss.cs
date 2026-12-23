@@ -31,6 +31,8 @@ namespace StarGyre
             public MeshRenderer[] R;
             public Material[] M;
             public float Flash;
+            /// <summary>Whether the place it was shot off goes on burning; false for one that only folds away.</summary>
+            public bool Burns = true;
             public float WorldAngle(float spin) => Tunnel.Wrap(Angle + spin);
         }
 
@@ -125,8 +127,8 @@ namespace StarGyre
             {
                 case St.Intro:
                     introT += dt;
-                    CurrentZ = Mathf.Lerp(Tunnel.FarZ - 5f, Z, Tunnel.EaseOut(introT / 2.8f));
-                    if (introT >= 2.8f)
+                    CurrentZ = Mathf.Lerp(Tunnel.FarZ - 5f, Z, Tunnel.EaseOut(Mathf.Clamp01((introT - RiftTime) / (IntroTime - RiftTime))));
+                    if (introT >= IntroTime)
                     {
                         CurrentZ = Z;
                         State = St.Fight;
@@ -148,7 +150,109 @@ namespace StarGyre
             }
             if (Core != null) TickFlash(Core, dt);
             Animate(dt);
+            if (State == St.Intro || !lit) Arrive(dt);
+            if (State == St.Fight) Smoulder(dt);
             beam.Tick(dt, G);
+        }
+
+        // ---------------------------------------------------------------- the entrance (RSG-T177)
+
+        const float IntroTime = 2.8f, RiftTime = 0.7f;
+        bool torn, lit;
+        float riftIn;
+        static readonly int BaseColor = Shader.PropertyToID("_BaseColor"), EmissionColor = Shader.PropertyToID("_EmissionColor");
+
+        Color Hue => Core != null ? Core.Color : Parts.Count > 0 ? Parts[0].Color : Look.Danger;
+
+        /// <summary>
+        /// Light gathers at the end of the way, tears open, and it comes through dark: a shape against the glare. Its
+        /// power comes up as it closes, stuttering, until it stops in front of you fully lit and vents.
+        /// </summary>
+        void Arrive(float dt)
+        {
+            MeshRenderer[] all = GetComponentsInChildren<MeshRenderer>();
+            if (State != St.Intro)
+            {
+                lit = true;
+                foreach (MeshRenderer r in all) r.SetPropertyBlock(null);
+                Juice.I.Shake(0.55f);
+                Juice.I.Flash(Hue, 0.16f);
+                AudioHub.I.Play(Sfx.BigBoom, 0.7f, 0.5f);
+                for (int i = 0; i < 14 && all.Length > 0; i++) Vfx.I.Burn(all[Random.Range(0, all.Length)].bounds.center, 1.5f, 1f);
+                return;
+            }
+            float gather = Mathf.Clamp01(introT / RiftTime);
+            Vector3 rift = new Vector3(0f, 0f, Tunnel.FarZ - 6f);
+            riftIn -= dt;
+            if (riftIn <= 0f && introT < 1.5f)
+            {
+                riftIn = 0.05f;
+                float fade = introT < RiftTime ? gather : 1f - (introT - RiftTime) / 0.8f;
+                Vfx.I.Wake(rift, Color.Lerp(Hue, Color.white, 0.3f) * fade, 4f + 15f * gather * fade);
+                if (introT < RiftTime) Vfx.I.Warp(rift, Hue, 0.5f + 1.6f * gather);
+            }
+            if (!torn && introT >= RiftTime)
+            {
+                torn = true;
+                Vfx.I.Warp(rift, Hue, 4.5f);
+                Juice.I.Flash(Color.Lerp(Hue, Color.white, 0.5f), 0.3f);
+                Juice.I.Shake(0.5f);
+                AudioHub.I.Play(Sfx.BigBoom, 0.8f, 0.7f);
+            }
+            float power = Mathf.InverseLerp(1.3f, 2.55f, introT);
+            // The lights catch, fail, and catch again on the way up.
+            if (power > 0f && power < 1f) power *= Mathf.PerlinNoise(introT * 14f, 3f) > 0.42f ? 1f : 0.35f;
+            float k = Mathf.Lerp(introT < RiftTime ? 0f : 0.05f, 0.99f, power);
+            foreach (MeshRenderer r in all)
+            {
+                Material m = r.sharedMaterial;
+                if (m == null || !m.HasProperty(BaseColor)) continue;
+                Look.Fade(r, m.GetColor(BaseColor), m.HasProperty(EmissionColor) ? m.GetColor(EmissionColor) : Color.black, k);
+            }
+        }
+
+        // ---------------------------------------------------------------- coming apart (RSG-T177)
+
+        float smoulderIn;
+
+        /// <summary>Where a part was shot away the wound burns for the rest of the fight.</summary>
+        void Smoulder(float dt)
+        {
+            smoulderIn -= dt;
+            if (smoulderIn > 0f) return;
+            smoulderIn = 0.09f;
+            foreach (Part p in Parts) if (!p.Alive && p.Burns && Random.value < 0.7f) Vfx.I.Burn(PartPos(p), 0.95f * p.Size, Random.Range(0.1f, 0.9f));
+        }
+
+        /// <summary>Everything still showing is cut to pieces and thrown, with fires going off all through it. The end of any boss.</summary>
+        protected void BlowApart(float power = 1.7f, int most = 120)
+        {
+            MeshRenderer[] all = Showing();
+            if (all.Length == 0) return;
+            for (int i = 0; i < 9; i++) Vfx.I.Fireball(all[Random.Range(0, all.Length)].bounds.center, Random.Range(1.4f, 2.8f), Hue);
+            Breakup.I.Wreck(transform, CentrePos, new Vector3(0f, 0f, 2f), power, 2.1f, 0.5f, most);
+        }
+
+        MeshRenderer[] Showing() => System.Array.FindAll(GetComponentsInChildren<MeshRenderer>(), r => r.enabled);
+
+        /// <summary>Blasts run over its hull, quicker and quicker, each tearing off a piece of it.</summary>
+        protected IEnumerator Rupture(float seconds, float share = 0.5f)
+        {
+            int start = Showing().Length, torn = 0;
+            for (float t = 0f; t < seconds;)
+            {
+                MeshRenderer[] all = Showing();
+                if (all.Length == 0) yield break;
+                MeshRenderer r = all[Random.Range(0, all.Length)];
+                Vector3 at = r.bounds.center;
+                Vfx.I.Fireball(at, Random.Range(0.8f, 1.7f), Hue);
+                if (torn < start * share) { torn++; Breakup.I.Wreck(r.transform, CentrePos, Vector3.zero, 1.3f, 1.6f, 0.6f, 7); }
+                AudioHub.I.Play(Sfx.Boom, 0.7f, Random.Range(0.6f, 1.1f));
+                Juice.I.Shake(0.22f);
+                float step = Mathf.Lerp(0.26f, 0.07f, t / seconds) * Random.Range(0.7f, 1.3f);
+                t += step;
+                yield return new WaitForSeconds(step);
+            }
         }
 
         static void TickFlash(Part p, float dt)
@@ -204,7 +308,10 @@ namespace StarGyre
             p.Alive = false;
             if (p == Core && SelfTest.Active) Debug.Log($"[StarGyre] boss down: {Title} in {FightTime:0.0}s, gun {G.Player.WeaponName}");
             Vector3 pos = p == Core ? CentrePos : PartPos(p);
-            Effects.I.Burst(pos, p.Color, 2.6f * p.Size, 22);
+            for (int i = 0; i < p.R.Length; i++) if (p.R[i] != null) p.R[i].sharedMaterial = p.M[i];     // not white-hot from the last hit
+            Vfx.I.Fireball(pos, 1.9f * p.Size, p.Color);
+            Effects.I.Burst(pos, p.Color, 2.2f * p.Size, 12, false);
+            if (p != Core && p.T != null) Breakup.I.Wreck(p.T, pos, new Vector3(pos.x, pos.y, 0f).normalized * 3f, 1.4f, 1.6f, 0.55f, 16);
             AudioHub.I.Play(Sfx.BigBoom, 0.8f, 1.2f);
             Juice.I.Shake(0.4f);
             Juice.I.HitStop(0.06f);
@@ -228,26 +335,24 @@ namespace StarGyre
         {
             State = St.Dying;
             G.Shots.ClearEnemyShots();
-            SpinSpeed *= 3f;
-            float t = 0f;
-            while (t < 2.4f)
+            SpinSpeed *= 1.6f;
+            // It breaks up from the outside in, holds together for one last breath while its heart runs away, and goes.
+            yield return Rupture(2.3f);
+            for (float t = 0f; t < 0.45f; t += Time.deltaTime)
             {
-                Vector3 at = CentrePos + Random.insideUnitSphere * Tunnel.ConeRadius(CurrentZ) * 0.8f;
-                Effects.I.Burst(at, Random.value < 0.5f ? Core.Color : Color.white, Random.Range(1.2f, 2.6f), 12);
-                AudioHub.I.Play(Sfx.Boom, 0.7f, Random.Range(0.7f, 1.1f));
-                Juice.I.Shake(0.25f);
-                float step = Random.Range(0.08f, 0.18f);
-                t += step;
-                yield return new WaitForSeconds(step);
+                Vfx.I.Wake(CentrePos, Color.Lerp(Core.Color, Color.white, t * 2f), 3f + 16f * t);
+                Juice.I.Shake(0.05f);
+                yield return null;
             }
-            Effects.I.Burst(CentrePos, Color.white, 6f, 48);
-            Effects.I.Burst(CentrePos, Core.Color, 4.5f, 30);
+            Vfx.I.Fireball(CentrePos, 4.5f, Core.Color);
+            Effects.I.Burst(CentrePos, Core.Color, 4.5f, 26, false);
+            BlowApart(2.1f);
             AudioHub.I.Play(Sfx.BigBoom, 1f, 0.7f);
             Juice.I.Shake(1f);
             Juice.I.Flash(Color.white, 0.8f);
             Juice.I.HitStop(0.15f);
             foreach (Transform c in transform) c.gameObject.SetActive(false);
-            yield return new WaitForSeconds(1.2f);
+            yield return new WaitForSeconds(2.2f);      // while the pieces burn and go off
             State = St.Done;
         }
 

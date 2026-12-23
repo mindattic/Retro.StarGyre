@@ -626,14 +626,15 @@ namespace StarGyre
                 AudioHub.I.Play(Sfx.Boom, 0.8f, Random.Range(0.6f, 0.9f));
                 yield return new WaitForSeconds(0.15f);
             }
-            Effects.I.Burst(CentrePos, Color.white, 6f, 48);
-            Effects.I.Burst(CentrePos, Beacon, 4.5f, 30);
+            Vfx.I.Fireball(CentrePos, 4.5f, Beacon);
+            Effects.I.Burst(CentrePos, Beacon, 4.5f, 26, false);
+            BlowApart(2f);
             AudioHub.I.Play(Sfx.BigBoom, 1f, 0.7f);
             Juice.I.Shake(1f);
             Juice.I.Flash(Color.white, 0.8f);
             Juice.I.HitStop(0.15f);
             foreach (Transform c in transform) c.gameObject.SetActive(false);
-            yield return new WaitForSeconds(1.2f);
+            yield return new WaitForSeconds(2.2f);
             Finish();
         }
     }

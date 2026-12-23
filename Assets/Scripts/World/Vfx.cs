@@ -91,9 +91,10 @@ namespace StarGyre
 
         // Two real particle systems (RSG-T95): soft additive flame, white-hot at the nozzle and cooling to red, and a
         // few sparks thrown out of it. Particles stay where they were let go, so the plume bends as the ship turns.
-        const float FlameRate = 150f, SparkRate = 22f;      // particles a second, each engine
+        const float FlameRate = 110f, SparkRate = 22f;      // particles a second, each engine
         ParticleSystem flame, sparks;
         ParticleSystem hitGlow, hitSparks;       // a shot landing (RSG-T100)
+        ParticleSystem fire, smoke;              // things blowing up and burning (RSG-T177)
         float flameDue, sparkDue;
         bool fed, feeding;
         Vector3 feedL, feedR, feedBack, lastL, lastR;
@@ -104,10 +105,20 @@ namespace StarGyre
             I = this;
             tipL = new Ribbon("Roll Ribbon L", RollPoints, new Color(1f, 0.25f, 0.3f), 2.4f, transform);
             tipR = new Ribbon("Roll Ribbon R", RollPoints, new Color(0.3f, 1f, 0.6f), 2.2f, transform);
-            flame = MakeParticles("Thruster Flame", 400, new Color(1f, 0.95f, 0.8f), new Color(1f, 0.6f, 0.15f), new Color(0.9f, 0.12f, 0.03f), 0.75f, 1.35f);
+            flame = MakeParticles("Thruster Flame", 400, new Color(1f, 0.95f, 0.8f), new Color(1f, 0.6f, 0.15f), new Color(0.9f, 0.12f, 0.03f), 0.5f, 1.2f);
             sparks = MakeParticles("Thruster Sparks", 120, Color.white, new Color(1f, 0.75f, 0.3f), new Color(1f, 0.3f, 0.05f), 1f, 2.4f);
-            hitGlow = MakeParticles("Hit Glow", 500, Color.white, Color.white, Color.white, 0.9f, 1.5f);
-            hitSparks = MakeParticles("Hit Sparks", 900, Color.white, Color.white, Color.white, 1f, 2.6f);
+            hitGlow = MakeParticles("Hit Glow", 900, Color.white, Color.white, Color.white, 0.9f, 1.5f);
+            hitSparks = MakeParticles("Hit Sparks", 1600, Color.white, Color.white, Color.white, 1f, 2.6f);
+            fire = MakeParticles("Fire", 1400, new Color(1f, 0.95f, 0.75f), new Color(1f, 0.5f, 0.1f), new Color(0.5f, 0.05f, 0.01f), 0.85f, 1.5f);
+            smoke = MakeParticles("Smoke", 700, new Color(0.3f, 0.2f, 0.15f), new Color(0.1f, 0.095f, 0.1f), new Color(0.06f, 0.06f, 0.07f), 0.55f, 1f);
+            smoke.GetComponent<ParticleSystemRenderer>().sharedMaterial = Look.Smoke();
+            Billow(fire, 0.55f, 1f, 0.35f);
+            Billow(smoke, 0.4f, 1f, 1.7f);
+            ParticleSystem.TextureSheetAnimationModule sheet = smoke.textureSheetAnimation;
+            sheet.enabled = true;
+            sheet.numTilesX = sheet.numTilesY = 2;
+            sheet.startFrame = new ParticleSystem.MinMaxCurve(0f, 0.999f);
+            sheet.frameOverTime = new ParticleSystem.MinMaxCurve(0f);
             // Sparks are drawn out along their flight into needles.
             var sr = hitSparks.GetComponent<ParticleSystemRenderer>();
             sr.renderMode = ParticleSystemRenderMode.Stretch;
@@ -150,6 +161,108 @@ namespace StarGyre
             ps.Play();
             return ps;
         }
+
+        /// <summary>How big its particles are at the start, middle and end of their lives, and that they turn as they go.</summary>
+        static void Billow(ParticleSystem ps, float a, float b, float c)
+        {
+            ParticleSystem.SizeOverLifetimeModule size = ps.sizeOverLifetime;
+            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, a), new Keyframe(0.35f, b), new Keyframe(1f, c)));
+            ParticleSystem.RotationOverLifetimeModule turn = ps.rotationOverLifetime;
+            turn.enabled = true;
+            turn.z = new ParticleSystem.MinMaxCurve(-1.2f, 1.2f);
+        }
+
+        /// <summary>
+        /// An explosion with a body (RSG-T177): a white flash, fire rolling outward and dying red, sparks thrown clear, and
+        /// smoke left hanging. size 1 is an enemy, 4 a boss; tint leans the flash to the colour of what blew.
+        /// </summary>
+        public void Fireball(Vector3 at, float size, Color tint)
+        {
+            float root = Mathf.Sqrt(size);
+            Color warm = Color.Lerp(Color.white, tint, 0.45f);
+            var e = new ParticleSystem.EmitParams { position = at + Vector3.back * 0.4f, velocity = Vector3.zero, startColor = Color.white, startSize = 2.3f * size, startLifetime = 0.06f + 0.02f * size };
+            hitGlow.Emit(e, 1);
+            e.startColor = warm * new Color(0.75f, 0.42f, 0.2f, 0.6f);
+            e.startSize = 6f * size;
+            e.startLifetime = 0.24f + 0.06f * size;
+            hitGlow.Emit(e, 1);
+            int n = Mathf.RoundToInt(9f + 6f * size);
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 d = Random.insideUnitSphere;
+                e.position = at + d * 0.5f * size;
+                e.velocity = d * Random.Range(3.5f, 8f) * root;
+                e.startColor = i % 3 == 0 ? warm : Color.white;
+                e.startSize = Random.Range(1f, 2.1f) * size;
+                e.startLifetime = Random.Range(0.28f, 0.62f) * (0.75f + 0.25f * root);
+                e.rotation = Random.value * 360f;
+                fire.Emit(e, 1);
+            }
+            for (int i = 0, k = Mathf.RoundToInt(4f + 4f * size); i < k; i++)
+            {
+                Vector3 d = Random.insideUnitSphere;
+                e.position = at + d * 0.8f * size + Vector3.forward * 0.5f;
+                e.velocity = d * Random.Range(1.5f, 3.5f) * root;
+                e.startColor = Color.white;
+                e.startSize = Random.Range(1.6f, 2.8f) * size;
+                e.startLifetime = Random.Range(0.7f, 1.3f) * (0.7f + 0.3f * root);
+                e.rotation = Random.value * 360f;
+                smoke.Emit(e, 1);
+            }
+            e.rotation = 0f;
+            for (int i = 0, k = Mathf.RoundToInt(10f + 8f * size); i < k; i++)
+            {
+                e.position = at;
+                e.velocity = Random.onUnitSphere * Random.Range(9f, 24f) * root;
+                e.startColor = i % 3 == 0 ? Color.white : new Color(1f, 0.68f, 0.25f);
+                e.startSize = Random.Range(0.12f, 0.22f) * root;
+                e.startLifetime = Random.Range(0.25f, 0.6f);
+                hitSparks.Emit(e, 1);
+            }
+        }
+
+        /// <summary>One puff off something burning: flame at first, more and more smoke as it goes out (spent 0..1).</summary>
+        public void Burn(Vector3 at, float size, float spent)
+        {
+            var e = new ParticleSystem.EmitParams { position = at + Random.insideUnitSphere * size * 0.25f, velocity = Random.insideUnitSphere * 0.7f, startColor = Color.white, rotation = Random.value * 360f };
+            if (Random.value > spent * 1.3f)
+            {
+                e.startSize = size * Random.Range(0.8f, 1.4f);
+                e.startLifetime = Random.Range(0.16f, 0.32f);
+                fire.Emit(e, 1);
+            }
+            if (Random.value > 0.45f) return;
+            e.startSize = size * Random.Range(1.2f, 1.9f);
+            e.startLifetime = Random.Range(0.45f, 0.85f);
+            smoke.Emit(e, 1);
+        }
+
+        /// <summary>Something drops out of a jump (RSG-T177): a flare, and light dragged in along the way it came.</summary>
+        public void Warp(Vector3 at, Color color, float size)
+        {
+            var e = new ParticleSystem.EmitParams { position = at, velocity = Vector3.zero, startColor = Color.white, startSize = 3.4f * size, startLifetime = 0.14f };
+            hitGlow.Emit(e, 1);
+            e.startColor = color;
+            e.startSize = 6.5f * size;
+            e.startLifetime = 0.34f;
+            hitGlow.Emit(e, 1);
+            for (int i = 0; i < 12; i++)
+            {
+                // Falling inward to the place it appears, so the eye is led there.
+                Vector2 d = Random.insideUnitCircle.normalized * Random.Range(1.4f, 3f) * size;
+                float life = Random.Range(0.16f, 0.3f);
+                e.position = at + (Vector3)d + Vector3.forward * Random.Range(0f, 3f) * size;
+                e.velocity = (at - e.position) / life;
+                e.startColor = i % 3 == 0 ? Color.white : color;
+                e.startSize = 0.2f * size;
+                e.startLifetime = life;
+                hitSparks.Emit(e, 1);
+            }
+        }
+
+        /// <summary>A mote of light left behind by something flying in; a row of them shrinks to a point.</summary>
+        public void Wake(Vector3 at, Color color, float size)
+            => hitGlow.Emit(new ParticleSystem.EmitParams { position = at, velocity = Vector3.zero, startColor = color, startSize = size, startLifetime = 0.34f }, 1);
 
         static readonly Color LaserHit = new Color(0.4f, 1f, 0.95f), PlasmaHit = new Color(0.2f, 0.5f, 1f), PlasmaHot = new Color(0.7f, 0.88f, 1f);
 
@@ -239,6 +352,8 @@ namespace StarGyre
             sparks.Clear();
             hitGlow.Clear();
             hitSparks.Clear();
+            fire.Clear();
+            smoke.Clear();
             fed = feeding = false;
         }
 
@@ -285,7 +400,7 @@ namespace StarGyre
                 e.position = (i % 2 == 0 ? Vector3.Lerp(lastL, feedL, k) : Vector3.Lerp(lastR, feedR, k)) + Random.insideUnitSphere * 0.05f;
                 e.velocity = feedBack * Random.Range(6f, 10f) * (1f + 0.6f * throttle) + Random.insideUnitSphere * 0.9f;
                 e.startLifetime = Random.Range(0.1f, 0.2f) * (1f + 0.7f * throttle);
-                e.startSize = Random.Range(0.36f, 0.56f) * (1f + 0.25f * throttle);
+                e.startSize = Random.Range(0.3f, 0.46f) * (1f + 0.35f * throttle);
                 e.startColor = Color.white;
                 flame.Emit(e, 1);
             }

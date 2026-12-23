@@ -388,7 +388,9 @@ namespace StarGyre
                 t += s;
                 yield return new WaitForSeconds(s);
             }
-            Effects.I.Burst(head.position, ichor, 5f, 40);
+            Vfx.I.Fireball(head.position, 4f, ichor);
+            Effects.I.Burst(head.position, ichor, 5f, 30, false);
+            Breakup.I.Wreck(head, head.position, Vector3.zero, 1.7f, 1.9f, 0.4f, 40);
             AudioHub.I.Play(Sfx.BigBoom, 1f, 0.55f);
             Juice.I.Flash(ichor, 0.5f);
             Juice.I.Shake(0.8f);
