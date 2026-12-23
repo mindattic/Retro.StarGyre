@@ -130,9 +130,9 @@ namespace StarGyre
         protected override float SolidInner => Inner;
         protected override float SolidOuter => Outer;
 
-        static bool Blocked(Slab s, float angle)
+        static bool Blocked(Slab s, float angle, float margin = 0f)
         {
-            float d = Mathf.Abs(Tunnel.Delta(s.Centre, angle)), h = s.HalfDeg * Mathf.Deg2Rad;
+            float d = Mathf.Abs(Tunnel.Delta(s.Centre, angle)), h = s.HalfDeg * Mathf.Deg2Rad - margin;
             return d > h && !(s.Twin && Mathf.PI - d < h);
         }
 
@@ -159,11 +159,18 @@ namespace StarGyre
                 {
                     testing = s;
                     Vector3 at = ship.Position;
-                    if (Touches(new Vector2(at.x, at.y) / scale, HullHalf / scale)) { touched = true; game.PlayerCrash(); }
+                    if (Touches(new Vector2(at.x, at.y) / scale, HullHalf / scale))
+                    {
+                        if (SelfTest.Active && !touched)
+                            Debug.Log($"[StarGyre] corridor touch: slab {i}/{slabs.Count} half {s.HalfDeg} twin {s.Twin} off {Tunnel.Delta(s.Centre, ship.Angle) * Mathf.Rad2Deg:0} rolling {ship.Rolling} bar {ship.RollReady01:0.00}");
+                        touched = true;
+                        game.PlayerCrash();
+                    }
                 }
             }
             if (slabs.Count == 0 || head + slabs[slabs.Count - 1].Along < -11f)
             {
+                if (SelfTest.Active) Debug.Log("[StarGyre] corridor " + (touched ? "hit" : "clean"));
                 if (ship.Alive && !touched)
                 {
                     AudioHub.I.Play(Sfx.PowerUp, 0.5f, 0.9f);
@@ -186,14 +193,33 @@ namespace StarGyre
 
         public override bool Threatens(float angle, float within)
         {
-            // A corridor turns under you, so look only a short way down it.
-            float ahead = speed * Mathf.Min(within, 0.55f);
+            // Close by, the walls themselves. Further on the lane turns under you, so follow the one this angle is in,
+            // slab by slab: it is only a threat if it comes to a dead end.
+            float near = speed * Mathf.Min(within, 0.35f), far = speed * Mathf.Min(within, 1.2f), lane = float.NaN;
             foreach (Slab s in slabs)
             {
                 float z = head + s.Along;
-                if (z > -Step && z < ahead && Blocked(s, angle)) return true;
+                if (z < -Step) continue;
+                if (z > far) break;
+                if (z < near && Blocked(s, angle, 0.15f)) return true;
+                float from = float.IsNaN(lane) ? angle : lane, reach = float.IsNaN(lane) ? s.HalfDeg * Mathf.Deg2Rad : 0.4f;
+                if (Mathf.Abs(Tunnel.Delta(s.Centre, from)) < reach) lane = s.Centre;
+                else if (s.Twin && Mathf.Abs(Tunnel.Delta(s.Centre + Mathf.PI, from)) < reach) lane = Tunnel.Wrap(s.Centre + Mathf.PI);
+                else return true;
             }
             return false;
+        }
+
+        public override float LaneAt(float angle)
+        {
+            foreach (Slab s in slabs)
+            {
+                float z = head + s.Along;
+                if (z < speed * 0.15f) continue;
+                if (z > speed * 0.5f) break;
+                return s.Twin && Mathf.Abs(Tunnel.Delta(s.Centre, angle)) > Mathf.PI * 0.5f ? Tunnel.Wrap(s.Centre + Mathf.PI) : s.Centre;
+            }
+            return float.NaN;
         }
 
         public override bool ShotHits(float angle, float prevZ, float zz, Vector3 a, Vector3 b, int damage, Game game)

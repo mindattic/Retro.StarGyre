@@ -149,6 +149,9 @@ namespace StarGyre
         /// <summary>Would it hit a ship sitting at this angle within so many seconds? The autopilot steers by it.</summary>
         public virtual bool Threatens(float angle, float within) => false;
 
+        /// <summary>Where the autopilot should steer from this angle to stay in a lane; NaN when there is none to follow.</summary>
+        public virtual float LaneAt(float angle) => float.NaN;
+
         // Hazards arrive out of the dark (RSG-T54): they start past the vanishing point and fade from black to
         // their colour over FadeDepth, so none pops into view.
         public const float SpawnZ = Tunnel.FarZ + 20f;

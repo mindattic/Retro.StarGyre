@@ -198,6 +198,13 @@ namespace StarGyre
                 if (Mathf.Abs(Tunnel.Delta(me, target)) > 1.4f && g.Player.RollReady01 >= 1f
                     && !Threatened(g, Tunnel.Wrap(me + Mathf.PI), look)) roll = true;
             }
+            if (!SelfTest.me.blind)
+                foreach (Hazard h in g.HazardsView)
+                {
+                    // In a corridor, hold the middle of the lane a moment ahead, as a player would.
+                    float lane = h == null || h.Dead ? float.NaN : h.LaneAt(me);
+                    if (!float.IsNaN(lane) && Mathf.Abs(Tunnel.Delta(me, lane)) < 1.4f) target = lane;
+                }
             float delta = Tunnel.Delta(me, target);
             axis = Mathf.Clamp(delta * 3f, -1f, 1f);
         }
