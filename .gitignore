@@ -137,3 +137,7 @@ crashlytics-build.properties
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Licensed art, never to be committed: tools/import-fleet.py brings it in (RSG-T175)
+/[Aa]ssets/ThirdParty/
+/[Aa]ssets/ThirdParty.meta

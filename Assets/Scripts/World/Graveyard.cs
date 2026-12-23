@@ -100,7 +100,7 @@ namespace StarGyre
             {
                 int k = i % 4;
                 Color c = k == 0 ? CrimsonHull : k == 1 ? AzureHull : Metal;
-                GameObject go = MeshKit.Make("Debris", box, Look.Lit(Shade(c)), transform);
+                GameObject go = MeshKit.Make("Debris", box, Skins.Of(Surface.Plate, Shade(c), 2.5f), transform);
                 // Plates, girders and lumps of hull.
                 go.transform.localScale = k == 3 ? new Vector3(0.12f, Random.Range(1.5f, 3.5f), 0.12f)
                     : new Vector3(Random.Range(0.4f, 2.2f), Random.Range(0.3f, 1.4f), Random.Range(0.05f, 0.25f));
@@ -113,8 +113,8 @@ namespace StarGyre
             {
                 var p = new Pair
                 {
-                    A = MeshKit.Make("Collider A", box, Look.Lit(i % 2 == 0 ? CrimsonHull : Metal), transform).transform,
-                    B = MeshKit.Make("Collider B", box, Look.Lit(i % 2 == 0 ? Metal : AzureHull), transform).transform
+                    A = MeshKit.Make("Collider A", box, Skins.Of(Surface.Plate, i % 2 == 0 ? CrimsonHull : Metal, 5f), transform).transform,
+                    B = MeshKit.Make("Collider B", box, Skins.Of(Surface.Plate, i % 2 == 0 ? Metal : AzureHull, 5f), transform).transform
                 };
                 p.A.localScale = new Vector3(3.2f, 1.6f, 0.3f);
                 p.B.localScale = new Vector3(2.6f, 2f, 0.35f);
@@ -158,6 +158,19 @@ namespace StarGyre
             var root = new GameObject("Capital Wreck").transform;
             root.SetParent(transform, false);
             float len = Random.Range(20f, 34f);
+            // A real warship, dead (RSG-T175): its paint burnt, adrift on its side, a fire still going where it broke.
+            len *= 1.7f;
+            Transform wreck = Fleet.Make(root, i % 3 == 2 ? "CraizanStar" : crimson ? "VoidWhale" : "GalacticLeopard", i * 5 + 1, crimson ? Livery.Red : Livery.Blue, len, 0f);
+            if (wreck != null)
+            {
+                wreck.localRotation = Quaternion.Euler(Random.Range(-14f, 14f), Random.Range(-20f, 20f), Random.Range(-70f, 70f));
+                var lit = new MeshRenderer[2];
+                for (int k = 0; k < 2; k++) lit[k] = MeshKit.Child(root, "Port", MeshKit.Box(new Vector3(2.4f, 0.25f, 0.25f)), Look.Glow(trim, 1.6f), new Vector3(0f, 1.6f, len * (0.12f - 0.3f * k)), Vector3.zero).GetComponent<MeshRenderer>();
+                Vector3 hole = new Vector3(0f, 1.5f, len * 0.06f);
+                Transform blaze = MeshKit.Child(root, "Fire", MeshKit.Octa(0.9f, 0.9f, 1.4f), Look.Glow(FireColor, 2.4f), hole, Vector3.zero).transform;
+                return new Hulk { T = root, Capital = true, Ports = lit, BrokenEnd = hole, Fire = blaze, Phase = Random.value * 10f };
+            }
+            len /= 1.7f;
             // The hull snapped near the middle: two sections knocked out of line, a bare spine between them.
             float cut = len * Random.Range(0.35f, 0.55f);
             MeshKit.Child(root, "Fore", MeshKit.Box(new Vector3(5f, 3.2f, cut)), Look.Lit(hull), new Vector3(0f, 0f, len * 0.5f - cut * 0.5f), new Vector3(0f, 6f, 4f));
@@ -185,6 +198,9 @@ namespace StarGyre
             var root = new GameObject("Fighter Wreck").transform;
             root.SetParent(transform, false);
             float s = Random.Range(1.4f, 2.2f);
+            Transform dead = Fleet.Make(root, crimson ? (i % 4 == 0 ? "NightAye" : "GalaxyRaptor") : (i % 4 == 1 ? "StarSparrow" : "HyperFalcon"), i * 3, crimson ? Livery.Red : Livery.Blue, s * 3f, 0f);
+            if (dead != null) dead.localRotation = Random.rotation;
+            else
             if (crimson)
             {
                 // Half a wedge: one fin gone, the other bent.

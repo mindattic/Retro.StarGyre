@@ -14,7 +14,7 @@ namespace StarGyre
         const int FighterCount = 34;
         const int CapitalCount = 4;
         const int BoltCount = 90;
-        const float ClearRadius = 15f;    // fighters keep outside this, so the play field stays readable
+        const float ClearRadius = 18f;    // fighters keep outside this, so the play field stays readable
 
         static readonly Color Crimson = new Color(1f, 0.28f, 0.22f);
         static readonly Color Azure = new Color(0.3f, 0.8f, 1f);
@@ -77,6 +77,7 @@ namespace StarGyre
         {
             var root = new GameObject(capital ? "Capital" : "Fighter");
             root.transform.SetParent(transform, false);
+            if (Painted(root.transform, side, capital)) return root;
             Color hull = side == 0 ? new Color(0.45f, 0.2f, 0.2f) : new Color(0.25f, 0.35f, 0.5f);
             Color trim = side == 0 ? Crimson : Azure;
             if (!capital)
@@ -109,13 +110,36 @@ namespace StarGyre
             return root;
         }
 
+        // Each empire flies hulls of its own (RSG-T175), so the two sides differ in shape as well as in colour.
+        static readonly string[][] Fighters =
+        {
+            new[] { "NightAye", "GalaxyRaptor", "MeteorMantis", "ProtonLegacy", "CosmicShark" },
+            new[] { "StarSparrow", "HyperFalcon", "LightFox", "AstroEagle", "SpaceExcalibur" }
+        };
+        static readonly string[] Capitals = { "VoidWhale", "GalacticLeopard" };
+        int built;
+
+        /// <summary>A painted warship from the fleet, engines lit; false when this machine has no fleet.</summary>
+        bool Painted(Transform root, int side, bool capital)
+        {
+            int n = built++;
+            string family = capital ? Capitals[side] : Fighters[side][n / 2 % Fighters[side].Length];
+            float length = capital ? Random.Range(80f, 115f) : n % 6 == 5 ? Random.Range(16f, 22f) : Random.Range(7f, 11f);
+            Transform ship = Fleet.Make(root, family, n * 3 + side, side == 0 ? Livery.Red : Livery.Blue, length, capital ? 2.4f : 1.8f);
+            if (ship == null) return false;
+            Material burn = Look.Halo(Color.Lerp(side == 0 ? Crimson : Azure, Color.white, 0.25f), 1.6f);
+            for (int k = -1; k <= 1; k += 2)
+                MeshKit.Child(root, "Burn", Look.HaloCard, burn, new Vector3(k * length * (capital ? 0.06f : 0.07f), 0f, -length * 0.5f), Vector3.zero, length * (capital ? 0.16f : 0.3f));
+            return true;
+        }
+
         void Respawn(Ship s, float z)
         {
             if (s.Capital)
             {
                 // Each empire's line holds its own side of the sky, far out.
-                float x = (s.Side == 0 ? -1f : 1f) * Random.Range(55f, 85f);
-                s.Pos = new Vector3(x, (s.Upper ? 1f : -1f) * Random.Range(24f, 40f), z);
+                float x = (s.Side == 0 ? -1f : 1f) * Random.Range(46f, 70f);
+                s.Pos = new Vector3(x, (s.Upper ? 1f : -1f) * Random.Range(26f, 38f), z);
                 s.Vel = new Vector3(0f, 0f, Random.Range(-4f, 6f));
                 s.T.localRotation = Quaternion.Euler(0f, s.Side == 0 ? 12f : -12f, 0f);
                 s.FireIn = Random.Range(0.5f, 2f);
@@ -177,7 +201,8 @@ namespace StarGyre
                     if (b.Target != null && !b.Target.Capital && Random.value < 0.3f)
                     {
                         Vector3 at = b.Target.Pos + rail.Bend(b.Target.Pos.z);
-                        Effects.I.Burst(at, b.Target.Side == 0 ? Crimson : Azure, 3f, 12, false);
+                        Vfx.I.Fireball(at, 2.4f, b.Target.Side == 0 ? Crimson : Azure);
+                        Breakup.I.Scatter(b.Target.T, at, new Vector3(b.Target.Vel.x, b.Target.Vel.y, -railSpeed) * 0.7f, 1.5f, 1.6f, 0.4f, 8);
                         Respawn(b.Target, Random.Range(140f, 180f));
                     }
                     else if (b.Target != null && b.Target.Capital)
@@ -216,7 +241,7 @@ namespace StarGyre
                 distantBoomIn = Random.Range(0.7f, 2.2f);
                 float a = Random.value * Tunnel.TwoPi;
                 Vector3 p = new Vector3(Mathf.Cos(a) * Random.Range(35f, 80f), Mathf.Sin(a) * Random.Range(25f, 50f), Random.Range(50f, 120f));
-                Effects.I.Burst(p + rail.Bend(p.z), Random.value < 0.5f ? Crimson : Azure, Random.Range(3f, 6f), 14, false);
+                Vfx.I.Fireball(p + rail.Bend(p.z), Random.Range(2f, 4f), Random.value < 0.5f ? Crimson : Azure);
                 AudioHub.I.Play(Sfx.Boom, 0.12f, Random.Range(0.45f, 0.65f));
             }
         }
