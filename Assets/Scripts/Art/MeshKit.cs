@@ -86,25 +86,8 @@ namespace StarGyre
             return k.Build(name);
         }
 
-        public static Mesh Ship() => Cached("ship", () =>
-        {
-            var k = new MeshKit();
-            Vector3 nose = new Vector3(0f, 1.05f, 0.05f);
-            Vector3 lw = new Vector3(-0.95f, -0.45f, 0f), rw = new Vector3(0.95f, -0.45f, 0f);
-            Vector3 lt = new Vector3(-0.35f, -0.55f, 0f), rt = new Vector3(0.35f, -0.55f, 0f);
-            Vector3 tail = new Vector3(0f, -0.4f, 0f);
-            Vector3 top = new Vector3(0f, -0.15f, -0.32f);   // canopy ridge toward the camera
-            Vector3 bot = new Vector3(0f, -0.15f, 0.22f);
-            Vector3 inside = new Vector3(0f, -0.1f, 0f);
-            Vector3[] rim = { nose, rw, rt, tail, lt, lw };
-            for (int i = 0; i < rim.Length; i++)
-            {
-                Vector3 a = rim[i], b = rim[(i + 1) % rim.Length];
-                k.TriFrom(a, b, top, inside);
-                k.TriFrom(b, a, bot, inside);
-            }
-            return k.Build("ship");
-        });
+        /// <summary>The player's fighter in one piece (RSG-T178).</summary>
+        public static Mesh Ship() => Cached("ship", ShipModel.Whole);
 
         public static Mesh Octa(float rx, float ry, float rz) => Cached($"octa{rx}{ry}{rz}", () =>
         {
