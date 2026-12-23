@@ -4,7 +4,7 @@ namespace StarGyre
 {
     /// <summary>
     /// The orbit, drawn by flying it (RSG-T93). There is no ring on the screen: the ship's engines scorch the circle
-    /// they pass over, and the burn cools from white through orange to an ember and is gone in about a second, so
+    /// they pass over, and the burn cools from white through orange to an ember and is gone in under a second, so
     /// the ring is only ever suggested by where you have just been: never a whole circle, even circling flat out
     /// (RSG-T164). The burn is one smooth band that runs out to a sharp point (RSG-T99). Tuning's orbitRing puts the old full line (RSG-T76) back.
     /// </summary>
@@ -12,7 +12,7 @@ namespace StarGyre
     {
         const float R = Tunnel.RingRadius;
         const int Segments = 180;
-        const float CoolTime = 1.1f;
+        const float CoolTime = 0.75f;
         const float Width = 0.17f;
 
         MeshRenderer line;
