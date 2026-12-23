@@ -29,6 +29,7 @@ namespace StarGyre
             space.AddComponent<Backdrop>();
             root.AddComponent<Game>();
             root.AddComponent<Hud>();
+            root.AddComponent<Radio>();     // the campaign's voices, in flight (RSG-T105)
             root.AddComponent<TunerOverlay>();
             SelfTest.Install(root);
         }

@@ -28,6 +28,8 @@ namespace StarGyre
         public int Credits { get; private set; }
         public int LevelIndex { get; private set; }
         public LevelDef Level { get; private set; }
+        /// <summary>How far through the sector's steps you are, 0 to 1 (the radio's mid-sector lines, RSG-T105).</summary>
+        public float Progress01 { get; private set; }
         public bool InBonus { get; private set; }
         public int BonusHits { get; private set; }
         public int BonusTotal { get; private set; }
@@ -141,6 +143,7 @@ namespace StarGyre
             Effects.I.Clear();
             Popups.Clear();
             BannerLeft = 0f;
+            if (Radio.I != null) Radio.I.Clear();
             InBonus = false;
             respawnAt = -1f;
         }
@@ -163,8 +166,10 @@ namespace StarGyre
                 sectorScoreFrom = SelfTest.Active ? -1 : Score;   // the autopilot's points are not yours
                 Level = Levels.Get(i);
                 ApplyTheme(Level.Theme);
+                int step = 0;
                 foreach (Step s in Level.Steps)
                 {
+                    Progress01 = step++ / (float)Level.Steps.Count;
                     skipRequested = false;
                     yield return s.Run(this);
                 }
@@ -233,6 +238,7 @@ namespace StarGyre
         {
             if (!skipRequested) return false;
             skipRequested = false;
+            Radio.I.Clear();        // what was being said was about the part skipped (RSG-T105)
             return true;
         }
 
