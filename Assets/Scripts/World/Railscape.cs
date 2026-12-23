@@ -8,9 +8,10 @@ namespace StarGyre
     /// inside of the sea eel that swallows you (RSG-T59), Rig the sea of oil platforms (RSG-T61, Ocean's surface
     /// with the platforms on it), Graveyard the wreck-strewn aftermath of the Glass Front battle (RSG-T63), Nebula the
     /// psychedelic cloud the endless worm lives in (RSG-T65); Ice, Lava, Jungle, Facility and Labyrinth
-    /// the planet and station sectors (RSG-T70..T74).
+    /// the planet and station sectors (RSG-T70..T74); Clockwork, City, Storm, Prisms and BlackHole the far frontier's
+    /// (RSG-T91), which share the <see cref="Scenic"/> base and are built the first time they are flown.
     /// </summary>
-    public enum Scenery { None, Battle, Ocean, Cavern, Gut, Rig, Graveyard, Nebula, Ice, Lava, Jungle, Facility, Labyrinth }
+    public enum Scenery { None, Battle, Ocean, Cavern, Gut, Rig, Graveyard, Nebula, Ice, Lava, Jungle, Facility, Labyrinth, Clockwork, City, Storm, Prisms, BlackHole }
 
     /// <summary>
     /// The ride on a rail (RSG-T52): instead of concentric rings, space itself streams past - drifting dust, rocks
@@ -59,9 +60,12 @@ namespace StarGyre
         Facility facility;
         Labyrinth labyrinth;
         float scenicBreakIn;
+        Scenic scenic;
+        readonly System.Collections.Generic.Dictionary<Scenery, Scenic> scenics = new System.Collections.Generic.Dictionary<Scenery, Scenic>();
 
         /// <summary>Whether the backdrop's star streaks belong in this view (not inside rock or under water).</summary>
         public bool StarsVisible => theme.Scenery == Scenery.None || theme.Scenery == Scenery.Battle || theme.Scenery == Scenery.Graveyard
+                                    || theme.Scenery == Scenery.BlackHole
                                     || (theme.Scenery == Scenery.Ocean && ocean.StarsVisible);
 
         /// <summary>Multiplies the rail's speed; negative flies backwards (the expulsion, RSG-T60).</summary>
@@ -212,6 +216,9 @@ namespace StarGyre
             jungle.Show(t.Scenery == Scenery.Jungle);
             facility.Show(t.Scenery == Scenery.Facility);
             labyrinth.Show(t.Scenery == Scenery.Labyrinth);
+            if (scenic != null) scenic.Show(false);
+            scenic = ScenicFor(t.Scenery);
+            if (scenic != null) scenic.Show(true);
             Lift = 0f;
             // RSG-T75: quitting mid-ascent left the soot fog on for every later sector. The ascent's own loop sets the
             // weight again in the same step it switches theme, so clearing it here costs it nothing.
@@ -225,6 +232,26 @@ namespace StarGyre
                 if (banking && Juice.I != null) Juice.I.Bank = 0f;
                 banking = false;
             }
+        }
+
+        /// <summary>The frontier sectors' scenery, built on first use (RSG-T91); null for every other kind.</summary>
+        Scenic ScenicFor(Scenery kind)
+        {
+            if (scenics.TryGetValue(kind, out Scenic s)) return s;
+            var go = new GameObject(kind.ToString());
+            go.transform.SetParent(transform, false);
+            switch (kind)
+            {
+                case Scenery.Clockwork: s = go.AddComponent<Clockwork>(); break;
+                case Scenery.City: s = go.AddComponent<City>(); break;
+                case Scenery.Storm: s = go.AddComponent<Storm>(); break;
+                case Scenery.Prisms: s = go.AddComponent<Prisms>(); break;
+                case Scenery.BlackHole: s = go.AddComponent<BlackHole>(); break;
+                default: Destroy(go); return null;
+            }
+            s.Init(this);
+            scenics[kind] = s;
+            return s;
         }
 
         void SpawnDust(int i, float z)
@@ -361,6 +388,7 @@ namespace StarGyre
             if (theme.Scenery == Scenery.Jungle) jungle.Tick(dt, speed);
             if (theme.Scenery == Scenery.Facility) facility.Tick(dt, speed);
             if (theme.Scenery == Scenery.Labyrinth) labyrinth.Tick(dt, speed);
+            if (scenic != null) scenic.Tick(dt, speed);
             if (OverrideWeight > 0f)
             {
                 float w = Mathf.Clamp01(OverrideWeight);

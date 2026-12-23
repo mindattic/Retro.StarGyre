@@ -216,6 +216,10 @@ namespace StarGyre
                 case 1: roots = new[] { 50, 46, 41, 45, 50, 43, 46, 45 }; minor = new[] { true, false, false, false, true, true, false, false }; bpm = 120; arpOct = 19; arpVol = 0.09f; break;
                 case 2: roots = new[] { 40, 38, 36, 35, 40, 38, 43, 35 }; minor = new[] { true, false, false, false, true, false, false, false }; bpm = 138; arpOct = 24; arpVol = 0.11f; break;
                 case 3: roots = new[] { 48, 43, 45, 41, 48, 43, 41, 43 }; minor = new[] { false, false, true, false, false, false, false, false }; bpm = 132; arpOct = 24; arpVol = 0.09f; break;
+                // The frontier's (RSG-T91): a ticking waltz of a loop, a night drive, and the fall.
+                case 5: roots = new[] { 43, 43, 39, 41, 43, 46, 41, 38 }; minor = new[] { true, true, false, false, true, false, false, false }; bpm = 112; arpOct = 24; arpVol = 0.11f; break;
+                case 6: roots = new[] { 42, 42, 38, 40, 45, 42, 38, 37 }; minor = new[] { true, true, false, false, false, true, false, false }; bpm = 146; arpOct = 12; arpVol = 0.10f; break;
+                case 7: roots = new[] { 38, 38, 34, 36, 41, 39, 34, 33 }; minor = new[] { true, true, false, false, false, false, false, false }; bpm = 142; arpOct = 24; arpVol = 0.10f; break;
                 default: roots = new[] { 45, 45, 41, 41, 48, 48, 43, 44 }; minor = new[] { true, true, false, false, false, false, false, false }; bpm = 96; arpOct = 24; arpVol = 0.07f; halfTimeDrums = true; break;
             }
             float stepSec = 60f / bpm / 4f;

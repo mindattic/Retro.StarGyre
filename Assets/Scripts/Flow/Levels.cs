@@ -463,11 +463,19 @@ namespace StarGyre
 
         public override IEnumerator Run(Game g)
         {
+            // The first barrier comes at you; each one after it closes the side the last left open (RSG-T88). Aimed at
+            // you every time, two or three in flight together all shared one gap, and one move cleared the lot.
+            float last = float.NaN;
             foreach (Wall w in walls)
             {
                 yield return g.Wait(w.Delay);
                 if (g.ConsumeSkip()) yield break;
-                float centre = w.AtPlayer && g.Player.Alive ? g.Player.Angle : w.Centre;
+                float centre = w.Centre;
+                if (w.AtPlayer)
+                {
+                    centre = float.IsNaN(last) ? (g.Player.Alive ? g.Player.Angle : 0f) : Tunnel.Wrap(last + Mathf.PI + UnityEngine.Random.Range(-0.6f, 0.6f));
+                    last = centre;
+                }
                 g.SpawnWall(centre, w.HalfStart, w.HalfEnd, w.Speed, w.Rot, color);
             }
             while (g.WallsAlive > 0) yield return null;
@@ -527,9 +535,9 @@ namespace StarGyre
 
     // ---------------------------------------------------------------- the three levels (RSG-T23, RSG-T24, RSG-T25)
 
-    public static class Levels
+    public static partial class Levels
     {
-        public const int Count = 15;
+        public const int Count = 20;
 
         // Clock positions on the ring, in radians.
         const float Three = 0f, Twelve = Mathf.PI * 0.5f, Nine = Mathf.PI, Six = -Mathf.PI * 0.5f;
@@ -552,7 +560,12 @@ namespace StarGyre
                 case 11: return Caldera();
                 case 12: return Verdance();
                 case 13: return BlackLab();
-                default: return IronCitadel();
+                case 14: return IronCitadel();
+                case 15: return Cogworks();
+                case 16: return NeonMile();
+                case 17: return Stormwall();
+                case 18: return PrismHalls();
+                default: return EventHorizon();
             }
         }
 
@@ -602,11 +615,11 @@ namespace StarGyre
             l.Add(new AsteroidStep(9f, 0.55f, 0.15f, 30f));
             l.Add(new WaveStep(new WaveSpec { Pattern = "DWDWDWDWDWDWDWDW", Streams = 2, SpinTurns = 1.4f, DiveEvery = 2.4f, FireEvery = 2.8f, TimeLimit = 24f }));
             l.Add(new BannerStep("", "The drift closes - roll to the open side", 2.2f));
-            l.Add(new WallStep(rock).Barrier(0.4f, 32f).Barrier(2.2f, 34f).Barrier(1.8f, 36f).Barrier(1.4f, 36f));
+            l.Add(new WallStep(rock).Barrier(0.4f, 32f).Barrier(2.4f, 32f).Barrier(2.2f, 33f).Barrier(2f, 34f));
             l.Add(new SatelliteStep());
             l.Add(new WaveStep(new WaveSpec { Pattern = "GGWWGGWWGGWWGGWW", Streams = 2, SpinTurns = -1.5f, TwoRings = true, DiveEvery = 2.0f, FireEvery = 2.4f, TimeLimit = 26f }));
             l.Add(new AsteroidStep(10f, 0.42f, 0.3f, 34f));
-            l.Add(new WallStep(rock).Barrier(0.2f, 36f).Barrier(1.3f, 38f, 0.25f).Barrier(1.3f, 38f, -0.25f).Barrier(1.1f, 40f));
+            l.Add(new WallStep(rock).Barrier(0.2f, 36f).Barrier(1.8f, 36f, 0.25f).Barrier(1.7f, 37f, -0.25f).Barrier(1.6f, 38f).Barrier(1.6f, 38f));
             l.Add(new WaveStep(new WaveSpec { Pattern = "BWWBWWBWWBWWBWWBWW", Streams = 3, SpinTurns = 1.2f, TwoRings = true, DiveEvery = 1.8f, FireEvery = 2.3f, FireWhileEntering = true, TimeLimit = 28f }));
             l.Add(new BossStep(() => new GameObject("Hollow Maw").AddComponent<HollowMaw>()));
             return l;
@@ -635,6 +648,11 @@ namespace StarGyre
             l.Add(new SatelliteStep());
             l.Add(new WallStep(metal).Bulkhead(0.4f, Six, 65f, 28f, 32f, 0.5f).Bulkhead(2.2f, Three, 65f, 28f, 32f, -0.6f)
                                      .Bulkhead(1.8f, Nine, 60f, 26f, 34f, 0.8f).Bulkhead(1.8f, Twelve, 60f, 26f, 34f, -0.8f));
+            l.Add(new BannerStep("", "Blast doors - time the gap", 2f));
+            l.Add(new HazardStep()
+                .Add(0.3f, g => BarGate.Door(g.HazardRoot, 2, 26f, 0.4f, new Color(1f, 0.6f, 0.2f)))
+                .Add(2.6f, g => BarGate.Door(g.HazardRoot, 2, 27f, -0.6f, new Color(1f, 0.6f, 0.2f)))
+                .Add(2.5f, g => BarGate.Door(g.HazardRoot, 3, 27f, 0.5f, new Color(1f, 0.6f, 0.2f))));
             l.Add(new WaveStep(new WaveSpec { Pattern = "WWWWGGGGBBBBWWWWGGGG", Streams = 4, SpinTurns = 1.8f, TwoRings = true, DiveEvery = 1.7f, FireEvery = 2.0f, ShotSpeed = 18f, FireWhileEntering = true, TimeLimit = 30f }));
             l.Add(new BossStep(() => new GameObject("Gate Engine").AddComponent<GateEngine>()));
             return l;
@@ -833,6 +851,12 @@ namespace StarGyre
             l.Add(new BannerStep("SECTOR 7", "RIG FIELD", 2.6f));
             l.Add(new PowerUpStep());   // shoot it for twin laser, then plasma (RSG-T68)
             l.Add(new WaveStep(new WaveSpec { Pattern = "PPPPPPPPPPPPPPPP", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.6f, FireEvery = 99f, TimeLimit = 22f }));
+            l.Add(new BannerStep("", "Loose girders - go round, never through", 2.2f));
+            l.Add(new HazardStep()
+                .Add(0.3f, g => BarGate.Girders(g.HazardRoot, 0f, 26f, 0f, 0f))
+                .Add(2.4f, g => BarGate.Girders(g.HazardRoot, Mathf.PI * 0.5f, 27f, 0f, -0.45f, 0.45f))
+                .Add(2.4f, g => BarGate.Girders(g.HazardRoot, Rnd, 28f, 0.35f, 0f))
+                .Add(2.3f, g => BarGate.Girders(g.HazardRoot, Rnd, 28f, -0.35f, -0.45f, 0.45f)));
             l.Add(new BannerStep("", "The crews dive - the cranes snipe", 2.2f));
             // The rush: lots of pincers, a fast-turning formation, diving hard but never shooting.
             l.Add(new WaveStep(new WaveSpec { Pattern = "PPPPPPPPPPPPPPPPPPPP", Streams = 4, SpinTurns = -1.8f, FormationSpin = 0.5f, DiveEvery = 1.4f, FireEvery = 99f, TimeLimit = 24f }));
@@ -1205,6 +1229,8 @@ namespace StarGyre
             l.Add(new HazardStep()
                 .Add(0.2f, g => LaserGate.Create(g.HazardRoot, Rnd, 4, 24f, 0.5f, 1.4f, 0.5f))
                 .Add(2.1f, g => LaserGate.Create(g.HazardRoot, Rnd, 5, 24f, -0.5f, 1.3f, 0.55f))
+                .Add(2.3f, g => BarGate.Door(g.HazardRoot, 3, 25f, 0.7f, new Color(0.4f, 0.9f, 1f)))
+                .Add(2.3f, g => BarGate.Door(g.HazardRoot, 3, 26f, -0.9f, new Color(0.4f, 0.9f, 1f)))
                 .Add(2.1f, g => LaserGate.Create(g.HazardRoot, Rnd, 6, 26f, 0.6f, 1.2f, 0.55f))
                 .Add(2.0f, g => LaserGate.Create(g.HazardRoot, Rnd, 6, 26f, -0.7f, 1.2f, 0.6f)));
             l.Add(new WaveStep(new WaveSpec { Pattern = "KKNNNNKKNNNNKKNNNN", Streams = 4, SpinTurns = 1.7f, TwoRings = true, DiveEvery = 1.5f, FireEvery = 1.85f, ShotSpeed = 19f, FireWhileEntering = true, TimeLimit = 30f }));
@@ -1258,6 +1284,9 @@ namespace StarGyre
                 .Add(0.3f, g => Doors(g, 24f, 26f, 0f, true))
                 .Add(2.8f, g => Doors(g, 22f, 26f, 0.2f, true))
                 .Add(2.8f, g => Doors(g, 22f, 26f, -0.2f, true)));
+            l.Add(new BannerStep("", "Service corridor - the walls are real", 2.2f));
+            l.Add(new HazardStep().Add(0.2f, g => Corridor.Create(g.HazardRoot, g.Player.Angle, 28f, new Color(0.24f, 0.25f, 0.3f), Look.Danger)
+                .Lane(1.4f, 0f, 45).Lane(2f, 1.6f, 36).Twin(2.2f, -0.6f, 36).DeadEnd(2.2f, 0.7f, 36).Lane(1.8f, -2f, 33).Lane(0.8f, 0f, 60)));
             // Guards hanging back between the bulkheads.
             l.Add(new TogetherStep(
                 new HazardStep()
