@@ -6,8 +6,8 @@ namespace StarGyre
 {
     /// <summary>
     /// The top of the Slow (RSG-T153): a gallery of honey the rail winds down, its walls folded where they sagged and then
-    /// stopped, drips drawn to points overhead and streams piling up in coils on the pool below. Ships hang in it halfway
-    /// through blowing up, their pilots still drinking their tea. Strings of bright hoops, each with a gap where someone
+    /// stopped, drips drawn to points overhead and streams piling up in coils on the pool below. Warships and freighters hang
+    /// in it halfway through blowing up, broken in two with the fire still standing between the halves. Strings of bright hoops, each with a gap where someone
     /// drew breath, wind down the lane nose to tail, and one enormous drop hangs at the end of it, about to fall.
     /// </summary>
     public sealed class Amber : Winding
@@ -16,13 +16,13 @@ namespace StarGyre
         const float Period = Span * 0.5f, Pool = -22f;
         const int Rows = 22, Edges = 40;
         sealed class Hoop { public Item It; public float Roll, Size, Beat; public Vector3 Along; }
-        sealed class Wreck { public Item It; public Transform Fire, Bits, Nose, Tail; public float Phase; }
+        sealed class Wreck { public Item It; public Transform Fire, Glare, Bits, Nose, Tail; public float Phase; }
         readonly List<Hoop> hoops = new List<Hoop>();
         readonly List<Wreck> wrecks = new List<Wreck>();
         readonly List<Item> drips = new List<Item>(), falling = new List<Item>();
         readonly List<float> rest = new List<float>();
         Material[] honey;            // deep to bright
-        Material glint, call, faint, fire, hot, soot, hull, trim, glass;
+        Material glint, call, faint;
         Transform drop, caught;
 
         protected override void Raise()
@@ -37,12 +37,6 @@ namespace StarGyre
             glint = Shine(t => Color.Lerp(t.Accent, Color.Lerp(t.Rock, Color.white, 0.6f), 0.4f) * 0.8f);
             call = Shine(t => t.Accent * 1.1f);
             faint = Shine(t => Color.Lerp(t.Rock, t.Accent, 0.6f) * 0.6f);
-            fire = Shine(t => Color.Lerp(t.Accent, new Color(1f, 0.4f, 0.08f), 0.8f) * 1.15f);
-            hot = Shine(t => Color.Lerp(t.Accent, new Color(1f, 0.93f, 0.75f), 0.7f) * 1.5f);
-            soot = Solid(t => Color.Lerp(t.Background, t.Rock, 0.16f), 0.1f, Surface.Rock, 12f);
-            hull = Solid(t => Color.Lerp(t.Rock, new Color(0.78f, 0.82f, 0.88f), 0.75f) * 1.5f, 0.15f, Surface.Plate, 6f);
-            trim = Solid(t => Color.Lerp(t.Accent, new Color(0.75f, 0.2f, 0.12f), 0.7f) * 1.5f, 0.15f);
-            glass = Shine(t => Color.Lerp(t.Accent, Color.white, 0.5f) * 0.8f);
 
             Gallery();
             for (int i = 0; i < 44; i++) Drip(i);
@@ -266,103 +260,18 @@ namespace StarGyre
         void Ship(int i)
         {
             float side = i % 2 == 0 ? 1f : -1f, z = i % 2 == 0 ? 25f : 80f;
-            bool freighter = i == 1 || i == 2;
             Transform s = Node("Wreck", Vector3.zero);
-            var w = new Wreck { Nose = Joint(s, Vector3.zero), Tail = Joint(s, Vector3.zero), Fire = Joint(s, Vector3.zero), Bits = Joint(s, Vector3.zero), Phase = i * 0.7f };
-            if (freighter) Freighter(w.Nose, w.Tail); else Racer(w.Nose, w.Tail);
-            Burst(w.Fire, i);
-            for (int k = 0; k < 26; k++)
-            {
-                // Plates and rivets on their way out, going nowhere.
-                Vector3 d = Ball(k, 26);
-                d.z *= 0.6f;
-                float far = 3f + 2.6f * Hash(k, 11 + i);
-                Transform b = k % 4 == 0 ? Part(w.Bits, "Shard", MeshKit.Octa(1f, 1f, 1f), glint, d * far, Vector3.zero, new Vector3(0.09f, 0.09f, 0.7f))
-                                         : Block(w.Bits, k % 3 == 0 ? trim : hull, d * far, new Vector3(0.3f + 0.7f * Hash(k, 12), 0.12f, 0.25f + 0.5f * Hash(k, 13)));
-                b.localRotation = k % 4 == 0 ? Quaternion.LookRotation(d) : Quaternion.Euler(Hash(k, 14) * 360f, Hash(k, 15) * 360f, Hash(k, 16) * 360f);
-            }
-            Weld(w.Nose); Weld(w.Tail); Weld(w.Fire); Weld(w.Bits);
+            var w = new Wreck { Nose = Joint(s, Vector3.zero), Tail = Joint(s, Vector3.zero), Fire = Joint(s, Vector3.zero), Bits = Joint(s, Vector3.zero), Glare = Joint(s, Vector3.zero), Phase = i * 0.7f };
+            // Two warships and two freighters, the halves already well apart, and what is coming out between them.
+            Hulks.Halves(Joint(w.Nose, new Vector3(0f, 0f, 1.2f)), Joint(w.Tail, new Vector3(0f, 0f, -1.2f)), i == 1 || i == 2, 14f, 1.75f, i + 2);
+            Hulks.Fire(w.Fire, 1.7f, i);
+            Hulks.Plates(w.Bits, 3f, 5.6f, 24, i + 11);
+            Hulks.Glare(w.Glare, 1.9f);
             s.localScale = Vector3.one * 1.25f;
-            // Nose toward you and a little in, so you can see who is flying it.
-            s.localRotation = Quaternion.Euler(-6f, 180f + side * 38f, side * 10f);
+            // Bows toward you and a little in, so you see down her side and into the break.
+            s.localRotation = Quaternion.Euler(-6f, 180f + side * 66f, side * 10f);
             w.It = Aim(Stream(s, new Vector3(side * 23.5f, i < 2 ? 1.5f : -2.5f, Back + z + (i < 2 ? 0f : Period))));
             wrecks.Add(w);
-        }
-
-        static Vector3 Ball(int k, int n)
-        {
-            float y = 1f - (k + 0.5f) * 2f / n, r = Mathf.Sqrt(1f - y * y), a = k * 2.39996f;
-            return new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r);
-        }
-
-        void Burst(Transform f, int seed)
-        {
-            Lump(f, hot, Vector3.zero, Vector3.one * 1.25f, seed, 0.2f);
-            const int n = 34;
-            for (int k = 0; k < n; k++)
-            {
-                Vector3 d = Ball(k, n);
-                // Flat across the break: it is coming out between the halves.
-                d = new Vector3(d.x, d.y, d.z * 0.45f).normalized;
-                float len = 2f + 2.6f * Hash(k, seed);
-                Spire(f, k % 3 == 0 ? hot : fire, d * 0.5f, new Vector3(0.55f, len, 0.55f), default, 5).localRotation = Quaternion.FromToRotation(Vector3.up, d);
-                if (k % 4 == 1) Lump(f, soot, d * (len * 0.8f + 0.5f), Vector3.one * (0.5f + 0.5f * Hash(k, seed + 7)), k % 5, 0.25f);
-            }
-        }
-
-        /// <summary>Someone in a helmet with a mug, looking where they are going, and not behind them.</summary>
-        void Pilot(Transform p, Vector3 seat)
-        {
-            Transform q = Joint(p, seat);
-            q.localScale = Vector3.one * 1.35f;
-            Lump(q, trim, new Vector3(0f, 0.1f, 0f), new Vector3(0.62f, 0.6f, 0.45f));
-            Lump(q, hull, new Vector3(0f, 0.95f, 0f), Vector3.one * 0.56f, 0, 0f, 2);
-            Lump(q, soot, new Vector3(0f, 0.95f, 0.2f), new Vector3(0.44f, 0.32f, 0.42f));
-            for (int s = -1; s <= 1; s += 2) Lump(q, glass, new Vector3(s * 0.16f, 0.99f, 0.56f), new Vector3(0.07f, 0.1f, 0.06f));
-            Beam(q, trim, new Vector3(0.55f, 0.3f, 0.1f), new Vector3(0.6f, 0.5f, 0.75f), 0.24f, 0.24f);
-            Block(q, glint, new Vector3(0.5f, 0.68f, 0.85f), new Vector3(0.3f, 0.34f, 0.3f));
-        }
-
-        void Racer(Transform nose, Transform tail)
-        {
-            Transform front = Joint(nose, new Vector3(0f, 0f, 1.5f));
-            front.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            Turned(front, new[] { hull, trim, soot }, new[] { new Vector2(0f, 0.3f), new Vector2(1.3f, -0.2f), new Vector2(1.45f, 1.2f), new Vector2(1.15f, 3f), new Vector2(0.75f, 4.4f), new Vector2(0f, 6f) }, 8, (r, s) => r == 0 ? 2 : r == 3 ? 1 : 0);
-            Block(nose, soot, new Vector3(0f, 1.15f, 3f), new Vector3(1.5f, 0.7f, 1.9f));
-            Pilot(nose, new Vector3(0f, 1.6f, 2.8f));
-            // The windscreen's frame.
-            for (int s = -1; s <= 1; s += 2) Beam(nose, glass, new Vector3(s * 0.75f, 1.4f, 3.9f), new Vector3(s * 0.5f, 2.2f, 3.6f), 0.08f, 0.08f);
-            Beam(nose, glass, new Vector3(-0.5f, 2.2f, 3.6f), new Vector3(0.5f, 2.2f, 3.6f), 0.08f, 0.08f);
-
-            Transform back = Joint(tail, new Vector3(0f, 0f, -1.5f));
-            back.localRotation = Quaternion.Euler(-90f, 0f, 0f);
-            Turned(back, new[] { hull, trim, soot }, new[] { new Vector2(0f, 0.3f), new Vector2(1.35f, -0.2f), new Vector2(1.4f, 1.5f), new Vector2(1f, 2.8f), new Vector2(1.25f, 3.6f), new Vector2(0f, 3.1f) }, 8, (r, s) => r == 0 || r == 4 ? 2 : r == 2 ? 1 : 0);
-            for (int s = -1; s <= 1; s += 2)
-            {
-                Block(tail, hull, new Vector3(s * 2.6f, 0f, -2.6f), new Vector3(3f, 0.2f, 1.5f), new Vector3(0f, s * 24f, s * 8f));
-                Block(tail, trim, new Vector3(s * 4f, 0.3f, -3.2f), new Vector3(0.22f, 1.2f, 1.7f));
-            }
-            Block(tail, trim, new Vector3(0f, 1.9f, -3.4f), new Vector3(0.2f, 1.8f, 1.4f), new Vector3(-24f, 0f, 0f));
-        }
-
-        void Freighter(Transform nose, Transform tail)
-        {
-            // A square cab in front, a frame of crates behind.
-            Block(nose, hull, new Vector3(0f, -0.4f, 2.9f), new Vector3(3f, 1.7f, 3f));
-            Block(nose, trim, new Vector3(0f, -0.9f, 4.55f), new Vector3(3.2f, 0.6f, 0.5f));
-            Block(nose, soot, new Vector3(0f, 0.5f, 2.9f), new Vector3(2.5f, 0.3f, 2.4f));
-            Block(nose, hull, new Vector3(0f, 2.55f, 2.6f), new Vector3(2.9f, 0.3f, 2.8f));
-            Block(nose, trim, new Vector3(0f, 2.85f, 2.4f), new Vector3(1.6f, 0.35f, 1f));
-            for (int s = -1; s <= 1; s += 2)
-            {
-                for (int d = -1; d <= 1; d += 2) Block(nose, hull, new Vector3(s * 1.3f, 1.5f, 2.7f + d * 1.2f), new Vector3(0.2f, 1.9f, 0.2f));
-                Block(nose, glass, new Vector3(s * 1.1f, -0.2f, 4.45f), new Vector3(0.5f, 0.35f, 0.12f));
-            }
-            Pilot(nose, new Vector3(0f, 0.9f, 3f));
-            for (int s = -1; s <= 1; s += 2) Block(tail, soot, new Vector3(s * 0.9f, -1.1f, -3.7f), new Vector3(0.4f, 0.5f, 5f));
-            for (int k = 0; k < 6; k++)
-                Block(tail, k % 3 == 0 ? trim : k % 3 == 1 ? hull : honey[2], new Vector3((k % 2 - 0.5f) * 1.75f, 0.1f + (k == 5 ? 0.9f : 0f), -2f - k / 2 * 1.75f), new Vector3(1.6f, 1.6f, 1.6f), new Vector3(k == 5 ? 25f : 0f, k == 1 ? 14f : 0f, k == 5 ? 20f : 0f));
-            Block(tail, hull, new Vector3(0f, -0.2f, -6.7f), new Vector3(3.2f, 2.2f, 0.9f));
         }
 
         // ---------------------------------------------------------------- the horizon
@@ -388,22 +297,12 @@ namespace StarGyre
             for (int i = 0; i < 9; i++) Part(drop, "Bubble", MeshKit.Prism(10, 1f, 0.05f), i % 3 == 0 ? light : skin, new Vector3((Hash(i, 21) - 0.5f) * 17f, -9f + 20f * Hash(i, 22), -3.4f), Vector3.zero, Vector3.one * (0.35f + 0.7f * Hash(i, 23)));
             Weld(drop);
 
-            // Something got caught in it a very long time ago, with all its sails up.
-            caught = Joint(drop, new Vector3(-1f, 1f, -4f));
-            var hullLine = new MeshKit();
-            hullLine.Quad(new Vector3(-5.5f, 0.4f, 0f), new Vector3(6.4f, 0.9f, 0f), new Vector3(4f, -1.8f, 0f), new Vector3(-4f, -1.8f, 0f), Vector3.back);
-            for (int m = 0; m < 3; m++)
-            {
-                float x = -3.2f + m * 3.3f, h = m == 1 ? 8.5f : 6.8f;
-                hullLine.Quad(new Vector3(x - 0.14f, 0f, 0f), new Vector3(x + 0.14f, 0f, 0f), new Vector3(x + 0.05f, h, 0f), new Vector3(x - 0.05f, h, 0f), Vector3.back);
-                for (int j = 0; j < 2; j++)
-                {
-                    float y = 1.2f + j * h * 0.42f, w = 1.45f - j * 0.4f, up = h * 0.36f;
-                    hullLine.Quad(new Vector3(x - w, y, 0f), new Vector3(x + w * 1.15f, y + 0.2f, 0f), new Vector3(x + w * 0.8f, y + up, 0f), new Vector3(x - w * 0.8f, y + up, 0f), Vector3.back);
-                }
-            }
-            hullLine.Tri(new Vector3(4.2f, 5.4f, 0f), new Vector3(8.4f, 1.6f, 0f), new Vector3(4.7f, 1.3f, 0f), Vector3.back);
-            MeshKit.Child(caught, "Caught", hullLine.Build("caught"), dark, Vector3.zero, Vector3.zero);
+            // A warship went into it a very long time ago, and broke her back on the way: her outline, bow down and stern down.
+            caught = Joint(drop, new Vector3(-1f, 1f, -6f));
+            Transform bow = Joint(caught, new Vector3(0.7f, 0f, 0f)), stern = Joint(caught, new Vector3(-0.7f, 0f, 0f));
+            bow.localRotation = Quaternion.Euler(0f, 0f, -17f) * Quaternion.Euler(0f, 90f, 0f);
+            stern.localRotation = Quaternion.Euler(0f, 0f, 13f) * Quaternion.Euler(0f, 90f, 0f);
+            Hulks.Halves(bow, stern, false, 15f, 1.5f, 4, dark);
 
             Vector3 S(float u, float edge)
             {
@@ -449,6 +348,9 @@ namespace StarGyre
                 // It gets a little further on in the time it takes you to go by.
                 float on = Ease(130f, 0f, w.It.Pos.z);
                 w.Fire.localScale = Vector3.one * (Mathf.Lerp(0.82f, 1.12f, on) + 0.015f * Mathf.Sin(Clock * 2f + w.Phase));
+                // The soft light of it can't be hidden by distance, so it comes up from nothing; square to you always.
+                w.Glare.rotation = Quaternion.identity;
+                w.Glare.localScale = Vector3.one * Ease(105f, 55f, w.It.Pos.z);
                 w.Bits.localScale = Vector3.one * Mathf.Lerp(0.75f, 1.1f, on);
                 w.Bits.localRotation = Quaternion.Euler(0f, 0f, on * 14f);
                 w.Nose.localPosition = new Vector3(0f, 0f, on * 0.5f);
