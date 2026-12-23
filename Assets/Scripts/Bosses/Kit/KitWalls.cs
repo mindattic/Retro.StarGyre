@@ -137,6 +137,7 @@ namespace StarGyre
         {
             float r = p.magnitude, s = ScaleAt(at);
             if (r < inner * s - hull || r > outer * s + hull) return false;
+            if (r < hull && inner * s < hull) return walls.Count > 0;      // where spokes with no hole meet, no angle is clear
             float a = Mathf.Atan2(p.y, p.x), wide = Mathf.Atan(hull / Mathf.Max(0.08f, r));
             foreach (Wall w in walls) if (Mathf.Abs(Tunnel.Delta(AngleAt(w, at), a)) < w.Half + wide) return true;
             return false;
