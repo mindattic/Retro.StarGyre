@@ -58,7 +58,7 @@ namespace StarGyre
                 {
                     Index = i, Act = act,
                     Stage = st != null ? st.number : 1000 + i,   // not in the script: a number no stage has
-                    Name = name ?? st?.title ?? "SECTOR " + (i + 1),
+                    Name = name ?? st?.title ?? "STAGE " + (i + 1),
                     Accent = accent ?? st?.palette?.Accent ?? Color.cyan,
                 };
                 Page page = pages.Find(p => p.Act == act);

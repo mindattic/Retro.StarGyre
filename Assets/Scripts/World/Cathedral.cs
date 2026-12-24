@@ -4,9 +4,9 @@ using UnityEngine;
 namespace StarGyre
 {
     /// <summary>
-    /// A canyon that was carved into a church (RSG-T123): a stair climbs away on both sides, giant saints stand in the
-    /// walls with a candle burning in every nose, bell towers lean together over the lane with a bridge between their
-    /// belfries, and at the far end stands the great front with its rose window lit. The pilgrims on the steps lift
+    /// A canyon the Called have carved into a temple (RSG-T123, RSG-T172): a stair climbs away on both sides, hooded giants
+    /// stand in the walls with a slit of light where a face should be, bell towers lean together over the lane with a bridge
+    /// between their belfries, and at the far end stands the great front with its window lit. The pilgrims on the steps lift
     /// their lamps as you come by.
     /// </summary>
     public sealed class Cathedral : Winding
@@ -19,6 +19,7 @@ namespace StarGyre
         readonly List<Crowd> crowds = new List<Crowd>();
         readonly List<Transform> bells = new List<Transform>(), lanterns = new List<Transform>();
         readonly List<Item> embers = new List<Item>();
+        readonly Material[] robe = new Material[4];     // worn smooth, so the giants stand out from the masonry behind them
         Material flame, bronze, shadow;
         Transform front;
 
@@ -27,12 +28,13 @@ namespace StarGyre
             flame = Shine(t => Color.Lerp(t.Accent, new Color(1f, 0.72f, 0.35f), 0.35f) * 1.5f);
             bronze = Solid(t => Color.Lerp(t.Accent, t.Rock, 0.55f) * 0.65f, 0.15f);
             shadow = Solid(t => t.Rock * 0.16f, 0.1f);
+            for (int i = 0; i < robe.Length; i++) { float tone = 0.3f + 0.11f * i; robe[i] = Solid(t => Color.Lerp(t.Rock, t.Background, 0.25f) * tone, 0.12f); }
             Walls();
             for (int i = 0; i < 6; i++)
             {
                 float z = Back + i * Bay;
-                Saint(-1, i, z + Bay * 0.2f);
-                Saint(1, i + 3, z + Bay * 0.35f);
+                Giant(-1, i, z + Bay * 0.2f);
+                Giant(1, i + 3, z + Bay * 0.35f);
                 if (i % 2 == 0) Rib(z + Bay * 0.78f);
                 else Belfries(z + Bay * 0.8f);
             }
@@ -83,40 +85,40 @@ namespace StarGyre
             }
         }
 
-        /// <summary>A saint of the wall, thirty-odd units tall, its face turned to whoever is coming.</summary>
-        void Saint(int side, int kind, float z)
+        /// <summary>A hooded giant of the wall, thirty-odd units tall, turned to whoever is coming.</summary>
+        void Giant(int side, int kind, float z)
         {
-            Transform s = Node("Saint", Vector3.zero);
-            Block(s, Stone[1], new Vector3(0f, 1f, 0f), new Vector3(12f, 2f, 9f));
-            Block(s, Stone[2], new Vector3(0f, 2.4f, 0f), new Vector3(10.5f, 0.9f, 8f));
-            Spire(s, Stone[2], new Vector3(0f, 2.6f, 0f), new Vector3(5.6f, 46f, 4.6f), default, 9);
-            for (int i = -2; i <= 2; i++) Beam(s, Stone[i % 2 == 0 ? 3 : 1], new Vector3(i * 2f, 2.8f, -4.1f + Mathf.Abs(i) * 0.7f), new Vector3(i * 1.05f, 21f, -2.3f + Mathf.Abs(i) * 0.3f), 0.9f, 0.8f);
-            Lump(s, Stone[2], new Vector3(0f, 22.5f, 0.2f), new Vector3(5.4f, 3.3f, 3.5f), kind);
+            Transform s = Node("Giant", Vector3.zero);
+            Block(s, robe[1], new Vector3(0f, 1f, 0f), new Vector3(12f, 2f, 9f));
+            Block(s, robe[2], new Vector3(0f, 2.4f, 0f), new Vector3(10.5f, 0.9f, 8f));
+            Spire(s, robe[2], new Vector3(0f, 2.6f, 0f), new Vector3(5.6f, 46f, 4.6f), default, 9);
+            for (int i = -2; i <= 2; i++) Beam(s, robe[i % 2 == 0 ? 3 : 1], new Vector3(i * 2f, 2.8f, -4.1f + Mathf.Abs(i) * 0.7f), new Vector3(i * 1.05f, 21f, -2.3f + Mathf.Abs(i) * 0.3f), 0.9f, 0.8f);
+            Lump(s, robe[2], new Vector3(0f, 22.5f, 0.2f), new Vector3(5.4f, 3.3f, 3.5f), kind);
             for (int k = -1; k <= 1; k += 2)
             {
-                Beam(s, Stone[3], new Vector3(k * 4.7f, 21.8f, -0.6f), new Vector3(k * 3.9f, 15.5f, -3.2f), 2.3f, 2.5f);
-                Beam(s, Stone[2], new Vector3(k * 4.2f, 15.4f, -2.6f), new Vector3(k * 0.7f, 17.4f, -5f), 2.1f, 1.9f);
-                Block(s, Stone[3], new Vector3(k * 0.42f, 19f, -5.2f), new Vector3(0.7f, 3.2f, 1.1f), new Vector3(-12f, 0f, k * 7f));
+                Beam(s, robe[3], new Vector3(k * 4.7f, 21.8f, -0.6f), new Vector3(k * 3.9f, 15.5f, -3.2f), 2.3f, 2.5f);
+                Beam(s, robe[2], new Vector3(k * 4.2f, 15.4f, -2.6f), new Vector3(k * 0.7f, 17.4f, -5f), 2.1f, 1.9f);
+                Block(s, robe[3], new Vector3(k * 0.42f, 19f, -5.2f), new Vector3(0.7f, 3.2f, 1.1f), new Vector3(-12f, 0f, k * 7f));
             }
-            // Hood, face and the rays behind them.
-            Part(s, "Rays", MeshKit.Star(14, 1f, 0.52f, 0.06f), Stone[3], new Vector3(0f, 29.5f, 2.4f), Vector3.zero, new Vector3(8.2f, 8.2f, 6f));
-            Lump(s, Stone[1], new Vector3(0f, 29.2f, 0.9f), new Vector3(3.9f, 4.9f, 3.3f), 0, 0f, 2);
-            Lump(s, Stone[3], new Vector3(0f, 28.8f, -0.9f), new Vector3(2.7f, 3.7f, 2.4f), 0, 0f, 2);
-            Block(s, Stone[2], new Vector3(0f, 30.3f, -3f), new Vector3(3.5f, 0.55f, 0.9f));
+            // An empty cowl: a heavy pointed hood, dark inside, with one upright slit of light. Two blades stand up behind it.
             for (int k = -1; k <= 1; k += 2)
             {
-                Block(s, shadow, new Vector3(k * 1.05f, 29.6f, -3.02f), new Vector3(1.1f, 0.75f, 0.3f), new Vector3(0f, 0f, k * -8f));
-                Part(s, "Candle", MeshKit.Octa(0.5f, 1.1f, 0.5f), flame, new Vector3(k * 0.42f, 27.5f, -3.95f), Vector3.zero, Vector3.one * 0.85f);
+                Spire(s, robe[1], new Vector3(k * 4.4f, 22f, 2f), new Vector3(1.5f, 15f, 0.8f), new Vector3(0f, 0f, k * -11f), 4);
+                Beam(s, robe[3], new Vector3(k * 2.9f, 23.6f, -2.6f), new Vector3(k * 2.3f, 31.2f, -2.9f), 1.5f, 1.7f);
+                Beam(s, robe[3], new Vector3(k * 2.4f, 30.8f, -2.9f), new Vector3(0f, 35.4f, -2.2f), 1.5f, 1.8f);
             }
-            Part(s, "Nose", MeshKit.Pyramid(4, 1f, 1f), Stone[3], new Vector3(0f, 27.9f, -3f), Vector3.zero, new Vector3(0.95f, 2.6f, 1.2f));
-            Block(s, shadow, new Vector3(0f, 26.4f, -2.75f), new Vector3(1.4f, 0.26f, 0.4f));
-            if (kind % 3 == 0) Spire(s, Stone[2], new Vector3(0f, 26.1f, -2f), new Vector3(1.8f, 7f, 1.1f), new Vector3(180f, 0f, 0f), 5);
+            Lump(s, robe[1], new Vector3(0f, 28.8f, 0.9f), new Vector3(3.9f, 6.4f, 3.3f), 0, 0f, 2);
+            Spire(s, robe[1], new Vector3(0f, 32f, 0.6f), new Vector3(3f, 7.5f, 2.6f), new Vector3(8f, 0f, 0f), 6);
+            Spire(s, shadow, new Vector3(0f, 23.8f, -2.5f), new Vector3(2.7f, 11.2f, 0.9f), default, 6);
+            Lump(s, shadow, new Vector3(0f, 26.6f, -2.3f), new Vector3(2.5f, 3.4f, 1.1f));
+            Block(s, flame, new Vector3(0f, 27.4f, -3.6f), new Vector3(0.3f, 3.4f, 0.2f));
+            if (kind % 3 == 0) Block(s, robe[3], new Vector3(0f, 12f, -4.4f), new Vector3(1.6f, 13f, 0.7f), new Vector3(-5f, 0f, 0f));
             else if (kind % 3 == 1)
             {
                 Beam(s, bronze, new Vector3(5.4f, 2f, -4f), new Vector3(5.4f, 32f, -4f), 0.6f, 0.6f);
-                Part(s, "Staff Head", MeshKit.Star(8, 1f, 0.45f, 0.4f), flame, new Vector3(5.4f, 33f, -4f), Vector3.zero, Vector3.one * 1.7f);
+                Part(s, "Blade", MeshKit.Octa(1f, 3.6f, 0.4f), bronze, new Vector3(5.4f, 34f, -4f), Vector3.zero, Vector3.one);
             }
-            else for (int k = -1; k <= 1; k += 2) Spire(s, Stone[3], new Vector3(k * 1.5f, 33f, -0.4f), new Vector3(1f, 4.5f, 1f), new Vector3(0f, 0f, -k * 9f), 4);
+            else for (int k = -1; k <= 1; k += 2) Spire(s, robe[3], new Vector3(k * 2.4f, 33f, 0.6f), new Vector3(0.9f, 7f, 0.9f), new Vector3(0f, 0f, -k * 7f), 4);
             Weld(s);
             s.localRotation = Quaternion.Euler(0f, side * 24f, 0f);
             Aim(Stream(s, new Vector3(side * 23.8f, -16f, z)));

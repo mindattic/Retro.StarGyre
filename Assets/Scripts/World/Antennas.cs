@@ -4,9 +4,9 @@ using UnityEngine;
 namespace StarGyre
 {
     /// <summary>
-    /// A plain sown with antennas (RSG-T148): rows of lattice masts bow in over the lane like ripe wheat, swaying as if
-    /// a wind went through them, wires strung from ear to ear. Lit cables run over the ground with signals racing along
-    /// them, lamps light in waves down the rows, white dishes turn their faces to follow the ship, and one giant dish
+    /// A plain of dead antennas (RSG-T148): rows of lattice masts bow in over the lane, dragged by the current, swaying as if
+    /// a wind went through them, wires strung from head to head. Lit cables run over the ground with signals racing along
+    /// them, lamps light in waves down the rows, white dishes turn to follow the ship, and one giant dish
     /// stands over the horizon. The whole plain rolls from side to side as it comes, so the lane corkscrews.
     /// </summary>
     public sealed class Antennas : Wayside
@@ -112,7 +112,7 @@ namespace StarGyre
             }
         }
 
-        /// <summary>A mast's bowed line, from its foot (0) to the tip of its ear (1).</summary>
+        /// <summary>A mast's bowed line, from its foot (0) to the tip of its head (1).</summary>
         static Vector3 Bow(int side, float tall, float reach, float u)
         {
             float v = 1f - u, b = 3f * v * v * u, c = 3f * v * u * u, d = u * u * u;
@@ -151,11 +151,16 @@ namespace StarGyre
             }
             if (kind == 1)
             {
-                // Old loudspeakers, shouting down the lane.
+                // Four flat phased arrays, tilted down the lane.
                 Vector3 p = Bow(side, tall, reach, 0.5f);
-                var horn = new[] { new Vector2(0.45f, -0.8f), new Vector2(0.5f, 0f), new Vector2(0.7f, 1.3f), new Vector2(1.2f, 2.4f), new Vector2(2.1f, 3.1f) };
                 for (int k = 0; k < 4; k++)
-                    s.Lathe(horn, 9, p + new Vector3((k % 2 - 0.5f) * 4.4f, (k / 2 - 0.5f) * 4.4f, -1f), Quaternion.Euler(-90f + (k / 2 == 0 ? -8f : 8f), side * -14f, 0f));
+                {
+                    Vector3 c = p + new Vector3((k % 2 - 0.5f) * 4.6f, (k / 2 - 0.5f) * 4.6f, -1.6f);
+                    Quaternion q = Quaternion.Euler(k / 2 == 0 ? -8f : 8f, side * -14f, 0f);
+                    s.Box(c, new Vector3(4f, 4f, 0.5f), q);
+                    for (int m = -1; m <= 1; m++) s.Box(c + q * new Vector3(m * 1.25f, 0f, -0.4f), new Vector3(0.85f, 3.6f, 0.35f), q);
+                    s.Beam(c + q * new Vector3(0f, 0f, 0.2f), p, 0.35f);
+                }
                 s.Beam(p + new Vector3(-3f, 0f, -0.6f), p + new Vector3(3f, 0f, -0.6f), 0.4f);
             }
             else if (kind == 2)
@@ -170,7 +175,7 @@ namespace StarGyre
                 s.Beam(q + new Vector3(0f, 0f, -4.5f), q + new Vector3(0f, 0f, 4.5f), 0.3f);
                 for (int k = -2; k <= 2; k++) s.Tube(new[] { q + new Vector3(0f, 0f, k * 2.1f), q + new Vector3(0f, 5f - Mathf.Abs(k), k * 2.1f) }, new[] { 0.12f, 0f }, 3);
             }
-            // The ear: a spine of paired elements swept forward, like the beard on a head of wheat.
+            // The head: a spine of paired elements swept forward.
             int pairs = fine ? 11 : 8;
             var spine = new Vector3[7];
             var thick = new float[7];
@@ -247,7 +252,7 @@ namespace StarGyre
             return s.Done("dish-frame");
         }
 
-        /// <summary>What stands about on the plain: huts, coils, spinning radar bars.</summary>
+        /// <summary>What stands about on the plain: relay bunkers, coils, spinning radar bars.</summary>
         void Yard(Material steel, Material pale)
         {
             Mesh[] hut = new Mesh[3], lit = new Mesh[3];
@@ -446,7 +451,7 @@ namespace StarGyre
 
         static Vector3 Hold(Mast m, float u) => m.It.T.localPosition + m.It.T.localRotation * Bow(m.Side, m.Tall, m.Reach, u);
 
-        /// <summary>Wires from mast to mast down each row, and from ear to ear across the lane. No lamps on those: over the lane they would look like shots.</summary>
+        /// <summary>Wires from mast to mast down each row, and from head to head across the lane. No lamps on those: over the lane they would look like shots.</summary>
         void String()
         {
             wires.Clear();

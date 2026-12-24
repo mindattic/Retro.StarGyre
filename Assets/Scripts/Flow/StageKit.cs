@@ -16,8 +16,8 @@ namespace StarGyre
         public static LevelDef Open(int number, bool powerUp = true)
         {
             Campaign.Stage s = Campaign.StageAt(number);
-            var l = new LevelDef { Name = s.title, Subtitle = "Sector " + number, Theme = ThemeOf(s) };
-            l.Add(new BannerStep("SECTOR " + number, s.title, 2.6f));
+            var l = new LevelDef { Name = s.title, Subtitle = "Stage " + number, Theme = ThemeOf(s) };
+            l.Add(new BannerStep("STAGE " + number, s.title, 2.6f));
             if (powerUp) l.Add(new PowerUpStep());
             return l;
         }

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace StarGyre
 {
     /// <summary>
-    /// Inside the works the galaxy turns on (RSG-T123): the lane runs down the middle of a brass coil as big as a county,
+    /// Inside the works the galaxy turns on (RSG-T123): the lane runs down the middle of a brass coil hundreds of miles long,
     /// a star chart engraved in it, with a second coil turning the other way outside. Steel balls the size of moons roll
     /// round the coil's groove, planet gears ride in the gaps between its turns, and far ahead the mainspring winds
     /// itself one notch tighter with every tick.

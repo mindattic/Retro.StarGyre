@@ -420,7 +420,7 @@ namespace StarGyre
             l.Add(new TogetherStep(
                 new HazardStep().Add(1.5f, g => Arc(g, 28f, 2, g.Player.Angle, 52f)).Add(3.6f, g => Arc(g, 28f, 3, g.Player.Angle, 36f, 0f, 0f, 0.3f)).Add(3.6f, g => Arc(g, 28f, 2, g.Player.Angle, 60f)),
                 new WaveStep(new WaveSpec { Pattern = "NWDDNWDDNWDD", Streams = 3, SpinTurns = -1.4f, EnterTime = 2.8f, FormationSpin = 0.3f, DiveEvery = 2.4f, FireEvery = 2.7f, ShotSpeed = 15.5f, TimeLimit = 17f })));
-            l.Add(new BannerStep("", "Arcs fire in turn - follow the dark sector", 2.2f));
+            l.Add(new BannerStep("", "Arcs fire in turn - follow the dark gap", 2.2f));
             l.Add(new HazardStep()
                 .Add(0.1f, g => Arc(g, 27f, 3, Six, 57f, 1.5f).Stay(5.4f)).Add(0f, g => QuietLane.Create(g.HazardRoot, 27f, 3, Six, 1.5f, 5.4f))
                 .Add(7.4f, g => Arc(g, 28f, 3, Twelve, 57f, -1.4f).Stay(5.4f)).Add(0f, g => QuietLane.Create(g.HazardRoot, 28f, 3, Twelve, -1.4f, 5.4f)));

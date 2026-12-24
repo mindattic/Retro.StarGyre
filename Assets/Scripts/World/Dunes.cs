@@ -6,7 +6,7 @@ namespace StarGyre
     /// <summary>
     /// The Glass Desert (RSG-T154): sand struck by so much lightning that its dunes have set as breaking waves. As you
     /// come, a breaker rears up on one side and curls over the lane, then one on the other; between them the wind lifts the
-    /// sand off one street of a buried city and lays it back. Lightning walks the dunes and leaves a branching
+    /// sand off one avenue of a dead city and lays it back. Lightning walks the dunes and leaves a branching
     /// fulgurite, white hot, wherever it lands, and a low sun melts on the horizon.
     /// </summary>
     public sealed class Dunes : Winding
@@ -211,44 +211,50 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the street
 
-        /// <summary>One house of the buried street: blocks with lit windows and awnings, domes and towers on some.</summary>
+        /// <summary>One tower of the buried avenue: armoured concrete, stepped back and broken at the top, its slit windows nearly all dark.</summary>
         void Home(int side, int i)
         {
-            Transform h = Node("House", Vector3.zero);
+            Transform h = Node("Tower Block", Vector3.zero);
             int kind = (i * 2 + (side > 0 ? 1 : 0)) % 5;
             float wide = 11f + 3f * Hash(i, side + 4), tall = kind == 2 ? 22f : 24f + 9f * Hash(i, side + 8), depth = 9.6f, u = StreetAt - StreetHalf + (i + 0.5f) * StreetHalf / 3f;
             float x = side * wide * 0.5f, face = -depth * 0.5f;
             Material wall = Stone[1 + (i + (side > 0 ? 1 : 0)) % 3];
             Block(h, wall, new Vector3(x, tall * 0.5f - 6f, 0f), new Vector3(wide, tall + 12f, depth));
-            Block(h, pale, new Vector3(x, tall + 0.3f, 0f), new Vector3(wide + 1.2f, 1f, depth + 1.2f));
-            Block(h, pale, new Vector3(x, 6.4f, 0f), new Vector3(wide + 0.6f, 0.5f, depth + 0.6f));
-            // Windows on the front that faces you and on the one that faces the street. Some are dark.
-            for (int f = 0; 8.6f + f * 5.6f < tall - 2f; f++)
+            // Buttresses up the corners, a heavy belt at the foot, and a slab knocked askew on top.
+            for (int k = -1; k <= 1; k += 2) Block(h, Stone[0], new Vector3(x + k * wide * 0.5f, tall * 0.42f - 4f, face), new Vector3(1.5f, tall * 0.84f + 8f, 1.6f));
+            Block(h, Stone[3], new Vector3(x, 6f, 0f), new Vector3(wide + 1f, 1.5f, depth + 1f));
+            Block(h, Stone[0], new Vector3(x + side * wide * 0.12f, tall + 1.4f, 0.5f), new Vector3(wide * 0.7f, 4.6f, depth * 0.7f), new Vector3(0f, 0f, (Hash(i, side + 12) - 0.5f) * 13f));
+            // Slits on the front that faces you and on the one that faces the avenue. A few emergency lights are still burning.
+            for (int f = 0; 8.6f + f * 4.6f < tall - 2f; f++)
             {
-                float y = 9.8f + f * 5.6f;
-                for (int k = 0; k < 3; k++)
+                float y = 9.8f + f * 4.6f;
+                for (int k = 0; k < 4; k++)
                 {
-                    Material pane = Hash(f * 3 + k, i * 2 + side) > 0.35f ? window : deep;
-                    Pane(new Vector3(x + (k - 1) * wide * 0.29f, y, face - 0.05f), new Vector3(1.5f, 2.8f, 0.3f), false, pane);
-                    if (k < 2) Pane(new Vector3(-side * 0.05f, y, (k - 0.5f) * 4.6f), new Vector3(0.3f, 2.8f, 1.5f), true, Hash(f * 5 + k, i + side) > 0.35f ? window : deep);
+                    Pane(new Vector3(x + (k - 1.5f) * wide * 0.21f, y, face - 0.05f), new Vector3(0.7f, 3.2f, 0.3f), Hash(f * 3 + k, i * 2 + side) > 0.88f ? window : deep);
+                    if (k < 3) Pane(new Vector3(-side * 0.05f, y, (k - 1f) * 2.9f), new Vector3(0.3f, 3.2f, 0.7f), Hash(f * 5 + k, i + side) > 0.88f ? window : deep);
                 }
             }
-            // A doorway and an awning over the pavement.
-            Block(h, deep, new Vector3(-side * 0.05f, 2.2f, 0f), new Vector3(0.4f, 4.4f, 2.6f));
-            for (int k = 0; k < 4; k++) Block(h, k % 2 == 0 ? thin : pale, new Vector3(-side * 0.9f, 5.2f, (k - 1.5f) * 1.6f), new Vector3(2.4f, 0.2f, 1.6f), new Vector3(0f, 0f, side * 22f));
+            // A blast door at street level, under a canopy of slab.
+            Block(h, deep, new Vector3(-side * 0.05f, 2.2f, 0f), new Vector3(0.4f, 4.4f, 3.6f));
+            Block(h, Stone[3], new Vector3(-side * 0.7f, 4.9f, 0f), new Vector3(1.8f, 0.7f, 5.4f));
             if (kind == 2)
             {
-                Part(h, "Drum", MeshKit.Prism(10, 1f, 1f), pale, new Vector3(x, tall + 1.6f, 0f), new Vector3(90f, 0f, 0f), new Vector3(4.6f, 4.6f, 2.4f));
-                Lump(h, thin, new Vector3(x, tall + 2.6f, 0f), new Vector3(4.5f, 5.2f, 4.5f), 0, 0f, 2);
-                Spire(h, lip, new Vector3(x, tall + 7.4f, 0f), new Vector3(0.35f, 3.4f, 0.35f));
+                // A pressure tank and a mast, bent over by the storms.
+                Part(h, "Tank", MeshKit.Prism(10, 1f, 1f), Stone[3], new Vector3(x, tall + 4.4f, 0f), new Vector3(90f, 0f, 0f), new Vector3(3.6f, 3.6f, 3.4f));
+                Beam(h, Girder, new Vector3(x + side * 2f, tall + 3f, 0f), new Vector3(x + side * 3f, tall + 10f, 0f), 0.5f, 0.5f);
+                Beam(h, Girder, new Vector3(x + side * 3f, tall + 10f, 0f), new Vector3(x + side * 6.4f, tall + 13.4f, 0f), 0.35f, 0.35f);
             }
             else if (kind == 4)
             {
                 float top = tall + 11f, at = x + side * wide * 0.2f;
-                Part(h, "Tower", MeshKit.Prism(8, 1f, 1f), wall, new Vector3(at, tall * 0.5f + 5f, 0f), new Vector3(90f, 0f, 0f), new Vector3(2.4f, 2.4f, tall + 12f));
-                Part(h, "Gallery", MeshKit.Prism(8, 1f, 1f), pale, new Vector3(at, top - 3f, 0f), new Vector3(90f, 0f, 0f), new Vector3(3.3f, 3.3f, 0.9f));
-                Part(h, "Lantern", MeshKit.Prism(8, 1f, 1f), window, new Vector3(at, top - 1.2f, 0f), new Vector3(90f, 0f, 0f), new Vector3(1.7f, 1.7f, 2.8f));
-                Spire(h, thin, new Vector3(at, top, 0f), new Vector3(2.7f, 6f, 2.7f), default, 8);
+                // A taller shaft beside it, its top torn open to the frame.
+                Block(h, Stone[1], new Vector3(at, tall * 0.5f + 3f, 0f), new Vector3(4.4f, tall + 8f, 4.4f));
+                Block(h, Stone[3], new Vector3(at, tall + 2.6f, 0f), new Vector3(5.2f, 1.1f, 5.2f));
+                for (int k = 0; k < 4; k++)
+                {
+                    var post = new Vector3(at + (k % 2 * 2 - 1) * 1.8f, tall + 6f, (k / 2 * 2 - 1) * 1.8f);
+                    Beam(h, Girder, post, post + new Vector3((Hash(k, i) - 0.5f) * 2f, 2f + (top - tall) * 0.7f * Hash(k, i + 5), 0f), 0.5f, 0.5f);
+                }
             }
             else
                 // Sand still lying on the roof.
@@ -269,27 +275,21 @@ namespace StarGyre
             Weld(drift);
             houses.Add(new House { It = Stream(h, new Vector3(side * 17.5f, Street, Back + u)), Falls = falls, Drift = drift, Deep = tall + (kind == 4 ? 22f : kind == 2 ? 14f : 7f), Turn = i * 0.3f + Hash(i, side + 70) * 5f });
 
-            void Pane(Vector3 at, Vector3 size, bool inner, Material pane)
-            {
-                Block(h, pane, at, size);
-                Block(h, pale, at + new Vector3(0f, -size.y * 0.5f - 0.2f, 0f), size + new Vector3(inner ? 0.5f : 0.6f, -size.y + 0.35f, inner ? 0.6f : 0.5f));
-                Block(h, pale, at + new Vector3(0f, size.y * 0.5f + 0.15f, 0f), size + new Vector3(inner ? 0.3f : 0.4f, -size.y + 0.3f, inner ? 0.4f : 0.3f));
-            }
+            void Pane(Vector3 at, Vector3 size, Material pane) => Block(h, pane, at, size);
         }
 
-        /// <summary>A length of the road between the houses, with its kerbs, its middle line and a pair of lamps.</summary>
+        /// <summary>A length of the avenue between the towers, with its kerbs, a sunken drain and a pair of dead light masts.</summary>
         void Paving(int i)
         {
             Transform p = Node("Paving", Vector3.zero);
             const float len = StreetHalf * 2f / 9f;
             Block(p, Stone[0], new Vector3(0f, -0.6f, 0f), new Vector3(26f, 1.2f, len + 0.05f));
-            Block(p, pale, new Vector3(0f, 0.05f, 0f), new Vector3(0.6f, 0.12f, len * 0.5f));
+            Block(p, deep, new Vector3(0f, 0.03f, 0f), new Vector3(1.8f, 0.1f, len * 0.86f));
             for (int s = -1; s <= 1; s += 2)
             {
                 Block(p, pale, new Vector3(s * 14.8f, -0.4f, 0f), new Vector3(4.6f, 1.5f, len - 0.25f));
                 if (i % 2 != 0) continue;
-                Block(p, Girder, new Vector3(s * 13.4f, 2.6f, 0f), new Vector3(0.3f, 5.4f, 0.3f));
-                Part(p, "Lamp", MeshKit.Octa(1f, 1f, 1f), window, new Vector3(s * 13.4f, 5.9f, 0f), Vector3.zero, new Vector3(0.7f, 1f, 0.7f));
+                Block(p, Girder, new Vector3(s * 13.4f, 3.6f, 0f), new Vector3(0.35f, 7.4f, 0.35f), new Vector3(0f, 0f, (Hash(i, s + 80) - 0.5f) * 24f));
             }
             Weld(p);
             houses.Add(new House { It = Stream(p, new Vector3(0f, Street, Back + StreetAt - StreetHalf + (i + 0.5f) * len)), Deep = 11f });

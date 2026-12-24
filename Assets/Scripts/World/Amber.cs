@@ -5,31 +5,32 @@ using UnityEngine;
 namespace StarGyre
 {
     /// <summary>
-    /// The top of the Slow (RSG-T153): a gallery of honey the rail winds down, its walls folded where they sagged and then
-    /// stopped, drips drawn to points overhead and streams piling up in coils on the pool below. Warships and freighters hang
-    /// in it halfway through blowing up, broken in two with the fire still standing between the halves. Strings of bright hoops, each with a gap where someone
-    /// drew breath, wind down the lane nose to tail, and one enormous drop hangs at the end of it, about to fall.
+    /// The top of the Slow (RSG-T153, RSG-T172): a gallery of amber the rail winds down, its walls folded where they sagged
+    /// and then stopped, long spines of it drawn to points overhead. Warships and freighters hang in it halfway through
+    /// blowing up, broken in two with the fire still standing between the halves. Lengths of dead signal cable, crusted with
+    /// crystal and still carrying a pulse, wind down the walls, and at the end hangs a fractured mass of amber the size of
+    /// a mountain with a whole warship sealed in it, bow down.
     /// </summary>
     public sealed class Amber : Winding
     {
         // Everything stands in step with the walls, so a ship always keeps the hollow made for it.
         const float Period = Span * 0.5f, Pool = -22f;
         const int Rows = 22, Edges = 40;
-        sealed class Hoop { public Item It; public float Roll, Size, Beat; public Vector3 Along; }
+        sealed class Link { public Item It; public Transform Core; public float Beat; public Vector3 Along, Out; }
         sealed class Wreck { public Item It; public Transform Fire, Glare, Bits, Nose, Tail; public float Phase; }
-        readonly List<Hoop> hoops = new List<Hoop>();
+        readonly List<Link> links = new List<Link>();
         readonly List<Wreck> wrecks = new List<Wreck>();
         readonly List<Item> drips = new List<Item>(), falling = new List<Item>();
         readonly List<float> rest = new List<float>();
-        Material[] honey;            // deep to bright
+        Material[] amber;            // deep to bright
         Material glint, call, faint;
-        Transform drop, caught;
+        Transform mass;
 
         protected override void Raise()
         {
-            // Brighter and warmer than the stage's rock, so it is honey the light gets into and not stone.
+            // Brighter and warmer than the stage's rock, so it is resin the light gets into and not stone.
             Color Thick(Theme t) => t.Rock * new Color(1.06f, 0.94f, 0.68f);
-            honey = new[]
+            amber = new[]
             {
                 Solid(t => Thick(t) * 0.85f, 0.15f), Solid(t => Thick(t) * 1.4f, 0.15f),
                 Solid(t => Color.Lerp(Thick(t), t.Accent, 0.08f) * 1.9f, 0.15f), Solid(t => Color.Lerp(Thick(t), t.Accent, 0.28f) * 1.9f, 0.15f)
@@ -43,11 +44,11 @@ namespace StarGyre
             for (int i = 0; i < 12; i++) Pour(i);
             for (int i = 0; i < 16; i++) Fall(i);
             for (int i = 0; i < 4; i++) Ship(i);
-            // Two strings wound together down the lane, and a fainter, older one the other way outside them.
-            Chain(0f, 17f, 1f, 84, 2f, call);
-            Chain(Mathf.PI, 17f, 1f, 84, 2f, call);
-            Chain(1.2f, 20f, -1f, 60, 2.7f, faint);
-            Drop();
+            // Two cables wound together down the lane, and a fainter, older one the other way outside them, all broken in lengths.
+            Cable(0f, 17f, 1f, 84, 2f, call);
+            Cable(Mathf.PI, 17f, 1f, 84, 2f, call);
+            Cable(1.2f, 20f, -1f, 60, 2.4f, faint);
+            Mass();
         }
 
         // ---------------------------------------------------------------- the gallery
@@ -71,7 +72,7 @@ namespace StarGyre
         void Gallery()
         {
             float step = Period / Rows;
-            Loft("Honey", Period, Rows, r =>
+            Loft("Amber", Period, Rows, r =>
             {
                 var p = new Vector2[Edges + 1];
                 for (int i = 0; i <= Edges; i++)
@@ -80,7 +81,7 @@ namespace StarGyre
                     p[i] = Around(a, Wall(a, r * step), 0f);
                 }
                 return p;
-            }, honey, (r, e) =>
+            }, amber, (r, e) =>
             {
                 float a = (e + 0.5f) * Tunnel.TwoPi / Edges, z = (r + 0.5f) * step, u = z / Period * Tunnel.TwoPi;
                 // Windows worn right through the sides.
@@ -118,7 +119,7 @@ namespace StarGyre
                 var p = new Vector2[23];
                 for (int i = 0; i < 23; i++) p[i] = new Vector2((i - 11) * 3f, Pool + 0.6f * Swell(r, i));
                 return p;
-            }, honey, (r, e) =>
+            }, amber, (r, e) =>
             {
                 float w = Swell(r + 0.5f, e + 0.5f);
                 return w > 0.8f ? 3 : w > 0.2f ? 2 : w > -0.6f ? 1 : 0;
@@ -147,7 +148,7 @@ namespace StarGyre
             Vector3 At(Vector2 p, float a) => new Vector3(Mathf.Cos(a) * p.x, p.y, Mathf.Sin(a) * p.x);
         }
 
-        Material[] Syrup => new[] { honey[1], honey[2], honey[3], glint };
+        Material[] Syrup => new[] { amber[1], amber[2], amber[3], glint };
         // Brighter toward the thin end, with one long highlight down the side the light is on.
         static int Sheen(int row, int rows, int side, int sides) => side == sides * 5 / 8 && row > 0 && row < rows - 1 && row % 4 != 3 ? 3 : Mathf.Clamp(row * 3 / rows + side % 2, 0, 2);
 
@@ -168,7 +169,7 @@ namespace StarGyre
             drips.Add(Aim(Stream(d, new Vector3(root.x, root.y, Back + z))));
         }
 
-        /// <summary>A stream that reached the pool, and the rope of it folded in coils where it landed.</summary>
+        /// <summary>A column of it that ran down to the pool and set, with the ridges it left where it landed.</summary>
         void Pour(int i)
         {
             float side = i % 2 * 2f - 1f, z = (i + 0.5f) * Span / 12f, x = side * (18.5f + 3f * Hash(i, 4));
@@ -194,66 +195,64 @@ namespace StarGyre
             Aim(Stream(p, new Vector3(x, 0f, Back + z)));
         }
 
-        static Vector2[] Tear(float size, float tall)
-        {
-            // Round below, drawn up to a point.
-            var p = new Vector2[10];
-            for (int k = 0; k < 10; k++)
-            {
-                float u = k / 9f, a = u * Mathf.PI;
-                p[k] = new Vector2(size * Mathf.Sin(a) * Mathf.Pow(Mathf.Cos(a * 0.5f), 1.1f) * 1.25f, -size * 0.8f + (size + tall) * Mathf.Pow(u, 1.45f));
-            }
-            p[0].x = p[9].x = 0f;
-            return p;
-        }
-
         void Fall(int i)
         {
             Transform d = Node("Falling", Vector3.zero);
             float size = 0.55f + 0.75f * Hash(i, 5), a = Mathf.PI * 0.5f + (Hash(i, 6) - 0.5f) * 4.2f;
-            Turned(d, Syrup, Tear(size, size * 2.6f), 8, (r, s) => s == 5 && r > 1 && r < 7 ? 3 : r < 3 ? 2 : r < 6 ? 1 + s % 2 : 1);
+            // A splinter of the roof, broken off and stopped on its way down.
+            Turned(d, Syrup, new[] { new Vector2(0f, -size * 2.1f), new Vector2(size * 0.62f, -size * 0.5f), new Vector2(size * (0.4f + 0.25f * Hash(i, 9)), size * 0.7f), new Vector2(0f, size * 1.5f) }, 5, (r, s) => s == 3 ? 3 : (r + s) % 3);
+            d.localRotation = Quaternion.Euler(0f, 0f, (Hash(i, 10) - 0.5f) * 70f);
             Vector3 at = Around(a, 17f + 4f * Hash(i, 7), Back + (i + Hash(i, 8)) * Span / 16f);
             falling.Add(Aim(Stream(d, at)));
             rest.Add(at.y);
         }
 
-        // ---------------------------------------------------------------- the calls
+        // ---------------------------------------------------------------- the cables
 
-        void Chain(float from, float radius, float hand, int count, float size, Material mat)
+        const int Run = 8, Broken = 5;     // links in an unbroken length, and links missing before the next
+
+        /// <summary>A dead signal cable crusted with crystal. It hangs in lengths, never far enough round to close into a hoop.</summary>
+        void Cable(float from, float radius, float hand, int count, float size, Material mat)
         {
             for (int i = 0; i < count; i++)
             {
+                int at = (i + (int)(from * 3f)) % (Run + Broken);
+                if (at >= Run) continue;
                 float z = (i + 0.5f) * Span / count, a = from + hand * z / Period * Tunnel.TwoPi;
-                // The old string has lost the ones that hung in front of the ships.
-                if (mat == faint && Hump(z, Mathf.Cos(a) > 0f ? 25f : 80f, 13f) > 0.45f) continue;
-                Transform h = Node("Call", Vector3.zero);
-                MeshKit.Child(h, "Hoop", Rim(), mat, Vector3.zero, Vector3.zero);
+                // None hang in front of the ships.
+                if (Hump(z, Mathf.Cos(a) > 0f ? 25f : 80f, 13f) > (mat == faint ? 0.45f : 0.8f)) continue;
+                Transform h = Node("Cable", Vector3.zero);
+                MeshKit.Child(h, "Crust", Crust(i % 4), amber[i % 3 == 0 ? 1 : 0], Vector3.zero, Vector3.zero);
+                Transform core = MeshKit.Child(h, "Core", Core(), mat, Vector3.zero, Vector3.zero).transform;
+                h.localScale = Vector3.one * size * (at == 0 || at == Run - 1 ? 0.72f : 1f);
                 var along = new Vector3(-Mathf.Sin(a) * hand * Tunnel.TwoPi * radius / Period, Mathf.Cos(a) * hand * Tunnel.TwoPi * radius / Period, 1f);
-                hoops.Add(new Hoop { It = Stream(h, Around(a, radius, Back + z)), Roll = i * 17f, Size = size, Along = along, Beat = (float)i / count });
+                links.Add(new Link { It = Stream(h, Around(a, radius, Back + z)), Core = core, Along = along, Out = Around(a, 1f, 0f), Beat = (float)i / count });
             }
         }
 
-        Mesh rim;
-        /// <summary>One hoop: a thin round band with a gap in it, tapering to a point either side of the gap.</summary>
-        Mesh Rim()
+        readonly Mesh[] crusts = new Mesh[4];
+        Mesh core;
+        /// <summary>One link: a rough sleeve of amber round the cable, and splinters standing off it away from the lane (local y).</summary>
+        Mesh Crust(int kind)
         {
-            if (rim != null) return rim;
-            var k = new MeshKit();
-            const int n = 22;
-            const float sweep = 5.5f;
-            for (int i = 0; i < n; i++)
+            if (crusts[kind] != null) return crusts[kind];
+            var s = new Sculpt();
+            float R(int n) => 0.8f + 0.45f * Hash(kind * 7 + n, 31);
+            s.Tube(new[] { new Vector3(0f, 0f, -1.22f), new Vector3(0.05f, 0.04f, -0.7f), new Vector3(-0.04f, 0.1f, 0.1f), new Vector3(0.03f, 0.03f, 0.75f), new Vector3(0f, 0f, 1.2f) },
+                new[] { 0.2f, 0.4f * R(1), 0.46f * R(2), 0.38f * R(3), 0.2f }, 6);
+            for (int i = 0; i < 5; i++)
             {
-                float a = i * sweep / n, b = (i + 1) * sweep / n, ta = Thick(i), tb = Thick(i + 1);
-                for (int e = 0; e < 4; e++)
-                {
-                    float p = e * Mathf.PI * 0.5f, q = p + Mathf.PI * 0.5f, m = p + Mathf.PI * 0.25f, mid = (a + b) * 0.5f;
-                    k.Quad(P(a, p, ta), P(a, q, ta), P(b, q, tb), P(b, p, tb), new Vector3(Mathf.Cos(mid) * Mathf.Cos(m), Mathf.Sin(mid) * Mathf.Cos(m), Mathf.Sin(m)));
-                }
+                // Mostly outward, some to the sides, all raked back along the cable.
+                float turn = (Hash(kind * 5 + i, 32) - 0.5f) * 2.6f, tall = (i == 0 ? 1.7f : 0.75f) * R(i + 4), z = -0.8f + i * 0.4f;
+                var way = new Vector3(Mathf.Sin(turn), Mathf.Cos(turn), -0.45f + 0.3f * Hash(i, kind + 33)).normalized;
+                var foot = new Vector3(0f, 0.05f, z);
+                s.Tube(new[] { foot, foot + way * tall * 0.55f, foot + way * tall }, new[] { 0.24f, 0.17f, 0f }, 4);
             }
-            return rim = k.Build("call");
-            float Thick(int i) => 0.012f + 0.085f * Mathf.Sqrt(Mathf.Clamp01(Mathf.Min(i, n - i) / 3f));
-            Vector3 P(float a, float p, float t) => Around(a, 1f + Mathf.Cos(p) * t, Mathf.Sin(p) * t);
+            return crusts[kind] = s.Done("crust");
         }
+
+        /// <summary>The cable itself, seen where the crust has split between one link and the next.</summary>
+        Mesh Core() => core != null ? core : core = new Sculpt().Tube(new[] { new Vector3(0f, 0f, -1.75f), new Vector3(0f, 0f, -1f), new Vector3(0f, 0f, 1f), new Vector3(0f, 0f, 1.75f) }, new[] { 0f, 0.13f, 0.13f, 0f }, 5).Done("core");
 
         // ---------------------------------------------------------------- the ships
 
@@ -276,72 +275,104 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the horizon
 
-        void Drop()
+        /// <summary>The end of the gallery: a hanging mountain of amber, cracked and broken off in points, lit from inside
+        /// round the warship that is sealed in it. Unlit colours by facet, since it stands beyond where the lights reach.</summary>
+        void Mass()
         {
-            Material skin = Distant(t => Color.Lerp(t.Fog, t.Rock, 0.55f)), body = Distant(t => Color.Lerp(t.Rock, t.Accent, 0.1f) * 0.9f), heart = Distant(t => Color.Lerp(t.Rock, t.Accent, 0.45f)),
-                     light = Distant(t => Color.Lerp(t.Accent, Color.white, 0.3f)), dark = Distant(t => Color.Lerp(t.Background, t.Rock, 0.22f));
-            drop = Node("Great Drop", Vector3.zero);
-            // Glass by layers: a dark skin, the body, and the light gathered low down inside it.
-            Leaf(skin, 19f, 58f, 0f, 0f, 0f);
-            Leaf(body, 17.2f, 52f, 0f, 0f, -1f);
-            Leaf(heart, 12.5f, 27f, 1.5f, -2.4f, -2f);
-            Leaf(light, 5.6f, 2.5f, 3f, -7.5f, -3f);
-            // The long highlight down one shoulder, a point at each end.
-            var k = new MeshKit();
-            for (int i = 0; i < 14; i++)
+            const int tones = 6;
+            var tone = new Material[tones];
+            for (int i = 0; i < tones; i++)
             {
-                Vector3 a = S(i / 14f, -1f), b = S(i / 14f, 1f), c = S((i + 1) / 14f, 1f), d = S((i + 1) / 14f, -1f);
-                k.Quad(a, b, c, d, Vector3.back);
+                float u = i / (tones - 1f);
+                tone[i] = Distant(t => Color.Lerp(Color.Lerp(t.Background, t.Rock, 0.16f + 0.62f * u), t.Accent, 0.62f * u * u) * (0.8f + 0.25f * u));
             }
-            MeshKit.Child(drop, "Highlight", k.Build("highlight"), light, Vector3.zero, Vector3.zero);
-            for (int i = 0; i < 9; i++) Part(drop, "Bubble", MeshKit.Prism(10, 1f, 0.05f), i % 3 == 0 ? light : skin, new Vector3((Hash(i, 21) - 0.5f) * 17f, -9f + 20f * Hash(i, 22), -3.4f), Vector3.zero, Vector3.one * (0.35f + 0.7f * Hash(i, 23)));
-            Weld(drop);
+            Material hull = Distant(t => Color.Lerp(t.Background, t.Rock, 0.05f)), ember = Distant(t => new Color(1f, 0.3f, 0.12f)), seam = Distant(t => Color.Lerp(t.Background, t.Rock, 0.2f));
+            mass = Node("Amber Mass", Vector3.zero);
+            var kits = new MeshKit[tones];
+            for (int i = 0; i < tones; i++) kits[i] = new MeshKit();
+            var light = new Vector3(-0.5f, 0.55f, -0.67f);
+            Vector3 axis = Quaternion.Euler(0f, 0f, Dive) * Vector3.right;
 
-            // A warship went into it a very long time ago, and broke her back on the way: her outline, bow down and stern down.
-            caught = Joint(drop, new Vector3(-1f, 1f, -6f));
-            Transform bow = Joint(caught, new Vector3(0.7f, 0f, 0f)), stern = Joint(caught, new Vector3(-0.7f, 0f, 0f));
-            bow.localRotation = Quaternion.Euler(0f, 0f, -17f) * Quaternion.Euler(0f, 90f, 0f);
-            stern.localRotation = Quaternion.Euler(0f, 0f, 13f) * Quaternion.Euler(0f, 90f, 0f);
-            Hulks.Halves(bow, stern, false, 15f, 1.5f, 4, dark);
-
-            Vector3 S(float u, float edge)
-            {
-                float a = Mathf.Lerp(-0.5f, 1.15f, u), r = 14.2f - 5.5f * Mathf.Clamp01(a);
-                return new Vector3(-Mathf.Cos(a) * r + edge * 0.75f * Mathf.Sin(u * Mathf.PI), -4f + Mathf.Sin(a) * 19f, -3.2f);
-            }
-            void Leaf(Material m, float size, float tall, float x, float y, float z)
-            {
-                Vector2[] line = Tear(size, tall);
-                var leaf = new MeshKit();
-                for (int i = 0; i + 1 < line.Length; i++)
-                    for (int j = 0; j < 4; j++)
-                    {
-                        // Finer than the outline, so its shoulders are round.
-                        Vector2 p = Fine(i + j * 0.25f), q = Fine(i + (j + 1) * 0.25f);
-                        leaf.Quad(new Vector3(x - p.x, y + p.y, z), new Vector3(x + p.x, y + p.y, z), new Vector3(x + q.x, y + q.y, z), new Vector3(x - q.x, y + q.y, z), Vector3.back);
-                    }
-                MeshKit.Child(drop, "Leaf", leaf.Build("leaf"), m, Vector3.zero, Vector3.zero);
-                Vector2 Fine(float at)
+            // The body: a crooked wedge, broad where it leaves the roof, every corner pushed about so no edge runs smooth.
+            const int rows = 15, cols = 10;
+            var p = new Vector3[rows + 1, cols + 1];
+            for (int r = 0; r <= rows; r++)
+                for (int c = 0; c <= cols; c++)
                 {
-                    float u = Mathf.Clamp01(at / 9f), a = u * Mathf.PI;
-                    return new Vector2(Mathf.Max(0.02f, size * Mathf.Sin(a) * Mathf.Pow(Mathf.Max(0f, Mathf.Cos(a * 0.5f)), 1.1f) * 1.25f), -size * 0.8f + (size + tall) * Mathf.Pow(u, 1.45f));
+                    float y = Mathf.Lerp(-15f, 54f, r / (float)rows), x = c / (float)cols * 2f - 1f, half = 15f + 0.012f * (y + 15f) * (y + 15f) + 3.2f * Hash(r, 41);
+                    bool edge = c == 0 || c == cols || r == 0;
+                    p[r, c] = new Vector3(x * half + 3f * Mathf.Sin(y * 0.09f) + (Hash(r * 13 + c, 42) - 0.5f) * (edge ? 4.6f : 2.6f), y + (Hash(r * 13 + c, 43) - 0.5f) * 3.4f, -7f * Mathf.Sqrt(Mathf.Max(0f, 1f - x * x)) - 2.2f * Hash(r * 13 + c, 44));
                 }
+            for (int r = 0; r < rows; r++)
+                for (int c = 0; c < cols; c++)
+                    if ((r + c) % 2 == 0) { Facet(p[r, c], p[r, c + 1], p[r + 1, c + 1]); Facet(p[r, c], p[r + 1, c + 1], p[r + 1, c]); }
+                    else { Facet(p[r, c], p[r, c + 1], p[r + 1, c]); Facet(p[r, c + 1], p[r + 1, c + 1], p[r + 1, c]); }
+            // Where it broke: long points along the foot and off both shoulders.
+            for (int i = 0; i < 9; i++) Point(new Vector3(-15f + i * 3.7f, -10f + 3f * Hash(i, 45), -3f - 3f * Hash(i, 46)), new Vector3((Hash(i, 47) - 0.5f) * 5f, -8f - 13f * Hash(i, 48), 1f), 2.6f + 1.6f * Hash(i, 49));
+            for (int i = 0; i < 6; i++)
+            {
+                int side = i % 2 * 2 - 1;
+                Point(new Vector3(side * (15f + i * 1.6f), 2f + i * 5f, -1f), new Vector3(side * (6f + 6f * Hash(i, 50)), -11f - 7f * Hash(i, 51), 1f), 3.4f);
+            }
+            for (int i = 0; i < tones; i++) MeshKit.Child(mass, "Facets", kits[i].Build("facets"), tone[i], Vector3.zero, Vector3.zero);
+            // Fractures running out from the hull.
+            for (int i = 0; i < 9; i++)
+            {
+                float a = i * 0.698f + Hash(i, 52) * 0.5f;
+                Vector3 from = new Vector3(Mathf.Cos(a) * 9f, Mathf.Sin(a) * 6f, -11f), way = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f), kink = from + Quaternion.Euler(0f, 0f, 24f * (Hash(i, 53) - 0.5f)) * way * 5f;
+                Part(mass, "Crack", new Sculpt().Tube(new[] { from, kink, kink + Quaternion.Euler(0f, 0f, 60f * (Hash(i, 54) - 0.5f)) * way * 6f }, new[] { 0f, 0.26f, 0f }, 4).Done("crack"), seam, Vector3.zero, Vector3.zero, Vector3.one);
+            }
+            Weld(mass);
+
+            // The warship, side on and whole, going down by the bow: ram, gun decks, citadel, masts, drive block and keel fin.
+            Transform ship = Joint(mass, new Vector3(0.5f, 1.5f, -13f));
+            ship.localRotation = Quaternion.Euler(0f, 0f, Dive);
+            ship.localScale = Vector3.one * 1.12f;
+            var k = new MeshKit();
+            var low = new[] { new Vector2(-17f, 0.1f), new Vector2(-11f, -1.5f), new Vector2(-3f, -2.4f), new Vector2(7f, -2.7f), new Vector2(12.5f, -2.3f), new Vector2(14f, -1.6f) };
+            var high = new[] { new Vector2(-17f, 0.5f), new Vector2(-11f, 0.9f), new Vector2(-3f, 1.5f), new Vector2(7f, 1.9f), new Vector2(12.5f, 1.8f), new Vector2(14f, 1.2f) };
+            for (int i = 0; i + 1 < low.Length; i++) k.Quad(low[i], low[i + 1], high[i + 1], high[i], Vector3.back);
+            MeshKit.Child(ship, "Hull", k.Build("hull"), hull, Vector3.zero, Vector3.zero);
+            void B(float x, float y, float w, float h, float lean = 0f) => Block(ship, hull, new Vector3(x, y, 0f), new Vector3(w, h, 0.4f), new Vector3(0f, 0f, lean));
+            B(3.5f, 2.6f, 8f, 2f); B(4.2f, 4.2f, 4.6f, 1.8f); B(4.8f, 5.6f, 2.4f, 1.4f); B(5.2f, 8f, 0.45f, 4.6f); B(5.2f, 8.4f, 2.6f, 0.3f); B(3.4f, 6.6f, 0.3f, 3f);
+            foreach (float x in new[] { -8.6f, -4.4f }) { B(x, 1.7f + (x + 9f) * 0.08f, 2.2f, 1.2f); B(x - 2.2f, 2.1f + (x + 9f) * 0.08f, 3f, 0.34f, -7f); }
+            B(9.6f, 2.5f, 2.2f, 1.3f); B(12f, 3f, 2.8f, 0.34f, 7f);
+            B(15f, 0.9f, 2.6f, 1.3f); B(15f, -0.9f, 2.6f, 1.3f); B(12.2f, 3.4f, 1.6f, 3.4f, -24f); B(8f, -3.7f, 3.4f, 2.6f, 18f); B(-1f, -2.9f, 4f, 0.9f);
+            // Her last fires, stopped with her.
+            for (int i = 0; i < 5; i++) Block(ship, ember, new Vector3(-0.5f + i * 0.5f, -1.5f + 0.75f * i, -0.4f), new Vector3(0.3f + 0.4f * Hash(i, 55), 0.9f, 0.2f), new Vector3(0f, 0f, i % 2 * 50f - 40f));
+            Weld(ship);
+
+            void Facet(Vector3 a, Vector3 b, Vector3 c)
+            {
+                Vector3 n = Vector3.Cross(b - a, c - a).normalized;
+                if (n.z > 0f) n = -n;
+                // How near the hull this is, along her length: the light is in there with her.
+                Vector3 mid = (a + b + c) / 3f, off = new Vector3(mid.x - 0.5f, mid.y - 1.5f, 0f);
+                float along = Vector3.Dot(off, axis), across = (off - axis * along).magnitude, near = Mathf.Exp(-along * along / 330f - across * across / 95f);
+                float lit = 0.5f * Mathf.Clamp01(Vector3.Dot(n, light)) + 0.72f * near - 0.08f;
+                kits[Mathf.Clamp((int)(lit * tones), 0, tones - 1)].Tri(a, b, c, Vector3.back);
+            }
+            void Point(Vector3 root, Vector3 reach, float wide)
+            {
+                Vector3 tip = root + reach, l = root + new Vector3(-wide, 1.5f, 0f), r = root + new Vector3(wide, 2.5f, 0f), mid = root + new Vector3(wide * 0.15f, 1f, -2.4f), up = root + new Vector3(0.4f, 7f, 0.5f);
+                Facet(l, mid, tip); Facet(mid, r, tip); Facet(l, up, mid); Facet(up, r, mid);
             }
         }
+        const float Dive = 32f;      // degrees her bow has dropped
 
         // ---------------------------------------------------------------- motion
 
         protected override void Live(float dt, float speed)
         {
-            foreach (Hoop h in hoops)
+            foreach (Link h in links)
             {
-                // A ring goes down the line, hoop to hoop, toward you.
-                float p = Mathf.Repeat(h.Beat * 4f + Clock * 0.55f, 1f), ring = Mathf.Exp(-p * 9f) * Mathf.Clamp01(p * 30f);
-                h.It.T.localRotation = Quaternion.LookRotation(h.Along + Heading(h.It.Pos.z) / 6f - Vector3.forward) * Quaternion.Euler(0f, 0f, h.Roll + Clock * 14f);
-                h.It.T.localScale = Vector3.one * h.Size * (0.82f + 0.32f * ring);
+                // A pulse goes down the cable, link to link, toward you.
+                float p = Mathf.Repeat(h.Beat * 4f + Clock * 0.55f, 1f), pulse = Mathf.Exp(-p * 9f) * Mathf.Clamp01(p * 30f);
+                h.It.T.localRotation = Quaternion.LookRotation(h.Along + Heading(h.It.Pos.z) / 6f - Vector3.forward, h.Out);
+                h.Core.localScale = new Vector3(0.7f + 2f * pulse, 0.7f + 2f * pulse, 1f);
             }
             for (int i = 0; i < drips.Count; i++) drips[i].T.localScale = new Vector3(1f, 0.96f + 0.04f * Mathf.Sin(Clock * 0.6f + i * 1.3f), 1f);
-            // Falling, technically.
+            // Still falling, slower than you can see.
             for (int i = 0; i < falling.Count; i++) falling[i].Pos.y = rest[i] - 0.6f * Mathf.Sin(Clock * 0.35f + i);
             foreach (Wreck w in wrecks)
             {
@@ -357,13 +388,8 @@ namespace StarGyre
                 w.Tail.localPosition = new Vector3(0f, 0f, -on * 0.7f);
                 w.Tail.localRotation = Quaternion.Euler(on * -9f, 0f, on * 7f);
             }
-            Horizon(drop, FarOff);
-            // Forever about to let go.
-            float sag = Mathf.Sin(Clock * 0.5f);
-            drop.localPosition += new Vector3(0f, 1f - sag * 0.8f, 0f);
-            drop.localScale = new Vector3(1f - sag * 0.02f, 1f + sag * 0.03f, 1f);
-            drop.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Clock * 0.3f) * 1.5f);
-            caught.localRotation = Quaternion.Euler(0f, 0f, 9f + Mathf.Sin(Clock * 0.23f) * 5f);
+            Horizon(mass, FarOff);
+            mass.localPosition += new Vector3(0f, 1f - Mathf.Sin(Clock * 0.5f) * 0.4f, 0f);
         }
     }
 }

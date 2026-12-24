@@ -210,7 +210,7 @@ namespace StarGyre
                 // clear banner and the bonus run, so the story doesn't stop.
                 if (Level.FlowsOn && next == i + 1) continue;
                 yield return Wait(1.2f);
-                ShowBanner("SECTOR CLEAR", Level.Name, 2.6f);
+                ShowBanner("STAGE CLEAR", Level.Name, 2.6f);
                 AudioHub.I.Play(Sfx.ExtraLife, 0.6f);
                 yield return Wait(3f);
                 if (next >= 0) yield return BonusRound();

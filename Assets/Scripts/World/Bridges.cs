@@ -5,8 +5,8 @@ namespace StarGyre
 {
     /// <summary>
     /// A world of bridges (RSG-T122): you fly through the arches of one great viaduct after another, decks stacked
-    /// above and below them, while a railway winds once round the lane from horizon to horizon with a lit train on it.
-    /// Lamps swing under every span. Far ahead a hanging bridge carries its string of lights across the whole sky.
+    /// above and below them, while an ore line winds once round the lane from horizon to horizon with an armoured convoy on it.
+    /// Lamps swing under every span. Far ahead a hanging bridge crosses the whole sky, warning lights on its towers.
     /// </summary>
     public sealed class Bridges : Wayside
     {
@@ -129,7 +129,7 @@ namespace StarGyre
                 s.Box(new Vector3(at, top + 1.4f, -deep - 0.8f), new Vector3(0.5f, 1.4f, 0.5f));
                 if (i % 2 == 1) continue;
                 s.Box(new Vector3(at, top + 3.6f, -deep - 0.8f), new Vector3(0.22f, 3.8f, 0.22f));
-                l.Lump(new Vector3(at, top + 5.7f, -deep - 0.8f), new Vector3(0.5f, 0.6f, 0.5f), Quaternion.identity, 0f, 6, 4);
+                if (i % 4 == 0) l.Box(new Vector3(at, top + 5.4f, -deep - 1.2f), new Vector3(1.5f, 0.35f, 0.7f), Quaternion.Euler(-24f, 0f, 0f));      // a work light
             }
         }
 
@@ -202,13 +202,19 @@ namespace StarGyre
             c.Box(new Vector3(0f, 1.6f, 0f), new Vector3(2.9f, 2.2f, CarLength * 0.94f)).Box(new Vector3(0f, 2.95f, 0f), new Vector3(2.2f, 0.5f, CarLength * 0.9f));
             c.Box(new Vector3(0f, 0.4f, 0f), new Vector3(2.2f, 0.5f, CarLength));
             var w = new Sculpt();
-            for (int i = 0; i < 5; i++) w.Box(new Vector3(0f, 1.95f, (i - 2f) * CarLength * 0.175f), new Vector3(3f, 0.8f, CarLength * 0.11f));
-            Mesh body = c.Done("carriage"), windows = w.Done("windows"), nose = new Sculpt().Lump(new Vector3(0f, 1.5f, 0f), new Vector3(1.4f, 1.3f, 3.6f), Quaternion.identity, 0f).Done("nose");
+            for (int i = -1; i <= 1; i += 2) w.Box(new Vector3(0f, 1.2f, i * CarLength * 0.3f), new Vector3(3f, 0.16f, CarLength * 0.12f));
+            // Sloped side armour in plates, and on some a twin turret.
+            for (int k = -1; k <= 1; k += 2)
+                for (int i = 0; i < 3; i++) c.Box(new Vector3(k * 1.5f, 1.5f, (i - 1f) * CarLength * 0.31f), new Vector3(0.3f, 2.3f, CarLength * 0.27f), Quaternion.Euler(0f, 0f, k * 12f));
+            var turret = new Sculpt().Box(new Vector3(0f, 3.5f, 0f), new Vector3(1.9f, 0.9f, 2.4f)).Beam(new Vector3(-0.45f, 3.6f, 1f), new Vector3(-0.45f, 4.1f, 4f), 0.28f).Beam(new Vector3(0.45f, 3.6f, 1f), new Vector3(0.45f, 4.1f, 4f), 0.28f);
+            Mesh guns = turret.Done("convoy-guns");
+            Mesh body = c.Done("carriage"), windows = w.Done("windows"), nose = new Sculpt().Box(new Vector3(0f, 1.3f, 0.6f), new Vector3(2.7f, 1.6f, 3.4f), Quaternion.Euler(24f, 0f, 0f)).Box(new Vector3(0f, 0.6f, 1.6f), new Vector3(3.2f, 0.9f, 2.6f)).Done("nose");
             for (int i = 0; i < Cars; i++)
             {
-                Transform t = Node("Train", Vector3.zero);
+                Transform t = Node("Convoy", Vector3.zero);
                 Part(t, "Carriage", body, Stone[3], Vector3.zero, Vector3.zero, Vector3.one);
-                Part(t, "Windows", windows, Lamp, Vector3.zero, Vector3.zero, Vector3.one);
+                Part(t, "Slits", windows, Lamp, Vector3.zero, Vector3.zero, Vector3.one);
+                if (i % 3 == 1) Part(t, "Guns", guns, Girder, Vector3.zero, Vector3.zero, Vector3.one);
                 if (i == Cars - 1) Part(t, "Engine", nose, Stone[3], new Vector3(0f, 0f, CarLength * 0.5f), Vector3.zero, Vector3.one);
                 cars[i] = Lay(t, new Vector3(0f, 0f, Back + i * CarLength), Quaternion.identity, 0f);
             }
@@ -223,7 +229,7 @@ namespace StarGyre
         protected override void Live(float dt, float speed)
         {
             run = Mathf.Repeat(run + speed * dt, Span);
-            // The train goes the same way as you and a little faster: it comes by, window by window, and draws off ahead.
+            // The convoy goes the same way as you and a little faster: it comes by, hull after hull, and draws off ahead.
             foreach (Item c in cars)
             {
                 c.Pos.z += 13f * dt;
@@ -258,7 +264,7 @@ namespace StarGyre
                 Vector3 p = new Vector3(x, Mathf.Lerp(road + 5f, high, u * u), 0f);
                 if (i > 0) s.Beam(last, p, 0.6f);
                 s.Beam(p, new Vector3(x, road, 0f), 0.16f);
-                l.Lump(p + Vector3.back * 0.7f, Vector3.one * 0.5f, Quaternion.identity, 0f, 5, 4);
+                if (i % 10 == 5) l.Box(new Vector3(x, road + 1.3f, -2f), new Vector3(2.2f, 0.5f, 0.5f));
                 last = p;
             }
             Part(span, "Towers", s.Done("hanging-bridge"), SkyDome.Keep(Paint(t => Color.Lerp(t.Fog, t.Rock, 0.5f), 0.25f)), Vector3.zero, Vector3.zero, Vector3.one);

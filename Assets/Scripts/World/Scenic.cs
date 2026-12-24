@@ -4,7 +4,7 @@ using UnityEngine;
 namespace StarGyre
 {
     /// <summary>
-    /// The base for the scenery of sectors 16-20 (RSG-T91): things streaming past along the rail, wrapping round at
+    /// The base for the scenery of stages 80, 82, 88, 93 and 100 (RSG-T91): things streaming past along the rail, wrapping round at
     /// whichever end they leave, plus landmarks that hold still far ahead. Scenery never collides, so all of it stays
     /// well outside the ring and is kept dim beside the red-edged things that do.
     /// </summary>
@@ -33,7 +33,26 @@ namespace StarGyre
         /// <summary>Anything beyond scrolling: landmarks, lights, weather. Runs after the fog is set.</summary>
         protected virtual void Frame(float dt, float speed) { }
         /// <summary>Take the sector's colours, for scenery several sectors share (RSG-T103). Runs each time it is shown.</summary>
-        protected virtual void Dress(Theme t) { }
+        protected virtual void Dress(Theme t)
+        {
+            float fog = Mathf.Clamp(Mathf.InverseLerp(t.FogStart, t.FogEnd, LandmarkZ - Tunnel.CameraZ), 0f, 0.93f);
+            foreach (var kv in distant)
+            {
+                Color c = kv.Value;
+                for (int i = 0; i < 3; i++) c[i] = Mathf.Max(0f, (c[i] - t.Fog[i] * fog) / (1f - fog));
+                c.a = 1f;
+                kv.Key.SetColor("_BaseColor", c);
+            }
+        }
+        protected const float LandmarkZ = 112f;
+        readonly List<KeyValuePair<Material, Color>> distant = new List<KeyValuePair<Material, Color>>();
+        /// <summary>A colour for a landmark at LandmarkZ, seen through the haze as it is given: the fog's share is made up beforehand.</summary>
+        protected Material Hazed(Color c)
+        {
+            Material m = SkyDome.Keep(new Material(Look.Glow(Color.white, 1f)));
+            distant.Add(new KeyValuePair<Material, Color>(m, c));
+            return m;
+        }
         /// <summary>A streaming thing has just gone round to the far end again.</summary>
         protected virtual void Wrapped(Item it) { }
 
@@ -120,11 +139,11 @@ namespace StarGyre
         }
     }
 
-    /// <summary>The Cogworks (sector 16): inside a clock the size of a moon, its face lit at the far end.</summary>
+    /// <summary>The Cogworks (stage 80): inside a timekeeping engine the size of a moon, its master wheel turning at the far end.</summary>
     public sealed class Clockwork : Scenic
     {
         static readonly Color Brass = new Color(0.5f, 0.34f, 0.13f), DarkBrass = new Color(0.24f, 0.16f, 0.09f), Glow = new Color(1f, 0.75f, 0.35f);
-        Transform face, hour, minute;
+        Transform face, slow, quick;
 
         protected override void Build()
         {
@@ -143,39 +162,57 @@ namespace StarGyre
             for (int i = 0; i < 10; i++)
                 Stream("Shaft", MeshKit.Prism(8, 1f, 1f), metal[1], Around(i * Tunnel.TwoPi / 10f + 0.3f, 17f, AnyZ), Vector3.zero, new Vector3(1.1f, 1.1f, Random.Range(24f, 40f)));
 
-            face = Node("Clock Face", Vector3.zero);
-            Part(face, "Dial", MeshKit.Prism(40, 1f, 0.02f), Look.Lit(new Color(0.5f, 0.42f, 0.28f), 0.5f), Vector3.zero, Vector3.zero, Vector3.one * 30f);
-            Part(face, "Rim", MeshKit.Arc(0.94f, 1.04f, 0f, Tunnel.TwoPi, 48, 0.05f), Look.Glow(Glow, 0.9f), new Vector3(0f, 0f, -1f), Vector3.zero, Vector3.one * 30f);
+            // The master wheel: a dark plated drum, twelve driven pistons round it, a furnace at the hub, and two armatures.
+            face = Node("Master Wheel", Vector3.zero);
+            Material iron = Hazed(new Color(0.055f, 0.038f, 0.028f)), worn = Hazed(new Color(0.34f, 0.23f, 0.12f)), hot = Hazed(new Color(1.2f, 0.48f, 0.15f));
+            Part(face, "Drum", MeshKit.Prism(24, 1f, 0.02f), Hazed(new Color(0.19f, 0.13f, 0.08f)), Vector3.zero, Vector3.zero, Vector3.one * 30f);
+            Part(face, "Teeth", gears[2], worn, new Vector3(0f, 0f, 1.5f), Vector3.zero, new Vector3(34f, 34f, 8f));
+            Part(face, "Inner Wheel", gears[1], worn, new Vector3(0f, 0f, -1.6f), Vector3.zero, new Vector3(12f, 12f, 9f));
+            Part(face, "Hub", MeshKit.Prism(8, 1f, 1f), iron, new Vector3(0f, 0f, -3.4f), Vector3.zero, new Vector3(5.4f, 5.4f, 3f));
+            Part(face, "Furnace", MeshKit.Prism(8, 1f, 1f), hot, new Vector3(0f, 0f, -5f), Vector3.zero, new Vector3(2.4f, 2.4f, 0.4f));
             for (int i = 0; i < 12; i++)
             {
-                float a = i * Tunnel.TwoPi / 12f;
-                Part(face, "Hour Mark", MeshKit.Box(Vector3.one), Look.Lit(new Color(0.1f, 0.07f, 0.05f)), Around(a, 25f, -1.2f), new Vector3(0f, 0f, a * Mathf.Rad2Deg), new Vector3(i % 3 == 0 ? 6f : 3.4f, i % 3 == 0 ? 1.8f : 1f, 0.6f));
+                float a = i * Tunnel.TwoPi / 12f, turn = a * Mathf.Rad2Deg;
+                bool main = i % 3 == 0;
+                Part(face, "Cylinder", MeshKit.Box(Vector3.one), iron, Around(a, 25f, -2f), new Vector3(0f, 0f, turn), new Vector3(main ? 9f : 7f, main ? 4.4f : 2.8f, 3f));
+                Part(face, "Rod", MeshKit.Box(Vector3.one), worn, Around(a, 18.5f, -2f), new Vector3(0f, 0f, turn), new Vector3(7f, 1f, 1f));
+                if (main) Part(face, "Vent", MeshKit.Box(Vector3.one), hot, Around(a, 26f, -3.7f), new Vector3(0f, 0f, turn), new Vector3(4.4f, 0.7f, 0.2f));
             }
-            hour = Hand(15f, 2f);
-            minute = Hand(22f, 1.2f);
-        }
+            face.localScale = Vector3.one * 0.85f;
+            slow = Armature(15f, 3.4f);
+            quick = Armature(22f, 2.2f);
 
-        Transform Hand(float length, float width)
-        {
-            Transform h = new GameObject("Hand").transform;
-            h.SetParent(face, false);
-            h.localPosition = new Vector3(0f, 0f, -1.8f);
-            Part(h, "Arm", MeshKit.Box(Vector3.one), Look.Lit(new Color(0.08f, 0.05f, 0.04f)), new Vector3(0f, length * 0.42f, 0f), Vector3.zero, new Vector3(width, length, 0.4f));
-            return h;
+            Transform Armature(float length, float width)
+            {
+                // A tapering girder with a cutter head at one end and its counterweight at the other.
+                Transform h = new GameObject("Armature").transform;
+                h.SetParent(face, false);
+                h.localPosition = new Vector3(0f, 0f, -6f);
+                var s = new Sculpt();
+                for (int k = -1; k <= 1; k += 2) s.Beam(new Vector3(k * width * 0.5f, -length * 0.3f, 0f), new Vector3(k * width * 0.22f, length, 0f), width * 0.3f);
+                for (int k = 0; k < 6; k++)
+                {
+                    float y = length * (0.12f + 0.15f * k), w = Mathf.Lerp(width * 0.5f, width * 0.22f, 0.3f + 0.12f * k);
+                    s.Beam(new Vector3(-w * (k % 2 * 2 - 1), y, 0f), new Vector3(w * (k % 2 * 2 - 1), y + length * 0.13f, 0f), width * 0.16f);
+                }
+                s.Box(new Vector3(0f, -length * 0.38f, 0f), new Vector3(width * 2.2f, length * 0.22f, 2f)).Box(new Vector3(0f, length, 0f), new Vector3(width * 1.1f, width * 1.5f, 1.6f), Quaternion.Euler(0f, 0f, 45f));
+                Part(h, "Girder", s.Done("armature"), iron, Vector3.zero, Vector3.zero, Vector3.one);
+                return h;
+            }
         }
 
         protected override void Frame(float dt, float speed)
         {
-            Horizon(face, 128f);
-            // The minute hand steps with a small overshoot, like a real movement.
+            Horizon(face, LandmarkZ);
+            // The long armature steps with a small overshoot, like a real escapement.
             float step = Mathf.Floor(Clock), k = Mathf.Clamp01((Clock - step) * 7f);
             float over = k < 1f ? Mathf.Sin(k * Mathf.PI) * 0.25f : 0f;
-            minute.localRotation = Quaternion.Euler(0f, 0f, -(step + k + over) * 6f);
-            hour.localRotation = Quaternion.Euler(0f, 0f, -Clock * 0.5f + 40f);
+            quick.localRotation = Quaternion.Euler(0f, 0f, -(step + k + over) * 6f);
+            slow.localRotation = Quaternion.Euler(0f, 0f, -Clock * 0.5f + 40f);
         }
     }
 
-    /// <summary>The Neon Mile (sector 17): flat out between the towers of a night city, toward a setting sun.</summary>
+    /// <summary>The Neon Mile (stage 82): between the towers of a night city, toward a swollen, dying star.</summary>
     public sealed class City : Scenic
     {
         static readonly Color[] Neon = { new Color(1f, 0.15f, 0.6f), new Color(0.2f, 0.9f, 1f), new Color(0.6f, 0.3f, 1f), new Color(1f, 0.6f, 0.15f) };
@@ -228,24 +265,33 @@ namespace StarGyre
                 Stream(flier, new Vector3(x, y, AnyZ), default, toward ? Random.Range(1.5f, 1.9f) : Random.Range(0.35f, 0.6f));
             }
             sun = Node("Sun", Vector3.zero);
-            // A striped sun, its slats thinning toward the top.
-            for (int i = 0; i < 11; i++)
+            // The star: solid, banded and darker toward the limb and the foot, half lost in the city's haze.
+            const int bands = 36;
+            const float r = 16.5f;     // it has to stand clear between the towers, or the ones lost in the haze would cut its edge
+            Material[] heat = new Material[6];
+            for (int i = 0; i < heat.Length; i++) heat[i] = Hazed(Color.Lerp(new Color(0.42f, 0.06f, 0.1f), new Color(1.05f, 0.4f, 0.16f), i / 5f));
+            for (int layer = 0; layer < 3; layer++)
             {
-                float y0 = -26f + i * 5f, hgt = 1.6f + i * 0.31f, mid = y0 + hgt * 0.5f;
-                float half = Mathf.Sqrt(Mathf.Max(0f, 28f * 28f - mid * mid));
-                if (half < 1f) continue;
-                Part(sun, "Slat", box, Look.Glow(Color.Lerp(new Color(1f, 0.12f, 0.5f), new Color(1f, 0.7f, 0.2f), i / 10f), 0.9f), new Vector3(0f, y0, 0f), Vector3.zero, new Vector3(half * 2f, hgt, 0.1f));
+                float size = r * (1f - layer * 0.13f);
+                var k = new MeshKit[heat.Length];
+                for (int i = 0; i < bands; i++)
+                {
+                    float y0 = Mathf.Lerp(-size, size, i / (float)bands), y1 = Mathf.Lerp(-size, size, (i + 1f) / bands), x0 = Mathf.Sqrt(Mathf.Max(0f, size * size - y0 * y0)), x1 = Mathf.Sqrt(Mathf.Max(0f, size * size - y1 * y1));
+                    int h = Mathf.Clamp((int)(Mathf.InverseLerp(-r, r, y0) * 3.6f + 0.4f * Mathf.Sin(i * 1.9f) + layer), 0, heat.Length - 1);
+                    (k[h] ?? (k[h] = new MeshKit())).Quad(new Vector3(-x0, y0, 0f), new Vector3(x0, y0, 0f), new Vector3(x1, y1, 0f), new Vector3(-x1, y1, 0f), Vector3.back);
+                }
+                for (int h = 0; h < k.Length; h++) if (k[h] != null) Part(sun, "Star", k[h].Build("star"), heat[h], new Vector3(0f, 0f, -layer * 0.5f), Vector3.zero, Vector3.one);
             }
         }
 
         protected override void Frame(float dt, float speed)
         {
-            Horizon(sun, 118f);
-            sun.localPosition += new Vector3(0f, 7f, 0f);
+            Horizon(sun, LandmarkZ);
+            sun.localPosition += new Vector3(0f, 10f, 0f);
         }
     }
 
-    /// <summary>The Stormwall (sector 18): down the throat of a hurricane, the clouds lit from inside.</summary>
+    /// <summary>The Stormwall (stage 88): down the throat of a hurricane, the clouds lit from inside.</summary>
     public sealed class Storm : Scenic
     {
         static Color Tone(float r, float g, float b) => new Color(r, g, b, 0.8f);
@@ -288,7 +334,7 @@ namespace StarGyre
         }
     }
 
-    /// <summary>The Prism Halls (sector 19): a kaleidoscope. Everything repeats six times round, and turns.</summary>
+    /// <summary>The Prism Halls (stage 93): light folded back on itself. Everything repeats six times round, and turns.</summary>
     public sealed class Prisms : Scenic
     {
         const int Fold = 6;
@@ -332,7 +378,7 @@ namespace StarGyre
         }
     }
 
-    /// <summary>The Event Horizon (sector 20): falling toward a black hole that grows for as long as you fly.</summary>
+    /// <summary>The Event Horizon (stage 100): falling toward a black hole that grows for as long as you fly.</summary>
     public sealed class BlackHole : Scenic
     {
         Transform hole, disc, halo;

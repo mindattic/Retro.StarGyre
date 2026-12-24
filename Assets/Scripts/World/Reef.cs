@@ -7,7 +7,7 @@ namespace StarGyre
     /// A living reef (RSG-T151), one place in two moods. Under a warm palette it is a coral canyon: walls of staghorn,
     /// fans, tables and tube sponges that roll about the way as it winds, with coral arches thrown across. Under a green
     /// one the walls sink to a sea floor and a forest of kelp stands on it. Shoals wheel, light falls in long shafts, a
-    /// wide ray goes slowly over, and far ahead a giant shell breathes round its pearl.
+    /// wide ray goes slowly over, and far ahead something shelled and older than the reef opens and shuts its jaws.
     /// </summary>
     public sealed class Reef : Wayside
     {
@@ -90,7 +90,7 @@ namespace StarGyre
             bool green = Green(t);
             this.green = green;
             Hide();
-            Set(pearl, t.Accent * 1.1f);
+            Set(throat, t.Accent * 0.5f);
             light = Color.Lerp(t.Accent, new Color(0.75f, 1f, 0.95f), 0.45f) * (green ? 0.34f : 0.24f);
             light.a = 1f;
             rayAt = RayFrom - 14f * 3f;
@@ -621,15 +621,15 @@ namespace StarGyre
             for (int i = 0; i < 8; i++) sparks.Add(Lay("Sparks", m, tip, new Vector3(0f, 0f, Back + (i + 0.5f) * Span / 8f), Quaternion.identity, Vector3.one));
         }
 
-        // ---------------------------------------------------------------- the shell ahead
+        // ---------------------------------------------------------------- the jaws ahead
 
         Transform shell, lid;
-        Material pearl;
+        Material throat;
 
         void Shell()
         {
-            shell = Node("Giant Shell", Vector3.zero);
-            Material outside = Paint(t => Color.Lerp(t.Fog, Shift(t.Rock, 0.04f, 0.8f, 1.2f), 0.7f) * 3f, 1f), inside = Paint(t => Color.Lerp(Color.Lerp(t.Fog, Color.white, 0.5f), t.Accent, 0.3f) * 3f, 1f), rimLight = Shine(t => t.Accent * 2.4f);
+            shell = Node("Shell Jaws", Vector3.zero);
+            Material outside = Paint(t => Color.Lerp(t.Fog, Shift(t.Rock, 0.04f, 0.8f, 1.2f), 0.7f) * 3f, 1f), inside = Paint(t => Color.Lerp(Color.Lerp(t.Fog, Color.white, 0.5f), t.Accent, 0.3f) * 3f, 1f), tooth = Paint(t => Color.Lerp(Color.Lerp(t.Fog, new Color(0.62f, 0.55f, 0.42f), 0.55f), t.Rock, 0.3f) * 1.7f, 1f);
             Mesh skin = Valve(0.7f, false), lining = Valve(0f, false), lip = Valve(0f, true);
             lid = new GameObject("Lid").transform;
             lid.SetParent(shell, false);
@@ -637,22 +637,24 @@ namespace StarGyre
             bowl.SetParent(shell, false);
             bowl.localRotation = Quaternion.Euler(-98f, 0f, 0f);
             bowl.localScale = new Vector3(1f, 0.8f, -1f);
-            Material white = Shine(t => Color.Lerp(t.Accent, Color.white, 0.55f) * 3.2f);
-            pearl = Look.Halo(Color.white, 1f);
+            Material lure = Shine(t => t.Accent * 1.6f), dark = Paint(t => Color.Lerp(t.Fog, t.Background, 0.6f), 1f);
+            throat = Look.Halo(Color.white, 1f);
             // Drawn after the veil. Set on the materials themselves: SkyDome.Landmark would take copies, which miss later palettes.
-            int far = SkyDome.Landmark(pearl).renderQueue;
-            foreach (Material m in new[] { outside, inside, rimLight, white, pearl }) m.renderQueue = far;
+            int far = SkyDome.Landmark(throat).renderQueue;
+            foreach (Material m in new[] { outside, inside, tooth, lure, dark, throat }) m.renderQueue = far;
             foreach (Transform t in new[] { lid, bowl })
             {
                 Part(t, "Skin", skin, outside, Vector3.zero, Vector3.zero, Vector3.one);
                 Part(t, "Lining", lining, inside, Vector3.zero, Vector3.zero, Vector3.one);
-                Part(t, "Lip", lip, rimLight, Vector3.zero, Vector3.zero, Vector3.one);
+                Part(t, "Teeth", lip, tooth, Vector3.zero, Vector3.zero, Vector3.one);
             }
-            Part(shell, "Pearl", MeshKit.Ico(1f, 3), white, new Vector3(0f, 4f, -13f), Vector3.zero, Vector3.one * 4.4f);
-            Part(shell, "Pearl Glow", Look.HaloCard, pearl, new Vector3(0f, 4f, -18.5f), Vector3.zero, Vector3.one * 34f);
+            // The throat between the valves: a dark swell with a few lights in it, uneven, to draw things in.
+            Part(shell, "Throat", MeshKit.Ico(1f, 2, 0.18f, 4), dark, new Vector3(0f, 1f, -6f), Vector3.zero, new Vector3(13f, 7f, 5f));
+            for (int i = 0; i < 7; i++) Part(shell, "Lure", MeshKit.Ico(1f, 1), lure, new Vector3(-9f + i * 3f + (i * 7 % 3 - 1) * 0.8f, 1.5f + i * 5 % 4 * 1.1f, -11.5f), Vector3.zero, Vector3.one * (0.4f + i * 3 % 4 * 0.16f));
+            Part(shell, "Throat Glow", Look.HaloCard, throat, new Vector3(0f, 2f, -14f), Vector3.zero, new Vector3(34f, 18f, 1f));
         }
 
-        /// <summary>Half a scallop standing on its hinge, hollow toward you: ribs fan out to a frilled lip.</summary>
+        /// <summary>One valve standing on its hinge, hollow toward you, its ribs fanned; or the fangs along its lip, curving inward.</summary>
         static Mesh Valve(float behind, bool lip)
         {
             const int fan = 88, rows = 10, ribs = 11;
@@ -665,7 +667,14 @@ namespace StarGyre
             }
             for (int i = 0; i < fan; i++)
             {
-                if (lip) { s.Beam(P(i, 1.005f), P(i + 1, 1.005f), 0.5f); continue; }
+                if (lip)
+                {
+                    if (i % 4 != 2 || i % 28 == 10) continue;
+                    Vector3 root = P(i, 0.97f), inward = new Vector3(-root.x, -root.y, 0f).normalized;
+                    float tall = 3f + 10f * Mathf.Pow(Mathf.Abs(Mathf.Sin(i * 2.3f)), 1.6f), lean = 3f * Mathf.Sin(i * 1.1f);
+                    s.Tube(new[] { root, root + inward * tall * 0.15f + Vector3.back * tall * 0.55f, root + inward * tall * 0.55f + Vector3.back * tall + Vector3.right * lean }, new[] { 1f, 0.62f, 0f }, 5);
+                    continue;
+                }
                 for (int k = 0; k < rows; k++)
                 {
                     float r0 = Mathf.Max(0.02f, k / (float)rows), r1 = (k + 1f) / rows;

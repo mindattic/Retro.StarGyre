@@ -149,7 +149,7 @@ namespace StarGyre
             var pages = Save.Pages;
             int at = PageIndex, furthest = Save.Furthest;
             Save.Page page = pages[at];
-            Ui.Text(new Rect(0, 22, w, 28), "SECTOR SELECT", 18, Dim);
+            Ui.Text(new Rect(0, 22, w, 28), "STAGE SELECT", 18, Dim);
             Ui.Text(new Rect(0, 48, w, 66), page.Title, 50, Cyan);
             Ui.Text(new Rect(0, 112, w, 32), "ACT " + page.Act + "  ·  " + page.Region, 22, Color.white);
 
@@ -196,7 +196,7 @@ namespace StarGyre
             if (at < pages.Count - 1 && Ui.Button(new Rect(w - 20 - side, arrowY, side, 120), ">", 34)) TurnTo(at + 1);
 
             if (Ui.Button(new Rect((w - 220) * 0.5f, 566, 220, 48), "BACK", 22)) SelectOpen = false;
-            Ui.Text(new Rect(0, 628, w, 28), GameInput.I.TouchUi ? "Tap a sector to start there  ·  arrows or act numbers turn the page"
+            Ui.Text(new Rect(0, 628, w, 28), GameInput.I.TouchUi ? "Tap a stage to start there  ·  arrows or act numbers turn the page"
                 : "Arrows / stick to choose  ·  Page Up, Page Down / LB, RB to change act  ·  Enter / A to start  ·  Esc / B to go back", 16, Dim, TextAnchor.MiddleCenter, FontStyle.Normal);
         }
 
@@ -255,7 +255,7 @@ namespace StarGyre
                 Rect cont = new Rect(x, y - 30, bw, bh + 14);
                 if (Ui.Button(cont, "", 30, !newRun)) g.StartCampaign(to);
                 Ui.Text(new Rect(x, cont.y + 4, bw, 38), "CONTINUE", 28, Color.white);
-                Ui.Text(new Rect(x, cont.y + 41, bw, 24), "Sector " + (to + 1) + "  ·  " + Save.Sectors[to].Name, 15, Look.Gold);
+                Ui.Text(new Rect(x, cont.y + 41, bw, 24), "Stage " + (to + 1) + "  ·  " + Save.Sectors[to].Name, 15, Look.Gold);
                 y = cont.yMax + 10;
                 if (Ui.Button(new Rect(x, y, bw, bh * 0.85f), "NEW RUN", 22, newRun)) g.StartCampaign(0);
                 y -= bh * 0.15f;
@@ -263,7 +263,7 @@ namespace StarGyre
             }
             else if (Ui.Button(new Rect(x, y, bw, bh), "START", 30, true)) g.StartCampaign(0);
             // Every sector is a card on the select screen (RSG-T69).
-            if (Ui.Button(new Rect(x, y + bh + 10, bw, bh * 0.85f), GameInput.I.TouchUi ? "SECTOR SELECT" : "SECTOR SELECT  (Tab / Y)", 22)) OpenSelect();
+            if (Ui.Button(new Rect(x, y + bh + 10, bw, bh * 0.85f), GameInput.I.TouchUi ? "STAGE SELECT" : "STAGE SELECT  (Tab / Y)", 22)) OpenSelect();
             float ry = y + bh * 1.85f + 20;
             if (Ui.Button(new Rect(x, ry, bw, bh * 0.75f), "FLICK TUNER", 20)) TunerOverlay.Toggle();
 
