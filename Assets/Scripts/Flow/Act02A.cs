@@ -217,7 +217,7 @@ namespace StarGyre
                 });
                 if (falls)
                 {
-                    float hit = Hazard.SpawnZ / speed - lands - Fall;
+                    float hit = Hazard.FlightOf(speed) - lands - Fall;
                     Cue.In(o.gameObject, hit - Incoming.Flight, () => Incoming.At(o.transform, new Vector3(x, 1.75f, -0.3f), x < 0f ? 1f : -1f));
                     Cue.In(o.gameObject, hit, () => Struck(o.transform, x));
                 }
@@ -290,7 +290,7 @@ namespace StarGyre
         /// Its opening will be low in the ring as it goes by.</summary>
         static Obstacle GreatArch(Transform parent, ObstacleLook look, float speed)
         {
-            float flight = Hazard.SpawnZ / speed;
+            float flight = Hazard.FlightOf(speed);
             Obstacle.Motion fall = t =>
             {
                 float k = Mathf.Clamp01(1f - t / flight);
@@ -1312,7 +1312,7 @@ namespace StarGyre
                     o.Slice(on + i * pitch, half, t => new Obstacle.Pose { Turn = side * apart * Open(t) - spin * t, Grow = Mathf.Lerp(-0.88f, 0f, Tunnel.EaseOut(Open(t) * 1.7f)), Warn = Open(t) }, 0.17f, 1.2f);
                 }
             o.Ball(Vector2.zero, 0.15f, t => new Obstacle.Pose { Warn = 1f });
-            Cue.In(o.gameObject, Hazard.SpawnZ / speed - Opens, () => Pop(o.transform, 2.2f));
+            Cue.In(o.gameObject, Hazard.FlightOf(speed) - Opens, () => Pop(o.transform, 2.2f));
             string key = Mathf.RoundToInt(half * 100f).ToString();
             Material plate = Skins.Grown(Surface.Plate, Steel, 0.5f, 0.16f, Heat), dark = Skins.Grown(Surface.Plate, Steel * 0.5f, 0.5f, 0.12f, Heat);
             return o.Dress((at, i) =>
@@ -1362,9 +1362,9 @@ namespace StarGyre
                     // Each splinter slides out of the shell it was part of.
                     o.Bar(at + way * size * 0.12f, at + way * size, size * 0.24f, t => new Obstacle.Pose { Shift = -way * size * 0.75f * (1f - Tunnel.EaseOut(Open(t) * 1.4f)), Warn = Open(t) });
                 }
-                Cue.In(o.gameObject, Hazard.SpawnZ / speed - Opens + 0.05f * (a % 0.7f), () => { if (o != null) Vfx.I.Fireball(o.transform.TransformPoint(new Vector3(at.x, at.y, 0f)), 0.8f, Rose); });
+                Cue.In(o.gameObject, Hazard.FlightOf(speed) - Opens + 0.05f * (a % 0.7f), () => { if (o != null) Vfx.I.Fireball(o.transform.TransformPoint(new Vector3(at.x, at.y, 0f)), 0.8f, Rose); });
             }
-            Cue.In(o.gameObject, Hazard.SpawnZ / speed - Opens, () => { AudioHub.I.Play(Sfx.Boom, 0.5f, 1.15f); });
+            Cue.In(o.gameObject, Hazard.FlightOf(speed) - Opens, () => { AudioHub.I.Play(Sfx.Boom, 0.5f, 1.15f); });
             Material plate = Skins.Grown(Surface.Plate, Steel, 0.4f, 0.16f, Heat), dark = Skins.Grown(Surface.Plate, Steel * 0.55f, 0.4f, 0.12f, Heat);
             return o.Dress((on, i) =>
             {

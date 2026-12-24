@@ -99,6 +99,16 @@ namespace StarGyre
         /// <summary>The ocean sector's stage, set by its level steps (RSG-T57).</summary>
         public void SetOceanPhase(OceanPhase p) { if (theme.Scenery == Scenery.Ocean) ocean.SetPhase(p); }
 
+        /// <summary>The rail's own speed here, before any surge: what a wall that stands in the scenery comes at (RSG-T184).</summary>
+        public float Pace => Mathf.Max(8f, (Active ? theme.RailSpeed : OpenSpeed) * SpeedScale);
+        /// <summary>How fast the scenery moved this frame.</summary>
+        public float Speed { get; private set; } = OpenSpeed;
+        float steadyFor, steady;
+
+        /// <summary>Something solid is standing in the scenery: for as long as this is called the ride neither surges with a roll
+        /// nor with the slope, so a wall that moves with the world still arrives on the beat it was sent for.</summary>
+        public void Hold() => steadyFor = 0.25f;
+
         public static Railscape I { get; private set; }
         public bool Active => theme.Scenery != Scenery.None;
 
@@ -444,7 +454,10 @@ namespace StarGyre
 
             // How fast the ride is going: quicker into each drop, slower up each climb.
             float surge = 1f + 0.3f * theme.RailSwoop * Mathf.Clamp(-bendY * 0.5f, -0.6f, 1f);
-            float speed = (Active ? theme.RailSpeed : OpenSpeed) * speedBoost * surge * SpeedScale;
+            steadyFor -= dt;
+            steady = Mathf.MoveTowards(steady, steadyFor > 0f ? 1f : 0f, dt * 3f);
+            float speed = (Active ? theme.RailSpeed : OpenSpeed) * Mathf.Lerp(speedBoost * surge, 1f, steady) * SpeedScale;
+            Speed = speed;
             FollowPath(dt, speed);
             if (Juice.I != null)
             {

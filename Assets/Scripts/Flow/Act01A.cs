@@ -129,7 +129,7 @@ namespace StarGyre
             Obstacle.Motion move = null;
             if (jut > 0f)
             {
-                o.gameObject.AddComponent<Rumble>().In = Hazard.SpawnZ / speed - jut - 0.45f;
+                o.gameObject.AddComponent<Rumble>().In = Hazard.FlightOf(speed) - jut - 0.45f;
                 move = t => new Obstacle.Pose { Shift = d * (1.25f * (1f - Tunnel.EaseOut((jut + 0.45f - t) / 0.45f))), Warn = Mathf.Clamp01((jut + 1.3f - t) * 2.5f) };
             }
             for (int i = 0; i < ledges; i++)
@@ -530,7 +530,7 @@ namespace StarGyre
             var go = new GameObject("Quiet Lane");
             go.transform.SetParent(parent, false);
             var q = go.AddComponent<QuietLane>();
-            q.count = count; q.at = at; q.beat = beat; q.stay = stay; q.left = SpawnZ / speed + 0.3f;
+            q.count = count; q.at = at; q.beat = beat; q.stay = stay; q.left = FlightOf(speed) + 0.3f;
             return q;
         }
 
@@ -893,7 +893,7 @@ namespace StarGyre
         {
             if (age == 0f) game.AddHazard(Act01A.CrossSpan(transform.parent, look, Speed, 0f, 0.42f, 1f, false, 0f, true));
             age += dt;
-            float passes = SpawnZ / Speed;
+            float passes = FlightOf(Speed);
             if (!rumbled && age > passes - 1.5f) { rumbled = true; AudioHub.I.Play(Sfx.Boom, 0.7f, 0.4f); }
             if (age > passes - 1.5f && age < passes) Juice.I.Shake(0.03f);
             if (fell < 0f && age > passes + 0.3f)
@@ -1373,7 +1373,7 @@ namespace StarGyre
         {
             if (age == 0f) asked = game.Player.Angle;
             age += dt;
-            float travel = SpawnZ / FenceSpeed;
+            float travel = FlightOf(FenceSpeed);
             while (sent < Words.Length && age >= Words[sent] - travel)
             {
                 // Dark until its word is spoken, a moment before it reaches you.

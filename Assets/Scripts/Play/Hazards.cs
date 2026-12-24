@@ -97,6 +97,14 @@ namespace StarGyre
         public abstract bool ShotHits(float angle, float prevZ, float z, Vector3 a, Vector3 b, int damage, Game game);
         public void Remove() { Dead = true; Destroy(gameObject); }
 
+        /// <summary>How long after it is made a wall of this speed reaches the ring (RSG-T184). The slower the scenery, the longer
+        /// they all take, by the same amount each, so the time between two of them is what their speeds and delays always made it.</summary>
+        public static float FlightOf(float speed) => SpawnZ / speed + Mathf.Max(0f, 150f / Fixture.WorldPace - SpawnZ / 45f);
+
+        /// <summary>A place in the world as something at depth z sees it: across the tunnel, in ring radii, a radius being RadiusAt.</summary>
+        protected virtual Vector2 AcrossFrom(Vector3 at, float z) => new Vector2(at.x, at.y) / RadiusAt(z);
+        protected virtual float RadiusAt(float z) => Mathf.Max(0.05f, Tunnel.ConeRadius(Mathf.Max(0f, z)));
+
         // ---- running into things (RSG-T88)
         // Everything solid is judged the same way: against where the ship really is (mid-roll too), over the whole
         // depth of the obstacle and the width of the hull, not at one instant against one angle. A roll dodges shots,
@@ -138,9 +146,7 @@ namespace StarGyre
             if (gap > halfDepth) return Pass.Coming;
             if (ship.Alive && was > -halfDepth)
             {
-                float scale = Tunnel.ConeRadius(Mathf.Max(0f, z));
-                Vector3 at = ship.Position;
-                if (Touches(new Vector2(at.x, at.y) / scale, HullHalf / scale)) { touched = true; game.PlayerCrash(); }
+                if (Touches(AcrossFrom(ship.Position, z), HullHalf / RadiusAt(z))) { touched = true; game.PlayerCrash(); }
             }
             if (gap > -halfDepth) return Pass.Coming;
             settled = true;
@@ -261,21 +267,16 @@ namespace StarGyre
     }
 
     /// <summary>
-    /// A wall flying out of the tunnel that covers part of the ring (RSG-T24, RSG-T25). A half-ring barrier covers
-    /// 180 degrees, so the fastest way past is a barrel roll to the open side; a bulkhead covers all but a window,
-    /// which can shrink as it closes in and drift around the ring. It kills a ship that touches it, and blocks shots.
+    /// A wall over part of the ring (RSG-T24, RSG-T25), made of what the place is made of (RSG-T184). A half-ring barrier
+    /// is a fall of rock, an ice shelf or a jam of wreck grown in from one side, so the fastest way past is a barrel roll to
+    /// the open one; one that turns drifts loose. A bulkhead covers all but a window, which can shrink as it nears: a round
+    /// blast door running shut in its frame. It kills a ship that touches it, and blocks shots.
     /// </summary>
-    public sealed class ArcWall : Hazard
+    public sealed class ArcWall : Fixture
     {
-        float z, speed, centre, rotSpeed, halfStart, halfEnd;
-        float half;
-        Transform pivot;
-        Transform edgeA, edgeB;
+        float centre, rotSpeed, halfStart, halfEnd, half;
+        Transform pivot, leafA, leafB;
         Color color;
-        MeshFilter slab;
-        MeshRenderer slabR, edgeAR, edgeBR;
-        float shownFade = -1f;
-        static readonly Color EdgeColor = Look.Danger * 3f;
 
         /// <summary>
         /// centre: middle of the solid part; halfWidth: solid half-angle at the player (halfStart while far away);
@@ -290,94 +291,77 @@ namespace StarGyre
             w.halfStart = halfStart;
             w.halfEnd = halfEnd;
             w.half = halfStart;
-            w.speed = speed;
             w.rotSpeed = rotSpeed;
             w.color = color;
-            w.z = SpawnZ;   // beyond the vanishing point it is a black speck, then it grows out of the dark
             w.pivot = new GameObject("Pivot").transform;
             w.pivot.SetParent(go.transform, false);
-            GameObject s = MeshKit.Make("Slab", null, Skins.Grown(Surface.Plate, color, 0.95f, 0.6f, color * 1.6f + Color.white * 0.3f), w.pivot);
-            w.slab = s.GetComponent<MeshFilter>();
-            w.edgeA = MeshKit.Make("Edge A", MeshKit.Box(new Vector3(0.06f, 1f, 0.5f)), Look.Glow(Look.Danger, 3f), w.pivot).transform;
-            w.edgeB = MeshKit.Make("Edge B", MeshKit.Box(new Vector3(0.06f, 1f, 0.5f)), Look.Glow(Look.Danger, 3f), w.pivot).transform;
-            w.slabR = s.GetComponent<MeshRenderer>();
-            w.edgeAR = w.edgeA.GetComponent<MeshRenderer>();
-            w.edgeBR = w.edgeB.GetComponent<MeshRenderer>();
-            w.Rebuild();
-            w.ShowFade();
+            float least = Mathf.Min(halfStart, halfEnd), slide = Mathf.Abs(halfEnd - halfStart);
+            bool door = slide > 0.02f || Place.Natural > Kin.Hull;
+            Stuff stuff = Place.Stuff(door ? Kin.Plate : Place.Natural);
+            if (door)
+            {
+                var fix = new Works(stuff);
+                fix.Leaf(0f, least, 0.18f, Works.Rim - 0.01f, slide < 0.02f).Wedge(Works.Dark, -least, least, 0.17f, 0.23f, -0.17f, 0.1f).Done("Door", w.pivot);
+                if (slide > 0.02f)
+                {
+                    // The two leaves that close the window run out from behind the fixed plating.
+                    float leaf = (slide + 0.1f) * 0.5f;
+                    w.leafA = new Works(stuff).Leaf(-leaf, leaf, 0.18f, Works.Rim - 0.02f).Done("Leaf", w.pivot).transform;
+                    w.leafB = new Works(stuff).Leaf(leaf, leaf, 0.18f, Works.Rim - 0.02f).Done("Leaf", w.pivot).transform;
+                    w.leafA.localScale = w.leafB.localScale = new Vector3(1f, 1f, 0.8f);
+                }
+                new Works(stuff).Frame(Place.Reach, Place.Open).Done("Frame", go.transform);
+            }
+            else
+            {
+                bool loose = Place.Open || rotSpeed != 0f;
+                new Works(stuff).Mass(0f, least, 0.18f, 1.3f, loose ? 2f : Place.Reach, loose).Done("Fall", w.pivot);
+                new Works(stuff).Strays(loose ? 34 : 14).Done("Strays", go.transform).GetComponent<Forged>().Drift = 3f;
+            }
+            w.Join(speed);
+            w.Turn();
             return w;
         }
 
-        int builtKey = -1;
-
-        void Rebuild()
+        void Turn()
         {
-            int key = Mathf.RoundToInt(half * 60f);
-            if (key == builtKey) return;
-            builtKey = key;
-            if (slab.sharedMesh != null) Destroy(slab.sharedMesh);
-            int segs = Mathf.Max(4, Mathf.RoundToInt(half * 2f * 9f));
-            // Unit-scale ring segment: inner 0.18 .. outer 1.3 of the cone radius, so it covers the ring with margin.
-            slab.sharedMesh = MeshKit.Arc(0.18f, 1.3f, -half, half * 2f, segs, 0.06f);
-            float mid = (0.18f + 1.3f) * 0.5f, len = 1.3f - 0.18f;
-            edgeA.localPosition = new Vector3(Mathf.Cos(-half) * mid, Mathf.Sin(-half) * mid, -0.04f);
-            edgeA.localRotation = Quaternion.Euler(0, 0, -half * Mathf.Rad2Deg - 90f);
-            edgeA.localScale = new Vector3(1f, len, 0.2f);
-            edgeB.localPosition = new Vector3(Mathf.Cos(half) * mid, Mathf.Sin(half) * mid, -0.04f);
-            edgeB.localRotation = Quaternion.Euler(0, 0, half * Mathf.Rad2Deg - 90f);
-            edgeB.localScale = new Vector3(1f, len, 0.2f);
+            pivot.localRotation = Quaternion.Euler(0f, 0f, centre * Mathf.Rad2Deg);
+            if (leafA == null) return;
+            leafA.localRotation = Quaternion.Euler(0f, 0f, half * Mathf.Rad2Deg);
+            leafB.localRotation = Quaternion.Euler(0f, 0f, -half * Mathf.Rad2Deg);
+            leafA.localPosition = leafB.localPosition = new Vector3(0f, 0f, 0.05f);
         }
 
-        // The slab's arc mesh is this wall's own; destroying the object doesn't free it.
-        void OnDestroy() { if (slab != null && slab.sharedMesh != null) Destroy(slab.sharedMesh); }
-
-        public float Z => z;
+        public float Z => Depth;
         public bool Covers(float angle) => Mathf.Abs(Tunnel.Delta(centre, angle)) < half;
 
         public override void Tick(float dt, Game game)
         {
-            z -= speed * dt;
+            Fly(dt);
             centre = Tunnel.Wrap(centre + rotSpeed * dt);
-            float closing = Mathf.Clamp01(1f - (z - 18f) / (Tunnel.FarZ - 20f));
+            float closing = Mathf.Clamp01(1f - (Depth - 18f) / (Tunnel.FarZ - 20f));
             half = Mathf.Lerp(halfStart, halfEnd, Tunnel.EaseInOut(closing));
-            Rebuild();
-            float scale = Mathf.Max(0.05f, Tunnel.ConeRadius(Mathf.Max(0f, z)));
-            transform.position = new Vector3(0f, 0f, z);
-            transform.localScale = new Vector3(scale, scale, scale * 4f);
-            pivot.localRotation = Quaternion.Euler(0, 0, centre * Mathf.Rad2Deg);
-            ShowFade();
+            Turn();
 
-            if (Cross(game, z, 1f) == Pass.Cleared)
+            if (Cross(game, Depth, 1f) == Pass.Cleared)
             {
                 AudioHub.I.Play(Sfx.WallPass, 0.7f);
                 game.AddScore(250, game.Player.Position);
                 Juice.I.Shake(0.12f);
             }
-            if (z < -12f) Remove();
-        }
-
-        void ShowFade()
-        {
-            float f = FadeAt(z);
-            float edge = f * PassDim(z);
-            if (Mathf.Abs(edge - shownFade) < 0.01f && (edge < 1f || shownFade >= 1f)) return;
-            shownFade = edge;
-            Look.Fade(slabR, color, color * 0.7f, f);
-            Look.Fade(edgeAR, EdgeColor, Color.black, edge);
-            Look.Fade(edgeBR, EdgeColor, Color.black, edge);
+            if (Past) Remove();
         }
 
         protected override float SolidInner => 0.18f;
         protected override float SolidOuter => 1.3f;
         protected override bool Solid(float angle) => Covers(angle);
         public override bool Threatens(float angle, float within)
-            => z > -1.5f && z < speed * within && Covers(angle - rotSpeed * Mathf.Max(0f, z) / speed);
+            => Depth > -1.5f && Depth < Rush * within && Covers(angle - rotSpeed * Mathf.Max(0f, Depth) / Rush);
 
         public override bool ShotHits(float angle, float prevZ, float zz, Vector3 a, Vector3 b, int damage, Game game)
         {
-            if (!(prevZ <= z && zz >= z)) return false;
-            if (Mathf.Abs(Tunnel.Delta(centre, angle)) >= half) return false;
-            Effects.I.Sparks(Tunnel.Point(angle, z), color, 2);
+            if (!Meets(Depth, prevZ, zz, a, b, out Vector3 where)) return false;
+            Effects.I.Sparks(where, color, 2);
             return true;
         }
     }

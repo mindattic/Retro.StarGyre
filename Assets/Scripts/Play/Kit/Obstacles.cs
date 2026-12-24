@@ -13,6 +13,41 @@ namespace StarGyre
     {
         const float Reach = 1.36f;          // solid things run out past the ring to here
         static float Chord(float offset) => Mathf.Sqrt(Mathf.Max(0.1f, Reach * Reach - offset * offset));
+
+        // ---------------------------------------------------------------- joined to the place (RSG-T184)
+
+        /// <summary>Beams across the ring: fixed at both ends while they stand still; turning, they drift with what they broke
+        /// off, or run in a track when they are machinery.</summary>
+        static Obstacle Beams(Obstacle o, ObstacleLook look, float spin)
+        {
+            bool machine = Obstacle.Machine(look), track = machine && spin != 0f;
+            if (track) o.Joint(w => w.Track(Place.Far, UnityEngine.Random.value));
+            else if (!machine || Place.Open) Litter(o);
+            return o.Formed(!track, spin != 0f);
+        }
+
+        /// <summary>Slices of the ring: a mass grown in from the side, or drifting if it turns; machinery sits in its frame.</summary>
+        static Obstacle Mass(Obstacle o, ObstacleLook look, float spin, bool machine = false)
+        {
+            if (machine || Obstacle.Machine(look)) return o.Joint(w => w.Frame(Place.Reach, Place.Open)).Formed(true, false, machine);
+            return Litter(o).Formed(true, spin != 0f || Place.Open);
+        }
+
+        /// <summary>A thing hung or thrust from the side at this angle.</summary>
+        static Obstacle Hung(Obstacle o, float angle, bool rooted)
+        {
+            if (Place.Open) Litter(o);
+            return o.Joint(w => w.Shoulder(angle, 0.34f, Place.Reach + 0.1f)).Formed(rooted);
+        }
+
+        static Obstacle Doors(Obstacle o, ObstacleLook look, float angle)
+        {
+            if (Obstacle.Machine(look)) o.Joint(w => w.Guides(angle, Place.Reach)); else Litter(o);
+            return o.Formed();
+        }
+
+        static Obstacle Litter(Obstacle o) => o.Joint(w => w.Strays(20));
+
         static Vector2 Dir(float a) => new Vector2(Mathf.Cos(a), Mathf.Sin(a));
         static Vector2 Side(float a) => new Vector2(-Mathf.Sin(a), Mathf.Cos(a));
 
@@ -58,7 +93,7 @@ namespace StarGyre
         /// <summary>A straight span across the tunnel, offset from its centre; laneWidth above 0 leaves a lane missing at laneAt along it.</summary>
         public static Obstacle Span(Transform parent, ObstacleLook look, float speed, float angle, float offset, float half = 0.09f, float spin = 0f, float laneWidth = 0f, float laneAt = 0f)
         {
-            Obstacle o = Obstacle.Create(parent, "Span", look, speed, 0.18f);
+            Obstacle o = Beams(Obstacle.Create(parent, "Span", look, speed, 0.18f), look, spin);
             Vector2 n = Side(angle) * offset, d = Dir(angle);
             float c = Chord(offset);
             Obstacle.Motion move = Turning(spin);
@@ -72,7 +107,7 @@ namespace StarGyre
         /// <summary>Two long wires or beams crossing in a shallow X, spread radians apart, turning by spin.</summary>
         public static Obstacle Crossed(Transform parent, ObstacleLook look, float speed, float angle, float spread = 0.7f, float half = 0.05f, float spin = 0f)
         {
-            Obstacle o = Obstacle.Create(parent, "Crossed", look, speed, 0.14f, 300);
+            Obstacle o = Beams(Obstacle.Create(parent, "Crossed", look, speed, 0.14f, 300), look, spin);
             for (int s = -1; s <= 1; s += 2) { Vector2 d = Dir(angle + s * spread * 0.5f) * Reach; o.Bar(-d, d, half, Turning(spin)); }
             return o;
         }
@@ -82,7 +117,7 @@ namespace StarGyre
         /// <summary>A beam hung from the wall at angle, swinging swing radians each way with a weight on its end. phase 0.25 or 0.75: at the top of its swing as it arrives; 0 or 0.5: straight across.</summary>
         public static Obstacle Pendulum(Transform parent, ObstacleLook look, float speed, float angle, float swing = 0.8f, float period = 2.4f, float phase = 0f, float length = 1.7f, float weight = 0.24f)
         {
-            Obstacle o = Obstacle.Create(parent, "Pendulum", look, speed, 0.18f, 300);
+            Obstacle o = Hung(Obstacle.Create(parent, "Pendulum", look, speed, 0.18f, 300), angle, false);
             Vector2 hinge = Dir(angle) * 1.5f, end = hinge - Dir(angle) * length;
             Obstacle.Motion move = t => new Obstacle.Pose { Swing = swing * Mathf.Sin((phase - t / period) * Tunnel.TwoPi), Warn = Nearing(t) };
             o.Bar(hinge, end, 0.055f, move, hinge);
@@ -93,7 +128,7 @@ namespace StarGyre
         /// <summary>An arm hinged at the wall at angle that stands clear, then falls across the ring: barriers, masts, pillars, cables. from and to are its lean off straight-across, in radians; it is down landsBefore seconds before it arrives.</summary>
         public static Obstacle Arm(Transform parent, ObstacleLook look, float speed, float angle, float from = 1.5f, float to = 0f, float landsBefore = 0.7f, float fall = 0.35f, float length = 2.4f, float half = 0.08f)
         {
-            Obstacle o = Obstacle.Create(parent, "Arm", look, speed, 0.18f, 300);
+            Obstacle o = Hung(Obstacle.Create(parent, "Arm", look, speed, 0.18f, 300), angle, false);
             Vector2 hinge = Dir(angle) * 1.4f;
             return o.Bar(hinge, hinge - Dir(angle) * length, half, t =>
             {
@@ -107,7 +142,7 @@ namespace StarGyre
         /// <summary>Two faces that close on each other along angle and part again, on a beat. Even shut they leave a groove gap wide, grooveAt off centre. phase 0.75: shut as it arrives; 0.25: open.</summary>
         public static Obstacle Jaws(Transform parent, ObstacleLook look, float speed, float angle, float gap = 0.5f, float grooveAt = 0f, float period = 2.2f, float phase = 0.75f)
         {
-            Obstacle o = Obstacle.Create(parent, "Jaws", look, speed, 0.24f, 350);
+            Obstacle o = Doors(Obstacle.Create(parent, "Jaws", look, speed, 0.24f, 350), look, angle);
             Vector2 n = Side(angle), d = Dir(angle) * Reach;
             for (int s = -1; s <= 1; s += 2)
             {
@@ -120,7 +155,7 @@ namespace StarGyre
         /// <summary>Two presses that stamp shut over half the tunnel each, in turn: one side is always open. phase under 0.5: the side at angle is open as it arrives; over: the far one is.</summary>
         public static Obstacle Press(Transform parent, ObstacleLook look, float speed, float angle, float period = 2f, float phase = 0.25f, float gap = 0.2f)
         {
-            Obstacle o = Obstacle.Create(parent, "Press", look, speed, 0.24f, 350);
+            Obstacle o = Doors(Obstacle.Create(parent, "Press", look, speed, 0.24f, 350), look, angle + Mathf.PI * 0.5f);
             Vector2 d = Dir(angle), n = Side(angle) * Reach;
             float half = (1.45f - gap * 0.5f) * 0.5f, mid = gap * 0.5f + half;
             for (int s = 0; s < 2; s++)
@@ -135,7 +170,7 @@ namespace StarGyre
         public static Obstacle Shutters(Transform parent, ObstacleLook look, float speed, int count = 6, float turn = 0f, float period = 2.4f, float phase = 0.25f)
         {
             count = Mathf.Max(2, count + (count & 1));
-            Obstacle o = Obstacle.Create(parent, "Shutters", look, speed, 0.2f, 350);
+            Obstacle o = Mass(Obstacle.Create(parent, "Shutters", look, speed, 0.2f, 350), look, 0f, true);
             float slot = Tunnel.TwoPi / count;
             for (int i = 0; i < count; i++) o.Slice(turn + i * slot, slot * 0.5f - 0.03f, Beating(Dir(turn + i * slot) * 1.15f, period, phase + (i & 1) * 0.5f), 0.34f, 1.32f);
             return o;
@@ -146,7 +181,7 @@ namespace StarGyre
         /// <summary>A wall across the whole tunnel with one gap at gapAt. It turns by spin a second; with tick above 0 it stands still and jumps spin radians every tick instead, and arrives between jumps.</summary>
         public static Obstacle Gate(Transform parent, ObstacleLook look, float speed, float gapAt, float gapHalfDeg = 28f, float spin = 0f, float tick = 0f)
         {
-            Obstacle o = Obstacle.Create(parent, "Gate", look, speed, 0.2f, 350);
+            Obstacle o = Mass(Obstacle.Create(parent, "Gate", look, speed, 0.2f, 350), look, spin);
             return o.Slice(gapAt + Mathf.PI, Mathf.PI - Mathf.Max(8f, gapHalfDeg) * Mathf.Deg2Rad, tick > 0f ? Ticking(spin, tick) : Turning(spin));
         }
 
@@ -159,7 +194,7 @@ namespace StarGyre
         /// <summary>A great wheel of panes with a spoke between each and some missing (numbered from startAt, counter-clockwise): fly through a missing one.</summary>
         public static Obstacle Wheel(Transform parent, ObstacleLook look, float speed, int panes, float startAt, float spin, params int[] missing)
         {
-            Obstacle o = Obstacle.Create(parent, "Wheel", look, speed, 0.14f, 350);
+            Obstacle o = Mass(Obstacle.Create(parent, "Wheel", look, speed, 0.14f, 350), look, spin, true);
             float slot = Tunnel.TwoPi / Mathf.Max(3, panes);
             for (int i = 0; i < panes; i++)
                 if (Array.IndexOf(missing, i) < 0) o.Slice(startAt + i * slot, slot * 0.5f - 0.02f, Turning(spin), 0.24f, 1.32f);
@@ -209,7 +244,8 @@ namespace StarGyre
         /// <summary>Columns that thrust out of the wall at these angles, one each beat in the order given, the last landsBefore seconds before they arrive. tip is how far in they reach (1 is the ship's line).</summary>
         public static Obstacle Columns(Transform parent, ObstacleLook look, float speed, float beat, float landsBefore, float tip, float half, params float[] angles)
         {
-            Obstacle o = Obstacle.Create(parent, "Columns", look, speed, 0.24f, 350);
+            Obstacle o = Obstacle.Create(parent, "Columns", look, speed, 0.24f, 350).Formed();
+            if (!Obstacle.Machine(look)) Litter(o);
             for (int i = 0; i < angles.Length; i++)
             {
                 Vector2 d = Dir(angles[i]);
@@ -226,7 +262,7 @@ namespace StarGyre
         /// <summary>A block over part of the ring about angle: 90 degrees each way is a half ring, 25 a slice. It turns by spin.</summary>
         public static Obstacle Block(Transform parent, ObstacleLook look, float speed, float angle, float halfDeg = 90f, float spin = 0f)
         {
-            Obstacle o = Obstacle.Create(parent, halfDeg > 60f ? "Half Block" : "Slice Block", look, speed, 0.26f);
+            Obstacle o = Mass(Obstacle.Create(parent, halfDeg > 60f ? "Half Block" : "Slice Block", look, speed, 0.26f), look, spin);
             return o.Slice(angle, Mathf.Min(165f, halfDeg) * Mathf.Deg2Rad, Turning(spin));
         }
     }

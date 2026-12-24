@@ -5,25 +5,23 @@ namespace StarGyre
 {
     /// <summary>
     /// Solid bars across the tunnel (RSG-T89): girders to fly between, frames to thread, and spinning doors - vanes
-    /// turning about a hub, with the gaps between them sweeping round the ring. The bars are dark steel edged in
-    /// red-hot light, and that edge is the promise: touch one, rolling or not, and the ship is gone. They stop shots.
+    /// turning about a hub, with the gaps between them sweeping round the ring. They are the place's own (RSG-T184): crane
+    /// booms on their gantries, skyways between towers, masts of dead ships, shafts of crystal; a turning one runs in a track
+    /// or drifts with what it broke off. Touch one, rolling or not, and the ship is gone. They stop shots.
     /// </summary>
-    public sealed class BarGate : Hazard
+    public sealed class BarGate : Fixture
     {
         /// <summary>One bar between two points across the tunnel, in units of the cone's radius.</summary>
         struct Bar { public Vector2 A, B; public float Half; }
 
         const float Reach = 1.34f;          // bars run out past the ring
-        static readonly Color Steel = new Color(0.24f, 0.26f, 0.32f);
-        static readonly Color Hot = new Color(1f, 0.2f, 0.14f);
 
         readonly List<Bar> bars = new List<Bar>();
-        readonly List<MeshRenderer> renderers = new List<MeshRenderer>();
-        readonly List<Color> colors = new List<Color>(), glows = new List<Color>();
-        float z, speed, spin, rot, hub, shown = -1f, age = 1f;
+        float speed, spin, rot, hub, age = 1f;
         int points;
+        bool raised;
+        Color? trim;
         Transform pivot;
-        static Mesh rimMesh;
 
         static BarGate New(Transform parent, string name, float speed, float spin, float rot, int points)
         {
@@ -31,9 +29,9 @@ namespace StarGyre
             go.transform.SetParent(parent, false);
             var g = go.AddComponent<BarGate>();
             g.speed = speed; g.spin = spin; g.rot = rot; g.points = points;
-            g.z = SpawnZ;
             g.pivot = new GameObject("Pivot").transform;
             g.pivot.SetParent(go.transform, false);
+            g.Join(speed);
             return g;
         }
 
@@ -47,11 +45,7 @@ namespace StarGyre
                 float a = i * Tunnel.TwoPi / vanes;
                 g.AddBar(Vector2.zero, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * Reach, 0.085f);
             }
-            g.Add("Hub", MeshKit.Prism(8, 0.2f, 0.2f), Steel * 1.3f, Color.black, new Vector3(0f, 0f, -0.05f), 0f, Vector3.one);
-            g.Add("Hub Light", MeshKit.Octa(0.09f, 0.09f, 0.06f), trim * 2.6f, Color.black, new Vector3(0f, 0f, -0.2f), 0f, Vector3.one);
-            if (rimMesh == null) rimMesh = MeshKit.Arc(1.3f, 1.42f, 0f, Tunnel.TwoPi, 48, 0.16f);
-            g.Add("Rim", rimMesh, Steel, trim * 0.25f, Vector3.zero, 0f, Vector3.one);
-            g.Show();
+            g.trim = trim;
             return g;
         }
 
@@ -60,7 +54,6 @@ namespace StarGyre
         {
             BarGate g = New(parent, "Girders", speed, spin, angle, 300);
             foreach (float o in offsets) g.AddBar(new Vector2(-Chord(o), o), new Vector2(Chord(o), o), 0.075f);
-            g.Show();
             return g;
         }
 
@@ -74,71 +67,74 @@ namespace StarGyre
                 Vector2 n = new Vector2(Mathf.Cos(a), Mathf.Sin(a)), along = new Vector2(-n.y, n.x);
                 g.AddBar(n * offset - along * Chord(offset), n * offset + along * Chord(offset), 0.07f);
             }
-            g.Show();
             return g;
         }
 
         /// <summary>Start it here instead of out past the vanishing point: a boss threw it. It fades in as it leaves.</summary>
-        public BarGate From(float depth) { z = depth; age = 0f; Show(); return this; }
+        public BarGate From(float depth) { age = 0f; Launch(speed, depth); return this; }
 
         static float Chord(float offset) => Mathf.Sqrt(Mathf.Max(0.1f, Reach * Reach - offset * offset));
 
-        void AddBar(Vector2 a, Vector2 b, float half)
+        void AddBar(Vector2 a, Vector2 b, float half) => bars.Add(new Bar { A = a, B = b, Half = half });
+
+        /// <summary>Made on its first frame, when it is known whether it stands in the scenery or was thrown.</summary>
+        void Raise()
         {
-            bars.Add(new Bar { A = a, B = b, Half = half });
-            Vector2 d = b - a;
-            float len = d.magnitude, deg = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
-            Vector2 mid = (a + b) * 0.5f, side = new Vector2(-d.y, d.x) / len;
-            Mesh box = MeshKit.Box(Vector3.one);
-            Add("Beam", box, Steel, Steel * 0.25f, mid, deg, new Vector3(len, half * 2f, 0.16f));
-            for (int s = -1; s <= 1; s += 2)
-                Add("Edge", box, Hot * 2.8f, Color.black, (Vector3)(mid + side * half * s) + new Vector3(0f, 0f, -0.07f), deg, new Vector3(len, 0.022f, 0.06f));
-            // Cross-braces, so the girder's speed and turn read.
-            int n = Mathf.Max(2, Mathf.RoundToInt(len / 0.24f));
-            for (int i = 0; i < n; i++)
+            raised = true;
+            bool door = hub > 0f;
+            Kin kin = door ? Kin.Plate : Place.Beams;
+            bool made = kin == Kin.Plate || kin == Kin.Truss || kin == Kin.Tower;
+            Stuff stuff = Place.Stuff(kin, null, trim);
+            var w = new Works(door ? Place.Stuff(Kin.Truss, null, trim) : stuff);
+            w.Turned = rot;
+            // What drifts turns with its own roots; what is driven turns in a track, and only its carriages turn with it.
+            bool rooted = Riding && (spin == 0f || !made);
+            foreach (Bar b in bars)
             {
-                Vector2 p = Vector2.Lerp(a, b, (i + 0.5f) / n);
-                Add("Brace", box, new Color(0.75f, 0.55f, 0.12f), new Color(0.3f, 0.2f, 0.02f), (Vector3)p + new Vector3(0f, 0f, -0.09f), deg + 45f, new Vector3(half * 1.9f, 0.035f, 0.02f));
+                w.Beam(b.A, b.B, b.Half, rooted && !door, Place.Far);
+                Vector2 d = (b.B - b.A).normalized, n = new Vector2(-d.y, d.x) * b.Half;
+                float deg = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
+                if (!Riding) for (int k = -1; k <= 1; k += 2) w.Strut(Works.Hot, b.A + n * (k * 0.97f), b.B + n * (k * 0.97f), 0.012f, 0.1f);
+                if (rooted && !door) continue;
+                for (int e = 0; e < 2; e++)
+                {
+                    Vector2 end = e == 0 ? b.A : b.B;
+                    if (end.magnitude > 1f) w.Box(Works.Body, end, deg, new Vector3(0.14f, b.Half * 3.2f, 0.34f)).Box(Works.Dark, end + d * (e == 0 ? 0.09f : -0.09f), deg, new Vector3(0.06f, b.Half * 2.5f, 0.26f));
+                }
             }
+            if (door)
+            {
+                w.Put(Works.Dark, MeshKit.Prism(10, 0.2f, 0.36f), Vector3.zero, Quaternion.identity, Vector3.one);
+                w.Put(Works.Body, MeshKit.Prism(10, 0.14f, 0.14f), new Vector3(0f, 0f, -0.24f), Quaternion.identity, Vector3.one);
+                w.Put(Works.Hot, MeshKit.Octa(0.05f, 0.05f, 0.04f), new Vector3(0f, 0f, -0.35f), Quaternion.identity, Vector3.one);
+            }
+            w.Done("Bars", pivot);
+            if (!Riding) return;
+            if (door) new Works(stuff).Frame(Place.Reach, Place.Open).Done("Frame", transform);
+            else if (made && spin != 0f) new Works(stuff).Track(Place.Far, Random.value).Done("Track", transform);
+            if (kin == Kin.Hull || kin == Kin.Crystal || !made) new Works(Place.Stuff(Place.Natural)).Strays(26, 2.75f, 4.2f).Done("Strays", transform).GetComponent<Forged>().Drift = spin >= 0f ? 4f : -4f;
         }
 
-        void Add(string name, Mesh mesh, Color color, Color glow, Vector3 at, float deg, Vector3 scale)
+        protected override void Settle()
         {
-            bool unlit = color.maxColorComponent > 1f;
-            GameObject go = MeshKit.Make(name, mesh, unlit ? Look.Glow(color / color.maxColorComponent, color.maxColorComponent) : Look.Lit(color, 0.25f), pivot);
-            go.transform.localPosition = at;
-            go.transform.localRotation = Quaternion.Euler(0f, 0f, deg);
-            go.transform.localScale = scale;
-            renderers.Add(go.GetComponent<MeshRenderer>());
-            colors.Add(color);
-            glows.Add(glow);
-        }
-
-        void Show()
-        {
-            float f = FadeAt(z) * Mathf.Clamp01(age / 0.4f), dim = PassDim(z), key = f * dim;
-            if (Mathf.Abs(key - shown) < 0.01f) return;
-            shown = key;
-            for (int i = 0; i < renderers.Count; i++) Look.Fade(renderers[i], DimGlow(colors[i], dim), glows[i] * dim, Mathf.Min(f, 0.999f));
+            base.Settle();
+            transform.localScale *= Mathf.Clamp01(0.05f + age / 0.3f);
+            if (pivot != null) pivot.localRotation = Quaternion.Euler(0f, 0f, rot * Mathf.Rad2Deg);
         }
 
         public override void Tick(float dt, Game game)
         {
-            z -= speed * dt;
+            if (!raised) Raise();
             age += dt;
             rot = Tunnel.Wrap(rot + spin * dt);
-            float scale = Mathf.Max(0.05f, Tunnel.ConeRadius(Mathf.Max(0f, z)));
-            transform.position = new Vector3(0f, 0f, z);
-            transform.localScale = Vector3.one * scale;
-            pivot.localRotation = Quaternion.Euler(0f, 0f, rot * Mathf.Rad2Deg);
-            Show();
-            if (Cross(game, z, 0.8f) == Pass.Cleared)
+            Fly(dt);
+            if (Cross(game, Depth, 0.8f) == Pass.Cleared)
             {
                 AudioHub.I.Play(Sfx.WallPass, 0.7f, 1.1f);
                 game.AddScore(points, game.Player.Position);
                 Juice.I.Shake(0.12f);
             }
-            if (z < -12f) Remove();
+            if (Past) Remove();
         }
 
         protected override bool Touches(Vector2 p, float hull) => Hits(p, hull, rot);
@@ -154,13 +150,13 @@ namespace StarGyre
         }
 
         public override bool Threatens(float angle, float within)
-            => z > -1.5f && z < speed * within
-               && Hits(new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)), 0.05f, rot + spin * Mathf.Max(0f, z) / speed);
+            => Depth > -1.5f && Depth < Rush * within
+               && Hits(new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)), 0.05f, rot + spin * Mathf.Max(0f, Depth) / Rush);
 
         public override bool ShotHits(float angle, float prevZ, float zz, Vector3 a, Vector3 b, int damage, Game game)
         {
-            if (!(prevZ <= z && zz >= z) || !Hits(new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)), 0f, rot)) return false;
-            Effects.I.Sparks(Tunnel.Point(angle, z), new Color(1f, 0.7f, 0.4f), 2);
+            if (!Meets(Depth, prevZ, zz, a, b, out Vector3 where)) return false;
+            Effects.I.Sparks(where, new Color(1f, 0.7f, 0.4f), 2);
             return true;
         }
     }

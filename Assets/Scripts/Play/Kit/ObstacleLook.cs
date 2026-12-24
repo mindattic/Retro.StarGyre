@@ -42,14 +42,14 @@ namespace StarGyre
         static Material halo;
 
         /// <summary>A box len by half * 2, centred on its transform and lying along its x.</summary>
-        public static void Bar(Transform on, ObstacleLook look, float len, float half, float depth, List<Mesh> made, List<MeshRenderer> edges)
+        public static void Bar(Transform on, ObstacleLook look, float len, float half, float depth, List<Mesh> made, List<MeshRenderer> edges, bool body = true)
         {
             bool rough = look.Skin == Skin.Stone || look.Skin == Skin.Crystal;
             int nu = rough ? Mathf.Clamp(Mathf.RoundToInt(len / 0.13f), 2, 24) : 1, nv = rough ? Mathf.Clamp(Mathf.RoundToInt(half * 2f / 0.13f), 2, 10) : 1;
-            Plate(on, look, nu, nv, depth, (u, v) => new Vector2((u - 0.5f) * len, (v - 0.5f) * half * 2f), made);
+            if (body) Plate(on, look, nu, nv, depth, (u, v) => new Vector2((u - 0.5f) * len, (v - 0.5f) * half * 2f), made);
             Mesh box = MeshKit.Box(Vector3.one);
             float front = -depth * 0.5f;
-            if (!rough)
+            if (!rough && body)
             {
                 int n = Mathf.Clamp(Mathf.RoundToInt(len / Mathf.Max(0.24f, half)), 1, 14);
                 for (int i = 0; i < n; i++)
@@ -62,24 +62,24 @@ namespace StarGyre
             Material hot = Look.Glow(look.Edge, 2.8f);
             for (int s = -1; s <= 1; s += 2)
             {
-                edges.Add(Lay(on, "Edge", box, hot, new Vector3(0f, half * s, front), 0f, new Vector3(len, 0.024f, 0.06f)));
-                edges.Add(Lay(on, "End", box, hot, new Vector3(len * 0.5f * s, 0f, front), 90f, new Vector3(half * 2f, 0.024f, 0.06f)));
+                edges.Add(Lay(on, "Edge", box, hot, new Vector3(0f, half * s, front), 0f, new Vector3(len, 0.01f, body ? 0.05f : 0.012f)));
+                edges.Add(Lay(on, "End", box, hot, new Vector3(len * 0.5f * s, 0f, front), 90f, new Vector3(half * 2f, 0.01f, body ? 0.05f : 0.012f)));
             }
         }
 
         /// <summary>A slice of a ring about its transform, half radians either side of its x.</summary>
-        public static void Slice(Transform on, ObstacleLook look, float inner, float outer, float half, float depth, List<Mesh> made, List<MeshRenderer> edges)
+        public static void Slice(Transform on, ObstacleLook look, float inner, float outer, float half, float depth, List<Mesh> made, List<MeshRenderer> edges, bool body = true)
         {
             bool rough = look.Skin == Skin.Stone || look.Skin == Skin.Crystal;
             int nu = Mathf.Max(2, Mathf.RoundToInt(half * 2f * 8f)), nv = rough ? Mathf.Clamp(Mathf.RoundToInt((outer - inner) / 0.15f), 2, 8) : 1;
-            Plate(on, look, nu, nv, depth, (u, v) =>
+            if (body) Plate(on, look, nu, nv, depth, (u, v) =>
             {
                 float a = (u - 0.5f) * 2f * half, r = Mathf.Lerp(inner, outer, v);
                 return new Vector2(Mathf.Cos(a) * r, Mathf.Sin(a) * r);
             }, made);
             Mesh box = MeshKit.Box(Vector3.one);
             float front = -depth * 0.5f, mid = (inner + outer) * 0.5f, reach = outer - inner;
-            if (!rough)
+            if (!rough && body)
                 for (int i = 1, n = Mathf.RoundToInt(half * 2f / 0.4f); i < n; i++)
                 {
                     float a = ((float)i / n - 0.5f) * 2f * half;
@@ -87,7 +87,7 @@ namespace StarGyre
                 }
             if (half > Mathf.PI - 0.01f) return;
             for (int s = -1; s <= 1; s += 2)
-                edges.Add(Lay(on, "Edge", box, Look.Glow(look.Edge, 2.8f), Polar(half * s, mid, front), half * s * Mathf.Rad2Deg, new Vector3(reach, 0.036f, 0.07f)));
+                edges.Add(Lay(on, "Edge", box, Look.Glow(look.Edge, 2.8f), Polar(half * s, mid, front), half * s * Mathf.Rad2Deg, new Vector3(reach, 0.012f, body ? 0.06f : 0.014f)));
         }
 
         /// <summary>A round body: a ball with a hot rim.</summary>
@@ -106,8 +106,8 @@ namespace StarGyre
         {
             if (halo == null) halo = Look.Halo(Color.white, 1f);
             Vector3 p = new Vector3(at.x, at.y, -depth * 0.5f - 0.04f - Relief(look) * 1.2f);     // proud of the lumps and spikes
-            lamps.Add(MeshKit.Child(on, "Lamp", MeshKit.Octa(0.045f, 0.045f, 0.04f), Look.Glow(Color.white, 2f), p, Vector3.zero).GetComponent<MeshRenderer>());
-            halos.Add(MeshKit.Child(on, "Lamp Glow", Look.HaloCard, halo, p + Vector3.back * 0.03f, Vector3.zero, 0.42f).GetComponent<MeshRenderer>());
+            lamps.Add(MeshKit.Child(on, "Lamp", MeshKit.Octa(0.032f, 0.032f, 0.03f), Look.Glow(Color.white, 2f), p, Vector3.zero).GetComponent<MeshRenderer>());
+            halos.Add(MeshKit.Child(on, "Lamp Glow", Look.HaloCard, halo, p + Vector3.back * 0.03f, Vector3.zero, 0.3f).GetComponent<MeshRenderer>());
         }
 
         /// <summary>How far a skin's surface stands out toward the camera.</summary>

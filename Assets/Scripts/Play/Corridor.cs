@@ -7,9 +7,10 @@ namespace StarGyre
     /// A corridor you fly down (RSG-T89): solid walls close on the ring and leave a lane, and the lane bends round it
     /// for as long as the corridor lasts. The walls are the walls: touch them and the ship is gone. A stretch can have
     /// a second lane straight across the tunnel, and a lane can come to a dead end, which leaves only the other one -
-    /// a barrel roll away, through the open middle.
+    /// a barrel roll away, through the open middle. It is one passage laid along the rail: it bends as the rail does, moves
+    /// with what is round it, and is ribbed and joined to it at every other length (RSG-T184).
     /// </summary>
-    public sealed class Corridor : Hazard
+    public sealed class Corridor : Fixture
     {
         const float Step = 4f;                      // each slab's length along the tunnel
         const float Inner = 0.84f, Outer = 1.5f;    // the walls' reach across the ring, in units of the cone's radius
@@ -27,10 +28,12 @@ namespace StarGyre
         }
 
         readonly List<Slab> slabs = new List<Slab>();
-        float head, speed;                          // head: depth of the corridor's mouth
+        float speed;                                // at which its lengths were cut
+        float head => Depth;                        // depth of the corridor's mouth
         float centre;
         int lastHalf = 72;
         Color wall, edge;
+        Transform mouth;
         bool touched;
 
         static readonly Dictionary<int, Mesh> walls = new Dictionary<int, Mesh>(), edgesOne = new Dictionary<int, Mesh>();
@@ -42,10 +45,10 @@ namespace StarGyre
             go.transform.SetParent(parent, false);
             var c = go.AddComponent<Corridor>();
             c.centre = startAngle;
-            c.speed = speed;
-            c.wall = wall;
+            c.Join(speed);
+            c.speed = c.Rush;           // a second of it is still a second
+            c.wall = Color.Lerp(wall, Color.white * wall.maxColorComponent * 0.7f, 0.4f);
             c.edge = edge;
-            c.head = SpawnZ;
             return c;
         }
 
@@ -76,6 +79,9 @@ namespace StarGyre
             lastHalf = halfDeg;
             return this;
         }
+
+        /// <summary>It lies along the rail length by length: the corridor itself stays put, only its lengths come on.</summary>
+        protected override void Settle() { transform.localPosition = Vector3.zero; }
 
         void Make(int half, bool twin)
         {
@@ -108,6 +114,14 @@ namespace StarGyre
             float sweep = Tunnel.TwoPi / arcs - h * 2f;
             for (int i = 0; i < arcs; i++)
                 parts.Add(new CombineInstance { mesh = MeshKit.Arc(Inner, Outer, h + i * Mathf.PI, sweep, Mathf.Max(4, Mathf.RoundToInt(sweep * 5f)), 0.9f), transform = Matrix4x4.identity });
+            // A rib at every length, standing in a little less than the walls do and out into what is round it.
+            for (int i = 0; i < arcs; i++)
+            {
+                float from = h + i * Mathf.PI;
+                parts.Add(new CombineInstance { mesh = MeshKit.Arc(Outer - 0.02f, Outer + 0.22f, from - 0.02f, sweep + 0.04f, Mathf.Max(4, Mathf.RoundToInt(sweep * 5f)), 0.22f), transform = Matrix4x4.identity });
+                for (int k = 0, n = Mathf.Max(1, Mathf.RoundToInt(sweep / 0.8f)); k < n; k++)
+                    parts.Add(new CombineInstance { mesh = MeshKit.Arc(Outer, 2.5f, from + sweep * (k + 0.42f) / n, sweep * 0.16f / n, 1, 0.34f), transform = Matrix4x4.identity });
+            }
             var m = new Mesh { name = "corridor" };
             m.CombineMeshes(parts.ToArray(), true, false);
             foreach (CombineInstance p in parts) Destroy(p.mesh);
@@ -120,7 +134,7 @@ namespace StarGyre
             float h = halfDeg * Mathf.Deg2Rad;
             var parts = new CombineInstance[2];
             for (int i = 0; i < 2; i++)
-                parts[i] = new CombineInstance { mesh = MeshKit.Arc(Inner - 0.01f, Outer * 0.86f, i == 0 ? h - 0.012f : -h - 0.012f, 0.024f, 1, 0.92f), transform = Matrix4x4.identity };
+                parts[i] = new CombineInstance { mesh = MeshKit.Arc(Inner - 0.01f, Outer * 0.86f, i == 0 ? h - 0.004f : -h - 0.004f, 0.008f, 1, 0.92f), transform = Matrix4x4.identity };
             var m = new Mesh { name = "corridor edge" };
             m.CombineMeshes(parts, true, false);
             foreach (CombineInstance p in parts) Destroy(p.mesh);
@@ -136,30 +150,63 @@ namespace StarGyre
             return d > h && !(s.Twin && Mathf.PI - d < h);
         }
 
+        /// <summary>The portal it opens on: plated like a bulkhead, striped at the lane, stayed to what stands round it.</summary>
+        Transform Mouth()
+        {
+            Slab s = slabs[0];
+            float h = s.HalfDeg * Mathf.Deg2Rad;
+            int arcs = s.Twin ? 2 : 1;
+            var w = new Works(Place.Stuff(Kin.Plate, wall, edge)) { Deep = 1.4f };
+            for (int i = 0; i < arcs; i++)
+            {
+                float half = Mathf.PI / arcs - h, mid = h + half + i * Mathf.PI;
+                w.Leaf(mid, half, Inner + 0.01f, Outer + 0.2f);
+                int n = Mathf.Max(2, Mathf.RoundToInt(half * 2f / 0.6f));
+                for (int k = 0; k < n; k++)
+                {
+                    float a = mid - half + (k + 0.5f) * 2f * half / n, b = a + (k % 2 == 0 ? 0.16f : -0.16f);
+                    Vector3 from = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * (Outer + 0.15f), to = new Vector3(Mathf.Cos(b), Mathf.Sin(b), 0f) * (Place.Reach + 0.2f);
+                    w.Strut(Works.Body, from, to, 0.09f, 0.12f).Strut(Works.Dark, new Vector3(from.x, from.y, 0.14f), new Vector3(to.x, to.y, 0.5f), 0.05f, 0.05f).Strut(Works.Trim, from, Vector3.Lerp(from, to, 0.12f), 0.16f, 0.2f);
+                    w.Put(Works.Lamp, MeshKit.Octa(0.035f, 0.035f, 0.035f), from + new Vector3(0f, 0f, -0.16f), Quaternion.identity, Vector3.one);
+                }
+            }
+            return w.Done("Mouth", transform).transform;
+        }
+
         Slab testing;
         protected override bool Solid(float angle) => Blocked(testing, angle);
 
         public override void Tick(float dt, Game game)
         {
-            head -= speed * dt;
+            Fly(dt);
             PlayerShip ship = game.Player;
             float shipZ = ship.Position.z;
+            if (slabs.Count > 0)
+            {
+                if (mouth == null) mouth = Mouth();
+                float z = head - Step * 0.5f;
+                if (mouth.gameObject.activeSelf != z > Tunnel.CameraZ - 2f) mouth.gameObject.SetActive(!mouth.gameObject.activeSelf);
+                mouth.localPosition = Aside(z) + new Vector3(0f, 0f, z);
+                mouth.localRotation = Facing(z) * Quaternion.Euler(0f, 0f, slabs[0].Centre * Mathf.Rad2Deg);
+                mouth.localScale = Vector3.one * RadiusAt(z);
+            }
             for (int i = 0; i < slabs.Count; i++)
             {
                 Slab s = slabs[i];
                 float z = head + s.Along;
-                bool on = z < SpawnZ && z > -11f;
+                bool on = z < 190f && z > Tunnel.CameraZ - Step;
                 if (s.T.gameObject.activeSelf != on) s.T.gameObject.SetActive(on);
                 if (!on) continue;
-                float scale = Mathf.Max(0.05f, Tunnel.ConeRadius(Mathf.Max(0f, z)));
-                s.T.localPosition = new Vector3(0f, 0f, z);
-                s.T.localScale = new Vector3(scale, scale, Step);
+                float scale = RadiusAt(z);
+                Vector3 from = Aside(z - Step * 0.5f), to = Aside(z + Step * 0.5f);
+                s.T.localPosition = (from + to) * 0.5f + new Vector3(0f, 0f, z);
+                s.T.localRotation = Quaternion.LookRotation(to - from + new Vector3(0f, 0f, Step)) * Quaternion.Euler(0f, 0f, s.Centre * Mathf.Rad2Deg);
+                s.T.localScale = new Vector3(scale, scale, Step * 1.04f);
                 Fade(s, z);
-                if (ship.Alive && Mathf.Abs(z - shipZ) < Step * 0.5f + speed * dt * 0.5f)
+                if (ship.Alive && Mathf.Abs(z - shipZ) < Step * 0.5f + Rush * dt * 0.5f)
                 {
                     testing = s;
-                    Vector3 at = ship.Position;
-                    if (Touches(new Vector2(at.x, at.y) / scale, HullHalf / scale))
+                    if (Touches(AcrossFrom(ship.Position, z), HullHalf / scale))
                     {
                         if (SelfTest.Active && !touched)
                             Debug.Log($"[StarGyre] corridor touch: slab {i}/{slabs.Count} half {s.HalfDeg} twin {s.Twin} off {Tunnel.Delta(s.Centre, ship.Angle) * Mathf.Rad2Deg:0} rolling {ship.Rolling} bar {ship.RollReady01:0.00}");
@@ -168,7 +215,7 @@ namespace StarGyre
                     }
                 }
             }
-            if (slabs.Count == 0 || head + slabs[slabs.Count - 1].Along < -11f)
+            if (slabs.Count == 0 || head + slabs[slabs.Count - 1].Along < Tunnel.CameraZ - Step)
             {
                 if (SelfTest.Active) Debug.Log("[StarGyre] corridor " + (touched ? "hit" : "clean"));
                 if (ship.Alive && !touched)
@@ -183,7 +230,7 @@ namespace StarGyre
 
         void Fade(Slab s, float z)
         {
-            float f = FadeAt(z), dim = PassDim(z), key = f * dim;
+            float f = 0.999f, dim = PassDim(z), key = f * dim;
             if (Mathf.Abs(key - s.Shown) < 0.01f) return;
             s.Shown = key;
             Look.Fade(s.Wall, s.Base, s.Base * 0.3f, Mathf.Min(f, 0.999f));
@@ -195,7 +242,7 @@ namespace StarGyre
         {
             // Close by, the walls themselves. Further on the lane turns under you, so follow the one this angle is in,
             // slab by slab: it is only a threat if it comes to a dead end.
-            float near = speed * Mathf.Min(within, 0.35f), far = speed * Mathf.Min(within, 1.2f), lane = float.NaN;
+            float near = Rush * Mathf.Min(within, 0.35f), far = Rush * Mathf.Min(within, 1.2f), lane = float.NaN;
             foreach (Slab s in slabs)
             {
                 float z = head + s.Along;
@@ -215,8 +262,8 @@ namespace StarGyre
             foreach (Slab s in slabs)
             {
                 float z = head + s.Along;
-                if (z < speed * 0.15f) continue;
-                if (z > speed * 0.5f) break;
+                if (z < Rush * 0.15f) continue;
+                if (z > Rush * 0.5f) break;
                 return s.Twin && Mathf.Abs(Tunnel.Delta(s.Centre, angle)) > Mathf.PI * 0.5f ? Tunnel.Wrap(s.Centre + Mathf.PI) : s.Centre;
             }
             return float.NaN;
@@ -227,8 +274,9 @@ namespace StarGyre
             foreach (Slab s in slabs)
             {
                 float z = head + s.Along;
-                if (z < prevZ || z > zz || !Blocked(s, angle)) continue;
-                Effects.I.Sparks(Tunnel.Point(angle, z), edge, 2);
+                testing = s;
+                if (!Meets(z, prevZ, zz, a, b, out Vector3 where)) continue;
+                Effects.I.Sparks(where, edge, 2);
                 return true;
             }
             return false;
