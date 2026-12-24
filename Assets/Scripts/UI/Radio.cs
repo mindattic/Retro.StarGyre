@@ -77,7 +77,7 @@ namespace StarGyre
                 wasAlive = g.Player.Alive;
                 // Where one sector runs into the next, the last one's closing words are still worth hearing.
                 queue.RemoveAll(s => s.Cue != "bossDown");
-                if (stage != null) foreach (Campaign.Line l in stage.lines) Portrait.Of(Campaign.SpeakerOf(l.speaker), false);   // drawn now, not mid-fight
+                if (stage != null) foreach (Campaign.Line l in stage.lines) Portrait.Of(Campaign.SpeakerOf(l.speaker));   // loaded now, not mid-fight
                 Cue("start", 1.2f, 16f);
             }
             if (stage == null) return;
@@ -194,7 +194,7 @@ namespace StarGyre
         {
             // Machines speak on one note; people waver.
             voice.pitch = PitchOf(id) * (id == "works" ? 1f : Random.Range(0.94f, 1.07f));
-            voice.PlayOneShot(blip, 0.3f);
+            voice.PlayOneShot(blip, 0.3f * Tuning.D.voices);
         }
 
         static AudioClip MakeBlip()
@@ -213,7 +213,7 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the panel
 
-        const float Top = 82f, Face = 64f, Pad = 8f, Right = 24f;
+        const float Top = 84f, Face = 84f, Pad = 10f, Right = 32f;
         const int TextSize = 15;
         float height, heightAt;
 
@@ -232,20 +232,25 @@ namespace StarGyre
             if (height <= 0f || heightAt != tw)
             {
                 heightAt = tw;
-                height = Ui.Label(TextSize, TextAnchor.UpperLeft).CalcHeight(new GUIContent(now.Text), tw);
+                height = Ui.TextHeight(now.Text, TextSize, tw);
             }
             float ph = Mathf.Max(Face, 21f + height) + Pad * 2f;
             var panel = new Rect(w - Right - pw, Top, pw, ph);
             Color tint = now.Who.Color;
             Color A(Color c, float a) => new Color(c.r, c.g, c.b, a * alpha);
 
-            Ui.Fill(panel, A(new Color(0.02f, 0.03f, 0.07f), 0.72f));
-            Ui.Fill(new Rect(panel.xMax - 2f, panel.y, 2f, ph), A(tint, 0.9f));
+            Ui.Fill(panel, A(new Color(0.015f, 0.022f, 0.035f), 0.74f));
 
             var face = new Rect(panel.x + Pad, panel.y + Pad, Face, Face);
-            bool talking = typed < now.Text.Length && Mathf.Repeat(age * 7f, 1f) < 0.5f;
-            GUI.color = A(Color.white, 1f);
-            GUI.DrawTexture(face, Portrait.Of(now.Who, talking));
+            Portrait.Draw(face, now.Who, alpha);
+            Ui.Fill(new Rect(face.x, face.yMax - 2f, Face, 2f), A(tint, 0.9f));
+            // Their voice, as a few bars in the corner of the picture while they speak.
+            if (typed < now.Text.Length)
+                for (int i = 0; i < 4; i++)
+                {
+                    float bar = 3f + 11f * Mathf.PerlinNoise(age * 9f, i * 3.7f);
+                    Ui.Fill(new Rect(face.x + 6f + i * 4f, face.yMax - 7f - bar, 2f, bar), A(tint, 0.95f));
+                }
             // The picture tears for a moment as the signal comes in.
             if (age < 0.3f)
                 for (int i = 0; i < 4; i++)
@@ -253,244 +258,33 @@ namespace StarGyre
             GUI.color = Color.white;
 
             float x = face.xMax + Pad;
-            Ui.Text(new Rect(x, panel.y + Pad - 5f, tw, 24f), now.Who.name, 15, A(tint, 1f), TextAnchor.UpperLeft);
+            Ui.Text(new Rect(x, panel.y + Pad - 5f, tw, 24f), now.Who.name, 13, A(tint, 1f), TextAnchor.UpperLeft);
             // The words still to come are laid out unseen, so none jumps to the next line as it is typed.
             string text = typed >= now.Text.Length ? now.Text : now.Text.Substring(0, typed) + "<color=#00000000>" + now.Text.Substring(typed) + "</color>";
-            Ui.Text(new Rect(x, panel.y + Pad + 16f, tw, height + 6f), text, TextSize, A(Color.white, 0.95f), TextAnchor.UpperLeft);
+            Ui.Text(new Rect(x, panel.y + Pad + 16f, tw, height + 6f), text, TextSize, A(Color.white, 0.95f), TextAnchor.UpperLeft, FontStyle.Normal);
         }
 
         // ---------------------------------------------------------------- portraits
 
-        /// <summary>Every speaker's face, painted from a few soft-edged shapes in their own colour, mouth shut and open.</summary>
-        static class Portrait
+        /// <summary>Every speaker's picture (RSG-T183), Resources/Portraits/{id}; a plain tile in their colour without one.</summary>
+        public static class Portrait
         {
-            const int Size = 128;
-            static readonly Dictionary<string, Texture2D[]> made = new Dictionary<string, Texture2D[]>();
-            static Color[] px;
+            static readonly Dictionary<string, Texture2D> loaded = new Dictionary<string, Texture2D>();
 
-            public static Texture2D Of(Campaign.Speaker who, bool open)
+            public static Texture2D Of(Campaign.Speaker who)
             {
                 if (who == null) return null;
-                if (!made.TryGetValue(who.id, out Texture2D[] t) || t[0] == null)
-                    made[who.id] = t = new[] { Paint(who, false), Paint(who, true) };
-                return t[open ? 1 : 0];
-            }
-
-            // Shapes in a 0..1 square, y up.
-            static void Fill(float x0, float y0, float x1, float y1, Color c, System.Func<float, float, float> inside)
-            {
-                int ax = Mathf.Max(0, (int)(x0 * Size) - 1), bx = Mathf.Min(Size - 1, (int)(x1 * Size) + 1);
-                int ay = Mathf.Max(0, (int)(y0 * Size) - 1), by = Mathf.Min(Size - 1, (int)(y1 * Size) + 1);
-                for (int y = ay; y <= by; y++)
-                for (int x = ax; x <= bx; x++)
-                {
-                    float a = Mathf.Clamp01(0.5f + inside((x + 0.5f) / Size, (y + 0.5f) / Size) * Size) * c.a;
-                    if (a > 0f) px[y * Size + x] = Color.Lerp(px[y * Size + x], new Color(c.r, c.g, c.b, 1f), a);
-                }
-            }
-
-            static void Oval(float cx, float cy, float rx, float ry, Color c)
-                => Fill(cx - rx, cy - ry, cx + rx, cy + ry, c, (x, y) =>
-                { float dx = (x - cx) / rx, dy = (y - cy) / ry; return (1f - Mathf.Sqrt(dx * dx + dy * dy)) * Mathf.Min(rx, ry); });
-
-            static void Hoop(float cx, float cy, float r, float thick, Color c, float above = -1f, float below = 2f)
-                => Fill(cx - r - thick, cy - r - thick, cx + r + thick, cy + r + thick, c, (x, y) =>
-                { float d = thick * 0.5f - Mathf.Abs(Mathf.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) - r); return Mathf.Min(d, Mathf.Min(y - above, below - y)); });
-
-            static void Box(float x0, float y0, float x1, float y1, Color c)
-                => Fill(x0, y0, x1, y1, c, (x, y) => Mathf.Min(Mathf.Min(x - x0, x1 - x), Mathf.Min(y - y0, y1 - y)));
-
-            static void Line(float x0, float y0, float x1, float y1, float thick, Color c)
-                => Fill(Mathf.Min(x0, x1) - thick, Mathf.Min(y0, y1) - thick, Mathf.Max(x0, x1) + thick, Mathf.Max(y0, y1) + thick, c, (x, y) =>
-                    thick * 0.5f - Tunnel.SegmentDistance(new Vector3(x0, y0), new Vector3(x1, y1), new Vector3(x, y)));
-
-            /// <summary>A convex shape, its corners clockwise.</summary>
-            static void Poly(Color c, params float[] p)
-            {
-                float x0 = 1f, y0 = 1f, x1 = 0f, y1 = 0f;
-                for (int i = 0; i < p.Length; i += 2) { x0 = Mathf.Min(x0, p[i]); x1 = Mathf.Max(x1, p[i]); y0 = Mathf.Min(y0, p[i + 1]); y1 = Mathf.Max(y1, p[i + 1]); }
-                Fill(x0, y0, x1, y1, c, (x, y) =>
-                {
-                    float d = 1f;
-                    for (int i = 0; i < p.Length; i += 2)
-                    {
-                        int j = (i + 2) % p.Length;
-                        float ex = p[j] - p[i], ey = p[j + 1] - p[i + 1];
-                        d = Mathf.Min(d, ((x - p[i]) * ey - (y - p[i + 1]) * ex) / Mathf.Sqrt(ex * ex + ey * ey));
-                    }
-                    return d;
-                });
-            }
-
-            static void Eyes(float y, float apart, float r, Color c) { Oval(0.5f - apart, y, r, r, c); Oval(0.5f + apart, y, r, r, c); }
-            static void Mouth(float y, float half, bool open, Color c) { if (open) Oval(0.5f, y, half * 0.8f, 0.04f, c); else Line(0.5f - half, y, 0.5f + half, y, 0.02f, c); }
-            static void Shoulders(Color c, float half = 0.42f) { Oval(0.5f, 0f, half, 0.24f, c); }
-
-            static Texture2D Paint(Campaign.Speaker who, bool open)
-            {
-                px = new Color[Size * Size];
-                Color tint = who.Color;
-                Color Tone(float k) => new Color(tint.r * k, tint.g * k, tint.b * k, 1f);
-                Color Toward(Color c, float k) => Color.Lerp(c, tint, k);
-                Color ink = Tone(0.12f), dark = Tone(0.32f), mid = Tone(0.6f), pale = Toward(Color.white, 0.25f);
-                Color skin = Toward(new Color(0.95f, 0.76f, 0.62f), 0.18f), brown = Toward(new Color(0.62f, 0.4f, 0.28f), 0.18f);
-                Color grey = Toward(new Color(0.8f, 0.8f, 0.84f), 0.2f);
-                for (int y = 0; y < Size; y++)
-                    for (int x = 0; x < Size; x++) px[y * Size + x] = Tone(0.1f + 0.16f * y / Size);
-
-                switch (who.id)
-                {
-                    case "tolly":       // Captain Varga: flight helmet, visor up, breathing mask off to one side
-                        Shoulders(dark, 0.46f);
-                        Poly(mid, 0.3f, 0.1f, 0.34f, 0.26f, 0.66f, 0.26f, 0.7f, 0.1f);
-                        Oval(0.5f, 0.55f, 0.31f, 0.36f, mid);
-                        Oval(0.5f, 0.55f, 0.27f, 0.32f, dark);
-                        Oval(0.5f, 0.48f, 0.185f, 0.245f, skin);
-                        Poly(ink, 0.24f, 0.62f, 0.27f, 0.76f, 0.73f, 0.76f, 0.76f, 0.62f, 0.5f, 0.655f);
-                        Line(0.29f, 0.735f, 0.71f, 0.735f, 0.018f, tint);
-                        Eyes(0.51f, 0.085f, 0.022f, ink);
-                        Line(0.36f, 0.575f, 0.46f, 0.56f, 0.02f, ink); Line(0.54f, 0.56f, 0.64f, 0.575f, 0.02f, ink);
-                        Line(0.5f, 0.5f, 0.49f, 0.41f, 0.012f, Color.Lerp(skin, ink, 0.35f));
-                        Mouth(0.345f, 0.05f, open, ink);
-                        Box(0.19f, 0.42f, 0.27f, 0.6f, ink); Box(0.73f, 0.42f, 0.81f, 0.6f, ink); Oval(0.23f, 0.51f, 0.02f, 0.02f, tint); Oval(0.77f, 0.51f, 0.02f, 0.02f, tint);
-                        Line(0.75f, 0.42f, 0.6f, 0.29f, 0.022f, ink); Oval(0.595f, 0.29f, 0.028f, 0.022f, tint);
-                        break;
-                    case "bight":       // Commander Holt: grey hair cropped close, uniform collar, headset
-                    case "lullaby":     // the same, but the eyes are lights and the mouth is too wide
-                        bool mimic = who.id == "lullaby";
-                        Shoulders(ink, 0.46f);
-                        Box(0.42f, 0.14f, 0.58f, 0.32f, Color.Lerp(skin, ink, 0.3f));
-                        Poly(dark, 0.3f, 0.06f, 0.36f, 0.27f, 0.5f, 0.15f, 0.5f, 0.02f); Poly(dark, 0.5f, 0.02f, 0.5f, 0.15f, 0.64f, 0.27f, 0.7f, 0.06f);
-                        Line(0.36f, 0.27f, 0.5f, 0.15f, 0.016f, tint); Line(0.64f, 0.27f, 0.5f, 0.15f, 0.016f, tint);
-                        Oval(0.5f, 0.58f, 0.225f, 0.27f, grey);
-                        Oval(0.5f, 0.49f, 0.19f, 0.265f, skin);
-                        Poly(grey, 0.29f, 0.58f, 0.36f, 0.76f, 0.62f, 0.77f, 0.56f, 0.69f);
-                        Poly(grey, 0.56f, 0.69f, 0.6f, 0.76f, 0.69f, 0.64f, 0.67f, 0.57f);
-                        if (mimic) { Eyes(0.52f, 0.085f, 0.04f, Color.white); Line(0.35f, 0.35f, 0.65f, 0.35f, open ? 0.06f : 0.02f, ink); }
-                        else
-                        {
-                            Eyes(0.52f, 0.085f, 0.021f, ink);
-                            Line(0.36f, 0.58f, 0.46f, 0.57f, 0.018f, dark); Line(0.54f, 0.57f, 0.64f, 0.58f, 0.018f, dark);
-                            Line(0.36f, 0.475f, 0.44f, 0.465f, 0.009f, Color.Lerp(skin, ink, 0.35f)); Line(0.56f, 0.465f, 0.64f, 0.475f, 0.009f, Color.Lerp(skin, ink, 0.35f));
-                            Mouth(0.355f, 0.05f, open, ink);
-                        }
-                        Oval(0.29f, 0.5f, 0.035f, 0.065f, ink); Oval(0.29f, 0.5f, 0.018f, 0.035f, tint);
-                        Line(0.3f, 0.44f, 0.42f, 0.31f, 0.016f, ink); Oval(0.43f, 0.31f, 0.024f, 0.018f, tint);
-                        break;
-                    case "krill":       // Dray: salvage captain, short beard, a scar, one eye a lens
-                        Shoulders(dark, 0.48f);
-                        Poly(mid, 0.26f, 0.06f, 0.32f, 0.28f, 0.68f, 0.28f, 0.74f, 0.06f);
-                        Oval(0.5f, 0.56f, 0.24f, 0.29f, new Color(0.2f, 0.13f, 0.09f));
-                        Oval(0.5f, 0.48f, 0.215f, 0.27f, Color.Lerp(skin, brown, 0.35f));
-                        Oval(0.5f, 0.33f, 0.19f, 0.135f, new Color(0.24f, 0.15f, 0.1f));
-                        Oval(0.5f, 0.42f, 0.14f, 0.07f, Color.Lerp(skin, brown, 0.35f));
-                        Oval(0.415f, 0.54f, 0.024f, 0.022f, ink);
-                        Oval(0.59f, 0.54f, 0.062f, 0.062f, ink); Oval(0.59f, 0.54f, 0.034f, 0.034f, tint);
-                        Line(0.34f, 0.61f, 0.47f, 0.59f, 0.03f, new Color(0.2f, 0.13f, 0.09f));
-                        Line(0.62f, 0.7f, 0.66f, 0.38f, 0.012f, Color.Lerp(skin, ink, 0.45f));
-                        Mouth(0.345f, 0.06f, open, ink);
-                        break;
-                    case "voice":       // nobody yet: a shape in the static
-                        Oval(0.5f, 0f, 0.4f, 0.26f, dark); Oval(0.5f, 0.52f, 0.2f, 0.26f, dark);
-                        for (int i = 0; i < 24; i++)
-                        {
-                            float tx = 0.08f + i * 0.0365f, amp = (open ? 0.17f : 0.07f) * Mathf.Abs(Mathf.Sin(i * 1.7f) * Mathf.Cos(i * 0.6f)) + 0.012f;
-                            Line(tx, 0.46f - amp, tx, 0.46f + amp, 0.016f, tint);
-                        }
-                        break;
-                    case "jory":        // Aren Holt, found: gaunt, bearded, the collar of an old flight suit
-                        Shoulders(mid);
-                        Oval(0.5f, 0.6f, 0.235f, 0.27f, brown);
-                        Oval(0.5f, 0.48f, 0.19f, 0.27f, skin);
-                        Oval(0.5f, 0.32f, 0.165f, 0.12f, Color.Lerp(skin, brown, 0.7f));
-                        Oval(0.5f, 0.41f, 0.12f, 0.06f, skin);
-                        Poly(brown, 0.29f, 0.6f, 0.35f, 0.78f, 0.65f, 0.78f, 0.71f, 0.6f, 0.5f, 0.68f);
-                        Eyes(0.52f, 0.085f, 0.021f, ink);
-                        Line(0.36f, 0.58f, 0.46f, 0.575f, 0.02f, brown); Line(0.54f, 0.575f, 0.64f, 0.58f, 0.02f, brown);
-                        Line(0.36f, 0.46f, 0.43f, 0.44f, 0.012f, Color.Lerp(skin, ink, 0.35f)); Line(0.57f, 0.44f, 0.64f, 0.46f, 0.012f, Color.Lerp(skin, ink, 0.35f));
-                        Mouth(0.345f, 0.05f, open, ink);
-                        Poly(dark, 0.3f, 0.06f, 0.35f, 0.25f, 0.5f, 0.14f, 0.5f, 0.02f); Poly(dark, 0.5f, 0.02f, 0.5f, 0.14f, 0.65f, 0.25f, 0.7f, 0.06f);
-                        break;
-                    case "works":       // the Gyre's machines: a lamp and a grille
-                        Box(0.12f, 0.08f, 0.88f, 0.9f, dark); Box(0.17f, 0.13f, 0.83f, 0.85f, Tone(0.2f));
-                        Oval(0.5f, 0.62f, 0.17f, 0.17f, ink); Oval(0.5f, 0.62f, 0.13f, 0.13f, open ? pale : tint); Oval(0.5f, 0.62f, 0.05f, 0.05f, ink);
-                        for (int i = 0; i < 5; i++) Box(0.26f, 0.2f + i * 0.045f, 0.74f, 0.22f + i * 0.045f, open && i % 2 == 0 ? tint : mid);
-                        Oval(0.22f, 0.8f, 0.02f, 0.02f, mid); Oval(0.78f, 0.8f, 0.02f, 0.02f, mid); Oval(0.22f, 0.18f, 0.02f, 0.02f, mid); Oval(0.78f, 0.18f, 0.02f, 0.02f, mid);
-                        break;
-                    case "osk":         // Director Osk: shaven, high dark collar, an implant along one temple
-                        Shoulders(ink, 0.46f);
-                        Oval(0.5f, 0.55f, 0.2f, 0.31f, Color.Lerp(skin, grey, 0.4f));
-                        Poly(dark, 0.22f, 0.08f, 0.24f, 0.42f, 0.36f, 0.3f, 0.5f, 0.12f); Poly(dark, 0.5f, 0.12f, 0.64f, 0.3f, 0.76f, 0.42f, 0.78f, 0.08f);
-                        Line(0.24f, 0.41f, 0.5f, 0.12f, 0.014f, tint); Line(0.76f, 0.41f, 0.5f, 0.12f, 0.014f, tint);
-                        Eyes(0.55f, 0.08f, 0.021f, ink); Oval(0.58f, 0.55f, 0.009f, 0.009f, tint);
-                        Line(0.36f, 0.61f, 0.46f, 0.595f, 0.018f, ink); Line(0.54f, 0.595f, 0.64f, 0.61f, 0.018f, ink);
-                        Line(0.665f, 0.52f, 0.66f, 0.74f, 0.022f, ink); Line(0.665f, 0.55f, 0.66f, 0.72f, 0.01f, tint);
-                        Line(0.5f, 0.53f, 0.485f, 0.43f, 0.014f, Color.Lerp(skin, ink, 0.4f));
-                        Mouth(0.365f, 0.05f, open, ink);
-                        break;
-                    case "lull":        // the Shepherd: hood, closed eyes, a ring of light
-                        Hoop(0.5f, 0.6f, 0.36f, 0.03f, tint);
-                        Shoulders(mid, 0.46f);
-                        Oval(0.5f, 0.52f, 0.29f, 0.37f, mid); Oval(0.5f, 0.5f, 0.23f, 0.3f, dark); Oval(0.5f, 0.47f, 0.18f, 0.24f, brown);
-                        Hoop(0.42f, 0.53f, 0.04f, 0.018f, ink, 0.53f); Hoop(0.58f, 0.53f, 0.04f, 0.018f, ink, 0.53f);
-                        Mouth(0.35f, 0.05f, open, ink);
-                        break;
-                    case "ide":         // marshal of the Hask: faceted helm, one bright slit
-                        Poly(mid, 0.1f, 0f, 0.22f, 0.24f, 0.78f, 0.24f, 0.9f, 0f);
-                        Poly(tint, 0.44f, 0.8f, 0.5f, 1f, 0.56f, 0.8f); Poly(mid, 0.24f, 0.7f, 0.2f, 0.94f, 0.36f, 0.82f); Poly(mid, 0.64f, 0.82f, 0.8f, 0.94f, 0.76f, 0.7f);
-                        Poly(mid, 0.3f, 0.26f, 0.22f, 0.6f, 0.34f, 0.84f, 0.5f, 0.88f, 0.5f, 0.18f);
-                        Poly(dark, 0.5f, 0.88f, 0.66f, 0.84f, 0.78f, 0.6f, 0.7f, 0.26f, 0.5f, 0.18f);
-                        Poly(ink, 0.27f, 0.6f, 0.73f, 0.6f, 0.68f, 0.48f, 0.5f, 0.44f, 0.32f, 0.48f);
-                        Line(0.34f, 0.54f, 0.66f, 0.54f, 0.03f, open ? Color.white : tint);
-                        for (int i = 0; i < 3; i++) Line(0.42f, 0.36f - i * 0.05f, 0.58f, 0.36f - i * 0.05f, 0.016f, open ? tint : ink);
-                        break;
-                    case "roon":        // Admiral Roon of the Concord: peaked cap, iron-grey beard, a tired face
-                        Color navy = new Color(0.12f, 0.15f, 0.32f);
-                        Shoulders(navy, 0.47f);
-                        Box(0.12f, 0.13f, 0.26f, 0.165f, tint); Box(0.74f, 0.13f, 0.88f, 0.165f, tint);
-                        Oval(0.5f, 0.52f, 0.215f, 0.25f, grey);
-                        Oval(0.5f, 0.47f, 0.195f, 0.265f, skin);
-                        Oval(0.5f, 0.32f, 0.17f, 0.115f, grey); Oval(0.5f, 0.41f, 0.12f, 0.055f, skin);
-                        Poly(navy, 0.24f, 0.7f, 0.2f, 0.86f, 0.5f, 0.93f, 0.8f, 0.86f, 0.76f, 0.7f);
-                        Box(0.26f, 0.66f, 0.74f, 0.71f, tint); Poly(ink, 0.27f, 0.6f, 0.26f, 0.665f, 0.74f, 0.665f, 0.73f, 0.6f, 0.5f, 0.575f);
-                        Oval(0.5f, 0.79f, 0.04f, 0.045f, tint);
-                        Eyes(0.525f, 0.085f, 0.021f, ink);
-                        Line(0.36f, 0.475f, 0.44f, 0.46f, 0.01f, Color.Lerp(skin, ink, 0.4f)); Line(0.56f, 0.46f, 0.64f, 0.475f, 0.01f, Color.Lerp(skin, ink, 0.4f));
-                        Mouth(0.345f, 0.05f, open, ink);
-                        break;
-                    case "wick":        // Dray's signals officer: young, cropped hair, a full headset and boom
-                        Shoulders(mid, 0.4f);
-                        Oval(0.5f, 0.59f, 0.22f, 0.24f, new Color(0.15f, 0.1f, 0.08f));
-                        Oval(0.5f, 0.48f, 0.185f, 0.25f, brown);
-                        Eyes(0.51f, 0.082f, 0.024f, ink);
-                        Line(0.37f, 0.575f, 0.46f, 0.58f, 0.017f, ink); Line(0.54f, 0.58f, 0.63f, 0.575f, 0.017f, ink);
-                        Mouth(0.355f, 0.045f, open, ink);
-                        Hoop(0.5f, 0.54f, 0.265f, 0.035f, dark, 0.54f);
-                        Oval(0.265f, 0.5f, 0.05f, 0.09f, dark); Oval(0.735f, 0.5f, 0.05f, 0.09f, dark); Oval(0.265f, 0.5f, 0.022f, 0.045f, tint); Oval(0.735f, 0.5f, 0.022f, 0.045f, tint);
-                        Line(0.27f, 0.42f, 0.41f, 0.31f, 0.018f, dark); Oval(0.42f, 0.31f, 0.026f, 0.02f, tint);
-                        break;
-                    default:            // someone new to the script
-                        Shoulders(mid);
-                        Oval(0.5f, 0.52f, 0.21f, 0.28f, mid);
-                        Eyes(0.55f, 0.09f, 0.025f, ink);
-                        Mouth(0.38f, 0.06f, open, ink);
-                        break;
-                }
-
-                // An old screen: faint lines, and a frame in the speaker's colour.
-                for (int y = 0; y < Size; y++)
-                    for (int x = 0; x < Size; x++)
-                    {
-                        Color c = px[y * Size + x] * (y % 6 < 2 ? 0.84f : 1f);
-                        if (x < 3 || y < 3 || x >= Size - 3 || y >= Size - 3) c = tint;
-                        c.a = 1f;
-                        px[y * Size + x] = c;
-                    }
-                var t = new Texture2D(Size, Size, TextureFormat.RGBA32, true) { name = "Portrait " + who.id, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };
-                t.SetPixels(px);
-                t.Apply();
-                px = null;
+                if (!loaded.TryGetValue(who.id, out Texture2D t)) loaded[who.id] = t = Resources.Load<Texture2D>("Portraits/" + who.id);
                 return t;
+            }
+
+            public static void Draw(Rect r, Campaign.Speaker who, float alpha)
+            {
+                Texture2D t = Of(who);
+                Color old = GUI.color;
+                if (t == null) Ui.Fill(r, new Color(who.Color.r * 0.3f, who.Color.g * 0.3f, who.Color.b * 0.3f, alpha));
+                else { GUI.color = new Color(1f, 1f, 1f, alpha); GUI.DrawTexture(r, t, ScaleMode.ScaleAndCrop); }
+                GUI.color = old;
             }
         }
     }
