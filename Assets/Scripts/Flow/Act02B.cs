@@ -46,6 +46,8 @@ namespace StarGyre
         static LevelDef ShatteredMoon()
         {
             LevelDef l = StageKit.Open(16);
+            l.Theme.Scenery = Scenery.None;     // the moon itself is the place: its two faces, and open sky between them
+            l.Theme.Tunnel = Color.black;
             l.Theme.Background = new Color(0.05f, 0.05f, 0.075f);
             l.Theme.Fog = new Color(0.15f, 0.15f, 0.2f);
             l.Theme.Rock = new Color(0.46f, 0.44f, 0.49f);
@@ -79,7 +81,7 @@ namespace StarGyre
             LevelDef l = StageKit.Open(17);
             l.Theme.Background = new Color(0.065f, 0.055f, 0.13f);
             l.Theme.Fog = new Color(0.19f, 0.155f, 0.29f);
-            l.Theme.Rock = new Color(0.42f, 0.37f, 0.5f);
+            l.Theme.Rock = new Color(0.17f, 0.15f, 0.22f);      // the viaducts stand back, so that what runs on the line stands out
             l.Theme.FogEnd = 175f;
 
             l.Add(new WaveStep(new WaveSpec { Pattern = "QQKQQKQQKQQK", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.4f, FireEvery = 3.2f, ShotSpeed = 15f, TimeLimit = 14f }));
@@ -106,7 +108,7 @@ namespace StarGyre
             LevelDef l = StageKit.Open(18);
             l.Theme.Background = new Color(0.05f, 0.03f, 0.12f);
             l.Theme.Fog = new Color(0.15f, 0.085f, 0.3f);
-            l.Theme.Rock = new Color(0.36f, 0.25f, 0.62f);
+            l.Theme.Rock = new Color(0.17f, 0.165f, 0.27f);       // dull stone, so that the crystal is the only thing with colour in it
             l.Theme.FogEnd = 175f;
             // Eight places round the ring in each reef: x stands already, . is a bud that your fire wakes.
             Hazard Reef(Game g, float speed, float every, params string[] rows) => CrystalReef.Create(g, speed, every, rows);
@@ -217,14 +219,15 @@ namespace StarGyre
     /// <summary>What the five stages build with.</summary>
     static class Yard
     {
-        public static readonly Color Hot = new Color(1f, 0.26f, 0.08f), Gold = new Color(1f, 0.72f, 0.24f), Iron = new Color(0.2f, 0.2f, 0.235f), Dark = new Color(0.11f, 0.11f, 0.135f), RedPaint = new Color(0.36f, 0.12f, 0.11f), BluePaint = new Color(0.13f, 0.2f, 0.37f);
+        public static readonly Color Hot = new Color(1f, 0.26f, 0.08f), Gold = new Color(1f, 0.72f, 0.24f), Iron = new Color(0.2f, 0.2f, 0.235f), Dark = new Color(0.11f, 0.11f, 0.135f), RedPaint = new Color(0.31f, 0.085f, 0.07f), BluePaint = new Color(0.085f, 0.14f, 0.27f);
 
         public static Vector3 At(float a, float r, float z = 0f) => new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, z);
         /// <summary>Its own x along this and its own y along that; its front, at -z, then faces the camera when x runs anticlockwise.</summary>
         public static Quaternion Axes(Vector3 x, Vector3 y) => Quaternion.LookRotation(Vector3.Cross(x, y), y);
-        public static Material Plate(Color c, float tile = 3f) => Skins.Of(Surface.Plate, c, tile, 0.06f);
-        public static Material Grown(Color c, float tile = 0.4f) => Skins.Grown(Surface.Plate, c, tile, 0.08f);
-
+        public static Material Plate(Color c, float tile = 3f) => Skins.Of(Surface.Plate, c, tile * 1.9f, 0.06f);
+        /// <summary>For the bosses: broad panels, so that a hull reads as one piece of steel.</summary>
+        public static Material Armour(Color c, float tile = 2f, Color? light = null) => Skins.Of(Surface.Plate, c, tile * 2.3f, 0.06f, light);
+        
         /// <summary>A capital ship under way, bow along +z: side 0 Hask, red; side 1 Concord, blue.</summary>
         public static Transform Warship(Transform on, int side, int pick, float length)
         {
@@ -269,7 +272,7 @@ namespace StarGyre
             Vector3[] Ring(float r, float wide, float d, int n)
             {
                 float m = (a + b) * 0.5f, h = (b - a) * 0.5f * wide, j = (Forms.Hash(seed, n) - 0.5f) * deep * 0.3f, k = (Forms.Hash(seed, n + 9) - 0.5f) * h * 0.5f;
-                return new[] { At(m - h, r, d * 0.5f), At(m - h, r, -d * 0.34f + j), At(m + k, r, -d * 0.62f + j), At(m + h, r, -d * 0.34f - j), At(m + h, r, d * 0.5f), At(m, r, d * 0.6f) };
+                return new[] { At(m - h, r, d * 0.5f), At(m - h, r, -d * 0.34f + j), At(m + k, r, -d * 0.46f + j * 1.6f), At(m + h, r, -d * 0.34f - j), At(m + h, r, d * 0.5f), At(m, r, d * 0.6f) };
             }
             Forms.Loft(s, new[] { Ring(tip, 0.42f, deep * 0.45f, 1), Ring(Mathf.Lerp(tip, full, 0.5f), 0.86f, deep * 0.85f, 2), Ring(full, 1.03f, deep, 3), Ring((full + root) * 0.55f, 1.03f, deep * 1.15f, 4), Ring(root, 1.03f, deep * 0.9f, 5) });
         }
@@ -420,8 +423,10 @@ namespace StarGyre
                 {
                     void Fill(float from, float to, float tip, float full, int seed)
                     {
-                        int n = Mathf.Max(1, Mathf.RoundToInt((to - from) / 0.3f));
-                        for (int i = 0; i < n; i++) Yard.Tooth(s, Mathf.Lerp(from, to, i / (float)n), Mathf.Lerp(from, to, (i + 1f) / n), tip + 0.9f * Forms.Hash(seed, i), full, 21f + 3f * Forms.Hash(i, seed), Pitch * 1.05f, seed * 7 + i);
+                        // Slabs of every width, broken off at every length and standing at every depth.
+                        int n = Mathf.Max(1, Mathf.RoundToInt((to - from) / 0.42f));
+                        float Cut(int i) => Mathf.Lerp(from, to, (i + (i == 0 || i == n ? 0f : 0.62f * (Forms.Hash(seed, i + 50) - 0.5f))) / n);
+                        for (int i = 0; i < n; i++) Yard.Tooth(s, Cut(i), Cut(i + 1), tip + 1.5f * Forms.Hash(seed, i), full, 19f + 6f * Forms.Hash(i, seed), Pitch * (0.7f + 0.55f * Forms.Hash(i + 3, seed)), seed * 7 + i);
                     }
                     if (half == 1) { Fill(Mathf.PI, Tunnel.TwoPi, 4.5f, 6.4f, kind + 3); return; }
                     Fill(0f, gap - Half, 4.5f, 6.4f, kind);
@@ -586,7 +591,7 @@ namespace StarGyre
             {
                 at[i] -= Rail * dt;
                 if (at[i] < Gone) at[i] += Count * Long;
-                float up = i % 2 == 0 ? 1f : -1f, breath = 2.2f * Mathf.Sin(Age * 0.5f + at[i] * 0.03f), far = near >= 0f ? Mathf.Lerp(31f, 14.5f, near) : Mathf.Lerp(31f, 72f, -near);
+                float up = i % 2 == 0 ? 1f : -1f, breath = 2.2f * Mathf.Sin(Age * 0.5f + at[i] * 0.03f), far = near >= 0f ? Mathf.Lerp(25f, 14f, near) : Mathf.Lerp(25f, 72f, -near);
                 parts[i].localPosition = Bend(at[i]) + new Vector3(0f, up * (far + breath * (1f - Mathf.Abs(near))), at[i]);
                 parts[i].localRotation = Quaternion.Euler(0f, 0f, up > 0f ? 180f : 0f);
             }
@@ -682,7 +687,7 @@ namespace StarGyre
     public sealed class TwinRails : Hazard
     {
         const float First = 150f, Len = 4.2f, HalfWide = 0.4f, Low = 5.7f, Lead = 1.1f, Tail = 0.7f, Seen = 2.25f, Across = 0.62f;
-        static readonly Color Bed = new Color(0.2f, 0.18f, 0.25f), Freight = new Color(0.27f, 0.235f, 0.33f), Signal = new Color(0.25f, 1f, 0.45f), Stop = new Color(1f, 0.12f, 0.06f);
+        static readonly Color Bed = new Color(0.27f, 0.25f, 0.31f), Freight = new Color(0.4f, 0.36f, 0.42f), Signal = new Color(0.25f, 1f, 0.45f), Stop = new Color(1f, 0.12f, 0.06f);
         sealed class Crossing { public float S; public int Side; public Transform T, Train; public readonly List<Transform> Cars = new List<Transform>(); public readonly List<MeshRenderer> Lamps = new List<MeshRenderer>(); public bool Gone; }
         readonly List<Crossing> crossings = new List<Crossing>();
         readonly List<(Transform T, float S)> chunks = new List<(Transform, float)>();
@@ -792,7 +797,7 @@ namespace StarGyre
             {
                 float a = (i < 2 ? 1f : -1f) * Mathf.PI * 0.5f + (i % 2 == 0 ? 1f : -1f) * 0.98f;
                 Act01A.Weld(c.T, "signal-post-" + i, Yard.Plate(Yard.Dark, 1.4f), s => s.Beam(Yard.At(a, 10.6f, -2f), Yard.At(a, 6.9f, -2f), 0.3f).Box(Yard.At(a, 6.8f, -2f), new Vector3(1.5f, 0.9f, 0.4f), Forge.Turn(a * Mathf.Rad2Deg)));
-                c.Lamps.Add(MeshKit.Child(c.T, "Signal", MeshKit.Octa(0.42f, 0.42f, 0.2f), Look.Glow(Signal, 2f), Yard.At(a, 6.8f, -2.3f), Vector3.zero).GetComponent<MeshRenderer>());
+                c.Lamps.Add(MeshKit.Child(c.T, "Signal", MeshKit.Octa(0.3f, 0.3f, 0.2f), Look.Glow(Signal, 2f), Yard.At(a, 6.8f, -2.3f), Vector3.zero).GetComponent<MeshRenderer>());
             }
             c.Train = Smith.Node(c.T, "Train");
         }
@@ -946,7 +951,7 @@ namespace StarGyre
     /// </summary>
     public sealed class DeadTrain : StageScene
     {
-        const float Car = 21f, X = -15.5f;
+        const float Car = 21f, X = -14.6f;
         const int Deck = 3, Count = 7;
         Transform train, deck;
         MeshRenderer lamp;
@@ -1026,7 +1031,7 @@ namespace StarGyre
             for (int i = 0; i < 6; i++) frost.Thorn(new Vector3(3.4f - Forms.Hash(i), 3.9f, (i - 2.5f) * 3f), new Vector3(0f, -0.9f - Forms.Hash(i, 2), 0f), Vector3.zero, 0.14f);
             for (int i = 0; i < 3; i++) lights.Box(new Vector3(0.6f, 3.86f, (i - 1) * 5.6f), new Vector3(0.7f, 0.14f, 3.4f));
             Forms.Put(t, "Seats", seats, Yard.Plate(Yard.Dark * 1.3f, 1.4f));
-            Forms.Put(t, "Suits", suits, Look.Lit(new Color(0.42f, 0.44f, 0.5f), 0.1f));
+            Forms.Put(t, "Suits", suits, Look.Lit(new Color(0.5f, 0.53f, 0.6f), 0.22f));
             Forms.Put(t, "Visors", visors, Look.Lit(new Color(0.03f, 0.035f, 0.05f), 0f));
             Forms.Put(t, "Frost", frost, Look.Lit(new Color(0.66f, 0.76f, 0.86f), 0.16f));
             lamp = Forms.Put(t, "Strip Lights", lights, Look.Glow(new Color(0.62f, 0.85f, 1f), 1.7f)).GetComponent<MeshRenderer>();
@@ -1034,12 +1039,12 @@ namespace StarGyre
         }
 
         /// <summary>The cold light on the wall behind them, so that they stand out against it.</summary>
-        static void Backing(Transform t) => Forms.Put(t, "Lit Wall", new Sculpt().Box(new Vector3(-3.9f, 1f, 0f), new Vector3(0.1f, 5.4f, 17.6f)), Look.Lit(new Color(0.2f, 0.29f, 0.38f), 0.5f));
+        static void Backing(Transform t) => Forms.Put(t, "Lit Wall", new Sculpt().Box(new Vector3(-3.9f, 1f, 0f), new Vector3(0.1f, 5.4f, 17.6f)), Look.Lit(new Color(0.26f, 0.4f, 0.52f), 0.75f));
 
         protected override void Step(float dt)
         {
             // Fast out of the dark, slow while the open deck goes by, then away.
-            float z = head + Deck * Car, pace = z > 46f ? Mathf.Lerp(9f, 62f, Mathf.InverseLerp(46f, 92f, z)) : z > 8f ? 9f : Mathf.Lerp(9f, 70f, Mathf.InverseLerp(8f, -28f, z));
+            float z = head + Deck * Car, pace = z > 38f ? Mathf.Lerp(5.5f, 66f, Mathf.InverseLerp(38f, 80f, z)) : z > 12f ? 5.5f : Mathf.Lerp(5.5f, 72f, Mathf.InverseLerp(12f, -22f, z));
             head -= pace * dt;
             train.localPosition = new Vector3(X + 0.4f * Mathf.Sin(Age * 0.7f), -0.6f, head);
             for (int i = 0; i < train.childCount; i++) { Transform t = train.GetChild(i); float at = head + i * Car; Vector3 bend = Bend(Mathf.Max(0f, at)) * 0.35f; t.localPosition = new Vector3(bend.x, bend.y, i * Car); }
@@ -1134,12 +1139,13 @@ namespace StarGyre
                 {
                     for (int k = -2; k <= 2; k++)
                     {
-                        float a = k * 0.155f, tip = 0.52f + 0.2f * Forms.Hash(k + 2, kind) + 0.05f * Mathf.Abs(k);
-                        s.Spar(Yard.At(a * 1.05f, 1.75f, 0.06f * (k % 2)) - Vector3.right * 1.75f, Yard.At(a + 0.05f * (Forms.Hash(kind, k + 5) - 0.5f), tip, -0.05f * (k % 2)) - Vector3.right * 1.75f, 0.105f + 0.02f * Forms.Hash(k + 3, kind), k + kind * 5 + 9);
+                        float a = k * 0.155f, h = Forms.Hash(k + 2, kind), tip = 0.5f + 0.32f * h * (k == 0 ? 0.3f : 1f), z = 0.5f * (Forms.Hash(kind, k + 8) - 0.5f);
+                        s.Spar(Yard.At(a * 1.2f, 1.75f, z) - Vector3.right * 1.75f, Yard.At(a * 0.9f + 0.16f * (Forms.Hash(kind, k + 5) - 0.5f), tip, -0.05f - z * 0.4f) - Vector3.right * 1.75f, 0.075f + 0.075f * Forms.Hash(k + 3, kind), k + kind * 5 + 9);
                     }
                 });
                 Act01A.Weld(spur, "reef-dark-" + kind, Skins.Grown(Surface.Ice, Shards.Deep * 1.2f, 0.6f, 0.12f), s => { for (int k = -1; k <= 2; k++) { float a = (k - 0.5f) * 0.17f; s.Spar(Yard.At(a, 1.75f, 0.14f) - Vector3.right * 1.75f, Yard.At(a * 1.2f, 0.86f + 0.16f * Forms.Hash(k + 6, kind), 0.12f) - Vector3.right * 1.75f, 0.12f, k + 30); } });
-                Act01A.Weld(spur, "reef-tips-" + kind, Look.Glow(new Color(0.75f, 0.2f, 1f), 1.6f), s => { for (int k = -2; k <= 2; k++) { float a = k * 0.155f, tip = 0.52f + 0.2f * Forms.Hash(k + 2, kind) + 0.05f * Mathf.Abs(k); s.Spar(Yard.At(a, tip + 0.3f, -0.12f) - Vector3.right * 1.75f, Yard.At(a, tip + 0.02f, -0.11f) - Vector3.right * 1.75f, 0.018f, k + 3); } });
+                // Hot along the ridges that kill, not one to a crystal.
+                Act01A.Weld(spur, "reef-tips-" + kind, Look.Glow(new Color(0.8f, 0.18f, 0.95f), 1.5f), s => { for (int k = -1; k <= 1; k++) { float a = k * 0.26f, h = Forms.Hash(k + 4, kind); s.Spar(Yard.At(a, 1.1f + 0.2f * h, -0.14f) - Vector3.right * 1.75f, Yard.At(a * 0.8f, 0.6f + 0.18f * h, -0.17f) - Vector3.right * 1.75f, 0.026f, k + 3); } });
                 Transform bud = r.Bud[i] = Smith.Node(at, "Bud");
                 Act01A.Weld(bud, "reef-bud", Skins.Grown(Surface.Ice, Shards.Violet, 0.5f, 0.2f), s => { for (int k = -2; k <= 2; k++) s.Spar(Yard.At(k * 0.13f, 1.72f), Yard.At(k * 0.1f, 1.3f + 0.1f * Mathf.Abs(k)), 0.07f, k + 14); });
                 Act01A.Weld(bud, "reef-bud-light", Look.Glow(Shards.Cyan, 1.5f), s => { for (int k = -1; k <= 1; k++) s.Spar(Yard.At(k * 0.07f, 1.44f, -0.1f), Yard.At(k * 0.05f, 1.26f + 0.05f * Mathf.Abs(k), -0.1f), 0.026f, k + 4); });
@@ -1311,7 +1317,7 @@ namespace StarGyre
                 s.T = Smith.Node(live.transform, "Ship of the Line");
                 Transform hull = Yard.Warship(s.T, side, i / 2 + 2, len);
                 hull.localRotation = Quaternion.Euler(0f, 180f, side == 0 ? 14f : -14f) * hull.localRotation;
-                s.White = MeshKit.Child(s.T, "Truce Light", Look.HaloCard, Look.Halo(Color.white, 1f), new Vector3(side == 0 ? 5f : -5f, 5f, -9f), Vector3.zero, 9f).GetComponent<MeshRenderer>();
+                s.White = MeshKit.Child(s.T, "Truce Light", Look.HaloCard, Look.Halo(Color.white, 1f), new Vector3(side == 0 ? 5f : -5f, 5f, -9f), Vector3.zero, 5f).GetComponent<MeshRenderer>();
                 s.White.enabled = false;
                 live.ships.Add(s);
             }
@@ -1347,7 +1353,7 @@ namespace StarGyre
         {
             foreach (Ship s in ships)
             {
-                s.Z -= Rail * 0.42f * dt;
+                s.Z -= Rail * (Age < 3.5f ? 1.3f : 0.42f) * dt;
                 if (s.Z < Gone) s.Z += Each * Apart;
                 s.T.localPosition = Bend(Mathf.Max(0f, s.Z)) * 0.8f + new Vector3((s.Side == 0 ? -1f : 1f) * s.X, s.Y + 0.8f * Mathf.Sin(Age * 0.4f + s.X), s.Z);
                 // The order runs down the line from the far end.
@@ -1412,16 +1418,16 @@ namespace StarGyre
             Obstacle.Motion way = Obstacles.Turning(spin);
             float at = turn + (red ? 0f : Mathf.PI * 0.5f);
             for (int side = 0; side < 2; side++)
-                for (int k = 0; k < 6; k++)
+                for (int k = 0; k < 7; k++)
                 {
-                    // Four on the ring, two inside them.
-                    float a = at + side * Mathf.PI + (k < 4 ? (k - 1.5f) * 0.385f : (k - 4.5f) * 0.6f), r = k < 4 ? 1f : 0.62f;
+                    // Four on the ring, three behind them in the gaps.
+                    float a = at + side * Mathf.PI + (k < 4 ? (k - 1.5f) * 0.385f : (k - 5f) * 0.46f), r = k < 4 ? 1f : 0.63f;
                     o.Ball(new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r, k < 4 ? 0.15f : 0.13f, way);
                 }
             o.Dress((on, i) =>
             {
                 foreach (Transform t in on) if (t.name == "Edge" || t.name == "End") t.localScale = Vector3.zero;
-                float size = i % 6 < 4 ? 1f : 0.86f;
+                float size = i % 7 < 4 ? 1f : 0.86f;
                 Shell(on, c).localScale = Vector3.one * size;
             }, true);
             return o;
@@ -1431,9 +1437,15 @@ namespace StarGyre
         public static Transform Shell(Transform on, int c)
         {
             Transform shell = Smith.Node(on, "Shell");
-            Act01A.Weld(shell, "shell-case-" + c, Skins.Grown(Surface.Plate, Case[c] * 1.2f, 0.3f, 0.1f), s => s.Lathe(new[] { new Vector2(0f, 0.36f), new Vector2(0.06f, 0.27f), new Vector2(0.115f, 0.13f), new Vector2(0.14f, -0.02f), new Vector2(0.14f, -0.2f), new Vector2(0.1f, -0.27f), new Vector2(0f, -0.27f) }, 9, Vector3.zero, Quaternion.Euler(-90f, 0f, 0f)));
-            Act01A.Weld(shell, "shell-band-" + c, Look.Glow(Fire[c], 2f), s => s.Lathe(new[] { new Vector2(0.12f, 0.12f), new Vector2(0.153f, 0.05f), new Vector2(0.153f, -0.02f), new Vector2(0.13f, -0.06f) }, 9, Vector3.zero, Quaternion.Euler(-90f, 0f, 0f)).Lathe(new[] { new Vector2(0f, 0.37f), new Vector2(0.045f, 0.3f), new Vector2(0.05f, 0.27f) }, 7, Vector3.zero, Quaternion.Euler(-90f, 0f, 0f)));
-            Act01A.Weld(shell, "shell-tail-" + c, Look.Glow(Fire[c], 1.6f), s => s.Tube(new[] { new Vector3(0f, 0f, 0.26f), new Vector3(0f, 0f, 0.6f), new Vector3(0f, 0f, 2.1f) }, new[] { 0.085f, 0.075f, 0f }, 6));
+            Act01A.Weld(shell, "shell-case-" + c, Skins.Grown(Surface.Plate, Case[c] * 1.2f, 0.63f, 0.1f), s => s.Lathe(new[] { new Vector2(0f, 0.36f), new Vector2(0.06f, 0.27f), new Vector2(0.115f, 0.13f), new Vector2(0.14f, -0.02f), new Vector2(0.14f, -0.2f), new Vector2(0.1f, -0.27f), new Vector2(0f, -0.27f) }, 9, Vector3.zero, Quaternion.Euler(-90f, 0f, 0f)));
+            // Four hot seams from the nose to the shoulder, the fuse, and fins: from ahead a cross with a dark body, never a ring.
+            Act01A.Weld(shell, "shell-seams-" + c, Look.Glow(Fire[c], 1.8f), s =>
+            {
+                for (int k = 0; k < 4; k++) { float a = k * Mathf.PI * 0.5f + 0.78f; s.Beam(Yard.At(a, 0.03f, -0.345f), Yard.At(a, 0.085f, -0.24f), 0.018f).Beam(Yard.At(a, 0.085f, -0.24f), Yard.At(a, 0.142f, -0.02f), 0.018f).Beam(Yard.At(a, 0.142f, -0.02f), Yard.At(a, 0.144f, 0.2f), 0.02f); }
+                s.Rod(new Vector3(0f, 0f, -0.32f), new Vector3(0f, 0f, -0.4f), 0.026f, 6, 0f);
+            });
+            Act01A.Weld(shell, "shell-fins", Skins.Grown(Surface.Plate, Yard.Dark * 1.4f, 0.7f, 0.06f), s => { for (int k = 0; k < 4; k++) { float a = k * Mathf.PI * 0.5f; s.Box(Yard.At(a, 0.15f, 0.24f), new Vector3(0.1f, 0.02f, 0.16f), Forge.Turn(a * Mathf.Rad2Deg)); } });
+            Act01A.Weld(shell, "shell-tail-" + c, Look.Glow(Fire[c], 1.2f), s => s.Tube(new[] { new Vector3(0f, 0f, 0.26f), new Vector3(0f, 0f, 0.4f), new Vector3(0f, 0f, 0.95f) }, new[] { 0.07f, 0.055f, 0f }, 6));
             return shell;
         }
     }
@@ -1470,7 +1482,7 @@ namespace StarGyre
         {
             for (int i = 0; i < Count; i++)
             {
-                at[i].z -= Rail * 0.7f * dt;
+                at[i].z -= Rail * (Age < 3f ? 1.5f : 0.7f) * dt;
                 if (at[i].z < Gone) at[i].z += Span;
                 float slide = (at[i].z - 55f) * -0.1f;       // sliding all the time, and level with the lane when it is abreast of you
                 hulks[i].localPosition = at[i] + (Vector3)(Fallen.Way * slide) + Bend(Mathf.Max(0f, at[i].z)) * 0.7f;
@@ -1499,18 +1511,31 @@ namespace StarGyre
             Obstacle o = Obstacle.Create(parent, name, look, speed, 0.4f, 200);
             int seed = count++ % 2;
             o.Bar(Side * off - Way * length * 0.5f, Side * off + Way * length * 0.5f, half, Slide);
-            o.Dress((on, i) => hang(on, seed, half, length * 0.5f), true);
+            o.Dress((on, i) => { foreach (Transform t in on) if (t.name == "Edge" || t.name == "End") t.localScale = Vector3.zero; hang(on, seed, half, length * 0.5f); Torn(on, name, half, length * 0.5f); }, true);
             return o;
         }
 
-        static Material Paint(int seed, float mul = 1f) => Skins.Grown(Surface.Plate, (seed == 0 ? Yard.RedPaint : Yard.BluePaint) * (1.05f * mul), 0.42f, 0.09f);
+        /// <summary>Where its plate tore it is still hot: ragged, along both flanks and across the ends. Up to there it kills.</summary>
+        static void Torn(Transform on, string name, float w, float h) => Act01A.Weld(on, name + " torn edge", Look.Glow(Yard.Hot, 1.5f), s =>
+        {
+            const int n = 15;
+            for (int e = -1; e <= 1; e += 2)
+                for (int k = 0; k < n; k++)
+                {
+                    float a = Forms.Hash(k, e + 3), b = Forms.Hash(k + 1, e + 3), x = Mathf.Lerp(-h, h, (float)k / n), y = Mathf.Lerp(-h, h, (k + 1f) / n);
+                    if (a < 0.22f) continue;
+                    s.Beam(new Vector3(x, e * w * (0.88f + 0.12f * a), -0.05f), new Vector3(y, e * w * (0.88f + 0.12f * b), -0.05f), 0.012f + 0.014f * a);
+                }
+        });
+
+        static Material Paint(int seed, float mul = 1f) => Skins.Grown(Surface.Plate, (seed == 0 ? Yard.RedPaint : Yard.BluePaint) * (1.25f * mul), 0.88f, 0.09f);
 
         static Vector3[] Ring(float x, float w, float d) => new[] { new Vector3(x, w, 0.4f * d), new Vector3(x, w, -0.4f * d), new Vector3(x, w * 0.5f, -d), new Vector3(x, -w * 0.5f, -d), new Vector3(x, -w, -0.4f * d), new Vector3(x, -w, 0.4f * d), new Vector3(x, 0f, 0.8f * d) };
 
         /// <summary>A keel with its frames still on it.</summary>
         public static Obstacle Keel(Transform parent, float off, float speed) => Piece(parent, "Falling Keel", off, speed, 0.17f, 3.3f, (on, n, w, h) =>
         {
-            Act01A.Weld(on, "fall-keel", Skins.Grown(Surface.Plate, Yard.Iron * 1.1f, 0.4f, 0.08f), s =>
+            Act01A.Weld(on, "fall-keel", Skins.Grown(Surface.Plate, Yard.Iron * 1.1f, 0.84f, 0.08f), s =>
             {
                 Forms.Loft(s, new[] { Ring(-h, w * 0.2f, 0.05f), Ring(-h * 0.8f, w * 0.72f, 0.13f), Ring(h * 0.7f, w * 0.78f, 0.14f), Ring(h, w * 0.3f, 0.06f) });
                 for (int i = 0; i < 11; i++) { float x = Mathf.Lerp(-h * 0.86f, h * 0.86f, i / 10f), tall = w * (0.95f + 0.1f * (i % 2)); s.Beam(new Vector3(x, 0f, 0.02f), new Vector3(x + 0.03f, tall, 0.2f), 0.055f).Beam(new Vector3(x, 0f, 0.02f), new Vector3(x + 0.03f, -tall, 0.2f), 0.055f); }
@@ -1528,7 +1553,7 @@ namespace StarGyre
                 for (int i = 0; i < 5; i++) for (int e = -1; e <= 1; e += 2) s.Box(new Vector3(Mathf.Lerp(-h * 0.8f, h * 0.6f, i / 4f), e * w * (0.6f - 0.04f * i), -0.23f + 0.012f * i), new Vector3(0.36f, w * 0.5f, 0.05f), Quaternion.Euler(-e * 22f, 0f, 0f));
                 s.Box(new Vector3(-h * 0.52f, 0f, -0.34f), new Vector3(0.42f, 0.26f, 0.16f)).Box(new Vector3(-h * 0.48f, 0f, -0.44f), new Vector3(0.2f, 0.36f, 0.06f));
             });
-            Act01A.Weld(on, "fall-bow-torn", Skins.Grown(Surface.Plate, Yard.Dark * 1.2f, 0.4f, 0.06f), s => { for (int i = 0; i < 7; i++) { float y = (i - 3) * w * 0.28f; s.Thorn(new Vector3(-h * 0.96f, y, -0.1f + 0.05f * (i % 3)), new Vector3(-0.16f - 0.16f * Forms.Hash(i, 2), 0f, 0f), new Vector3(0f, 0.05f, -0.08f), 0.045f); } });
+            Act01A.Weld(on, "fall-bow-torn", Skins.Grown(Surface.Plate, Yard.Dark * 1.2f, 0.84f, 0.06f), s => { for (int i = 0; i < 7; i++) { float y = (i - 3) * w * 0.28f; s.Thorn(new Vector3(-h * 0.96f, y, -0.1f + 0.05f * (i % 3)), new Vector3(-0.16f - 0.16f * Forms.Hash(i, 2), 0f, 0f), new Vector3(0f, 0.05f, -0.08f), 0.045f); } });
             Act01A.Weld(on, "fall-bow-fire", Look.Glow(new Color(1f, 0.42f, 0.1f), 1.7f), s => { for (int i = 0; i < 6; i++) s.Box(new Vector3(-h * 1.005f, (i - 2.5f) * w * 0.3f, -0.05f + 0.07f * (i % 2)), new Vector3(0.05f, 0.09f, 0.1f), Forge.Turn(i * 40f)); for (int i = 0; i < 4; i++) s.Box(new Vector3(h * (0.1f + 0.14f * i), w * (0.93f - 0.1f * i), -0.12f), new Vector3(0.08f, 0.02f, 0.03f)); });
         });
 
@@ -1540,7 +1565,7 @@ namespace StarGyre
                 Forms.Loft(s, new[] { Ring(-h * 0.98f, w * 0.4f, 0.12f), Ring(-h * 0.55f, w * 0.92f, 0.22f), Ring(h * 0.3f, w * 0.86f, 0.22f), Ring(h * 0.62f, w * 0.7f, 0.18f) });
                 for (int i = 0; i < 4; i++) s.Box(new Vector3(-h * 0.5f + 0.34f * i, 0f, -0.25f), new Vector3(0.24f, w * 1.3f, 0.07f), Quaternion.Euler(0f, 9f, 0f));
             });
-            Act01A.Weld(on, "fall-nozzles", Skins.Grown(Surface.Plate, Yard.Dark * 1.5f, 0.3f, 0.08f), s => { for (int i = -1; i <= 1; i++) s.Lathe(new[] { new Vector2(0.05f, 0f), new Vector2(0.075f, 0.02f), new Vector2(0.115f, 0.44f), new Vector2(0.09f, 0.46f), new Vector2(0.05f, 0.2f) }, 10, new Vector3(h * 0.6f, i * w * 0.6f, -0.05f * (i == 0 ? 2 : 0)), Quaternion.Euler(0f, 0f, -90f)); });
+            Act01A.Weld(on, "fall-nozzles", Skins.Grown(Surface.Plate, Yard.Dark * 1.5f, 0.63f, 0.08f), s => { for (int i = -1; i <= 1; i++) s.Lathe(new[] { new Vector2(0.05f, 0f), new Vector2(0.075f, 0.02f), new Vector2(0.115f, 0.44f), new Vector2(0.09f, 0.46f), new Vector2(0.05f, 0.2f) }, 10, new Vector3(h * 0.6f, i * w * 0.6f, -0.05f * (i == 0 ? 2 : 0)), Quaternion.Euler(0f, 0f, -90f)); });
             Act01A.Weld(on, "fall-drive-fire", Look.Glow(new Color(1f, 0.5f, 0.16f), 1.8f), s => { for (int i = -1; i <= 1; i++) s.Lathe(new[] { new Vector2(0f, 0f), new Vector2(0.066f, 0.02f), new Vector2(0f, 0.32f) }, 8, new Vector3(h * 0.74f, i * w * 0.6f, -0.05f * (i == 0 ? 2 : 0)), Quaternion.Euler(0f, 0f, -90f)); });
         });
     }
@@ -1551,7 +1576,7 @@ namespace StarGyre
     /// </summary>
     public sealed class CrewsCutting : StageScene
     {
-        const float X = -13.5f;
+        const float X = -11.5f;
         Transform pair;
         readonly Transform[] turrets = new Transform[2], arms = new Transform[4];
         readonly MeshRenderer[] beams = new MeshRenderer[2];
@@ -1568,19 +1593,17 @@ namespace StarGyre
         void Raise()
         {
             Transform p = pair = Smith.Node(transform, "Locked Ships");
+            p.localScale = Vector3.one * 1.3f;
             // Far hull red, near hull blue, crushed together along the seam the crews are working on.
             for (int e = 0; e < 2; e++)
             {
                 Transform t = Smith.Node(p, e == 0 ? "Hask Hull" : "Concord Hull");
                 t.localRotation = Quaternion.Euler(e == 0 ? 7f : -5f, e == 0 ? 6f : -9f, 0f);
-                float x = e == 0 ? -7f : -1.4f, y = e == 0 ? -6.4f : -9.6f;
-                Sculpt hull = new Sculpt(), armour = new Sculpt(), ports = new Sculpt();
-                Vector3[] F(float at, float k) => new[] { new Vector3(x - 6f * k, y - 5f * k, at), new Vector3(x + 5f * k, y - 5f * k, at), new Vector3(x + 6.4f * k, y, at), new Vector3(x + 4.4f * k, y + 4.8f * k, at), new Vector3(x - 4.4f * k, y + 4.8f * k, at), new Vector3(x - 6.4f * k, y, at) };
-                Forms.Loft(hull, new[] { F(-20f, e == 0 ? 0.25f : 0.8f), F(-12f, 0.92f), F(12f, 1f), F(24f, e == 0 ? 0.9f : 0.3f) });
-                for (int i = 0; i < 9; i++) { float at = (i - 4) * 3.4f; armour.Box(new Vector3(x, y + 4.9f, at), new Vector3(8f, 0.3f, 3f), Quaternion.Euler(3f * (Forms.Hash(i, e) - 0.5f), 0f, 0f)).Box(new Vector3(x + 5.6f, y + 2.5f, at), new Vector3(0.5f, 5f, 3.1f), Quaternion.Euler(0f, 0f, 24f)); if (i % 2 == 0) ports.Box(new Vector3(x + 6.35f, y - 0.6f, at), new Vector3(0.3f, 0.4f, 1f)); }
-                Forms.Put(t, "Hull", hull, Yard.Plate(e == 0 ? Yard.RedPaint : Yard.BluePaint, 3.4f));
-                Forms.Put(t, "Armour", armour, Yard.Plate((e == 0 ? Yard.RedPaint : Yard.BluePaint) * 0.74f, 2.6f));
-                Forms.Put(t, "Ports", ports, Look.Glow(e == 0 ? new Color(1f, 0.45f, 0.2f) : new Color(0.4f, 0.75f, 1f), 1.5f));
+                // Set by its size, so that whichever ship it is the crews' deck lies on its back.
+                Transform hull = Yard.Warship(t, e, e == 0 ? 3 : 1, e == 0 ? 52f : 46f);
+                hull.localRotation = Quaternion.Euler(0f, e == 0 ? 8f : 172f, e == 0 ? -8f : 6f) * hull.localRotation;
+                Bounds size = Yard.Size(hull);
+                hull.localPosition += e == 0 ? new Vector3(-5.5f - size.center.x - size.extents.x * 0.35f, 0.5f - size.max.y, 9f - size.center.z) : new Vector3(1.5f - size.center.x, -4.4f - size.max.y, -2f - size.center.z);
                 // Its turret, above the work.
                 Transform g = turrets[e] = Smith.Node(p, "Turret", new Vector3(e == 0 ? -8.6f : -5.4f, e == 0 ? 1.2f : -2.6f, e == 0 ? 9f : -11.5f));
                 Forms.Put(p, "Barbette", new Sculpt().Lathe(new[] { new Vector2(2.3f, -4f), new Vector2(2.1f, 0f), new Vector2(0f, 0.1f) }, 10, g.localPosition, Quaternion.identity), Yard.Plate(Yard.Iron, 2.2f));
@@ -1614,7 +1637,7 @@ namespace StarGyre
         {
             float pace = z > 40f ? Mathf.Lerp(3.4f, 52f, Mathf.InverseLerp(40f, 84f, z)) : z > 14f ? 3.4f : Mathf.Lerp(3.4f, 60f, Mathf.InverseLerp(14f, -22f, z));
             z -= pace * dt;
-            pair.localPosition = new Vector3(X + 0.3f * Mathf.Sin(Age * 0.5f), 1.5f, z) + Bend(Mathf.Max(0f, z)) * 0.4f;
+            pair.localPosition = new Vector3(X + 0.3f * Mathf.Sin(Age * 0.5f), 2.5f, z) + Bend(Mathf.Max(0f, z)) * 0.4f;
             pair.localRotation = Quaternion.Euler(0f, 0f, 5f + 1.2f * Mathf.Sin(Age * 0.43f));
             for (int e = 0; e < 2; e++)
             {
