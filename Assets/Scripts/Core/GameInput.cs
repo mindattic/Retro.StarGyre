@@ -186,7 +186,7 @@ namespace StarGyre
             ConfirmPressed = confirm;
             TapPressed = tap;
             BackPressed = back;
-            PausePressed = pause;
+            PausePressed = pause && (!SelfTest.Active || SelfTest.Keyed);      // a key meant for another window doesn't stop a test
             TunerTogglePressed = tuner;
             DevSkipPressed = skip;
             CoinPressed = coin;

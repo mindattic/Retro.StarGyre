@@ -49,6 +49,7 @@ namespace StarGyre
             };
             gameObject.AddComponent<Vfx>();
             gameObject.AddComponent<Breakup>();
+            gameObject.AddComponent<Solid>();
         }
 
         Shard Get(Kind kind)

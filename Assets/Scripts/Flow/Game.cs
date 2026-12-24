@@ -458,15 +458,17 @@ namespace StarGyre
         public void PlayerHit()
         {
             if (!Player.Alive || Player.Invulnerable || InBonus || SelfTest.Spared("shot")) return;
+            if (Player.Absorb(false)) return;
             LoseShip();
         }
 
-        /// <summary>The ship ran into something solid (RSG-T88). A roll is no protection; only the respawn shield is.</summary>
+        /// <summary>The ship ran into something solid (RSG-T88). A roll is no protection; the shield takes one, and not a second soon after (RSG-T192).</summary>
         public void PlayerCrash()
         {
             if (!Player.Alive || Player.Shielded || !Player.Controllable || InBonus || SelfTest.Spared("crash")) return;
             Effects.I.Sparks(Player.Position, new Color(1f, 0.8f, 0.4f), 14);
-            if (SelfTest.Active) Debug.Log($"[StarGyre] crashed at {Player.Angle:0.00} rolling {Player.Rolling}\n{new System.Diagnostics.StackTrace(1, false)}");
+            if (SelfTest.Active) Debug.Log($"[StarGyre] crashed at {Player.Angle:0.00} rolling {Player.Rolling} shield {Player.Shield:0}\n{new System.Diagnostics.StackTrace(1, false)}");
+            if (Player.Absorb(true)) return;
             LoseShip();
         }
 

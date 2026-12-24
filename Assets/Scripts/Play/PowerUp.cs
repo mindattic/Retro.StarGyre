@@ -6,12 +6,14 @@ namespace StarGyre
     /// A power-up capsule (RSG-T68): it rides out of the vanishing point along its angle like a rock, spinning and
     /// pulsing, and you shoot it to collect it. Each one moves the gun one step up the ladder - single laser, twin
     /// laser, plasma - and wears the colour of what it will give: green for the twin laser, blue for plasma. At
-    /// plasma already it's worth points instead. It never hurts the ship.
+    /// plasma already it strengthens the shield, in gold (RSG-T192), and once that is as strong as it gets it's worth points. It
+    /// fills shield and energy too. It never hurts the ship.
     /// </summary>
     public sealed class PowerUp : Hazard
     {
         static readonly Color TwinColor = new Color(0.35f, 1f, 0.45f);
         static readonly Color PlasmaColor = new Color(0.45f, 0.75f, 1f);
+        static readonly Color ShieldColor = new Color(1f, 0.78f, 0.3f);
         const float Radius = 0.75f;
 
         float angle, z, speed, clock;
@@ -40,7 +42,7 @@ namespace StarGyre
         }
 
         /// <summary>What shooting it now would give, from the ship's current gun.</summary>
-        static Color Gives(Game game) => game.Player.Power <= 1 ? TwinColor : PlasmaColor;
+        static Color Gives(Game game) => game.Player.Power <= 1 ? TwinColor : game.Player.Power == 2 ? PlasmaColor : ShieldColor;
 
         public override void Tick(float dt, Game game)
         {
@@ -80,16 +82,10 @@ namespace StarGyre
         {
             PlayerShip ship = game.Player;
             Color c = Gives(game);
-            if (ship.Power >= 3)
-            {
-                game.AddScore(2000, transform.position);
-                game.ShowBanner("", "PLASMA - BONUS", 1.2f);
-            }
-            else
-            {
-                ship.PowerUp();
-                game.ShowBanner("", ship.Power >= 3 ? "PLASMA" : "TWIN LASER", 1.4f);
-            }
+            bool gun = ship.Power < 3, most = !gun && ship.ShieldFull;
+            ship.PowerUp();
+            if (most) game.AddScore(2000, transform.position);
+            game.ShowBanner("", gun ? ship.WeaponName : most ? "SHIELD FULL - BONUS" : "SHIELD " + (ship.ShieldLevel + 1), 1.4f);
             Effects.I.Burst(transform.position, c, 2f, 20);
             AudioHub.I.Play(Sfx.PowerUp, 0.9f, ship.Power >= 3 ? 1.15f : 1f);
             Juice.I.Flash(c, 0.22f);

@@ -10,7 +10,7 @@ namespace StarGyre
     /// </summary>
     public sealed class Shots : MonoBehaviour
     {
-        sealed class PShot { public Transform T, Orb, Core, Halo, Trail; public float Angle, Z, Phase, MoteIn; public int Damage; public bool Plasma; }
+        sealed class PShot { public Transform T, Orb, Core, Halo, Trail; public float Angle, Z, Phase, MoteIn, Clear; public int Damage; public bool Plasma, Turn; }
         sealed class EShot { public Transform T; public Vector3 Pos, Vel; public float Size; }
 
         readonly List<PShot> player = new List<PShot>();
@@ -18,8 +18,10 @@ namespace StarGyre
         readonly Stack<PShot> pPool = new Stack<PShot>();
         readonly Stack<PShot> plasmaPool = new Stack<PShot>();
         readonly Stack<EShot> ePool = new Stack<EShot>();
+        bool turn;
         Mesh pMesh, eMesh, plasmaMesh;
         Material pMat, eMat, eCoreMat, plasmaMat, plasmaCoreMat, plasmaTrailMat, plasmaHaloMat;
+        static readonly Color SolidSpark = new Color(1f, 0.72f, 0.35f);
         static readonly Color PlasmaSpark = new Color(0.6f, 0.85f, 1f);
 
         // Plasma (RSG-T68): a ball wider than a bolt, so it also catches what sits just beside its line.
@@ -66,8 +68,9 @@ namespace StarGyre
             s.Trail.localScale = new Vector3(1f, 1f, 0.01f);
             s.T.gameObject.SetActive(true);
             s.Angle = angle;
-            s.Z = 0.6f;
+            s.Z = s.Clear = 0.6f;
             s.Damage = damage;
+            s.Turn = turn = !turn;
             Orient(s);
             player.Add(s);
         }
@@ -78,8 +81,9 @@ namespace StarGyre
             PShot s = pPool.Count > 0 ? pPool.Pop() : new PShot { T = MeshKit.Make("Shot", pMesh, pMat, transform).transform };
             s.T.gameObject.SetActive(true);
             s.Angle = angle;
-            s.Z = 0.6f;
+            s.Z = s.Clear = 0.6f;
             s.Damage = damage;
+            s.Turn = turn = !turn;
             Orient(s);
             player.Add(s);
         }
@@ -147,6 +151,21 @@ namespace StarGyre
                     spent = game.ResolvePlayerShot(l, prevZ, s.Z, Tunnel.Point(l, prevZ), Tunnel.Point(l, s.Z), s.Damage)
                          || game.ResolvePlayerShot(r, prevZ, s.Z, Tunnel.Point(r, prevZ), Tunnel.Point(r, s.Z), s.Damage);
                 }
+                if (!spent && (s.Turn = !s.Turn))
+                {
+                    // Rock, columns, hulls: a shot ends where the scenery begins (RSG-T185). Each is tried every other frame,
+                    // over all it has covered since, and a little on for what the scenery itself has moved.
+                    Vector3 from = Tunnel.Point(s.Angle, s.Clear), to = Tunnel.Point(s.Angle, Mathf.Min(s.Z + 1f, Tunnel.FarZ));
+                    s.Clear = s.Z;
+                    if (Solid.Hit(from, to, out Vector3 at, out Vector3 face, out Transform on))
+                    {
+                        Vfx.I.Impact(at, s.Plasma);
+                        Effects.I.Sparks(at + face * 0.2f, SolidSpark, s.Plasma ? 6 : 3);
+                        Solid.Scorch(at, face, on, s.Plasma ? 2.3f : 1.1f);
+                        s.Z = Tunnel.FarZ;      // spent, and its own hit already shown
+                        spent = true;
+                    }
+                }
                 if (spent)
                 {
                     // Hit sparks at the impact in the shot's colour (RSG-T78): the middle of this frame's sweep is
@@ -189,7 +208,7 @@ namespace StarGyre
                     && Vector3.Distance(s.Pos, ship.Position) < 0.55f + 0.25f * s.Size)
                 {
                     // A hit that kills clears every enemy shot, this list included, so stop walking it then.
-                    if (!ship.Invulnerable) { game.PlayerHit(); if (!ship.Alive) return; }
+                    if (!ship.Invulnerable) { game.PlayerHit(); if (!ship.Alive) return; gone = true; }      // the shield stopped it
                 }
                 if (gone)
                 {

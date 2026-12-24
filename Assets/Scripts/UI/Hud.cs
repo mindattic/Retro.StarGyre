@@ -4,14 +4,14 @@ using UnityEngine;
 namespace StarGyre
 {
     /// <summary>
-    /// What is on screen in flight (RSG-T27, RSG-T182): score, ships, gun, the barrel roll's recharge, the boss's health,
+    /// What is on screen in flight (RSG-T27, RSG-T182): score, ships, gun, the shield, dodge and energy bars (RSG-T192), the boss's health,
     /// banners, score pop-ups and the hints on touch screens. Kept to hairlines and small type at the edges, so the
     /// tunnel is what you look at. Every other screen is <see cref="Menu"/>'s.
     /// </summary>
     public sealed class Hud : MonoBehaviour
     {
         const float Edge = 32f;
-        static readonly Color Ready = new Color(0.45f, 0.93f, 1f), Charging = new Color(1f, 0.72f, 0.32f);
+        static readonly Color Ready = new Color(0.45f, 0.93f, 1f), Charging = new Color(1f, 0.72f, 0.32f), ShieldFull = new Color(0.55f, 0.72f, 1f);
 
         public static string Num(long n) => n.ToString("N0", CultureInfo.InvariantCulture);
 
@@ -39,7 +39,7 @@ namespace StarGyre
             for (int i = 0; i < 3; i++) Ui.Fill(new Rect(rx - 16f - i * 20f, 62f, 16f, 3f), 2 - i < p.Power ? Ui.Accent : Ui.Line);
             Ui.Text(new Rect(rx - 240f, 54f, 172f, 18f), p.WeaponName, 12, Ui.Dim, TextAnchor.MiddleRight);
 
-            RollBar(p, h);
+            Bars(p, h);
 
             Boss b = g.Boss;
             if (b != null && b.State != Boss.St.Done)
@@ -71,20 +71,37 @@ namespace StarGyre
         }
 
         /// <summary>
-        /// The barrel roll's recharge (RSG-T87), bottom left: empty as the roll fires, filling as it charges, then lit.
-        /// Asked for too soon, it shakes red.
+        /// Shield, dodge and energy, bottom left (RSG-T87, RSG-T192). Each is one thin line that empties and fills; it says
+        /// something only when there is something to say.
         /// </summary>
-        void RollBar(PlayerShip p, float h)
+        void Bars(PlayerShip p, float h)
         {
-            float ready = !p.Alive || p.Rolling ? 0f : p.RollReady01;
-            float flash = p.RollReadyFlash01, denied = p.RollDenied01;
-            bool full = ready >= 1f;
-            float x = Edge + (denied > 0f ? Mathf.Sin(Time.unscaledTime * 70f) * 4f * denied : 0f);
             float y = h - (GameInput.I.TouchUi ? 100f : 42f);
-            Color c = Color.Lerp(full ? Color.Lerp(Ready, Color.white, flash) : Charging, Look.Danger, denied);
-            Ui.Text(new Rect(x, y - 26f, 120f, 20f), "BARREL ROLL", 12, full ? Ui.White : Ui.Dim, TextAnchor.LowerLeft);
-            Ui.Text(new Rect(x + 100f, y - 26f, 100f, 20f), p.Rolling ? "ROLLING" : full ? "READY" : denied > 0f ? "NOT YET" : "CHARGING", 12, c, TextAnchor.LowerRight);
-            Ui.Bar(new Rect(x, y, 200f, 4f), ready, c);
+            float beat = 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 7f));
+
+            float shield = p.Shield01;
+            bool down = p.Alive && shield <= 0f;
+            Color s = down || shield < 0.3f ? Color.Lerp(Ui.Line, Look.Danger, beat) : Color.Lerp(ShieldFull, Color.white, p.ShieldHit01);
+            Row("SHIELD" + (p.ShieldLevel > 0 ? " " + (p.ShieldLevel + 1) : ""), down ? "DOWN" : "", shield, s, shield >= 1f, y - 56f, Shiver(p.ShieldHit01));
+
+            float ready = !p.Alive || p.Rolling ? 0f : p.RollReady01, denied = p.RollDenied01;
+            bool full = ready >= 1f;
+            Color d = Color.Lerp(full ? Color.Lerp(Ready, Color.white, p.RollReadyFlash01) : Charging, Look.Danger, denied);
+            Row("DODGE", denied > 0f ? "NOT YET" : "", ready, d, full, y - 28f, Shiver(denied));
+
+            float energy = p.Alive ? p.Energy01 : 0f;
+            Color e = p.Overheated ? Color.Lerp(Charging, Look.Danger, beat) : energy < 0.25f ? Charging : Ready;
+            Row("ENERGY", p.Overheated ? "COOLING" : "", energy, e, energy >= 1f, y, 0f);
+        }
+
+        static float Shiver(float k) => k > 0f ? Mathf.Sin(Time.unscaledTime * 70f) * 4f * k : 0f;
+
+        static void Row(string name, string state, float fill, Color c, bool full, float y, float shift)
+        {
+            float x = Edge + shift;
+            Ui.Text(new Rect(x, y - 22f, 130f, 18f), name, 11, full ? Ui.White : Ui.Dim, TextAnchor.LowerLeft);
+            if (state.Length > 0) Ui.Text(new Rect(x + 80f, y - 22f, 100f, 18f), state, 11, c, TextAnchor.LowerRight);
+            Ui.Bar(new Rect(x, y, 180f, 4f), fill, c);
         }
 
         void TouchControls(PlayerShip p, float w, float h)
