@@ -16,7 +16,7 @@ namespace StarGyre
     ///   -quitAfter S     quit after S seconds
     ///   -timeScale X     run faster
     ///   -progress N      show the title and sector select as if the built stages up to N were cleared; saves nothing
-    ///   -select          open sector select, a page on with every screenshot (RSG-T109)
+    ///   -select          show every menu, the next one with every screenshot (RSG-T182)
     ///   --tour           a filmable showcase: the autopilot plays every sector's opening, skips ahead to its boss,
     ///                    then moves on, looping; unkillable, its scores never reach the hi score. Esc quits, any
     ///                    other key, click or button hands over to the title.
@@ -57,6 +57,8 @@ namespace StarGyre
                     case "-bossCheck": t.bossCheck = true; break;
                     case "-progress": if (int.TryParse(next, out int cleared)) Save.Preview(cleared); break;
                     case "-select": t.selectPages = true; break;
+                    case "-keys": t.keys = next; break;     // press these in the menus, one every half second: u d l r, E enter, X escape, . wait
+                    case "-pauseAt": float.TryParse(next, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out t.pauseAt); break;   // to see the pause screen
                     case "-boss": t.toBoss = true; break;        // skip straight to the sector's boss
                     case "-power": int.TryParse(next, out t.power); break;   // start with this gun, 1 to 3
                     case "-ring": t.toRing = true; break;        // skip to the sector's extra-life ring (RSG-T97)
@@ -85,6 +87,8 @@ namespace StarGyre
                 else if (Tour) StartTourSector(level - 1);
                 else Game.I.StartCampaign(level - 1);
             }
+            if (!string.IsNullOrEmpty(keys) && now > 3f) PressKeys(now);
+            if (pauseAt > 0f && now >= pauseAt && started) { pauseAt = 0f; Game.I.SetPaused(true); }
             if (bossCheck && now > 1.5f)
             {
                 bossCheck = false;
@@ -106,7 +110,7 @@ namespace StarGyre
             if (!string.IsNullOrEmpty(shotDir) && now >= nextShot)
             {
                 nextShot = now + shotEvery;
-                if (selectPages && shotIndex > 0) FindAnyObjectByType<Hud>().OpenSelect(shotIndex - 2);
+                if (selectPages && shotIndex > 0) Menu.I.Tour(shotIndex - 1);   // every menu in turn
                 string path = Path.Combine(shotDir, $"shot-{shotIndex++:000}.png");
                 ScreenCapture.CaptureScreenshot(path);
             }
@@ -207,6 +211,31 @@ namespace StarGyre
 
         int power;
         bool skipNow, toBoss, toRing, blind, selectPages, freeRun;
+        float pauseAt, nextKey;
+        string keys;
+        bool keyDown;
+
+        void PressKeys(float now)
+        {
+            if (now < nextKey) return;
+            nextKey = now + 0.25f;
+            var board = UnityEngine.InputSystem.Keyboard.current;
+            if (board == null) return;
+            var state = new UnityEngine.InputSystem.LowLevel.KeyboardState();
+            if (keyDown) { UnityEngine.InputSystem.InputSystem.QueueStateEvent(board, state); keyDown = false; keys = keys.Substring(1); return; }
+            keyDown = true;
+            switch (keys[0])
+            {
+                case 'u': state.Press(UnityEngine.InputSystem.Key.UpArrow); break;
+                case 'd': state.Press(UnityEngine.InputSystem.Key.DownArrow); break;
+                case 'l': state.Press(UnityEngine.InputSystem.Key.LeftArrow); break;
+                case 'r': state.Press(UnityEngine.InputSystem.Key.RightArrow); break;
+                case 'E': state.Press(UnityEngine.InputSystem.Key.Enter); break;
+                case 'X': state.Press(UnityEngine.InputSystem.Key.Escape); break;
+            }
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(board, state);
+            Debug.Log("[StarGyre] key " + keys[0] + " at " + Menu.I.Where + ", game " + Game.I.State + (Game.I.Paused ? " paused" : "") + " stage " + (Game.I.LevelIndex + 1));
+        }
         int frames;
         float worst;
         float rollEvery, nextRoll;

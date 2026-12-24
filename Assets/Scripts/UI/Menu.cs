@@ -1,0 +1,558 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace StarGyre
+{
+    /// <summary>
+    /// Every screen that isn't flying (RSG-T182): the start menu, new and loaded saves, campaigns, level select, options,
+    /// controls, credits, pause and the end of a run. One column of plain words down the left, what they are about on
+    /// the right, the live tunnel behind. Keys, a pad, a mouse and a finger all drive the same list.
+    /// </summary>
+    public sealed class Menu : MonoBehaviour
+    {
+        public static Menu I { get; private set; }
+
+        enum Page { Main, NewGame, Load, Campaigns, Levels, Options, Controls, Credits, Confirm, Pause, End }
+
+        sealed class Item
+        {
+            public string Label, Value;
+            public Action Go;               // chosen; null and not Off means it only shows
+            public Action<int> Nudge;       // left and right
+            public Action<float> Set;       // a click along its slider
+            public float Fill = -1f;        // a slider, 0 to 1
+            public bool Off, Done;
+            public float Gap;               // space above it
+        }
+
+        readonly List<Item> items = new List<Item>();
+        readonly Stack<(Page page, int sel)> back = new Stack<(Page, int)>();
+        Page page = Page.Main;
+        int sel, act = 1, target;
+        float opened;
+        Action queued;                      // clicks come in while drawing; what they do waits for the next frame
+        Vector2 lastMouse;
+        Rect[] rows = new Rect[0];
+
+        bool Showing => Game.I != null && (Game.I.State != Game.Mode.Playing || Game.I.Paused);
+        static int backFrame = -1;
+        /// <summary>Back belongs to a menu page over the pause screen, so it must not also unpause.</summary>
+        public static bool TakesBack => I != null && I.Showing && (I.page != Page.Pause || backFrame == Time.frameCount);
+
+        /// <summary>The page and the line highlighted, for the self-test's log.</summary>
+        public string Where => Showing ? page + ":" + (sel < items.Count ? items[sel].Label : "") : "none";
+
+        void Awake() => I = this;
+
+        // ---------------------------------------------------------------- moving between pages
+
+        void Home(Page p) { back.Clear(); Turn(p, 0); }
+        void Open(Page p, int at = 0) { back.Push((page, sel)); Turn(p, at); }
+
+        void Turn(Page p, int at)
+        {
+            page = p;
+            opened = Time.unscaledTime;
+            Fill();
+            sel = at;
+            if (sel >= items.Count || items[Mathf.Max(0, sel)].Off) { sel = 0; Step(1, false, true); }
+        }
+
+        void Back()
+        {
+            if (back.Count == 0) return;
+            backFrame = Time.frameCount;
+            if (page == Page.Options) Tuning.Save();
+            var (p, s) = back.Pop();
+            Turn(p, s);
+            AudioHub.I.Play(Sfx.Back, 0.35f);
+        }
+
+        /// <summary>The self-test's look at every page in turn.</summary>
+        public void Tour(int n)
+        {
+            if (Game.I.State != Game.Mode.Title) return;
+            Home(Page.Main);
+            var all = new[] { Page.Main, Page.NewGame, Page.Load, Page.Campaigns, Page.Levels, Page.Options, Page.Controls, Page.Credits };
+            act = Save.Sectors[Save.Furthest].Act;
+            if (n > 0) Open(all[n % all.Length], n % all.Length == 3 ? 2 : 0);
+            opened -= 1f;       // no fade: the picture is taken at once
+        }
+
+        void Update()
+        {
+            Game g = Game.I;
+            if (g == null) return;
+            // Which screen the game is on decides where the menu starts from.
+            Page root = g.State == Game.Mode.Title ? Page.Main : g.State == Game.Mode.Playing ? Page.Pause : Page.End;
+            if (!Showing) { shown = false; queued = null; return; }
+            if (!shown || root != from) { shown = true; from = root; Home(root); return; }   // not the press that brought it up
+            if (TunerOverlay.Visible) return;
+
+            Fill();
+            sel = Mathf.Clamp(sel, 0, Mathf.Max(0, items.Count - 1));
+            if (queued != null) { Action q = queued; queued = null; q(); return; }
+
+            int dy = 0, dx = 0, turn = 0;
+            bool go = false, esc = false;
+            Keyboard kb = Keyboard.current;
+            if (kb != null)
+            {
+                if (kb.upArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame) dy--;
+                if (kb.downArrowKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame) dy++;
+                if (kb.leftArrowKey.wasPressedThisFrame || kb.aKey.wasPressedThisFrame) dx--;
+                if (kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame) dx++;
+                if (kb.pageUpKey.wasPressedThisFrame) turn--;
+                if (kb.pageDownKey.wasPressedThisFrame) turn++;
+                go |= kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame;
+                esc |= kb.escapeKey.wasPressedThisFrame;
+            }
+            Gamepad pad = Gamepad.current;
+            if (pad != null)
+            {
+                if (pad.dpad.up.wasPressedThisFrame || pad.leftStick.up.wasPressedThisFrame) dy--;
+                if (pad.dpad.down.wasPressedThisFrame || pad.leftStick.down.wasPressedThisFrame) dy++;
+                if (pad.dpad.left.wasPressedThisFrame || pad.leftStick.left.wasPressedThisFrame) dx--;
+                if (pad.dpad.right.wasPressedThisFrame || pad.leftStick.right.wasPressedThisFrame) dx++;
+                if (pad.leftShoulder.wasPressedThisFrame) turn--;
+                if (pad.rightShoulder.wasPressedThisFrame) turn++;
+                go |= pad.buttonSouth.wasPressedThisFrame;      // not Start: it would also pause the new run (RSG-T75)
+                if (pad.buttonEast.wasPressedThisFrame) { esc = true; if (page == Page.Pause) { g.SetPaused(false); return; } }
+            }
+            if (esc && back.Count > 0) { Back(); return; }
+            if (dy != 0) Step(dy, true);
+            if (page == Page.Levels && (dx != 0 || turn != 0)) { TurnAct(dx != 0 ? dx : turn); return; }
+            if (items.Count == 0) return;
+            Item it = items[sel];
+            if (dx != 0 && it.Nudge != null) { it.Nudge(dx); AudioHub.I.Play(Sfx.MenuMove, 0.35f); }
+            else if (go) Choose(it);
+        }
+
+        bool shown;
+        Page from;
+
+        void Choose(Item it)
+        {
+            if (it.Off) return;
+            if (it.Go != null) { AudioHub.I.Play(Sfx.Select, 0.4f); it.Go(); }
+            else if (it.Nudge != null) { it.Nudge(1); AudioHub.I.Play(Sfx.MenuMove, 0.35f); }
+        }
+
+        void Step(int by, bool sound, bool stay = false)
+        {
+            int n = items.Count;
+            if (n == 0) return;
+            int s = stay ? sel - by : sel;
+            for (int i = 0; i < n; i++)
+            {
+                s = (s + by + n) % n;
+                if (!items[s].Off) break;
+            }
+            if (items[s].Off) return;
+            if (s != sel && sound) AudioHub.I.Play(Sfx.MenuMove, 0.3f);
+            sel = s;
+        }
+
+        void TurnAct(int by)
+        {
+            int at = Save.Pages.FindIndex(p => p.Act == act), to = Mathf.Clamp(at + by, 0, Save.Pages.Count - 1);
+            if (to == at) return;
+            act = Save.Pages[to].Act;
+            AudioHub.I.Play(Sfx.MenuMove, 0.35f);
+            Turn(Page.Levels, 0);
+        }
+
+        // ---------------------------------------------------------------- what each page offers
+
+        Item Add(string label, Action go, string value = null, bool off = false)
+        {
+            var it = new Item { Label = label, Go = go, Value = value, Off = off };
+            items.Add(it);
+            return it;
+        }
+
+        void Slider(string label, Func<float> get, Action<float> set, float max = 1f)
+        {
+            void Put(float v) { set(Mathf.Clamp(Mathf.Round(v * 20f) / 20f, 0f, 1f) * max); AudioHub.I.SetVolumes(); }
+            float now = get() / max;
+            items.Add(new Item { Label = label, Fill = now, Value = Mathf.RoundToInt(now * 100f).ToString(), Nudge = d => Put(get() / max + d * 0.05f), Set = Put });
+        }
+
+        void Switch(string label, bool on, Action<bool> set) => items.Add(new Item { Label = label, Value = on ? "On" : "Off", Nudge = _ => set(!on) });
+
+        void Fill()
+        {
+            items.Clear();
+            Game g = Game.I;
+            switch (page)
+            {
+                case Page.Main:
+                    if (Save.CanContinue) Add("Continue", () => g.StartCampaign(Save.Furthest));
+                    Add("New game", () => Open(Page.NewGame, FirstEmpty()));
+                    Add("Load", () => Open(Page.Load, Save.Slot), null, !AnySave());
+                    Add("Campaigns", () => Open(Page.Campaigns, Mathf.Max(0, Save.Pages.FindIndex(p => p.Act == Save.Sectors[Save.Furthest].Act))));
+                    Add("Level select", () => OpenLevels(Save.Sectors[Save.Furthest].Act));
+                    Add("Options", () => Open(Page.Options)).Gap = 14f;
+                    Add("Credits", () => Open(Page.Credits));
+                    if (!Application.isMobilePlatform) Add("Quit", Application.Quit);
+                    break;
+
+                case Page.NewGame:
+                case Page.Load:
+                    for (int i = 0; i < Save.Slots; i++)
+                    {
+                        int n = i;
+                        Save.Summary s = Save.Peek(i);
+                        if (page == Page.Load) Add("Save " + (i + 1), () => { Save.Use(n); g.StartCampaign(Save.Furthest); }, s == null ? "Empty" : "Stage " + (s.Reached + 1), s == null);
+                        else Add("Save " + (i + 1), () => { if (Save.Peek(n) == null) StartNew(n); else { target = n; Open(Page.Confirm, 1); } }, s == null ? "Empty" : "Stage " + (s.Reached + 1));
+                    }
+                    break;
+
+                case Page.Confirm:
+                    Add("Start again", () => StartNew(target));
+                    Add("Keep it", Back);
+                    break;
+
+                case Page.Campaigns:
+                    foreach (Save.Page p in Save.Pages)
+                    {
+                        int to = p.Act;
+                        bool any = p.Sectors.Exists(s => Levels.Built(s.Index)), all = p.Sectors.TrueForAll(s => Save.Cleared(s.Index));
+                        Item it = Add(Tidy(p.Title), () => OpenLevels(to), Roman(p.Act), !any);
+                        it.Done = all;
+                    }
+                    break;
+
+                case Page.Levels:
+                    foreach (Save.Sector s in PageOf(act).Sectors)
+                    {
+                        int at = s.Index;
+                        Item it = Add(Tidy(s.Name), () => g.StartCampaign(at), (at + 1).ToString(), !Levels.Built(at));
+                        it.Done = Save.Cleared(at);
+                    }
+                    break;
+
+                case Page.Options:
+                    TuningData d = Tuning.D;
+                    Slider("Music", () => d.music, v => d.music = v);
+                    Slider("Effects", () => d.effects, v => d.effects = v);
+                    Slider("Radio", () => d.voices, v => d.voices = v);
+                    Slider("Screen shake", () => d.shakeScale, v => d.shakeScale = v, 2f);
+                    items[items.Count - 1].Gap = 14f;
+                    if (!Application.isMobilePlatform)
+                    {
+                        Switch("Full screen", Screen.fullScreen, Tuning.FullScreen);
+                        Switch("VSync", d.vsync, v => { d.vsync = v; Tuning.ApplyVSync(); });
+                    }
+                    Add("Controls", () => Open(Page.Controls)).Gap = 14f;
+                    Add("Restore defaults", () => { Tuning.ResetDefaults(); AudioHub.I.SetVolumes(); });
+                    Add("Back", Back);
+                    break;
+
+                case Page.Controls:
+                case Page.Credits:
+                    Add("Back", Back);
+                    break;
+
+                case Page.Pause:
+                    Add("Resume", () => g.SetPaused(false));
+                    Add("Restart stage", () => g.StartCampaign(g.LevelIndex));
+                    Add("Options", () => Open(Page.Options));
+                    Add("Quit to menu", g.ToTitle);
+                    break;
+
+                case Page.End:
+                    if (g.State == Game.Mode.GameOver) Add("Try again", () => g.StartCampaign(g.LevelIndex));
+                    Add("Main menu", g.ToTitle);
+                    break;
+            }
+        }
+
+        static Save.Page PageOf(int act) => Save.Pages.Find(p => p.Act == act) ?? Save.Pages[0];
+        static bool AnySave() { for (int i = 0; i < Save.Slots; i++) if (Save.Peek(i) != null) return true; return false; }
+        static int FirstEmpty() { for (int i = 0; i < Save.Slots; i++) if (Save.Peek(i) == null) return i; return 0; }
+
+        void StartNew(int slot) { Save.Begin(slot); Game.I.StartCampaign(0); }
+
+        void OpenLevels(int to)
+        {
+            act = to;
+            int at = PageOf(to).Sectors.FindIndex(s => s.Index == Save.Furthest);
+            Open(Page.Levels, Mathf.Max(0, at));
+        }
+
+        static string Roman(int n) => new[] { "", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X" }[Mathf.Clamp(n, 0, 10)];
+
+        static readonly Dictionary<string, string> tidied = new Dictionary<string, string>();
+        /// <summary>The script's capitals as a title: THE GLASS FRONT, The Glass Front.</summary>
+        static string Tidy(string s)
+        {
+            if (tidied.TryGetValue(s, out string t)) return t;
+            char[] c = s.ToLowerInvariant().ToCharArray();
+            for (int i = 0; i < c.Length; i++) if (i == 0 || c[i - 1] == ' ' || c[i - 1] == '-') c[i] = char.ToUpperInvariant(c[i]);
+            return tidied[s] = new string(c);
+        }
+
+        // ---------------------------------------------------------------- drawing
+
+        void OnGUI()
+        {
+            if (!Showing || !shown) return;
+            Ui.Begin(-5);
+            Game g = Game.I;
+            GUI.enabled = !TunerOverlay.Visible;
+            float w = Ui.Width, h = Ui.Height, m = Mathf.Clamp(w * 0.075f, 28f, 104f);
+            float t = Mathf.Clamp01((Time.unscaledTime - opened) * 6f);
+            bool title = g.State == Game.Mode.Title;
+
+            // The tunnel goes on behind; dark gathers where the words are.
+            Ui.Fill(new Rect(0, 0, w, h), new Color(0.008f, 0.012f, 0.022f, title ? (page == Page.Main ? 0.12f : 0.55f) : 0.6f));
+            Ui.Shade(new Rect(0, 0, w * 0.72f, h), new Color(0.008f, 0.012f, 0.022f, 0.9f));
+
+            float listW = Mathf.Min(page == Page.Options ? 460f : page == Page.Campaigns || page == Page.Levels ? 400f : 340f, w - m * 2f);
+            float top;
+            if (page == Page.Main)
+            {
+                Ui.Spaced(m - 3f, 104f, "STARGYRE", 66, Ui.White, 13f);
+                Ui.Fill(new Rect(m, 206f, 44f, 2f), Ui.Accent);
+                top = 262f;
+            }
+            else
+            {
+                Ui.Spaced(m, 84f, Heading(g), 34, Ui.White, 5f);
+                string sub = Sub(g);
+                if (sub != null) Ui.Text(new Rect(m, 134f, w - m * 2f, 26f), sub, 16, Ui.Dim, TextAnchor.UpperLeft, FontStyle.Normal);
+                Ui.Fill(new Rect(m, 172f, 44f, 2f), Ui.Accent);
+                top = page == Page.Controls || page == Page.Credits ? h - 118f : 208f;
+            }
+
+            float rowH = items.Count > 9 ? 40f : 42f, y = top;
+            if (rows.Length != items.Count) rows = new Rect[items.Count];
+            Event e = Event.current;
+            bool moved = e.type == EventType.Repaint && (e.mousePosition - lastMouse).sqrMagnitude > 0.5f;
+            for (int i = 0; i < items.Count; i++)
+            {
+                y += items[i].Gap;
+                rows[i] = new Rect(m, y, listW, rowH);
+                Row(items[i], rows[i], i == sel, t);
+                y += rowH;
+                if (items[i].Off || TunerOverlay.Visible) continue;
+                if (moved && rows[i].Contains(e.mousePosition) && sel != i) sel = i;
+                if (e.type == EventType.MouseDown && e.button == 0 && rows[i].Contains(e.mousePosition)) { Press(i, e.mousePosition); e.Use(); }
+                else if (e.type == EventType.MouseDrag && i == sel && items[i].Set != null && rows[i].Contains(e.mousePosition)) { items[i].Set(Along(rows[i], e.mousePosition.x)); e.Use(); }
+            }
+            if (e.type == EventType.Repaint) lastMouse = e.mousePosition;
+
+            float dx = m + listW + Mathf.Max(48f, w * 0.06f);
+            var right = new Rect(dx, 208f, Mathf.Min(500f, w - dx - m), h - 300f);
+            if (right.width > 200f || page == Page.Controls || page == Page.Credits) Detail(g, right, m, w, h);
+            Foot(m, w, h);
+            GUI.enabled = true;
+        }
+
+        void Press(int i, Vector2 at)
+        {
+            Item it = items[i];
+            sel = i;
+            if (it.Set != null) { it.Set(Along(rows[i], at.x)); return; }
+            queued = () => { if (sel < items.Count) Choose(items[sel]); };
+        }
+
+        const float Track = 170f;
+        static float Along(Rect r, float x) => (x - (r.xMax - Track - 44f)) / Track;
+
+        static void Row(Item it, Rect r, bool on, float t)
+        {
+            Color c = it.Off ? Ui.Faint : on ? Ui.White : Ui.Dim;
+            c.a *= t;
+            float inset = on ? 16f : 0f;
+            if (on) Ui.Fill(new Rect(r.x, r.y + 11f, 3f, r.height - 22f), new Color(Ui.Accent.r, Ui.Accent.g, Ui.Accent.b, t));
+            Ui.Text(new Rect(r.x + inset, r.y, r.width - inset, r.height), it.Label, 21, c, TextAnchor.MiddleLeft, on ? FontStyle.Bold : FontStyle.Normal);
+            Color v = on && !it.Off ? Ui.Accent : it.Off ? Ui.Faint : Ui.Dim;
+            v.a *= t;
+            if (it.Fill >= 0f)
+            {
+                Ui.Bar(new Rect(r.xMax - Track - 44f, r.center.y - 1f, Track, 3f), it.Fill, v);
+                Ui.Fill(new Rect(r.xMax - Track - 44f + Track * Mathf.Clamp01(it.Fill) - 2f, r.center.y - 7f, 4f, 15f), v);
+            }
+            if (it.Value != null) Ui.Text(new Rect(r.xMax - 140f, r.y, 140f, r.height), it.Value, 16, v, TextAnchor.MiddleRight, FontStyle.Normal);
+            // Cleared: a small lit mark before the number.
+            if (it.Done) Ui.Circle(new Vector2(r.xMax - 48f, r.center.y), 3.5f, new Color(Ui.Accent.r, Ui.Accent.g, Ui.Accent.b, t));
+        }
+
+        string Heading(Game g)
+        {
+            switch (page)
+            {
+                case Page.NewGame: return "NEW GAME";
+                case Page.Load: return "LOAD";
+                case Page.Confirm: return "SAVE " + (target + 1);
+                case Page.Campaigns: return "CAMPAIGNS";
+                case Page.Levels: return PageOf(act).Title;
+                case Page.Options: return "OPTIONS";
+                case Page.Controls: return "CONTROLS";
+                case Page.Credits: return "CREDITS";
+                case Page.Pause: return "PAUSED";
+                case Page.End: return g.State == Game.Mode.Victory ? "THE GYRE IS STILL" : "SHIP LOST";
+                default: return "";
+            }
+        }
+
+        string Sub(Game g)
+        {
+            switch (page)
+            {
+                case Page.NewGame: return "Choose where to keep it.";
+                case Page.Load: return "Go on from the furthest stage reached.";
+                case Page.Confirm: return "Starting again erases the progress in this save.";
+                case Page.Levels: return "Campaign " + Roman(act) + "   " + PageOf(act).Region;
+                case Page.Pause: return g.Level != null ? "Stage " + (g.LevelIndex + 1) + "   " + Tidy(g.Level.Name) : null;
+                case Page.End: return "Score " + Hud.Num(g.Score) + "     Best " + Hud.Num(g.HiScore);
+                default: return null;
+            }
+        }
+
+        void Detail(Game g, Rect r, float m, float w, float h)
+        {
+            switch (page)
+            {
+                case Page.Main:
+                    if (sel < items.Count && items[sel].Label == "Continue")
+                    {
+                        int to = Save.Furthest;
+                        Ui.Text(new Rect(m, h - 96f, 500f, 24f), "Stage " + (to + 1) + "   " + Tidy(Save.Sectors[to].Name), 15, Ui.Dim, TextAnchor.UpperLeft, FontStyle.Normal);
+                    }
+                    break;
+
+                case Page.NewGame:
+                case Page.Load:
+                {
+                    Save.Summary s = sel < Save.Slots ? Save.Peek(sel) : null;
+                    if (s == null) break;
+                    float y = r.y + 4f;
+                    Head(r, ref y, Tidy(Save.Sectors[s.Reached].Name));
+                    Fact(r, ref y, "Next stage", (s.Reached + 1).ToString());
+                    Fact(r, ref y, "Stages cleared", s.Cleared.ToString());
+                    Fact(r, ref y, "Total score", Hud.Num(s.Score));
+                    if (s.Played != null) Fact(r, ref y, "Last played", s.Played.Value.ToString("d MMM yyyy, HH:mm", System.Globalization.CultureInfo.InvariantCulture));
+                    break;
+                }
+
+                case Page.Campaigns:
+                {
+                    if (sel >= Save.Pages.Count) break;
+                    Save.Page p = Save.Pages[sel];
+                    Campaign.Act a = Campaign.ActOf(p.Act);
+                    int done = 0, built = 0;
+                    foreach (Save.Sector s in p.Sectors) { if (Save.Cleared(s.Index)) done++; if (Levels.Built(s.Index)) built++; }
+                    float y = r.y + 4f;
+                    Head(r, ref y, p.Region);
+                    if (a != null) Para(r, ref y, a.summary);
+                    y += 10f;
+                    Ui.Bar(new Rect(r.x, y, r.width, 3f), built > 0 ? done / (float)built : 0f, Ui.Accent);
+                    y += 16f;
+                    Ui.Text(new Rect(r.x, y, r.width, 22f), done + " of " + built + " stages cleared", 14, Ui.Dim, TextAnchor.UpperLeft, FontStyle.Normal);
+                    break;
+                }
+
+                case Page.Levels:
+                {
+                    var on = PageOf(act).Sectors;
+                    if (sel >= on.Count) break;
+                    Save.Sector s = on[sel];
+                    Campaign.Stage st = Campaign.StageAt(s.Stage);
+                    float y = r.y + 4f;
+                    Head(r, ref y, "Stage " + (s.Index + 1));
+                    if (st != null)
+                    {
+                        Para(r, ref y, st.place);
+                        y += 10f;
+                        if (st.boss != null) Fact(r, ref y, "Boss", Tidy(st.boss.name));
+                    }
+                    int best = Save.Best(s.Index);
+                    Fact(r, ref y, "Best score", best > 0 ? Hud.Num(best) : "None yet");
+                    break;
+                }
+
+                case Page.Controls:
+                {
+                    string[,] c = {
+                        { "", "Keyboard", "Controller", "Touch" },
+                        { "Orbit the ring", "A  D  or arrows", "Left stick, d-pad", "Hold left or right" },
+                        { "Fire", "Enter", "Right trigger", "Automatic" },
+                        { "Barrel roll", "Space", "Left trigger", "Swipe across" },
+                        { "Pause", "Esc", "Start", "Pause button" },
+                        { "Insert coin", "Q", "Y", "" } };
+                    float wide = Mathf.Min(960f, w - m * 2f), col = wide / 4f, y = 208f;
+                    for (int i = 0; i < 6; i++)
+                    {
+                        for (int k = 0; k < 4; k++)
+                            Ui.Text(new Rect(m + k * col, y, col - 12f, 40f), c[i, k], i == 0 ? 13 : 17, i == 0 ? Ui.Accent : k == 0 ? Ui.White : Ui.Dim, TextAnchor.MiddleLeft, k == 0 || i == 0 ? FontStyle.Bold : FontStyle.Normal);
+                        y += i == 0 ? 36f : 46f;
+                        Ui.Fill(new Rect(m, y - 3f, wide, 1f), Ui.Line);
+                    }
+                    break;
+                }
+
+                case Page.Credits:
+                {
+                    string[,] c = {
+                        { "Design, story and code", "MindAttic" },
+                        { "Built with", "Claude by Anthropic" },
+                        { "Character portraits", "Made with Midjourney" },
+                        { "Warship models", "Ebal Studios" },
+                        { "Typeface", "Rajdhani by Indian Type Foundry, SIL Open Font License" },
+                        { "Engine", "Unity" } };
+                    float y = 214f, wide = Mathf.Min(760f, w - m * 2f);
+                    for (int i = 0; i < c.GetLength(0); i++)
+                    {
+                        Ui.Text(new Rect(m, y, 250f, 34f), c[i, 0], 16, Ui.Dim, TextAnchor.MiddleLeft, FontStyle.Normal);
+                        Ui.Text(new Rect(m + 260f, y, wide - 260f, 34f), c[i, 1], 17, Ui.White, TextAnchor.MiddleLeft);
+                        y += 46f;
+                    }
+                    break;
+                }
+            }
+        }
+
+        static void Head(Rect r, ref float y, string text)
+        {
+            Ui.Text(new Rect(r.x, y, r.width, 40f), text, 28, Ui.White, TextAnchor.UpperLeft, FontStyle.Normal);
+            y += 50f;
+        }
+
+        static void Para(Rect r, ref float y, string text)
+        {
+            float tall = Ui.TextHeight(text, 17, r.width);
+            Ui.Text(new Rect(r.x, y, r.width, tall + 8f), text, 17, Ui.Dim, TextAnchor.UpperLeft, FontStyle.Normal);
+            y += tall + 14f;
+        }
+
+        static void Fact(Rect r, ref float y, string name, string value)
+        {
+            Ui.Text(new Rect(r.x, y, r.width * 0.5f, 34f), name, 16, Ui.Dim, TextAnchor.MiddleLeft, FontStyle.Normal);
+            Ui.Text(new Rect(r.x + r.width * 0.4f, y, r.width * 0.6f, 34f), value, 16, Ui.White, TextAnchor.MiddleRight);
+            y += 36f;
+            Ui.Fill(new Rect(r.x, y - 1f, r.width, 1f), Ui.Line);
+        }
+
+        void Foot(float m, float w, float h)
+        {
+            var at = new Rect(m, h - 56f, w - m * 2f, 22f);
+            if (GameInput.I.TouchUi)
+            {
+                // No Esc on a phone: the way back is on the screen.
+                if (back.Count > 0 && page != Page.Options && page != Page.Controls && page != Page.Credits && page != Page.Confirm && Ui.Button(new Rect(w - m - 120f, h - 74f, 120f, 46f), "Back", 18)) queued = Back;
+                return;
+            }
+            string hint = "Up / Down  choose      Enter  select";
+            if (page == Page.Levels) hint += "      Left / Right  campaign";
+            else if (page == Page.Options) hint = "Up / Down  choose      Left / Right  change";
+            if (back.Count > 0 || page == Page.Pause) hint += "      Esc  back";
+            Ui.Text(at, hint, 13, Ui.Faint, TextAnchor.UpperLeft, FontStyle.Normal);
+            if (page == Page.Main) Ui.Text(at, "Best " + Hud.Num(Game.I.HiScore), 13, Ui.Faint, TextAnchor.UpperRight, FontStyle.Normal);
+        }
+    }
+}

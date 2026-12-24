@@ -90,7 +90,10 @@ namespace StarGyre
             AudioHub.I.DuckMusic(false);    // pause ducked it
             State = Mode.Title;
             Player.Hide();
-            ApplyTheme(Levels.TitleTheme);
+            // The start menu flies down the stage you have got to (RSG-T182).
+            LevelDef at = Levels.Get(Save.Furthest);
+            ApplyTheme(at != null ? at.Theme : Levels.TitleTheme);
+            AudioHub.I.PlayMusic(Levels.TitleTheme.Music);
             GameInput.I.UiCapturesTouch = true;
         }
 
@@ -219,7 +222,7 @@ namespace StarGyre
             SaveHi();
             AudioHub.I.Play(Sfx.Victory, 0.7f);
             Player.Controllable = false;
-            ShowBanner("STARGYRE CLEARED", "Score " + Score.ToString("N0", System.Globalization.CultureInfo.InvariantCulture), 999f);
+            GameInput.I.UiCapturesTouch = true;
             campaign = null;
         }
 
@@ -486,7 +489,6 @@ namespace StarGyre
             RecordSector(false);
             SaveHi();
             AudioHub.I.Play(Sfx.GameOver, 0.6f);
-            ShowBanner("GAME OVER", "Score " + Score.ToString("N0", System.Globalization.CultureInfo.InvariantCulture), 999f);
             GameInput.I.UiCapturesTouch = true;
         }
 
@@ -542,31 +544,13 @@ namespace StarGyre
 
             switch (State)
             {
-                case Mode.Title:
-                    if (Hud.SelectOpen || TunerOverlay.Visible) break;   // the sector grid or the tuner takes the keys (RSG-T69, RSG-T75)
-                    if (input.ConfirmPressed) StartCampaign(Hud.TitleSector);   // CONTINUE or a new run (RSG-T109)
-                    Keyboard kb = Keyboard.current;
-                    if (kb != null)
-                    {
-                        if (kb.digit1Key.wasPressedThisFrame) StartCampaign(0);
-                        if (kb.digit2Key.wasPressedThisFrame) StartCampaign(1);
-                        if (kb.digit3Key.wasPressedThisFrame) StartCampaign(2);
-                        if (kb.digit4Key.wasPressedThisFrame) StartCampaign(3);   // the rail sectors (RSG-T52)
-                        if (kb.digit5Key.wasPressedThisFrame) StartCampaign(4);
-                        if (kb.digit6Key.wasPressedThisFrame) StartCampaign(5);
-                        if (kb.digit7Key.wasPressedThisFrame) StartCampaign(6);
-                        if (kb.digit8Key.wasPressedThisFrame) StartCampaign(7);
-                        if (kb.digit9Key.wasPressedThisFrame) StartCampaign(8);
-                        if (kb.digit0Key.wasPressedThisFrame) StartCampaign(9);
-                    }
-                    break;
+                case Mode.Title: break;      // the menus take it from here (RSG-T182)
                 case Mode.GameOver:
                 case Mode.Victory:
                     TickField(Time.deltaTime);
-                    if (input.ConfirmPressed || input.TapPressed) ToTitle();
                     break;
                 case Mode.Playing:
-                    if (input.PausePressed && !TunerOverlay.Visible) { SetPaused(!Paused); break; }
+                    if (input.PausePressed && !TunerOverlay.Visible && !Menu.TakesBack) { SetPaused(!Paused); break; }
                     if (Paused) break;
                     if (input.DevSkipPressed) skipRequested = true;
                     if (input.CoinPressed) InsertCoin();

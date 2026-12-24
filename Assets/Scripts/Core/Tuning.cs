@@ -30,6 +30,8 @@ namespace StarGyre
         // Juice (RSG-T12)
         public float shakeScale = 1f;
         public bool hitStop = true;
+        // Options (RSG-T182)
+        public float music = 0.8f, effects = 0.9f, voices = 0.9f;      // 0 to 1
         public bool vsync = true;                // frames wait for the screen, so nothing tears (RSG-T176)
         public bool orbitRing = false;           // the full line of the orbit; off, the afterburn suggests it (RSG-T93)
     }
@@ -70,6 +72,15 @@ namespace StarGyre
             data = new TuningData();
             Save();
             ApplyVSync();
+        }
+
+        /// <summary>Full screen at the desktop's own size, or a window two thirds of it (RSG-T182). Phones have no choice.</summary>
+        public static void FullScreen(bool full)
+        {
+            if (Application.isMobilePlatform || Application.isEditor) return;
+            Resolution r = Screen.currentResolution;
+            if (full) Screen.SetResolution(r.width, r.height, FullScreenMode.FullScreenWindow);
+            else Screen.SetResolution(r.width * 2 / 3, r.height * 2 / 3, FullScreenMode.Windowed);
         }
 
         /// <summary>With vsync the screen sets the pace; without it (and on phones, which ignore the setting) 60 a second.</summary>

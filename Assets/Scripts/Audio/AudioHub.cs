@@ -32,7 +32,7 @@ namespace StarGyre
             }
             musicSource = gameObject.AddComponent<AudioSource>();
             musicSource.loop = true;
-            musicSource.volume = 0.42f;
+            SetVolumes();
             BuildEffects();
         }
 
@@ -45,7 +45,7 @@ namespace StarGyre
             AudioSource v = voices[next];
             next = (next + 1) % voices.Length;
             v.clip = c;
-            v.volume = volume;
+            v.volume = volume * Tuning.D.effects;
             v.pitch = pitch * Random.Range(0.96f, 1.04f);
             v.Play();
         }
@@ -65,7 +65,11 @@ namespace StarGyre
 
         public void StopMusic() => musicSource.Stop();
 
-        public void DuckMusic(bool duck) => musicSource.volume = duck ? 0.15f : 0.42f;
+        public void DuckMusic(bool duck) { ducked = duck; SetVolumes(); }
+        bool ducked;
+
+        /// <summary>The music's level from the options (RSG-T182); call it when they change.</summary>
+        public void SetVolumes() => musicSource.volume = (ducked ? 0.18f : 0.52f) * Tuning.D.music;
 
         // ---------------------------------------------------------------- effects
 

@@ -12,9 +12,13 @@ namespace StarGyre
     public static class Save
     {
         [Serializable] sealed class Mark { public int stage, best; public bool cleared; }
-        [Serializable] sealed class Data { public int version = 1; public List<Mark> stages = new List<Mark>(); }
+        [Serializable] sealed class Data { public int version = 1; public long played; public bool begun; public List<Mark> stages = new List<Mark>(); }
 
-        const string HiKey = "stargyre.hiscore", Key = "stargyre.progress", BackupKey = "stargyre.progress.unreadable";
+        const string HiKey = "stargyre.hiscore", FirstKey = "stargyre.progress", SlotKey = "stargyre.slot";
+        // The first slot is where the only save used to be, so a game from before there were slots is still there (RSG-T182).
+        static string KeyOf(int slot) => slot == 0 ? FirstKey : FirstKey + "." + (slot + 1);
+        static string Key => KeyOf(Slot);
+        static string BackupKey => Key + ".unreadable";
 
         static Data data;
         static readonly Dictionary<int, Mark> marks = new Dictionary<int, Mark>();
@@ -73,6 +77,62 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- progress
 
+        public const int Slots = 3;
+        static int slot = -1;
+        /// <summary>The save being played, 0 to 2.</summary>
+        public static int Slot => slot >= 0 ? slot : (slot = Mathf.Clamp(PlayerPrefs.GetInt(SlotKey, 0), 0, Slots - 1));
+
+        /// <summary>What a save holds, for the load screen; null when the slot is empty.</summary>
+        public sealed class Summary { public int Cleared, Reached; public long Score; public DateTime? Played; }
+
+        public static Summary Peek(int which)
+        {
+            Data d;
+            if (which == Slot && (preview || data != null)) { Load(); d = data; }
+            else
+            {
+                string json = PlayerPrefs.GetString(KeyOf(which), "");
+                if (string.IsNullOrEmpty(json)) return null;
+                try { d = JsonUtility.FromJson<Data>(json); } catch (Exception) { return null; }
+            }
+            if (d == null || (!d.begun && (d.stages == null || d.stages.Count == 0))) return null;
+            var s = new Summary { Played = d.played > 0 ? new DateTime(d.played, DateTimeKind.Utc).ToLocalTime() : (DateTime?)null };
+            var cleared = new HashSet<int>();
+            if (d.stages != null) foreach (Mark m in d.stages) { s.Score += m.best; if (m.cleared) { s.Cleared++; cleared.Add(m.stage); } }
+            // The stage it would go on from: the next one built after the last cleared.
+            for (int i = Levels.Count - 1; i >= 0; i--)
+                if (cleared.Contains(Sectors[i].Stage)) { int next = Levels.Next(i + 1); s.Reached = next < 0 ? i : next; break; }
+            return s;
+        }
+
+        /// <summary>Play from this save.</summary>
+        public static void Use(int which)
+        {
+            slot = Mathf.Clamp(which, 0, Slots - 1);
+            if (preview) return;
+            data = null;
+            if (SelfTest.Active) return;
+            PlayerPrefs.SetInt(SlotKey, slot);
+            PlayerPrefs.Save();
+        }
+
+        /// <summary>Start this save again from nothing.</summary>
+        public static void Begin(int which)
+        {
+            Use(which);
+            data = new Data { begun = true };
+            marks.Clear();
+            Write();
+        }
+
+        static void Write()
+        {
+            if (SelfTest.Active || preview) return;
+            data.played = DateTime.UtcNow.Ticks;
+            PlayerPrefs.SetString(Key, JsonUtility.ToJson(data));
+            PlayerPrefs.Save();
+        }
+
         static void Load()
         {
             if (data == null) Read(PlayerPrefs.GetString(Key, ""));
@@ -113,7 +173,7 @@ namespace StarGyre
         }
 
         /// <summary>There is a run to pick up: something is cleared, and the campaign isn't finished.</summary>
-        public static bool CanContinue => Furthest > 0 && !Cleared(Furthest);
+        public static bool CanContinue { get { Load(); return (Furthest > 0 || data.begun) && !Cleared(Furthest); } }
 
         /// <summary>Points made in one sector, on clearing it or on the run ending there. Best scores only go up.</summary>
         public static void Record(int index, int points, bool cleared)
@@ -121,8 +181,7 @@ namespace StarGyre
             if (index < 0 || index >= Sectors.Length || SelfTest.Active || preview) return;
             if (!cleared && points <= 0) return;
             Put(index, points, cleared);
-            PlayerPrefs.SetString(Key, JsonUtility.ToJson(data));
-            PlayerPrefs.Save();
+            Write();
         }
 
         static void Put(int index, int points, bool cleared)

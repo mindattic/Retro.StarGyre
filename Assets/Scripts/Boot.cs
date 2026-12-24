@@ -28,6 +28,7 @@ namespace StarGyre
             space.AddComponent<Backdrop>();
             root.AddComponent<Game>();
             root.AddComponent<Hud>();
+            root.AddComponent<Menu>();      // start menu, saves, campaigns, options, pause (RSG-T182)
             root.AddComponent<Radio>();     // the campaign's voices, in flight (RSG-T105)
             root.AddComponent<TunerOverlay>();
             SelfTest.Install(root);

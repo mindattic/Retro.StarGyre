@@ -1,8 +1,12 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace StarGyre
 {
-    /// <summary>Shared IMGUI helpers: a 720-high virtual canvas, scaled fonts and generated circle textures.</summary>
+    /// <summary>
+    /// Shared IMGUI helpers: a 720-high virtual canvas and one quiet style (RSG-T182): a single family in four weights,
+    /// white on dark, one accent, hairlines instead of boxes.
+    /// </summary>
     public static class Ui
     {
         public const float RefHeight = 720f;
@@ -10,14 +14,20 @@ namespace StarGyre
         public static float Width => Screen.width / Scale;
         public static float Height => RefHeight;
 
-        static Texture2D disc, ring;
-        static GUIStyle label, button;
-        static Font title, body;
-        const int TitleSize = 40;        // text this big or bigger is set in the display face
+        public static readonly Color Accent = new Color(0.45f, 0.93f, 1f), White = new Color(0.96f, 0.98f, 1f);
+        public static readonly Color Dim = new Color(0.8f, 0.87f, 0.95f, 0.72f), Faint = new Color(0.8f, 0.87f, 0.95f, 0.36f), Line = new Color(0.8f, 0.9f, 1f, 0.16f);
 
-        // Both faces are open licensed (SIL OFL); their licences ship beside them in Resources/Fonts.
-        static Font TitleFont => title != null ? title : (title = Resources.Load<Font>("Fonts/Audiowide-Regular"));
-        static Font BodyFont => body != null ? body : (body = Resources.Load<Font>("Fonts/Rajdhani-Bold"));
+        static Texture2D disc, ring, fade;
+        static GUIStyle label, button;
+        static readonly Dictionary<string, Font> fonts = new Dictionary<string, Font>();
+        const int TitleSize = 40;        // text this big or bigger is set in the light weight
+
+        // Open licensed (SIL OFL); the licence ships beside it in Resources/Fonts.
+        static Font Face(string weight)
+        {
+            if (!fonts.TryGetValue(weight, out Font f) || f == null) fonts[weight] = f = Resources.Load<Font>("Fonts/Rajdhani-" + weight);
+            return f;
+        }
 
         public static void Begin(int depth)
         {
@@ -47,12 +57,26 @@ namespace StarGyre
             return t;
         }
 
+        /// <summary>Darkness from the left edge of a rect, easing to nothing at its right (or the other way about).</summary>
+        public static void Shade(Rect r, Color color, bool fromRight = false)
+        {
+            if (fade == null)
+            {
+                fade = new Texture2D(128, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+                for (int i = 0; i < 128; i++) fade.SetPixel(i, 0, new Color(1f, 1f, 1f, 1f - Mathf.SmoothStep(0f, 1f, i / 127f)));
+                fade.Apply();
+            }
+            Color old = GUI.color;
+            GUI.color = color;
+            GUI.DrawTextureWithTexCoords(r, fade, fromRight ? new Rect(1f, 0f, -1f, 1f) : new Rect(0f, 0f, 1f, 1f));
+            GUI.color = old;
+        }
+
         public static GUIStyle Label(int size, TextAnchor anchor = TextAnchor.MiddleCenter, FontStyle style = FontStyle.Bold)
         {
-            if (label == null) label = new GUIStyle(GUI.skin.label) { wordWrap = true, richText = true };
-            bool big = size >= TitleSize;
-            label.font = big ? TitleFont : BodyFont;
-            label.fontSize = big ? Mathf.RoundToInt(size * 0.92f) : Mathf.RoundToInt(size * 1.18f);   // Rajdhani runs small
+            if (label == null) label = new GUIStyle(GUI.skin.label) { wordWrap = true, richText = true, padding = new RectOffset(), margin = new RectOffset() };
+            label.font = Face(size >= TitleSize ? "Light" : style == FontStyle.Normal ? "Medium" : "SemiBold");
+            label.fontSize = Mathf.RoundToInt(size * 1.18f);   // Rajdhani runs small
             label.alignment = anchor;
             label.fontStyle = FontStyle.Normal;      // the faces carry their own weight
             label.normal.textColor = Color.white;
@@ -64,44 +88,83 @@ namespace StarGyre
         {
             GUIStyle st = Label(size, anchor, style);
             Color old = GUI.color;
-            GUI.color = new Color(0, 0, 0, 0.75f * color.a);
-            GUI.Label(new Rect(r.x + 2, r.y + 2, r.width, r.height), text, st);
+            GUI.color = new Color(0, 0, 0, 0.6f * color.a);
+            GUI.Label(new Rect(r.x + 1f, r.y + 1.5f, r.width, r.height), text, st);
             GUI.color = color;
             GUI.Label(r, text, st);
             GUI.color = old;
+        }
+
+        /// <summary>Text set letter by letter with air between, for headings; returns its width. align 0 left, 0.5 centred, 1 right.</summary>
+        public static float Spaced(float x, float y, string text, int size, Color color, float gap, float align = 0f)
+        {
+            GUIStyle st = Label(size, TextAnchor.UpperLeft, FontStyle.Normal);
+            st.wordWrap = false;
+            float width = -gap;
+            foreach (char c in text) width += Advance(st, c) + gap;
+            x -= width * align;
+            Color old = GUI.color;
+            foreach (char c in text)
+            {
+                string s = One(c);
+                float w = Advance(st, c);
+                var at = new Rect(x, y, w + 20f, size * 1.6f);
+                GUI.color = new Color(0f, 0f, 0f, 0.5f * color.a);
+                GUI.Label(new Rect(at.x + 1f, at.y + 1.5f, at.width, at.height), s, st);
+                GUI.color = color;
+                GUI.Label(at, s, st);
+                x += w + gap;
+            }
+            GUI.color = old;
+            st.wordWrap = true;
+            return width;
+        }
+
+        static readonly string[] ones = new string[256];
+        static string One(char c) => c < 256 ? ones[c] ??= c.ToString() : c.ToString();
+        static readonly GUIContent measure = new GUIContent();
+        static float Advance(GUIStyle st, char c)
+        {
+            if (c == ' ') return st.fontSize * 0.3f;
+            measure.text = One(c);
+            return st.CalcSize(measure).x;
+        }
+
+        public static float TextHeight(string text, int size, float width, FontStyle style = FontStyle.Normal)
+        {
+            measure.text = text;
+            return Label(size, TextAnchor.UpperLeft, style).CalcHeight(measure, width);
         }
 
         public static bool Button(Rect r, string text, int size = 26, bool highlight = false)
         {
             if (button == null)
             {
-                button = new GUIStyle(GUI.skin.button) { fontStyle = FontStyle.Bold };
-                var bg = new Texture2D(1, 1); bg.SetPixel(0, 0, new Color(0.06f, 0.12f, 0.2f, 0.85f)); bg.Apply();
-                var hv = new Texture2D(1, 1); hv.SetPixel(0, 0, new Color(0.1f, 0.3f, 0.45f, 0.95f)); hv.Apply();
+                button = new GUIStyle(GUI.skin.button);
+                var bg = new Texture2D(1, 1); bg.SetPixel(0, 0, new Color(0.05f, 0.08f, 0.12f, 0.8f)); bg.Apply();
+                var hv = new Texture2D(1, 1); hv.SetPixel(0, 0, new Color(0.12f, 0.2f, 0.28f, 0.95f)); hv.Apply();
                 button.normal.background = bg;
                 button.hover.background = hv;
                 button.active.background = hv;
                 button.normal.textColor = button.hover.textColor = button.active.textColor = Color.white;
             }
-            button.font = BodyFont;
+            button.font = Face("SemiBold");
             button.fontStyle = FontStyle.Normal;
-            button.fontSize = Mathf.RoundToInt(size * 1.15f);
+            button.fontSize = Mathf.RoundToInt(size * 1.1f);
             Color old = GUI.color;
-            if (highlight) GUI.color = new Color(0.6f, 1f, 1f);
+            if (highlight) GUI.color = new Color(0.7f, 0.95f, 1f);
             bool hit = GUI.Button(r, text, button);
             GUI.color = old;
             if (hit) AudioHub.I.Play(Sfx.Select, 0.5f);
             return hit;
         }
 
+        /// <summary>A hairline track with its filled part drawn over it.</summary>
         public static void Bar(Rect r, float fill, Color color)
         {
-            Color old = GUI.color;
-            GUI.color = new Color(0, 0, 0, 0.55f);
-            GUI.DrawTexture(r, Texture2D.whiteTexture);
-            GUI.color = color;
-            GUI.DrawTexture(new Rect(r.x + 2, r.y + 2, (r.width - 4) * Mathf.Clamp01(fill), r.height - 4), Texture2D.whiteTexture);
-            GUI.color = old;
+            Fill(new Rect(r.x - 1f, r.y - 1f, r.width + 2f, r.height + 2f), new Color(0f, 0f, 0f, 0.4f));
+            Fill(r, new Color(1f, 1f, 1f, 0.14f));
+            Fill(new Rect(r.x, r.y, r.width * Mathf.Clamp01(fill), r.height), color);
         }
 
         public static void Fill(Rect r, Color color)
@@ -110,21 +173,6 @@ namespace StarGyre
             GUI.color = color;
             GUI.DrawTexture(r, Texture2D.whiteTexture);
             GUI.color = old;
-        }
-
-        /// <summary>A bar in cells: full ones lit, the one being filled growing, the rest dark.</summary>
-        public static void Cells(Rect r, float fill, int count, Color color, Color frame)
-        {
-            Fill(new Rect(r.x - 3, r.y - 3, r.width + 6, r.height + 6), frame);
-            Fill(new Rect(r.x - 1, r.y - 1, r.width + 2, r.height + 2), new Color(0.02f, 0.03f, 0.07f, 0.95f));
-            float gap = 3f, w = (r.width - gap * (count - 1)) / count;
-            for (int i = 0; i < count; i++)
-            {
-                Rect c = new Rect(r.x + i * (w + gap), r.y, w, r.height);
-                Fill(c, new Color(color.r, color.g, color.b, 0.13f));
-                float k = Mathf.Clamp01(fill * count - i);
-                if (k > 0f) Fill(new Rect(c.x, c.y, c.width * k, c.height), k >= 1f ? color : new Color(color.r, color.g, color.b, color.a * 0.65f));
-            }
         }
 
         public static void Circle(Vector2 centre, float radius, Color color, bool filled = true)
