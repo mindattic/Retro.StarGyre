@@ -532,15 +532,18 @@ namespace StarGyre
     }
 
     /// <summary>
-    /// Stage 8, THE PLOUGH: a lane-clearing engine behind one huge V-shaped blade. The blade opens out to fill the whole ring but for one
-    /// worn notch and it comes straight through; the notch is somewhere new each pass. While the fire is up it glows
-    /// behind the notch, and only a shot from in line with the notch gets in.
+    /// The lane-clearing engine (RSG-T112, rebuilt in RSG-T196, and the worked example in docs/BOSS_KIT.md). A yellow works engine:
+    /// a V of scarred steel on hydraulic rams at its nose, cab and lamps over it, three exhaust stacks and crawler tracks behind,
+    /// two arms that pick rocks up and throw them. On a slewing ring behind the V ride fourteen long blades. They are carried folded
+    /// in a stack on each side; to clear the lane they sweep round the ring, run out to full length and lock into one wall that fills it, but for
+    /// one torn gap, somewhere new every pass, with the furnace's fire door behind it.
     /// </summary>
     public sealed class Plough : KitBoss
     {
-        static readonly Color Plate = new Color(0.36f, 0.35f, 0.38f), Black = new Color(0.1f, 0.095f, 0.1f), Iron = new Color(0.27f, 0.24f, 0.25f), Scar = new Color(0.56f, 0.5f, 0.47f), Fire = new Color(1f, 0.3f, 0.04f), Worn = new Color(1f, 0.46f, 0.14f);
-        const int Panels = 20;
-        const float NotchHalf = 0.4f, Blade = 10.6f, Folded = 0.6f;
+        static readonly Color Paint = new Color(1.15f, 0.62f, 0.16f), Dark = new Color(0.5f, 0.5f, 0.54f), Fire = new Color(1f, 0.3f, 0.04f), Worn = new Color(1f, 0.46f, 0.14f), Beam = new Color(1f, 0.86f, 0.55f), Rock = new Color(0.55f, 0.3f, 0.2f);
+        const int Blades = 14;
+        const float NotchHalf = 0.4f, Reach = 10.6f, Root = 3.2f, Folded = 3.9f;       // Folded: how much of a blade is run in when it is carried
+        const float Arc = (Tunnel.TwoPi - NotchHalf * 2f) / Blades;
 
         /// <summary>Lit while the fire is up; it feels only what comes in through the notch.</summary>
         sealed class ThroughNotch : Lock
@@ -551,98 +554,290 @@ namespace StarGyre
             public override float StandAt(Part p, KitBoss boss, ref bool roll) => Hot && boss is Plough b ? b.Spin : float.NaN;
         }
 
-        readonly Transform[] panels = new Transform[Panels];
-        readonly float[] panelAt = new float[Panels];
-        Transform blade, engine;
+        /// <summary>One blade of the wall: an inner board hinged on the slewing ring and an outer one that runs out along it.</summary>
+        sealed class Leaf
+        {
+            public Transform Pivot, Outer;
+            public Skeleton.Hinge Tilt;
+            public Skeleton.Spring Turn, Run;
+            public float Slot, Late;        // where it goes in the wall, against the notch; how long after the first it starts
+            public float Bent;
+            public Transform[] Torn;        // the glowing ragged edges, shown only beside the notch
+        }
+
+        readonly Leaf[] leaves = new Leaf[Blades];
+        readonly Skeleton.Hinge[] boards = new Skeleton.Hinge[2], stacks = new Skeleton.Hinge[3], flaps = new Skeleton.Hinge[3];
+        readonly Skeleton.Hinge[,] teeth = new Skeleton.Hinge[2, 4], claws = new Skeleton.Hinge[2, 3];
+        readonly Skeleton.Limb[] arms = new Skeleton.Limb[2];
+        readonly Skeleton.Turret[] lamps = new Skeleton.Turret[2];
+        readonly Transform[] rocks = new Transform[2], shoes = new Transform[28], lenses = new Transform[2];
+        readonly Skeleton.Beat[] throws = { new Skeleton.Beat(0.55f, 0.13f, 0.2f, 0.6f), new Skeleton.Beat(0.55f, 0.13f, 0.2f, 0.6f) };
+        readonly Skeleton.Beat lunge = new Skeleton.Beat(1f, 0.22f, 1.6f, 0.9f);
+        Skeleton.Float frame, prow, cab;
+        Transform engine, head, door;
+        Skeleton.Spring doorTurn, doorOut;
         ThroughNotch fire;
-        float spread = Folded, wide = Folded, level, smoke;     // level: seconds until the blade is level with the ring
+        float level, smoke, spreadFor, belt;        // level: seconds until the wall is level with the ring
+        bool spread, locked;
+        int puff, hand;
+        Material steel, scar, paint, hazard, iron;
 
         protected override float Uptime => 0.2f;
         protected override float BodyDepth => 1.9f;
+        protected override bool HullTurns => false;
+
+        // ---------------------------------------------------------------- the body
 
         protected override void Build()
         {
             Body.Radius = R * 0.95f;
-            blade = new GameObject("Blade").transform;
-            blade.SetParent(Hull, false);
-            float arc = (Tunnel.TwoPi - NotchHalf * 2f) / Panels;
-            for (int i = 0; i < Panels; i++)
-            {
-                float from = NotchHalf + i * arc;
-                panelAt[i] = from + arc * 0.5f;
-                panels[i] = MeshKit.Child(blade, "Panel", Panel(from, arc, 0f, 0.9f, 1f, 0.55f), Look.Lit(i % 2 == 0 ? Plate : Plate * 0.72f, 0.05f), Vector3.zero, Vector3.zero).transform;
-                MeshKit.Child(panels[i], "Lip", Panel(from, arc, 0.965f, 0f, 1f, 0.7f), Look.Glow(Worn, 1.1f), new Vector3(0f, 0f, -0.1f), Vector3.zero);
-                // An outer course of armour over each second panel, short of its edge, and never beside the notch.
-                if (i > 0 && i < Panels - 1 && i % 2 == 1) MeshKit.Child(panels[i], "Armour", Panel(from + arc * 0.1f, arc * 0.8f, 0.56f, 0f, 0.86f, 0.4f), Look.Lit(Iron, 0.05f), new Vector3(0f, 0f, -0.3f), Vector3.zero);
-            }
-            // The notch: hot worn edges and broken teeth.
-            for (int s = -1; s <= 1; s += 2)
-            {
-                MeshKit.Child(panels[s > 0 ? 0 : Panels - 1], "Worn", Panel(s > 0 ? NotchHalf : -NotchHalf - 0.03f, 0.03f, 0f, 0.9f, 1f, 0.8f), Look.Glow(Worn, 2.4f), new Vector3(0f, 0f, -0.12f), Vector3.zero);
-                for (int k = 0; k < 4; k++)
-                {
-                    float r = 3.4f + k * 1.9f, a = s * (NotchHalf + 0.02f);
-                    MeshKit.Child(panels[s > 0 ? 0 : Panels - 1], "Tooth", MeshKit.Pyramid(4, 0.3f, 0.45f), Look.Lit(Iron, 0.1f), new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, Fold(Mathf.Cos(a) * r)), new Vector3(0f, 0f, a * Mathf.Rad2Deg + (s > 0 ? 180f : 0f)));
-                }
-            }
-            for (int s = -1; s <= 1; s += 2)
-                for (int k = -2; k <= 2; k++) { Stripe(s, k * 4.6f, 1.15f, Black); Stripe(s, k * 4.6f + 1.9f, 0.24f, Scar); }
-            Slab(blade, new Vector3(1f, Blade * 2.04f, 1f), new Vector3(0f, 0f, Fold(0f) + 0.1f), Iron).localRotation = Quaternion.Euler(0f, 45f, 0f);      // the cutting edge
-            MeshKit.Child(blade, "Boss", MeshKit.Ico(1.5f, 1), Look.Lit(Iron, 0.05f), new Vector3(0f, 0f, Fold(0f) + 0.5f), Vector3.zero);
+            steel = Skins.Of(Surface.Plate, new Color(0.3f, 0.31f, 0.35f), 2.4f, 0.03f);
+            scar = Skins.Of(Surface.Plate, new Color(0.27f, 0.265f, 0.26f), 3.4f, 0.03f);
+            paint = Skins.Of(Surface.Plate, new Color(0.62f, 0.33f, 0.07f), 2.2f, 0.05f);
+            iron = Skins.Of(Surface.Plate, new Color(0.13f, 0.125f, 0.135f), 1.4f, 0.03f);
+            hazard = Skins.Of(Surface.Hazard, new Color(0.62f, 0.44f, 0.1f), 1.5f, 0.08f);
 
             engine = NewNode("Engine");
-            Drum(engine, 12, R * 0.5f, 4f, Iron, 4.5f);
-            for (int i = 0; i < 3; i++) Band(engine, R * 0.5f, R * 0.54f, 0.4f, Fire, 0.7f, 3f + i * 1.4f);
-            for (int s = -1; s <= 1; s++)
-            {
-                float top = s == 0 ? R * 1.75f : R * 1.5f;
-                Slab(engine, new Vector3(1.3f, top, 1.3f), new Vector3(s * 2.8f, top * 0.5f, 3.6f), Iron);
-                Slab(engine, new Vector3(2f, 0.8f, 2f), new Vector3(s * 2.8f, top, 3.6f), Plate);
-                Slab(engine, new Vector3(1.2f, 0.2f, 1.2f), new Vector3(s * 2.8f, top + 0.45f, 3.6f), Fire, 0f, 2.4f);
-            }
-            for (int s = -1; s <= 1; s += 2) Drum(engine, 10, R * 0.42f, 1f, Black, 4f).localPosition += new Vector3(s * R * 0.75f, -R * 0.62f, 0f);
+            BuildEngine();
+            BuildWall();
+            BuildProw();
+            for (int s = 0; s < 2; s++) BuildArm(s, s == 0 ? -1f : 1f);
 
-            Heart("Furnace", 100, Fire, 1.2f, 1.4f);
-            Lamp(Core.T, MeshKit.Arc(1.2f, R * 1.02f, -NotchHalf - 0.1f, NotchHalf * 2f + 0.2f, 8, 0.6f), Vector3.zero);     // the fire that shows through the notch
+            frame = Bones.Hang(engine, 0.7f, 0.42f);
+            frame.Breath = 0.22f; frame.Roll = 1.5f;
+            // Rams last, so they are aimed after everything they join has moved.
+            for (int s = -1; s <= 1; s += 2)
+                for (int k = 0; k < 2; k++) RamBetween(engine, new Vector3(s * 1.7f, k == 0 ? -2.2f : 0.9f, 1.4f), prow.T, new Vector3(s * 1.5f, k == 0 ? -1.9f : 0.6f, 0.5f), 0.34f);
+
+            Heart("Furnace", 100, Fire, 1f, 1.6f);
+            door = Core.T;
+            Lamp(door, MeshKit.Arc(2.4f, 8.6f, -NotchHalf - 0.06f, NotchHalf * 2f + 0.12f, 8, 0.25f), new Vector3(0f, 0f, -0.35f));
+            // Fire bars across it, in a heavy frame.
+            for (int i = 0; i < 4; i++) MeshKit.Child(door, "Frame", MeshKit.Arc(3.2f + i * 1.75f, 3.55f + i * 1.75f, -NotchHalf - 0.1f, NotchHalf * 2f + 0.2f, 6, 0.4f), iron, new Vector3(0f, 0f, -0.6f), Vector3.zero);
+            for (int i = 0; i < 7; i++)
+            {
+                float a = Mathf.Lerp(-NotchHalf - 0.06f, NotchHalf + 0.06f, i / 6f);
+                MeshKit.Child(door, "Bar", Foundry.Lathe("plough fire bar", 6, new Vector2(3f, 0f), new Vector2(3f, 0.13f), new Vector2(8.8f, 0.2f), new Vector2(8.8f, 0f)), iron, new Vector3(0f, 0f, -0.68f), Quaternion.LookRotation(Spot(a, 1f), Vector3.back).eulerAngles);
+            }
             Guard(fire = new ThroughNotch(), Core);
         }
 
-        /// <summary>The V: how far back the blade is at this distance from its middle line.</summary>
-        static float Fold(float x) => -2.6f + Mathf.Abs(x) * 0.5f;
-        /// <summary>How far it reaches at this angle: a square blade, its corners cut.</summary>
-        static float Edge(float a) => Mathf.Min(Blade / Mathf.Max(Mathf.Abs(Mathf.Cos(a)), Mathf.Abs(Mathf.Sin(a))), Blade * 1.25f);
-
-        /// <summary>A slice of the blade: from part of the way out (plus a hub) to another part, 1 being its edge.</summary>
-        static Mesh Panel(float from, float sweep, float inner, float hub, float outer, float thick)
+        /// <summary>Everything that stands still on the engine is welded together at the end; the joints hang on it.</summary>
+        void BuildEngine()
         {
-            var k = new MeshKit();
-            Vector3 P(float a, float r, float back) => new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, Fold(Mathf.Cos(a) * r) + back);
-            float to = from + sweep, mid = from + sweep * 0.5f, i0 = Edge(from) * inner + hub, i1 = Edge(to) * inner + hub, o0 = Edge(from) * outer, o1 = Edge(to) * outer;
-            Vector3 a0 = P(from, i0, 0f), b0 = P(from, o0, 0f), c0 = P(to, o1, 0f), d0 = P(to, i1, 0f);
-            Vector3 a1 = P(from, i0, thick), b1 = P(from, o0, thick), c1 = P(to, o1, thick), d1 = P(to, i1, thick);
-            Vector3 outward = new Vector3(Mathf.Cos(mid), Mathf.Sin(mid), 0f), along = new Vector3(-outward.y, outward.x, 0f);
-            k.Quad(a0, b0, c0, d0, Vector3.back);
-            k.Quad(a1, b1, c1, d1, Vector3.forward);
-            k.Quad(b0, c0, c1, b1, outward);
-            k.Quad(a0, d0, d1, a1, -outward);
-            k.Quad(a0, b0, b1, a1, -along);
-            k.Quad(d0, c0, c1, d1, along);
-            return k.Build("panel");
+            var back = new Vector3(0f, 180f, 0f);       // parts have their noses at +z, and you are at -z
+            Transform body = new GameObject("Body").transform;
+            body.SetParent(engine, false);
+            Kitbash.Job Yellow(string part) => Kitbash.Of(part).Paint(Livery.Grey, Paint, 0f);
+            Kitbash.Job Grey(string part) => Kitbash.Of(part).Paint(Livery.Grey, Dark, 0f);
+
+            Yellow("VoidWhale_Main_End").Fill(8.2f, 4.2f, 5f).Put(body, new Vector3(0f, -0.7f, 4.2f), back);
+            Grey("Cylinderical_CoreMain").Fill(4.6f, 4.6f, 9f).Put(body, new Vector3(0f, 1.5f, 6.6f), back);         // the boiler
+            Grey("Cylinderical_CoreShort").Fill(5.6f, 5.6f, 1.6f).Put(body, new Vector3(0f, 0f, 1.5f), back);         // what the slewing ring turns on
+            for (int s = -1; s <= 1; s += 2)
+            {
+                Yellow("StriderOx_Engine").Fit(6f).Mirror(s < 0).Put(body, new Vector3(s * 3.5f, 1.9f, 4.4f), back);
+                Grey("HyperFalcon_Engine").Fit(3.6f).Mirror(s < 0).Put(body, new Vector3(s * 4.3f, -0.5f, 3.4f), back);
+                Grey("SpaceSphinx_MainPipe").Fit(3f).Mirror(s < 0).Put(body, new Vector3(s * 2.1f, 3.3f, 5.2f), new Vector3(-90f, 0f, 0f));
+                Yellow("GalacticLeopard_Parts_Fender").Fill(2.6f, 1.5f, 6.4f).Mirror(s < 0).Put(body, new Vector3(s * 2.9f, -3.1f, 3.6f), back);
+                BuildTrack(s);
+            }
+
+            // The cab rides on its own springs, high enough to see over the V.
+            Transform house = Joint(engine, "Cab", new Vector3(0f, 3.3f, 2.2f));
+            Yellow("Bridge_Cockpit").Fill(5f, 2.5f, 3f).Pivot(0f, -1f, 0f).Paint(Livery.Grey, Paint, 0f).Put(house, Vector3.zero, back);
+            // A row of tall lit panes, raked back, over the part's own small ports.
+            Transform glass = Joint(house, "Windows", new Vector3(0f, 1.3f, -1.5f));
+            glass.localRotation = Quaternion.Euler(-10f, 0f, 0f);
+            MeshKit.Child(glass, "Frame", Foundry.Hull("plough windows", new Foundry.Rib(-0.12f, 4.3f, 1.05f, 0.22f), new Foundry.Rib(0.4f, 4.7f, 1.3f, 0.25f)), iron, Vector3.zero, Vector3.zero);
+            for (int i = 0; i < 4; i++) MeshKit.Child(glass, "Pane", Foundry.Hull("plough pane", new Foundry.Rib(-0.05f, 0.86f, 0.78f, 0.12f), new Foundry.Rib(0.1f, 0.9f, 0.82f, 0.12f)), Look.Glow(Beam, i == 2 ? 0.75f : 1.15f), new Vector3((i - 1.5f) * 1.02f, 0f, -0.12f), Vector3.zero);
+            MeshKit.Child(house, "Visor", Foundry.Hull("plough visor", new Foundry.Rib(-0.7f, 4.4f, 0.16f, 0.05f), new Foundry.Rib(0.6f, 5f, 0.3f, 0.1f)), hazard, new Vector3(0f, 2.14f, -1.75f), new Vector3(10f, 0f, 0f));
+            Grey("Bridge_Dish").Fit(1.1f).Pivot(0f, 0f, -1f).Put(house, new Vector3(1.6f, 2.9f, 0.4f), new Vector3(-30f, 160f, 0f));
+            Grey("Storage_AntennaShort").Tall(1.8f).Pivot(0f, -1f, 0f).Put(house, new Vector3(-1.7f, 2.4f, 0.6f));
+            cab = Bones.Hang(house, 1.3f, 0.3f);
+            cab.Breath = 0.05f; cab.Roll = 1.2f;
+            for (int s = 0; s < 2; s++)
+            {
+                Transform mount = Joint(house, "Lamp mount", new Vector3(s == 0 ? -1.25f : 1.25f, 2.35f, -0.7f));
+                mount.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                Transform swivel = Joint(mount, "Swivel", Vector3.zero), barrel = Joint(swivel, "Head", new Vector3(0f, 0.5f, 0f));
+                Grey("Bridge_TurretNeck").Tall(0.5f).Pivot(0f, -1f, 0f).Put(swivel);
+                Kitbash.Of("StarSparrow_Thruster").Fill(0.95f, 0.95f, 0.8f).Paint(Livery.Grey, Paint, 0f).Put(barrel);
+                lenses[s] = MeshKit.Child(barrel, "Lens", MeshKit.Prism(12, 0.4f, 0.1f), Look.Glow(Beam, 3f), new Vector3(0f, 0f, 0.4f), Vector3.zero).transform;
+                lamps[s] = Bones.Gun(swivel, barrel, 60f, 30f, 50f, 160f);
+            }
+
+            for (int i = 0; i < 3; i++)
+            {
+                float tall = i == 1 ? 6.2f : 5f;
+                Transform stack = Joint(engine, "Stack", new Vector3((i - 1) * 2.75f, 2.6f, i == 1 ? 7.4f : 5.4f));
+                stack.localRotation = Quaternion.Euler(6f, 0f, (1 - i) * 5f);
+                Grey("VoidWhale_Parts_TurretLink").Fill(1.9f, 0.9f, 1.9f).Put(stack, new Vector3(0f, 0.3f, 0f));
+                Grey("VoidWhale_Parts_Pipe").Fill(1.15f, tall, 1.15f).Pivot(0f, -1f, 0f).Put(stack);
+                Yellow("StarSparrow_Thruster").Fill(1.55f, 1.55f, 0.9f).Put(stack, new Vector3(0f, tall * 0.62f, 0f), new Vector3(-90f, 0f, 0f));
+                MeshKit.Child(stack, "Mouth", Foundry.Lathe("plough mouth", 14, new Vector2(-0.6f, 0.62f), new Vector2(0.1f, 0.86f), new Vector2(0.5f, 0.95f), new Vector2(0.5f, 0.72f), new Vector2(-0.3f, 0.5f), new Vector2(-0.3f, 0f)), scar, new Vector3(0f, tall, 0f), new Vector3(-90f, 0f, 0f));
+                MeshKit.Child(stack, "Embers", MeshKit.Prism(12, 0.66f, 0.05f), Look.Glow(Fire, 1.8f), new Vector3(0f, tall + 0.12f, 0f), new Vector3(90f, 0f, 0f));
+                // A rain flap that each puff knocks open.
+                Transform flap = Joint(stack, "Flap", new Vector3(0f, tall + 0.55f, 0.85f));
+                MeshKit.Child(flap, "Lid", MeshKit.Prism(12, 0.9f, 0.14f), iron, new Vector3(0f, 0f, -0.85f), new Vector3(90f, 0f, 0f));
+                flaps[i] = Bones.Bend(flap, Vector3.right, -4f, 100f, 3.2f, 0.22f);
+                stacks[i] = Bones.Bend(stack, new Vector3(0.35f, 0f, 1f), -75f, 75f, 1.7f, 0.18f);
+            }
+            Kitbash.Join(body);
         }
 
-        /// <summary>One course of black armour, or a bright score left by an impact, up a wing of the V, in pieces so it folds with the panels, and never across the notch.</summary>
-        void Stripe(int wing, float up, float high, Color color)
+        void BuildTrack(int side)
         {
-            const float Step = 0.9f;
-            for (float x = 0.8f; x < Blade - 0.6f; x += Step)
+            Transform pod = Joint(engine, "Track", new Vector3(side * 2.9f, -4.3f, 3.6f));
+            Kitbash.Of("VoidWhale_Main_Side").Fill(1.3f, 1.3f, 5.2f).Paint(Livery.Grey, Dark, 0f).Put(pod);
+            for (int i = -1; i <= 1; i++) MeshKit.Child(pod, "Wheel", Foundry.Lathe("plough wheel", 12, new Vector2(-0.85f, 0f), new Vector2(-0.85f, 0.45f), new Vector2(-0.6f, 0.72f), new Vector2(0.6f, 0.72f), new Vector2(0.85f, 0.45f), new Vector2(0.85f, 0f)), scar, new Vector3(0f, 0f, i * 2.1f), new Vector3(0f, 90f, 0f));
+            Mesh shoe = Foundry.Merge("plough shoe", (MeshKit.Box(new Vector3(1.9f, 0.16f, 0.78f)), Matrix4x4.identity), (MeshKit.Box(new Vector3(1.9f, 0.3f, 0.16f)), Foundry.At(0f, 0.2f, 0f)), (MeshKit.Box(new Vector3(0.24f, 0.36f, 0.6f)), Foundry.At(0f, -0.2f, 0f)));
+            for (int i = 0; i < 14; i++) shoes[(side < 0 ? 0 : 14) + i] = MeshKit.Child(pod, "Shoe", shoe, iron, Vector3.zero, Vector3.zero).transform;
+        }
+
+        /// <summary>The V. Each board is bent plate: curled forward top and bottom as a plough's is, highest at its outer end, with a course
+        /// of warning stripes, bolted ribs, and four cutting teeth that chatter on their own hinges.</summary>
+        void BuildProw()
+        {
+            Transform nose = Joint(engine, "Prow", new Vector3(0f, -1f, -1.2f));
+            prow = Bones.Hang(nose, 1.5f, 0.35f);
+            prow.Breath = 0.05f; prow.Roll = 0.6f;
+            for (int i = 0; i < 2; i++)
             {
-                float y = up + x * 0.8f + (up < 0f ? -2f : 0f), a = Mathf.Atan2(y, wing * x), r = new Vector2(x, y).magnitude;
-                if (r > Edge(a) * 0.93f || (wing > 0 && Mathf.Abs(a) < NotchHalf + 0.12f)) continue;
-                int i = Mathf.Clamp(Mathf.FloorToInt((Mathf.Repeat(a, Tunnel.TwoPi) - NotchHalf) / (Tunnel.TwoPi - NotchHalf * 2f) * Panels), 0, Panels - 1);
-                Transform t = Slab(panels[i], new Vector3(Step * 1.5f, high, 0.12f), new Vector3(wing * x, y, Fold(x) - 0.03f), color);
-                t.localRotation = Quaternion.LookRotation(new Vector3(-0.5f * wing, 0f, 1f), Vector3.up) * Quaternion.Euler(0f, 0f, 35f * wing);
+                float s = i == 0 ? -1f : 1f;
+                Transform board = Joint(nose, "Board", new Vector3(0f, 0f, -3.2f));
+                Vector3 At(float u, float v)
+                {
+                    float x = 4.3f * u, foot = -3f - 0.2f * u, top = 1.35f + 1.5f * u * u, y = Mathf.Lerp(foot, top, v), c = 2f * v - 1f;
+                    return new Vector3(s * x, y, 0.74f * x - 0.85f * c * c - 0.35f * c * c * c * c);
+                }
+                Vector3 Ahead(Vector3 p, float by) => p + new Vector3(-s * 0.55f, 0f, -0.83f) * by;
+                MeshKit.Child(board, "Mouldboard", Foundry.Sheet("plough board" + i, 8, 10, At, (u, v) => 0.3f), steel, Vector3.zero, Vector3.zero);
+                MeshKit.Child(board, "Stripes", Foundry.Sheet("plough stripes" + i, 8, 2, (u, v) => Ahead(At(Mathf.Lerp(0.05f, 0.98f, u), Mathf.Lerp(0.78f, 0.95f, v)), 0.09f), (u, v) => 0.1f), hazard, Vector3.zero, Vector3.zero);
+                MeshKit.Child(board, "Edge", Foundry.Sheet("plough edge" + i, 8, 2, (u, v) => Ahead(At(u, Mathf.Lerp(-0.03f, 0.12f, v)), 0.12f), (u, v) => 0.42f), scar, Vector3.zero, Vector3.zero);
+                MeshKit.Child(board, "Lip", Foundry.Sheet("plough lip" + i, 8, 1, (u, v) => Ahead(At(u, Mathf.Lerp(0.965f, 1.01f, v)), 0.14f), (u, v) => 0.46f), paint, Vector3.zero, Vector3.zero);
+                for (int k = 0; k < 4; k++)
+                {
+                    // Ribs with bolts down them, and the scores of old impacts between.
+                    float u = 0.2f + k * 0.25f;
+                    MeshKit.Child(board, "Rib", Foundry.Sheet($"plough rib{i}{k}", 1, 8, (a, v) => Ahead(At(u + (a - 0.5f) * 0.035f, Mathf.Lerp(0.14f, 0.76f, v)), 0.1f), (a, v) => 0.12f), paint, Vector3.zero, Vector3.zero);
+                    for (int b = 0; b < 5; b++) MeshKit.Child(board, "Bolt", MeshKit.Ico(0.1f, 0), scar, Ahead(At(u, 0.2f + b * 0.13f), 0.13f), Vector3.zero);
+                    float from = 0.24f + 0.09f * ((k * 3 + i) % 5);
+                    MeshKit.Child(board, "Score", Foundry.Sheet($"plough score{i}{k}", 3, 1, (a, v) => Ahead(At(u - 0.18f + a * 0.13f, from + a * 0.14f + v * 0.035f * Mathf.Sin(a * 3f + 0.1f)), 0.03f), (a, v) => 0.03f), scar, Vector3.zero, Vector3.zero);
+                    Vector3 root = Ahead(At(0.13f + k * 0.25f, 0.02f), 0.16f);
+                    Transform tooth = Joint(board, "Tooth", root);
+                    tooth.localRotation = Quaternion.LookRotation(new Vector3(s * 0.42f, -0.5f, -0.75f), Vector3.up);
+                    MeshKit.Child(tooth, "Blade", Foundry.Hull("plough tooth", new Foundry.Rib(-0.3f, 0.72f, 0.5f, 0.1f), new Foundry.Rib(0.35f, 0.6f, 0.4f, 0.1f), new Foundry.Rib(1.25f, 0.2f, 0.1f, 0.03f)), scar, Vector3.zero, Vector3.zero);
+                    teeth[i, k] = Bones.Bend(tooth, Vector3.right, -22f, 26f, 5f, 0.25f);
+                }
+                Kitbash.Of("StriderOx_Support").Fit(2.6f).Paint(Livery.Grey, Dark, 0f).Put(board, new Vector3(s * 1.9f, -0.5f, 3f), new Vector3(0f, s * -36f, 0f));
+                Kitbash.Join(board, teeth[i, 0].T, teeth[i, 1].T, teeth[i, 2].T, teeth[i, 3].T);
+                boards[i] = Bones.Bend(board, Vector3.up * -s, -16f, 20f, 1.6f, 0.4f);
+            }
+            // The cutwater both boards are hinged on.
+            MeshKit.Child(nose, "Cutwater", Foundry.Sheet("plough cutwater", 2, 10, (u, v) =>
+            {
+                float x = (u - 0.5f) * 1.5f, c = 2f * v - 1f;
+                return new Vector3(x, Mathf.Lerp(-3.15f, 1.5f, v), -3.62f + 0.74f * Mathf.Abs(x) - 0.85f * c * c - 0.35f * c * c * c * c);
+            }, (u, v) => 0.4f), paint, Vector3.zero, Vector3.zero);
+            MeshKit.Child(nose, "Horn", Foundry.Hull("plough horn", new Foundry.Rib(-6.2f, 0.1f, 0.16f, 0.02f, -3.5f), new Foundry.Rib(-5.2f, 0.6f, 0.7f, 0.15f, -3.2f), new Foundry.Rib(-4f, 1.2f, 1f, 0.25f, -2.9f)), scar, Vector3.zero, Vector3.zero);
+        }
+
+        void BuildWall()
+        {
+            head = Joint(engine, "Head", new Vector3(0f, 0f, 0.4f));
+            MeshKit.Child(head, "Slew", Foundry.Lathe("plough slew", 36, new Vector2(-0.35f, 2.2f), new Vector2(-0.35f, 3.05f), new Vector2(-0.1f, 3.3f), new Vector2(0.4f, 3.3f), new Vector2(0.4f, 2.2f)), scar, Vector3.zero, Vector3.zero);
+            for (int i = 0; i < 24; i++) MeshKit.Child(head, "Cog", MeshKit.Box(new Vector3(0.34f, 0.3f, 0.34f)), iron, Spot(i * Tunnel.TwoPi / 24f, 3.36f, 0.24f), new Vector3(0f, 0f, i * 15f));
+            Kitbash.Join(head);
+            // A blade: scooped across, curled forward at the tip, one edge riding over its neighbour's.
+            Vector3 Face(float r, float v, float lift) => new Vector3(r - Root, (v - 0.5f) * 2f * r * Mathf.Tan(Arc * 0.5f) * 1.05f, -0.09f * (r - Root) - 0.5f * (1f - v) + 0.75f * Mathf.Sin(v * Mathf.PI) - lift - 0.9f * Mathf.Pow(Mathf.InverseLerp(8.6f, Reach, r), 2f));
+            const float In = 6.9f, Out = 6.3f;
+            for (int i = 0; i < Blades; i++)
+            {
+                var l = leaves[i] = new Leaf { Pivot = Joint(head, "Leaf", Vector3.zero) };
+                Transform hinge = Joint(l.Pivot, "Hinge", new Vector3(Root, 0f, 0f));
+                MeshKit.Child(hinge, "Board", Foundry.Sheet("plough inner", 6, 4, (u, v) => Face(Mathf.Lerp(Root, In, u), v, 0f), (u, v) => 0.22f), steel, Vector3.zero, Vector3.zero);
+                MeshKit.Child(hinge, "Knuckle", Foundry.Lathe("plough knuckle", 10, new Vector2(-0.55f, 0f), new Vector2(-0.55f, 0.26f), new Vector2(0.55f, 0.26f), new Vector2(0.55f, 0f)), paint, new Vector3(0.1f, 0f, -0.1f), new Vector3(90f, 0f, 0f));
+                l.Outer = Joint(hinge, "Outer", Vector3.zero);
+                MeshKit.Child(l.Outer, "Board", Foundry.Sheet("plough outer", 8, 4, (u, v) => Face(Mathf.Lerp(Out, Reach - 0.55f, u), v, 0.26f), (u, v) => 0.22f), i % 2 == 0 ? paint : steel, Vector3.zero, Vector3.zero);
+                MeshKit.Child(l.Outer, "Stripes", Foundry.Sheet("plough blade stripes", 2, 4, (u, v) => Face(Mathf.Lerp(8.55f, 9.45f, u), Mathf.Lerp(0.04f, 0.96f, v), 0.34f), (u, v) => 0.08f), hazard, Vector3.zero, Vector3.zero);
+                MeshKit.Child(l.Outer, "Edge", Foundry.Sheet("plough blade edge", 2, 4, (u, v) => Face(Mathf.Lerp(9.75f, Reach - 0.2f, u), v, 0.36f), (u, v) => 0.4f), scar, Vector3.zero, Vector3.zero);
+                for (int k = 0; k < 4; k++)
+                    MeshKit.Child(l.Outer, "Tooth", Foundry.Hull("plough blade tooth", new Foundry.Rib(-0.2f, 0.7f, 0.5f, 0.1f), new Foundry.Rib(0.7f, 0.3f, 0.12f, 0.04f)), scar, Face(Reach - 0.35f, 0.14f + k * 0.24f, 0.2f), new Vector3(0f, 90f, 0f));
+                for (int k = 0; k < 2; k++) MeshKit.Child(l.Outer, "Rib", Foundry.Sheet("plough blade rib" + k, 6, 1, (u, v) => Face(Mathf.Lerp(Out + 0.1f, 8.4f, u), 0.3f + k * 0.4f + (v - 0.5f) * 0.07f, 0.36f), (u, v) => 0.12f), iron, Vector3.zero, Vector3.zero);
+                // Stiffeners behind, seen when a blade tips up or comes away.
+                for (int k = 0; k < 3; k++) MeshKit.Child(l.Outer, "Stiffener", MeshKit.Box(new Vector3(3.5f, 0.14f, 0.34f)), iron, new Vector3(8.1f - Root, (k - 1) * 0.95f, k == 1 ? 0.35f : 0.05f), new Vector3(0f, 5f, 0f));
+                for (int k = 0; k < 2; k++) MeshKit.Child(l.Outer, "Stiffener", MeshKit.Box(new Vector3(0.16f, 2.6f, 0.3f)), iron, new Vector3(7.2f + k * 1.7f - Root, 0f, 0.3f), Vector3.zero);
+                Kitbash.Join(l.Outer);
+                l.Torn = new Transform[2];
+                for (int e = 0; e < 2; e++)
+                {
+                    int side = e;
+                    l.Torn[e] = MeshKit.Child(l.Outer, "Torn", Foundry.Sheet("plough torn" + e, 14, 1, (u, v) =>
+                    {
+                        float bite = v * (0.035f + 0.05f * Mathf.Abs(Mathf.Sin(u * 41f + side)));
+                        return Face(Mathf.Lerp(Out, Reach - 0.3f, u), side == 0 ? bite : 1f - bite, 0.42f);
+                    }, (u, v) => 0.16f), Look.Glow(Worn, 1.7f), Vector3.zero, Vector3.zero).transform;
+                    l.Torn[e].gameObject.SetActive(false);
+                }
+                // The ram that runs it out.
+                Transform cylinder = Joint(hinge, "Cylinder", new Vector3(0.5f, 0f, -0.75f)), rod = Joint(l.Outer, "Rod", new Vector3(8f - Root, 0f, -1f));
+                MeshKit.Child(cylinder, "Tube", RamTube(0.2f, 2.2f), iron, Vector3.zero, Vector3.zero);
+                MeshKit.Child(rod, "Rod", RamTube(0.11f, 4f), scar, Vector3.zero, Vector3.zero);
+                l.Tilt = Bones.Bend(hinge, Vector3.up, -100f, 60f, 1.6f, 0.4f);
+                Bones.Push(cylinder, rod);
+                l.Turn.At = Stowed(i);
+                l.Run.At = 0f;
+                l.Slot = NotchHalf + (i + 0.5f) * Arc;
             }
         }
+
+        /// <summary>A clearing arm: shoulder, forearm, and a wrist with three hooked claws that close on a rock.</summary>
+        void BuildArm(int i, float s)
+        {
+            Transform upper = Joint(engine, "Arm", new Vector3(s * 2.5f, 2.3f, -0.9f)), lower = Joint(upper, "Forearm", new Vector3(0f, 0f, 3.1f)), wrist = Joint(lower, "Wrist", new Vector3(0f, 0f, 2.9f));
+            Kitbash.Job Yellow(string part) => Kitbash.Of(part).Paint(Livery.Grey, Paint, 0f).Mirror(s < 0f);
+            Kitbash.Of("MeteorMantis_Joint").Fit(1.5f).Paint(Livery.Grey, Dark, 0f).Put(upper);
+            Yellow("StriderOx_Arm").Fill(0.95f, 1.2f, 3.5f).Pivot(0f, 0f, -0.94f).Put(upper);
+            Kitbash.Of("Cylinderical_Joint").Fill(1f, 0.95f, 0.95f).Paint(Livery.Grey, Dark, 0f).Put(lower);
+            Yellow("ProtonLegacy_Arm").Fill(0.85f, 0.95f, 3.1f).Pivot(0f, 0f, -0.94f).Put(lower);
+            Kitbash.Of("Bridge_TurretNeck").Fill(0.95f, 0.7f, 0.95f).Paint(Livery.Grey, Dark, 0f).Put(wrist, Vector3.zero, new Vector3(90f, 0f, 0f));
+            RamBetween(upper, new Vector3(0f, 0.75f, 0.9f), lower, new Vector3(0f, 0.7f, 0.9f), 0.17f);
+            for (int k = 0; k < 3; k++)
+            {
+                Transform claw = Joint(wrist, "Claw", Quaternion.Euler(0f, 0f, k * 120f) * new Vector3(0f, 0.42f, 0.25f));
+                claw.localRotation = Quaternion.Euler(0f, 0f, k * 120f);
+                MeshKit.Child(claw, "Hook", Foundry.Rod("plough claw", 5, 0.24f, 0f, new Vector3(0f, 0f, 0f), new Vector3(0f, 0.42f, 0.4f), new Vector3(0f, 0.5f, 0.95f), new Vector3(0f, 0.22f, 1.45f), new Vector3(0f, -0.15f, 1.65f)), scar, Vector3.zero, Vector3.zero);
+                claws[i, k] = Bones.Bend(claw, Vector3.right, -45f, 30f, 3f, 0.4f);
+            }
+            rocks[i] = MeshKit.Child(wrist, "Rock", MeshKit.Ico(0.8f, 1, 0.22f, 5 + i), Skins.Of(Surface.Rock, Rock * 0.8f, 1.6f), new Vector3(0f, 0f, 1.05f), Vector3.zero).transform;
+            rocks[i].localScale = Vector3.zero;
+            arms[i] = Bones.Arm(upper, lower, wrist, 1.7f, 0.5f);
+            arms[i].Elbow = new Vector3(s, 0.7f, 0f);
+        }
+
+        static Vector3 Spot(float angle, float r, float z = 0f) => new Vector3(Mathf.Cos(angle) * r, Mathf.Sin(angle) * r, z);
+
+        static Transform Joint(Transform on, string name, Vector3 at)
+        {
+            Transform t = new GameObject(name).transform;
+            t.SetParent(on, false);
+            t.localPosition = at;
+            return t;
+        }
+
+        static Mesh RamTube(float r, float length) => Foundry.Lathe($"ram {r} {length}", 10, new Vector2(-0.15f, 0f), new Vector2(-0.15f, r * 1.3f), new Vector2(0.15f, r * 1.3f), new Vector2(0.15f, r), new Vector2(length - 0.2f, r), new Vector2(length - 0.2f, r * 1.2f), new Vector2(length, r * 1.2f), new Vector2(length, 0f));
+
+        void RamBetween(Transform a, Vector3 from, Transform b, Vector3 to, float thick)
+        {
+            Transform barrel = Joint(a, "Ram", from), rod = Joint(b, "Ram end", to);
+            float length = (rod.position - barrel.position).magnitude;
+            MeshKit.Child(barrel, "Tube", RamTube(thick, length * 0.62f), iron, Vector3.zero, Vector3.zero);
+            MeshKit.Child(rod, "Rod", RamTube(thick * 0.55f, length * 0.7f), scar, Vector3.zero, Vector3.zero);
+            Bones.Push(barrel, rod);
+        }
+
+        // ---------------------------------------------------------------- the fight
 
         protected override IEnumerator Round()
         {
@@ -650,29 +845,58 @@ namespace StarGyre
             yield return Pass(false);
             for (int i = 0; i < 2; i++)
             {
-                for (int k = 0; k < (Halved ? 3 : 2); k++) { Hurl(G.Player.Angle, new Color(0.55f, 0.3f, 0.2f), 1f, 12f); yield return Wait(0.45f); }
+                for (int k = 0; k < (Halved ? 3 : 2); k++) { yield return Throw(); yield return Wait(0.12f); }
+                yield return Wait(0.35f);
                 yield return Pass(true);
             }
         }
 
+        /// <summary>An arm draws back with a rock in its claws and flings it at where you are. After half health only the right one still can.</summary>
+        IEnumerator Throw()
+        {
+            hand = Halved ? 1 : 1 - hand;
+            Skeleton.Beat b = throws[hand];
+            b.Go();
+            while (b.Draw > 0f || !b.Landed) yield return null;
+            Hurl(G.Player.Angle, Rock, 1f, 12f);
+            AudioHub.I.Play(Sfx.Flick, 0.7f, 0.5f);
+            frame.Kick(new Vector3(0f, 0f, 1.5f), new Vector3(-14f, hand == 0 ? 22f : -22f, 0f));
+        }
+
         IEnumerator Pass(bool hot)
         {
-            // Roll the blade over until the notch is well away from the ship.
-            float from = Spin, turn = Tunnel.Delta(Spin, G.Player.Angle + (Random.value < 0.5f ? -1f : 1f) * Random.Range(1.3f, 2.6f));
+            // The gap comes round well away from the ship.
+            Spin = Tunnel.Wrap(G.Player.Angle + (Random.value < 0.5f ? -1f : 1f) * Random.Range(1.3f, 2.6f));
+            float warn = hot ? 1.5f : 1.25f, run = hot ? 2.1f : 1.35f;
+            Spread();
             AudioHub.I.Play(Sfx.Flick, 0.7f, 0.4f);
-            for (float t = 0f; t < 1f;)
-            {
-                t += Time.deltaTime / 0.8f;
-                Spin = Tunnel.Wrap(from + turn * Tunnel.EaseInOut(t));
-                yield return null;
-            }
-            float warn = hot ? 1.3f : 1f, run = hot ? 2.1f : 1.35f;
+            yield return Wait(0.45f);
             fire.Hot = hot;
-            wide = 1f;
             level = warn + run;
+            lunge.Go();
             if (Halved) SpinSpeed = Random.value < 0.5f ? -0.55f : 0.55f;      // now the notch wanders as it comes
             StartCoroutine(AfterPass(level, run * 0.5f));
             yield return Charge(Spin, 0f, warn, run);
+        }
+
+        /// <summary>Each blade is given the nearest place in the wall, so none has to cross another, and those with furthest to go start first.</summary>
+        void Spread()
+        {
+            // Both the blades and the places, in order clockwise from straight up.
+            float FromTop(float a) => Mathf.Repeat(Mathf.PI * 0.5f - a, Tunnel.TwoPi);
+            var places = new float[Blades];
+            for (int i = 0; i < Blades; i++) places[i] = NotchHalf + (i + 0.5f) * Arc;
+            System.Array.Sort(places, (a, b) => FromTop(Spin + a).CompareTo(FromTop(Spin + b)));
+            System.Array.Sort(leaves, (a, b) => FromTop(a.Turn.At).CompareTo(FromTop(b.Turn.At)));
+            for (int i = 0; i < Blades; i++)
+            {
+                Leaf l = leaves[i];
+                l.Slot = places[i];
+                l.Late = 0.3f * (1f - Mathf.Clamp01(Mathf.Abs(Tunnel.Delta(l.Turn.At, Spin + l.Slot)) / 1.6f));
+                l.Torn[0].gameObject.SetActive(l.Slot < NotchHalf + Arc);
+                l.Torn[1].gameObject.SetActive(l.Slot > Tunnel.TwoPi - NotchHalf - Arc);
+            }
+            spread = true; locked = false; spreadFor = 0f;
         }
 
         IEnumerator AfterPass(float until, float gone)
@@ -680,57 +904,195 @@ namespace StarGyre
             yield return Wait(until + 0.15f);
             SpinSpeed = 0f;
             fire.Hot = false;
-            yield return Wait(gone);        // behind the camera by now: fold the blade for the way back
-            wide = spread = Folded;
+            yield return Wait(gone);        // behind the camera by now: fold the blades for the way back
+            spread = false;
         }
 
         /// <summary>Solid from the middle to past the ring, but for the notch: where it will be when it gets here.</summary>
         protected internal override bool Touches(Vector2 at, float hull)
         {
             float r = at.magnitude;
-            if (r > Blade + hull) return false;
+            if (r > Reach + hull) return false;
             float notch = Spin + SpinSpeed * Mathf.Max(0f, level);
             return Mathf.Abs(Tunnel.Delta(notch, Mathf.Atan2(at.y, at.x))) > NotchHalf - Mathf.Atan(hull / Mathf.Max(0.1f, r));
+        }
+
+        // ---------------------------------------------------------------- how it moves
+
+        /// <summary>Where a blade is carried: seven a side, fanned one behind another. i counts clockwise from the top.</summary>
+        static float Stowed(int i)
+        {
+            int k = i % (Blades / 2);
+            float fan = 0.5f - k * 0.17f;
+            return i < Blades / 2 ? fan : Mathf.PI - (0.5f - (Blades / 2 - 1 - k) * 0.17f);
         }
 
         protected override void Pose(float dt)
         {
             level -= dt;
-            CoreOpen = fire.Hot;
-            spread = Mathf.MoveTowards(spread, wide, dt * 0.6f);
-            blade.localScale = new Vector3(spread, spread, 1f);
-            Core.T.localRotation = Quaternion.Euler(0f, 0f, Spin * Mathf.Rad2Deg);
-            engine.localPosition = new Vector3(0f, Mathf.Sin(FightTime * 23f) * 0.05f, 0f);
-            if ((smoke -= dt) > 0f || CurrentZ < 4f || State == St.Dying) return;
-            smoke = 0.16f;
-            float x = 2.8f * Random.Range(-1, 2);
-            Effects.I.Burst(BodyPos + new Vector3(x, R * (x == 0f ? 1.85f : 1.6f), 3f), fire.Hot ? Fire : new Color(0.3f, 0.26f, 0.25f), 0.7f, 3, false);
+            CoreOpen = fire.Hot && State == St.Fight;
+            lunge.Tick(dt);
+            bool dying = State == St.Dying;
+            float t = FightTime;
+
+            // The whole engine rears back before it charges, noses down as it goes, and shivers with its own running.
+            if (!dying)
+            {
+                frame.Shift = lunge.Mix(Vector3.zero, new Vector3(0f, 0.5f, 1.6f), new Vector3(0f, -0.3f, -0.8f));
+                frame.Lean = new Vector3(lunge.Mix(0f, 9f, -5f), 0f, Halved && !spread ? 6f : 0f);
+                frame.Roll = spread ? 0.3f : 1.5f;      // the gap must be where it looks to be
+                frame.Shift.y += Mathf.Sin(t * 41f) * 0.03f;
+                prow.Shift = new Vector3(0f, lunge.Mix(0f, 0.5f, -0.2f), lunge.Mix(0f, 0.9f, -0.8f) + Mathf.Sin(t * 2.2f) * 0.1f);
+                prow.Lean = new Vector3(lunge.Mix(0f, -8f, 3f), 0f, 0f);
+                cab.Shift = new Vector3(0f, spread ? -0.5f : 0f, spread ? 0.5f : 0f);       // it ducks behind the wall
+            }
+            for (int i = 0; i < 2; i++)
+            {
+                boards[i].Aim = dying ? boards[i].Aim : lunge.Mix(Mathf.Sin(t * 1.7f + i * 2f) * 2f, 12f, -9f);
+                for (int k = 0; k < 4; k++) teeth[i, k].Aim = dying ? 0f : Mathf.Sin(t * 2.6f - k * 0.9f + i * 1.6f) * 9f - 14f * lunge.Draw;
+                if (!dying) PoseArm(i, dt, t);
+                if (dying || (Halved && i == 0)) lamps[i].Limp = true; else lamps[i].Track(Tunnel.Ring(G.Player.Angle));
+            }
+            PoseWall(dt, dying);
+
+            // Track shoes round their loop, quicker as it charges.
+            belt = Mathf.Repeat(belt + dt * (dying ? 0.1f : 0.5f + 2.5f * lunge.Blow), 14f);
+            for (int i = 0; i < shoes.Length; i++) PlaceShoe(shoes[i], (i % 14 + belt) % 14f / 14f);
+            if (!dying && (smoke -= dt) <= 0f && CurrentZ > 4f) Puff();
         }
 
-        protected override void OnHalved() { foreach (Transform p in panels) p.GetChild(0).GetComponent<MeshRenderer>().sharedMaterial = Look.Glow(Look.Danger, 1.8f); }
+        void PoseArm(int i, float dt, float t)
+        {
+            float s = i == 0 ? -1f : 1f;
+            Skeleton.Beat b = throws[i];
+            b.Tick(dt);
+            Skeleton.Limb a = arms[i];
+            // At rest they hang ready like a mantis's; running, they are tucked in over the V.
+            var ready = new Vector3(s * (4.9f + Mathf.Sin(t * 1.3f + i) * 0.35f), 2.6f + Mathf.Sin(t * 1.9f + i * 2.4f) * 0.4f, -4.1f);
+            ready = Vector3.Lerp(ready, new Vector3(s * 2f, 2.9f, -4.2f), spread ? 1f : 0f);
+            a.Reach = b.Mix(ready, new Vector3(s * 6.2f, 5.6f, -0.4f), new Vector3(s * 2.4f, 1.6f, -6.4f));
+            a.Wrist = new Vector3(b.Mix(18f, -50f, 30f), 0f, Mathf.Sin(t * 0.9f + i) * 25f);
+            float hold = b.Draw > 0f || (b.Busy && !b.Landed && b.Blow < 1f) ? 1f : 0f;
+            rocks[i].localScale = Vector3.one * (b.Busy && b.Blow <= 0f || b.Draw > 0.02f ? Mathf.Clamp01(rocks[i].localScale.x + dt * 5f) : 0f);
+            for (int k = 0; k < 3; k++) claws[i, k].Aim = hold > 0f ? -6f : b.Landed ? -42f : -14f + 14f * Mathf.Sin(t * 2.3f + k * 0.7f + i);
+            if (Halved && i == 0) { a.Limp = true; for (int k = 0; k < 3; k++) claws[i, k].Aim = 20f; }
+        }
 
-        /// <summary>The blade buckles and folds round its own furnace, and it drives itself into the canyon wall.</summary>
+        void PoseWall(float dt, bool dying)
+        {
+            spreadFor += dt;
+            int home = 0;
+            for (int i = 0; i < Blades; i++)
+            {
+                Leaf l = leaves[i];
+                bool go = spread && spreadFor > l.Late;
+                float to = go ? Spin + l.Slot : Stowed(i);
+                // They travel the way they were sorted: never the long way round.
+                l.Turn.Tick(l.Turn.At + Tunnel.Delta(l.Turn.At, to), go ? 1.15f : 0.9f, 0.68f, dt);
+                l.Run.Tick(spread && spreadFor > l.Late + 0.3f ? 1f : 0f, 1.5f, spread ? 0.72f : 1f, dt);
+                // A wave runs through the folded blades; the shut wall leans into the wind of its going.
+                if (!dying) l.Tilt.Aim = spread ? 0f : -15f + 5f * Mathf.Sin(FightTime * 1.6f - (i % 7) * 0.55f) + l.Bent;
+                l.Pivot.localRotation = Quaternion.Euler(0f, 0f, l.Turn.At * Mathf.Rad2Deg);
+                l.Pivot.localPosition = new Vector3(0f, 0f, (i % (Blades / 2)) * 0.2f * (1f - Mathf.Clamp01(l.Run.At)));      // one behind another while they are stacked
+                l.Outer.localPosition = new Vector3(-Folded * (1f - Mathf.Min(l.Run.At, 1.04f)), 0f, 0f);
+                if (l.Run.At > 0.95f) home++;
+            }
+            if (spread && !locked && home == Blades)
+            {
+                locked = true;
+                AudioHub.I.Play(Sfx.Hit, 0.9f, 0.4f);
+                Juice.I.Shake(0.25f);
+                foreach (Leaf l in leaves) { l.Tilt.Kick(Random.Range(-40f, 40f)); Effects.I.Sparks(l.Outer.TransformPoint(new Vector3(Reach - Root, 0f, 0f)), Worn, 2); }
+                frame.Kick(new Vector3(0f, 0f, 1.2f), Vector3.zero);
+            }
+            doorTurn.Tick(doorTurn.At + Tunnel.Delta(doorTurn.At, spread ? Spin : -Mathf.PI * 0.5f), 1.6f, 0.75f, dt);
+            doorOut.Tick(dying ? 0.3f : spread ? 1f : 0.62f, 1.6f, 0.7f, dt);
+            door.localRotation = Quaternion.Euler(0f, 0f, doorTurn.At * Mathf.Rad2Deg);
+            door.localScale = new Vector3(doorOut.At, doorOut.At, 1f);
+            if (CoreOpen && CurrentZ > 2f && Random.value < dt * 14f)
+            {
+                float a = Spin + Random.Range(-0.3f, 0.3f);
+                Effects.I.Burst(BodyPos + Spot(a, Random.Range(5f, 8f), 0.4f), Fire, 0.6f, 3, false);
+            }
+        }
+
+        /// <summary>u, 0 to 1, round a loop with straight runs and round ends.</summary>
+        static void PlaceShoe(Transform shoe, float u)
+        {
+            const float Run = 4.4f, Bend = 0.98f, Turn = Mathf.PI * Bend, Whole = (Run + Turn) * 2f;
+            float d = u * Whole;
+            if (d < Run) Set(-Run * 0.5f + d, 0f);
+            else if (d < Run + Turn) Round_(Run * 0.5f, (d - Run) / Bend);
+            else if (d < Run * 2f + Turn) Set(Run * 0.5f - (d - Run - Turn), Mathf.PI);
+            else Round_(-Run * 0.5f, Mathf.PI + (d - Run * 2f - Turn) / Bend);
+            void Set(float z, float a) => shoe.SetLocalPositionAndRotation(new Vector3(0f, Mathf.Cos(a) * Bend, z), Quaternion.Euler(a * Mathf.Rad2Deg, 0f, 0f));
+            void Round_(float z, float a) => shoe.SetLocalPositionAndRotation(new Vector3(0f, Mathf.Cos(a) * Bend, z + Mathf.Sin(a) * Bend), Quaternion.Euler(a * Mathf.Rad2Deg, 0f, 0f));
+        }
+
+        /// <summary>The stacks fire one after another, harder with the furnace up; each knocks its flap open and shakes its pipe.</summary>
+        void Puff()
+        {
+            smoke = fire.Hot ? 0.1f : Halved ? Random.Range(0.12f, 0.42f) : 0.26f;       // it misfires once it is hurt
+            puff = (puff + 1) % 3;
+            flaps[puff].Kick(fire.Hot ? 520f : 330f);
+            stacks[puff].Kick(Random.Range(-14f, 14f));
+            Vector3 at = flaps[puff].T.position - flaps[puff].T.forward * 0.6f;
+            Effects.I.Burst(at, fire.Hot ? Fire : new Color(0.3f, 0.26f, 0.25f), 0.7f, 3, false);
+            if (Halved && Random.value < 0.4f) Vfx.I.Burn(arms[0].T.position, 1f, 0.4f);
+        }
+
+        // ---------------------------------------------------------------- hurt, and the end
+
+        /// <summary>The left arm is shot through and hangs, a stack goes over, a lamp goes out and some blades no longer lie flat.</summary>
+        protected override void OnHalved()
+        {
+            Vfx.I.Fireball(arms[0].T.position, 1.6f, Fire);
+            Vfx.I.Fireball(stacks[2].T.position + Vector3.up * 3f, 1.3f, Fire);
+            stacks[2].Limp = true; stacks[2].Droop = -38f;
+            lenses[0].GetComponent<MeshRenderer>().sharedMaterial = Look.Lit(new Color(0.1f, 0.1f, 0.1f));
+            for (int i = 0; i < Blades; i += 3) leaves[i].Bent = i % 2 == 0 ? -20f : 16f;
+            foreach (Leaf l in leaves) foreach (Transform e in l.Torn) e.GetComponent<MeshRenderer>().sharedMaterial = Look.Glow(Look.Danger, 2.4f);
+            Bones.Jolt(1.6f);
+        }
+
+        /// <summary>The blades buckle one after another and fold round its own furnace; the stacks go over; then it noses down and
+        /// drives itself into the canyon wall.</summary>
         protected override IEnumerator Die()
         {
-            wide = 0.8f;
             StartCoroutine(Glide(0.9f, -Mathf.PI * 0.5f, 0f, Z));
-            for (float t = 0f; t < 1.5f; t += Time.deltaTime)
+            Bones.Jolt(2.5f);
+            // It tries to throw the wall open one last time, and the blades fail.
+            Spread();
+            frame.Lean = new Vector3(14f, 0f, 8f); frame.Shift = new Vector3(0f, 0.8f, 1.5f);
+            int gone = 0;
+            for (float t = 0f; t < 2f; t += Time.deltaTime)
             {
-                for (int i = 0; i < Panels; i++)
+                while (gone < Blades && t > 0.45f + gone * 0.09f)
                 {
-                    float e = Tunnel.EaseInOut((t - 0.04f * ((i * 7) % Panels)) / 0.8f);      // not all at once: it crumples
-                    Vector3 out_ = new Vector3(Mathf.Cos(panelAt[i]), Mathf.Sin(panelAt[i]), 0f);
-                    panels[i].localRotation = Quaternion.AngleAxis(52f * e, Vector3.Cross(out_, Vector3.forward));
+                    Leaf l = leaves[gone * 5 % Blades];
+                    l.Tilt.Limp = true; l.Tilt.Droop = -84f;
+                    l.Tilt.Kick(-160f);
+                    Vector3 at = l.Outer.position;
+                    Effects.I.Sparks(at, Worn, 6);
+                    Vfx.I.Fireball(at, 0.8f, Fire);
+                    AudioHub.I.Play(Sfx.Hit, 0.7f, Random.Range(0.35f, 0.6f));
+                    frame.Kick(Vector3.zero, new Vector3(Random.Range(-10f, 10f), Random.Range(-16f, 16f), Random.Range(-16f, 16f)));
+                    Juice.I.Shake(0.15f);
+                    if (gone == 4) { stacks[0].Limp = true; stacks[0].Droop = 58f; }
+                    if (gone == 7) arms[1].Limp = true;
+                    if (gone == 9) { stacks[1].Limp = true; stacks[1].Droop = -30f; boards[0].Limp = true; boards[0].Droop = -30f; }
+                    gone++;
                 }
-                if (Random.value < 0.12f) { Effects.I.Sparks(CentrePos + (Vector3)(Random.insideUnitCircle * R), Worn, 5); AudioHub.I.Play(Sfx.Hit, 0.7f, Random.Range(0.35f, 0.6f)); Juice.I.Shake(0.2f); }
                 yield return null;
             }
+            for (int i = 0; i < Blades; i += 4) Bones.Shed(leaves[i].Outer, Spot(leaves[i].Turn.At, 11f, 9f) + Vector3.up * 3f);
+            Bones.Shed(stacks[2].T, new Vector3(6f, 7f, 1f));
+            frame.Lean = new Vector3(-34f, 0f, -12f);
             float dig = 0f;
             for (float t = 0f; t < 1.9f; t += Time.deltaTime)
             {
                 BodyAngle = -Mathf.PI * 0.5f;
                 BodyOut = 1.7f * t * t / 3.6f;
-                transform.rotation = Quaternion.Euler(-38f * Tunnel.EaseOut(t), 0f, Mathf.Sin(t * 40f) * 2f);
                 if ((dig -= Time.deltaTime) <= 0f)
                 {
                     dig = 0.09f;
@@ -738,6 +1100,7 @@ namespace StarGyre
                     Effects.I.Debris(at, new Color(0.55f, 0.29f, 0.2f), 5, 1.5f);
                     Effects.I.Burst(at, Fire, 0.9f, 6, false);
                     Juice.I.Shake(0.15f);
+                    Bones.Jolt(0.6f);
                 }
                 yield return null;
             }

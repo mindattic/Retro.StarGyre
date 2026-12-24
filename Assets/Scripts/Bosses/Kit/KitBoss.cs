@@ -76,6 +76,7 @@ namespace StarGyre
             bool turned = false;
             while (true)
             {
+                while (Held) yield return null;
                 yield return Round();
                 if (Halved && !turned) { turned = true; yield return HalfTime(); }
                 yield return null;      // a round that does nothing must not hang the game
@@ -93,6 +94,7 @@ namespace StarGyre
             if (State == St.Dying) foreach (Part p in Parts) if (p.T != null) p.T.rotation = transform.rotation * p.T.rotation;
             for (int i = 0; i < locks.Count; i++) locks[i].Tick(dt, this);      // a finished sequence may put a new lock on
             Pose(dt);
+            TickBones(dt);
             foreach (Part p in Parts) Relight(p);
             if (Core != null) Relight(Core);
             foreach (Part p in Parts) planes[p] = PlaneOf(p);
@@ -113,6 +115,7 @@ namespace StarGyre
             /// <summary>Stops shots and kills on touch. Off, only the weak points on it are there to be hit.</summary>
             public bool Solid = true;
             internal float LastPlane = float.MinValue;
+            internal Transform Rides;       // the limb it is part of, if any (Ride)
         }
 
         Transform hull;
@@ -158,19 +161,21 @@ namespace StarGyre
         {
             Vector3 at = BodyPos;
             if (c == body) return at;
+            if (c.Rides != null) return c.Rides.position;
             float a = c.Angle + Spin, r = Tunnel.ConeRadius(CurrentZ) * c.Out;
             return at + transform.TransformVector(new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, c.Z));   // an ending may tip or shrink it all
         }
 
         void PlacePiece(Piece c)
         {
-            if (c.T == null) return;
+            if (c.T == null || c.Rides != null) return;
             c.T.position = PiecePos(c);
             c.T.localRotation = Quaternion.Euler(0f, 0f, (Spin + c.Angle - c.RestAngle) * Mathf.Rad2Deg);
         }
 
         protected override Vector3 PartPos(Part p)
         {
+            if (riders.TryGetValue(p, out Transform limb) && limb != null) return limb.position;
             Vector3 at = mounts.TryGetValue(p, out Piece on) ? PiecePos(on) : BodyPos;
             float a = p.WorldAngle(Spin), r = Tunnel.ConeRadius(at.z + p.ZOffset) * p.RadiusScale;
             return at + transform.TransformVector(new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, p.ZOffset));

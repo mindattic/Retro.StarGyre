@@ -1,19 +1,31 @@
 # Building a boss from the kit
 
-A campaign boss is one class of 60 to 150 lines that inherits `KitBoss`. This page is enough to build a good one
-without reading the kit. Finished ones to copy from: `Assets/Scripts/Bosses/Act01.cs` (Turnstile, Spanlayer, Plough).
+A campaign boss is one class that inherits `KitBoss`. This page is enough to build a good one without reading the kit. **The one to copy is
+`Plough` in `Assets/Scripts/Bosses/Act01.cs`** (stage 8). Older bosses, the Turnstile and Spanlayer beside it included, were made to a
+lower bar: take their attacks as examples, not their bodies.
+
+## The bar (owner's rule, 24 December 2026)
+1. **It reads as what it is in one still frame**, with no name on screen. If a stranger would say "some boxes" or "a ball with sticks", it fails.
+2. **Many segments in a real hierarchy**: big forms, then plates, ribs, housings and ducts on them, then bolts, teeth and lamps. No bare
+   box, ball, cylinder or cone as a main form. The Plough is some 250 pieces after joining.
+3. **Pieced together from existing meshes** (`Kitbash`, 295 parts in [BOSS_PARTS.md](BOSS_PARTS.md); `Fleet` for whole warships), with the one or
+   two forms that name it made to measure (`Foundry`): the Plough's V, its blades.
+4. **Jointed throughout**: everything that moves turns on a pivot where a joint would be, and something visible drives it.
+5. **Moved like a professional would**: weight, anticipation, follow-through, overlap, an idle that is never still, a flinch when hit,
+   damage that changes how it moves, a staged death. `Skeleton` does the springs; you choose the poses.
 
 ## Steps
 1. Read only your stage in `Assets/Resources/Story/campaign.json` (a short Python script; never the whole file):
    `body`, `signature`, `weakPoint` and `death` are the brief. Name and subtitle are shown for you.
-2. Write the class in `Assets/Scripts/Bosses/ActNN.cs` (one file an act; `sealed`, one class a boss).
-3. Register it in `Flow/ActNNA.cs` (stages 1-5 of the act) or `ActNNB.cs` (6-10), inside `RegisterBosses()`:
+2. Decide the outline first: which real thing is it, and which three shapes make people see that? Then pick parts from BOSS_PARTS.md.
+3. Write the class in `Assets/Scripts/Bosses/ActNN.cs` (one file an act; `sealed`, one class a boss).
+4. Register it in `Flow/ActNNA.cs` (stages 1-5 of the act) or `ActNNB.cs` (6-10), inside `RegisterBosses()`:
    `BossCatalog.Add<Turnstile>(2, "bar arms that ratchet round the ring in quarter turns");`
    The words are its signature. No two bosses may share them.
-4. Build, fight it, look at it, tune it (last sections).
+5. Build, look at it in the viewer (below) until it meets the bar, then fight it and tune it (last sections).
 
-What every boss owes the player: a body recognised from its outline, with moving parts; one signature attack nobody
-else has; a weak point that is plainly lit when it can be hurt; a change at half health; its own death.
+What every boss owes the player: one signature attack nobody else has; a weak point that is plainly lit when it can be hurt; a change at
+half health; its own death.
 
 ## The space
 - The ship flies the ring: radius 8 at z = 0. The boss sits at `Z` = 17, the camera at -16; the player looks along +Z,
@@ -26,37 +38,75 @@ else has; a weak point that is plainly lit when it can be hurt; a change at half
 ## What you write
 | Member | Use |
 |---|---|
-| `Build()` | Shape, weak points, locks. **There must be a `Heart`**: only its death ends the fight. |
+| `Build()` | Shape, joints, weak points, locks. **There must be a `Heart`**: only its death ends the fight. |
 | `IEnumerator Round()` | One turn of the pattern, repeated until it dies. Read `Halved` here for harder numbers. |
 | `IEnumerator Die()` | An ending below, or your own. Shots and hazards are already cleared. |
 | `OnHalved()` | Once, on the hit that takes it to half: relight, recolour. |
 | `IEnumerator HalfTime()` | Once, after the round it was halved in: a change to be watched. |
-| `Pose(float dt)` | Every frame, dying included: turn gears, swing legs, slide plates. |
+| `Pose(float dt)` | Every frame, dying included: say where each joint should be. |
+| `OnHurt(float share)` | It lost this share of its health; its joints have jolted already. |
 | `OnLit(Part, bool)` | A weak point opened or shut: sound, plate. |
 | `OnPartDestroyed(Part)` | A rim weak point is gone: usually `CoreOpen = true`. |
 | `Uptime`, `Grade` | Fight length; see Tuning. |
 | `BodyDepth`, `Touches` | Half its thickness, and its true outline, when it flies through the ring. |
 
-## Body parts (`on` is `Hull` or any node; all return Transforms you may move)
-`Hull` turns with `Spin` (radians; `SpinSpeed` turns it for you), as do the weak points. `NewNode("Engine")` stays upright.
+## Making the body
+
+### Parts: `Kitbash`
+```csharp
+Kitbash.Of("Bridge_Cockpit")            // a name from BOSS_PARTS.md
+    .Fill(5f, 2.5f, 3f)                 // or Fit(longest), Wide(x), Tall(y), Deep(z), which keep its proportions; Pull stretches first
+    .Pivot(0f, -1f, 0f)                 // its origin: -1 to 1 across its box. Put it where the joint is
+    .Mirror(left)                       // left hand for right
+    .Cut(Vector3.up, 0f)                // keep what is beyond a plane, wound closed; twice at most
+    .Paint(Livery.Grey, tint, 0f)       // its own paint, tinted; last number lights its windows. Or .Coat(anyMaterial)
+    .Put(on, at, degrees);              // makes it; unscaled, so more can be hung on it
+```
+- `Kitbash.Loose(name, on, length, livery, tint)` takes a part to bits where its mesh isn't joined (an insect's wings and legs, the grabs'
+  fingers): the body comes first, the others hang on it with their origins where they meet it, ready for `Bones.Bend`.
+- `Kitbash.Join(node, keep...)` welds what never moves against a node into one mesh a material. Do it last, on each moving body.
+- Parts are painted to a high shine of detail: turn their own lights off (0) unless the colour suits yours, or a cab grows blue eyes.
+
+### Made to measure: `Foundry`
+`Sheet` (bent plate from a function of u and v: blades, shells, jaws, wing cases), `Hull` (a body with cut corners over a row of ribs), `Lathe` (turned
+round z: wheels, nozzles, knuckles), `Rod` (bent bar; end 0 makes a claw or horn), `Merge` (several as one). The first argument is a key: one key, one
+shape. Cover them with `Skins.Of(Surface..., colour, tile)`; start at 0.3 to 0.6 of the colour you want, pale steel at 0.27.
+
+### Small stuff and weak points
+`Hull` turns with `Spin` (radians; `SpinSpeed` turns it for you), as do the weak points. `NewNode("Engine")` stays upright. The old one-call shapes are for
+detail only: `Drum`, `Band`, `Slab`, `Ball`, `Spokes`, `Spikes`, `Studs`, `Petals` and `Fold`.
 
 | Call | Makes |
 |---|---|
-| `Drum(on, sides, radius, depth, color, z, turn)` | many-sided disc |
-| `Band(on, inner, outer, depth, color, glow, z, start, sweep)` | ring or part of one |
-| `Slab(on, size, at, color, degrees, glow)` | box: the workhorse |
-| `Ball(on, radius, at, color, glow, lumpy, seed)` | ball, or rock when lumpy |
-| `Spokes(on, count, from, to, width, color, z, first, glow)` | bars from the centre |
-| `Spikes(on, count, radius, length, thick, color, z, first)` | thorns, teeth (negative length points in) |
-| `Studs(on, count, radius, size, color, z, glow)` | small lights in a circle |
-| `Petals(on, count, radius, depth, color, z)`, `Fold(petals, radius, open)` | armour leaves and opening them |
-| `Lamp(on, mesh, at)` | dark while its weak point is shut, bright while open |
-| `WeakPoint(name, angle, half, share, color, outward, z, size)` | rim weak point |
-| `Heart(name, share, color, radius, z)` | the core, with its lamp |
+| `Heart(name, share, color, radius, z)` | the core, with its lamp. **There must be one** |
+| `WeakPoint(name, angle, half, share, color, outward, z, size)` | a weak point on the rim |
+| `Lamp(on, mesh, at)` | dark while its weak point is shut, bright while open; it must be under the weak point's `T` |
 | `AddPiece(name, angle, outward, radius)`, `Mount(part, piece)` | a solid lump that can come away, and a weak point on it |
+| `Ride(part, node)`, `Ride(piece, node)` | from now on it is wherever that joint is: an eye in a moving head, a fist that stops shots |
 
-`Body.Radius` (world units) is what stops shots; it starts at 0.85 R. For any other mesh use `MeshKit.Child(on, name, mesh,
-Look.Lit(color) or Look.Glow(color, strength), position, degrees)`. Joints: a bare `GameObject` with slabs under it.
+`Body.Radius` (world units) is what stops shots; it starts at 0.85 R. **What is seen must match what kills and what stops shots**: size `Body.Radius` to the
+middle, put a riding piece on every limb thick enough to hide behind, and override `Touches` if it flies through the ring in any shape but round.
+
+## Making it move: `Bones`
+
+Make joints in `Build`, say where they should be in `Pose`; springs do the rest, after `Pose`. Bones and barrels run along their node's +z. Degrees, and
+`hz` is how fast it answers (0.6 a crane, 2 an arm, 6 a latch), `damp` how soon it settles (0.2 rattles, 0.5 heavy metal, 1 never overshoots).
+
+| Joint | Make | Drive |
+|---|---|---|
+| Body that wallows | `Bones.Hang(node, hz, damp)` | `Shift`, `Lean`, `Kick`; `Breath` and `Roll` are its idle |
+| Hinge: lid, jaw, flap, blade | `Bones.Bend(node, axis, min, max, hz, damp)` | `Aim`, `Kick`; bangs against its stops |
+| Neck, tail, tentacle | `Bones.String(links, hz, damp, drag)` | `Bend` (curl), `Swim`/`Beats`/`Waves` (a wave), `Reach(place, how)`, `Crack` |
+| Arm or leg | `Bones.Arm(upper, lower, hand)` | `Reach` (where the hand goes, in the shoulder's parent's space), `Elbow`, `Wrist` |
+| Gun, lamp, eye | `Bones.Gun(mount, barrel, yaw, up, down, rate)` | `Track(world)`, `Fire(kick)`, `Rest()`, `OnMark` |
+| Hydraulic ram | `Bones.Push(barrel, rod)` | nothing: the two always point at each other. Add them last |
+
+- **A blow** is a `Skeleton.Beat(windUp, strike, hold, recover)`: `Go()`, `Tick(dt)`, then pose every joint in it from `beat.Mix(rest, drawn, struck)`. It draws back
+  slowly, goes in a tenth of a second and overshoots. Wait for `Landed`, then launch the shot. Nothing should leave a boss without something throwing it.
+- **Overlap**: give neighbours the same wave a little later each (`Mathf.Sin(t * 1.6f - k * 0.55f)`), or start them one after another.
+- **Being hit** jolts every joint by itself. `OnHurt(share)` is there for more. `Bones.Jolt(1.5f)` for a big one.
+- **Damage**: past 40% gone, joints slow and stutter by themselves. In `OnHalved` make some `Limp` (with a `Droop`), so the fight looks different.
+- **Death**: make joints `Limp` one at a time, `Bones.Shed(node, velocity)` for what comes off, then an ending.
 
 ## Locks: the weak-point rule
 `Guard(lock, part, ...)` puts parts (the `Core` too) under a lock; keep the lock in a field. `Unguard(part)` removes it.
@@ -121,54 +171,20 @@ from those. Make it with `New<T>(parent, name, warn, hold, solid)` and hand it t
 bits; `Shatter()` freezes and cracks; `Blast(size)` the last bang, to finish your own. Lead in with something of its own:
 the Spanlayer steps back to admire its bridge before `FallAway`.
 
-## Worked example
-```csharp
-/// <summary>Stage 2, cut down: arms march round the ring; after each turn the lantern lights and the plate opens.</summary>
-public sealed class TollPost : KitBoss
-{
-    static readonly Color Iron = new Color(0.46f, 0.54f, 0.68f), Copper = new Color(1f, 0.42f, 0.12f), Go = new Color(0.05f, 0.9f, 0.2f);
-    Transform gear, plate;
-    Timed open;
-    float slid;
+## Worked example: the Plough
+Brief: "one huge V-shaped blade scored by impacts, with a furnace and exhaust stacks behind", filling the ring but for one notch. It was a flat plate with a
+yellow triangle. In `Act01.cs`, in the order to read it:
 
-    protected override float Uptime => 0.3f;       // open 4 s in about 12
-
-    protected override void Build()
-    {
-        Slab(Hull, new Vector3(2f, R * 2f, 1.5f), new Vector3(0f, 0f, 0.6f), Iron);       // the post
-        gear = NewNode("Gear");
-        Drum(gear, 16, R * 0.34f, 1f, Iron, -0.4f);
-        Spokes(gear, 4, R * 0.3f, R, 0.9f, Copper, -0.4f);
-        Heart("Lock", 100, Go, R * 0.17f, -1.5f);
-        Lamp(Core.T, MeshKit.Ico(0.75f, 1), new Vector3(0f, R + 1f, 1.7f));             // the lantern: a second lamp
-        plate = Slab(Hull, new Vector3(R * 0.42f, R * 0.44f, 0.4f), Vector3.zero, Iron);
-        Guard(open = new Timed(4f), Core);                                               // opens only on Show
-    }
-
-    protected override IEnumerator Round()
-    {
-        // Solid spokes, clockwise. Keep in your quarter. They come quicker once it is halved.
-        yield return Until(Walls(4, G.Player.Angle + Mathf.PI / 4f, Copper, 1.2f, 5f, Halved ? -1.6f : -1f, inner: 0.8f));
-        open.Show(4f);
-        yield return Wait(0.7f);
-        yield return AimedBurst(() => CentrePos, Halved ? 5 : 3, 0.15f, 15f);           // so you can't just sit there
-        yield return Wait(3f);
-    }
-
-    protected override void OnHalved() => Studs(gear, 8, R * 0.28f, 0.3f, Look.Danger, -1f);
-
-    protected override void Pose(float dt)
-    {
-        if (State == St.Dying) return;
-        CoreOpen = open.Open(Core);
-        gear.Rotate(0f, 0f, -40f * dt);
-        slid = Mathf.MoveTowards(slid, CoreOpen ? 1f : 0f, dt * 4f);
-        plate.localPosition = new Vector3(R * 0.45f * slid, 0f, -2.7f);
-    }
-
-    protected override IEnumerator Die() => FlyApart();
-}
-```
+1. **Outline**: a snowplough. V blade low in front, cab and lamps over it, stacks on top. `BuildEngine` pieces hull, boiler, cab, tracks and stacks
+   from parts and joins what doesn't move; `BuildProw` makes the V from `Foundry.Sheet`, with stripes, ribs, bolts, scores and teeth laid on the same curve.
+2. **The signature gets a mechanism.** The old one scaled a plate up. Now fourteen blades ride a slewing ring, carried folded at the sides; `Spread` sends each
+   to its place, rams run them out, and they lock with a clang (`PoseWall`). The gap is where no blade goes.
+3. **Attacks get a cause**: rocks used to appear. `Throw` winds an arm up on a `Beat` with the rock in its claws and calls `Hurl` when it lands.
+4. **Everything answers everything**: the lunge `Beat` rears the frame, lifts the V, opens its boards, ducks the cab and speeds the tracks, each on its own spring.
+5. **Idle**: breathing frame, chattering teeth, blades rippling in turn, claws flexing, lamps following you, flaps knocked open by each puff.
+6. **Half health** (`OnHalved`): the left arm hangs dead, so only the right one throws; a stack falls over, a lamp dies, the engine lists and misfires.
+7. **Death** (`Die`): it tries to open the wall again, the blades buckle one by one, stacks topple, pieces shear off, it noses down into the ground and blows.
+8. **Fair**: `Touches` is the same wall less the notch, and while the wall is out the frame stops rolling, so the gap is where it looks to be.
 
 ## Fairness
 - Solid things warn for about a second or more (the kit holds its own calls to 0.95 s); your own `Standing` must as well.
@@ -183,6 +199,12 @@ Health in `Build` is only shares; the kit sets the total from the stage. Plasma 
 rising to 40-75 s at stage 100. `Uptime` is the share of the fight in which hits land. Guess it from the pattern, run
 one fight, read `boss down: NAME in 33.7s`, then set `new Uptime = old Uptime x wanted seconds / measured seconds`. A boss
 with few openings moves in jumps of a whole round, so aim for the middle. `Grade` (0 to 1) places it in its range.
+
+## Looking at it: the viewer
+`StarGyre.exe -screen-width 640 -screen-height 480 -screen-fullscreen 0 -god -shots DIR -shotEvery 99999 -bossView 8 -logFile LOG` shows a boss close up with no stage and
+puts it through idle, attack, hit, half health and death, saving pictures in order (`DIR/008-2-attack-07.jpg`), then quits; about 15 s a boss. `-bossView 2,4,8` or `all`;
+`-viewEvery 0.2` for closer frames, `-viewFor 12` to see more of its pattern, `-viewTurn 0` to stay in front, `-viewFar 18` nearer, `-plainParts` for the body without the
+licensed parts: check that too. Lay the frames out as a sheet and ask what a stranger would call it. How the bosses stand today is in [BOSS_AUDIT.md](BOSS_AUDIT.md).
 
 ## Checking
 `Build/Windows/StarGyre.exe -screen-width 1280 -screen-height 720 -screen-fullscreen 0 -bossOf N -god -logFile LOG` plus:
@@ -201,6 +223,7 @@ ram is `BossRam`, for walls, chords and light `Standing`. Also look for `Excepti
 - **Keep `CoreOpen` equal to what the lock says**, as the example does. Always true, the health bar reads "core exposed" all fight.
 - **Lit colours come out dark, glows come out white.** Body colours want a channel near 0.5 to 1; for a glow keep the weak
   channels near 0 (green `0.05, 0.9, 0.2`) and the strength under 2, or it washes out.
+- **What rides a joint is one frame behind it.** Too little to see, but don't snap a limb across the screen.
 - **A weak point's node is turned to face the centre**: its +Y points inward, so build the housing toward -Y.
 - **The heart's node doesn't turn** with `Spin`. Turn `Core.T` in `Pose` if it should. Put it in front of the body (z below the
   body's front face), or nobody sees it light.

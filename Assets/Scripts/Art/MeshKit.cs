@@ -55,6 +55,9 @@ namespace StarGyre
             }
         }
 
+        /// <summary>A mesh made elsewhere, made once and shared from then on under this key.</summary>
+        public static Mesh Keep(string key, System.Func<Mesh> make) => Cached(key, make);
+
         static Mesh Cached(string key, System.Func<Mesh> make)
         {
             if (shared.TryGetValue(key, out Mesh m) && m != null) return m;

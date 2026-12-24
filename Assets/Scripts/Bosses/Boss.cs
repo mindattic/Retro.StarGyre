@@ -327,6 +327,25 @@ namespace StarGyre
             OnPartDestroyed(p);
         }
 
+        /// <summary>For the boss viewer (RSG-T196): bring it down to this share of its health as shots would, weak points first,
+        /// whether or not they are open. 0 kills it.</summary>
+        internal void BringTo(float share)
+        {
+            float max = 0f, left = 0f;
+            foreach (Part p in Parts) { max += p.Max; left += Mathf.Max(0, p.Hp); }
+            if (Core != null) { max += Core.Max; left += Mathf.Max(0, Core.Hp); }
+            float take = left - max * share;
+            foreach (Part p in Parts.ToArray())
+            {
+                if (take < 1f || State != St.Fight) return;
+                if (!p.Alive || p.Hp <= 0) continue;
+                int cut = Mathf.Min(p.Hp, Mathf.CeilToInt(take));
+                take -= cut;
+                Damage(p, cut, PartPos(p));
+            }
+            if (Core != null && Core.Alive && take >= 1f && State == St.Fight) Damage(Core, share <= 0f ? Core.Hp : Mathf.Min(Core.Hp - 1, Mathf.CeilToInt(take)), CentrePos);
+        }
+
         /// <summary>For a boss whose end isn't an explosion (the Giant Mouth's swallow, RSG-T58).</summary>
         protected void MarkDying() => State = St.Dying;
         protected void Finish() => State = St.Done;
