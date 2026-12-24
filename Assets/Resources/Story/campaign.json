@@ -6243,10 +6243,10 @@
    "boss": {
     "name": "THE HARBOUR GUARD",
     "subtitle": "It trusts nobody",
-    "body": "A gun platform walking on two armoured tugs, a crane arm above, an armoured glass command cabin glowing at its centre.",
-    "signature": "Shoves a whole ship's hull broadside down the tunnel at you, and the only way past is through its open hatch.",
-    "weakPoint": "The cabin's blast shutter is up while it lines up each hull.",
-    "death": "It lowers its guns, settles across the harbour mouth, and burns there."
+    "body": "A broad blockade cruiser with an armoured prow, two heavy tracking turrets, a shuttered bridge above them and folding ram arms along both sides.",
+    "signature": "Its ram arms shove a dead ship's hull broadside down the tunnel at you, and the only way past is through its open hatch.",
+    "weakPoint": "The bridge is open to fire while its blast shutter is up, as it lines up each hull.",
+    "death": "Its turrets droop, its back breaks, and it burns across the harbour mouth."
    },
    "lines": [
     {
@@ -6397,12 +6397,12 @@
    "hazardIdea": "Transit bridges cross at every height, and the train on each one blocks whichever half you wanted.",
    "moment": "A lit window, two people at a table, and a third place laid between them.",
    "boss": {
-    "name": "THE TENEMENT",
-    "subtitle": "Walking war machine",
-    "body": "A slum block on four armoured legs, forty lit gun ports for windows, a blast door at its foot and smokestacks along its roof.",
-    "signature": "Lights its gun ports in the shape of the next volley, one beat ahead, then fires it.",
-    "weakPoint": "The blast door opens whenever it vents its guns.",
-    "death": "It kneels, and its windows go dark one by one from the top."
+    "name": "THE BASILISK",
+    "subtitle": "Siege battleship",
+    "body": "A long wedge-hulled siege battleship sliding out from between the towers, gun banks stepped down both flanks and a reactor vent under the keel.",
+    "signature": "Lights its gun banks in the shape of the next volley, one beat ahead, then fires it.",
+    "weakPoint": "The reactor vent under the keel opens whenever it vents its guns.",
+    "death": "Its gun banks go dark from stern to bow, and then it breaks in two."
    },
    "lines": [
     {
@@ -6438,12 +6438,12 @@
     {
      "cue": "boss",
      "speaker": "tolly",
-     "text": "That block is standing up. There are guns in every window."
+     "text": "That's a battleship, coming out between the towers. Guns down both sides."
     },
     {
      "cue": "bossHalf",
      "speaker": "tolly",
-     "text": "The windows light before they fire. Read the shape."
+     "text": "The gun banks light before they fire. Read the shape."
     },
     {
      "cue": "bossDown",
@@ -6476,11 +6476,11 @@
    "moment": "A man on a broken roof signals you with a hand lamp, the same two words over and over: TURN IT.",
    "boss": {
     "name": "THE SCAVENGER",
-    "subtitle": "Harvester of ruins",
-    "body": "A black crow-shaped harvester with folded blade wings, a pile hammer slung beneath it, and one lamp it turns on whatever it means to take.",
-    "signature": "Strikes three times, and on the third the hammer hits every slice but the one under its lamp.",
-    "weakPoint": "It leans in with its eye shutter raised before each set of strikes.",
-    "death": "Its wings lock half open, and it drops into the ruins it was stripping."
+    "subtitle": "It strips the ruins",
+    "body": "A black swept-wing raider with folding blade wings, a hooded sensor head on a short neck, a targeting lamp and a siege lance under the keel.",
+    "signature": "Strikes three times, and on the third the lance hits every slice but the one under its targeting lamp.",
+    "weakPoint": "It leans in with its sensor head unshuttered before each set of strikes.",
+    "death": "Its wings lock half open, and it falls into the ruins it was stripping."
    },
    "lines": [
     {
@@ -6511,7 +6511,7 @@
     {
      "cue": "bossHalf",
      "speaker": "krill",
-     "text": "I know that make of harvester. Go for the eye when it leans in."
+     "text": "I know that make of raider. Go for the sensor head when it leans in."
     },
     {
      "cue": "bossDown",
@@ -6553,12 +6553,12 @@
    "hazardIdea": "Towers lean in from both sides and cable cars swing across between them on a count of four.",
    "moment": "The road runs out over open air, and the whole lit city is below you, with the dark under it.",
    "boss": {
-    "name": "THE PROJECTIONIST",
-    "subtitle": "It hides its body",
-    "body": "A tall flat screen of light on two girder legs, three coloured projectors above it, the real machine hidden in the dark behind.",
-    "signature": "Shows you a picture of the ring with the safe place lit, but it is a mirror: go to the opposite side.",
-    "weakPoint": "The screen goes blank after each attack, and the machinery shows round its edges.",
-    "death": "Its last image is you, seen from above, very small, against the dark."
+    "name": "THE MIRAGE",
+    "subtitle": "You are not looking at it",
+    "body": "A stealth cruiser of angular black plates, almost invisible under its cloak, with light emitters along its edges that throw a full-size double of itself.",
+    "signature": "Its double marks a safe place on the ring, but the double is a mirror image: go to the opposite side.",
+    "weakPoint": "The cloak drops after each attack, and its plates open to shed the heat.",
+    "death": "The cloak fails in patches, the doubles flicker out one by one, and the ship itself is left burning."
    },
    "lines": [
     {
@@ -6594,7 +6594,7 @@
     {
      "cue": "bossDown",
      "speaker": "tolly",
-     "text": "Projector's dark. The machine behind it was half the size."
+     "text": "The doubles are gone. That's the real one, and it's burning."
     },
     {
      "cue": "bossDown",
@@ -6704,12 +6704,12 @@
    "hazardIdea": "Flooded streets: roofs under water, towers on their sides, and surges that lift the whole ring's water a storey.",
    "moment": "A fishing fleet goes over upside down on the hanging sea above you, its lamps lit, its crews still alive.",
    "boss": {
-    "name": "THE BURST MAIN",
-    "subtitle": "Flood control, out of control",
-    "body": "Five iron pipe necks rising out of an armoured cistern, each with a valve for a head and a pressure gauge set in it.",
-    "signature": "Every pipe you break puts its pressure into the others, so each jet comes harder and wider than the last.",
-    "weakPoint": "Break them with a pause between; the cistern's lid only lifts when its last gauge is in the red.",
-    "death": "The lid blows, the pressure goes with it, and the streets begin to drain."
+    "name": "THE HYDRA",
+    "subtitle": "Five necks, one reactor",
+    "body": "An armoured submersible warship, hull awash, with five long segmented necks rising from its deck, each ending in a cannon head.",
+    "signature": "Every neck you destroy feeds its power to the others, so each beam comes harder and wider than the last.",
+    "weakPoint": "Take the necks with a pause between; the reactor deck lifts only when the last neck is overcharged.",
+    "death": "The necks fall one by one, the deck blows, and the hull rolls under."
    },
    "lines": [
     {
@@ -6745,12 +6745,12 @@
     {
      "cue": "boss",
      "speaker": "tolly",
-     "text": "I broke one pipe and the others got stronger."
+     "text": "I took off one neck, and the others got stronger."
     },
     {
      "cue": "bossHalf",
      "speaker": "tolly",
-     "text": "One at a time. Let the pressure settle between."
+     "text": "One at a time. Let the power settle between."
     },
     {
      "cue": "bossDown",
@@ -6855,12 +6855,12 @@
    "hazardIdea": "Slabs of city turn slowly in the still air, rooftops and roadways; go round them, over them, under them.",
    "moment": "Everything in the Eye is falling so slowly that a dropped glass hangs in front of you, not yet broken.",
    "boss": {
-    "name": "THE EYE",
+    "name": "ARGUS",
     "subtitle": "What it sees, stops",
-    "body": "A white globe as big as a city block with one blue ring and a black centre, lids of grey cloud above and below.",
-    "signature": "Whatever it looks at stops: your shots, its shots, a slice of the ring. When it blinks, they all go on again.",
-    "weakPoint": "Load the air with shots while it stares, and let its own blink deliver them.",
-    "death": "It closes, and everything it was holding up begins to fall."
+    "body": "A spherical battle station of overlapping armour plates, a ring of turrets round its waist and a mechanical iris closed over a stasis lens.",
+    "signature": "Whatever the lens faces stops: your shots, its shots, a slice of the ring. When the iris shuts, they all go on again.",
+    "weakPoint": "Load the air with shots while it stares, and let its own closing iris deliver them.",
+    "death": "The iris jams, the plates shear off, the lens cracks, and everything it was holding begins to fall."
    },
    "lines": [
     {
@@ -6901,7 +6901,7 @@
     {
      "cue": "bossHalf",
      "speaker": "tolly",
-     "text": "Fire while it stares. The shots will hang there until it blinks."
+     "text": "Fire while it stares. The shots will hang there until the iris shuts."
     },
     {
      "cue": "bossDown",
@@ -6935,10 +6935,10 @@
    "boss": {
     "name": "THE CORDON FLAGSHIP",
     "subtitle": "Osk's last stand",
-    "body": "A black command ship with a tug fleet locked round it as one five-fingered claw, red lamps at the knuckles, a gold crest at the palm.",
+    "body": "A long black command ship with five jointed grapple arms at its bow, each a chain of armoured tugs with a red coupling lamp at every joint.",
     "signature": "Holds Outer Relay in its grip and swings it between you as a shield: shoot only when she is clear.",
-    "weakPoint": "Each knuckle lamp is bare on the side away from the station.",
-    "death": "The fingers open one at a time, and the flagship drops past the lip with its engines at full burn."
+    "weakPoint": "Each coupling lamp is bare on the side away from the station.",
+    "death": "The arms let go one at a time, and the flagship drops past the lip with its engines at full burn."
    },
    "lines": [
     {

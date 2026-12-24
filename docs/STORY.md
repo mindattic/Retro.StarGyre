@@ -164,15 +164,15 @@ It cannot be destroyed without collapsing the Gyre on every world inside it. It 
 
 | # | Stage | Boss | What the boss is |
 |---|---|---|---|
-| 81 | ARRIVALS | THE HARBOUR GUARD | City defence platform that trusts nobody |
+| 81 | ARRIVALS | THE HARBOUR GUARD | Blockade cruiser that rams dead hulls down the lane |
 | 82 | NEON MILE (built) | HIGHWAY KING | |
-| 83 | THE UNDERCITY | THE TENEMENT | Walking slum-block war machine |
-| 84 | THE FALLEN SECTOR | THE SCAVENGER | Crow-like harvester of ruins |
-| 85 | THE HIGH WIRES | THE PROJECTIONIST | Hologram weapon that hides its body |
+| 83 | THE UNDERCITY | THE BASILISK | Siege battleship hidden among the towers |
+| 84 | THE FALLEN SECTOR | THE SCAVENGER | Black swept-wing raider with a siege lance |
+| 85 | THE HIGH WIRES | THE MIRAGE | Stealth cruiser that fights behind a double of light |
 | 86 | THE LONG LAP | THE PURSUER | An interceptor as good as yours |
-| 87 | THE DROWNED QUARTER | THE BURST MAIN | Flood-control machine |
+| 87 | THE DROWNED QUARTER | THE HYDRA | Submersible warship with five cannon-headed necks |
 | 88 | STORMWALL (built) | THUNDERHEAD | |
-| 89 | THE EYE | THE EYE | |
+| 89 | THE EYE | ARGUS | Battle station whose lens stops what it faces |
 | 90 | RELAY FALLING | THE CORDON FLAGSHIP | Director Osk's last stand |
 
 ### Act 10: THE SLOW. Time fails. The MERIDIAN, and the machine itself.
