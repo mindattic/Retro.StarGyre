@@ -111,21 +111,21 @@ namespace StarGyre
             l.Theme.Rock = new Color(0.17f, 0.165f, 0.27f);       // dull stone, so that the crystal is the only thing with colour in it
             l.Theme.FogEnd = 175f;
             // Eight places round the ring in each reef: x stands already, . is a bud that your fire wakes.
-            Hazard Reef(Game g, float speed, float every, params string[] rows) => CrystalReef.Create(g, speed, every, rows);
+            Hazard Reef(Game g, float every, params string[] rows) => CrystalReef.Create(g, l.Theme.RailSpeed, every, rows);
 
             l.Add(Show(g => { Shards.Ready(); Roadside.Create(g.HazardRoot, 18, 10, 24f, Shards.Grove); }));
             l.Add(new WaveStep(new WaveSpec { Pattern = "7777777777", Streams = 2, SpinTurns = 1.3f, EnterTime = 2.9f, DiveEvery = 2.6f, FireEvery = 99f, TimeLimit = 14f }));
-            l.Add(new BannerStep("", "It grows where your shots strike - then you must move", 2.4f));
-            l.Add(Do(0.1f, g => Reef(g, 30f, 1.5f, "........", "........", "..x...x.", "........", ".x...x..")));
+            l.Add(new BannerStep("", "It grows toward your fire - shoot, then move", 2.4f));
+            l.Add(Do(0.1f, g => Reef(g, 1.5f, "........", "........", "..x...x.", "........", ".x...x..")));
             l.Add(new TogetherStep(
-                Do(1.2f, g => Reef(g, 32f, 1.35f, "x...x...", "........", ".x..x..x", "...x...x", "x..x....", "..xx..x.", "........", "x...xx..")),
+                Do(1.2f, g => Reef(g, 1.35f, "x...x...", "........", ".x..x..x", "...x...x", "x..x....", "..xx..x.", "........", "x...xx..")),
                 new WaveStep(new WaveSpec { Pattern = "757757757757", Streams = 3, SpinTurns = -1.3f, EnterTime = 2.9f, FormationSpin = 0.24f, DiveEvery = 2.6f, FireEvery = 3f, ShotSpeed = 14.5f, TimeLimit = 16f })));
             // The moment: hold your fire, and the canyon gives back the note of your engine.
             l.Add(new BannerStep("", "Hold your fire. Listen", 2f));
             l.Add(Show(g => Resonance.Create(g), 13f));
             StageKit.Breather(l, "Still air - free points", 1.5f);
             l.Add(new BannerStep("", "The Narrows - every shot closes the lane", 1.8f));
-            l.Add(Do(0.1f, g => Reef(g, 37f, 1.12f, "x.x...x.", ".xx..x..", "x...xx.x", ".x.xx...", "xx...x.x", "..xx..xx", "x..xx...", "xxx..x..", ".x..xx.x", "x...xxx.", "..xxx..x")));
+            l.Add(Do(0.1f, g => Reef(g, 1.12f, "x.x...x.", ".xx..x..", "x...xx.x", ".x.xx...", "xx...x.x", "..xx..xx", "x..xx...", "xxx..x..", ".x..xx.x", "x...xxx.", "..xxx..x")));
             l.Add(new WaveStep(new WaveSpec { Pattern = "8757587575875", Streams = 4, SpinTurns = 1.5f, TwoRings = true, EnterTime = 2.8f, FormationSpin = 0.3f, DiveEvery = 2.2f, FireEvery = 2.5f, ShotSpeed = 15.5f, TimeLimit = 18f }));
             StageKit.BossFight(l, 18, "The source of the note is ahead");
             return l;
@@ -401,7 +401,7 @@ namespace StarGyre
     public sealed class MoonJaws : Passage
     {
         const float Open = 11f, Back = 10.6f;
-        static readonly Color Stone = new Color(0.36f, 0.345f, 0.38f);
+        static readonly Color Stone = new Color(0.29f, 0.28f, 0.315f);
         readonly Dictionary<Row, Transform[]> halves = new Dictionary<Row, Transform[]>();
         float grind;
 
@@ -419,14 +419,24 @@ namespace StarGyre
                 two[h] = Smith.Node(r.T, h == 0 ? "Upper" : "Lower");
                 int at = h == 0 ? Mathf.RoundToInt(g * 20f) : -99, kind = r.N % 3, half = h;
                 float gap = at / 20f;
-                Act01A.Weld(two[h], $"moon-jaw-{at}-{kind}", Skins.Of(Surface.Rock, Stone * (kind == 0 ? 1f : kind == 1 ? 0.82f : 0.68f), 6.5f, 0.06f), s =>
+                Act01A.Weld(two[h], $"moon-jaw-{at}-{kind}", Skins.Of(Surface.Rock, Stone * (kind == 0 ? 1f : kind == 1 ? 0.82f : 0.68f), 9f, 0.05f), s =>
                 {
                     void Fill(float from, float to, float tip, float full, int seed)
                     {
                         // Slabs of every width, broken off at every length and standing at every depth.
                         int n = Mathf.Max(1, Mathf.RoundToInt((to - from) / 0.42f));
                         float Cut(int i) => Mathf.Lerp(from, to, (i + (i == 0 || i == n ? 0f : 0.62f * (Forms.Hash(seed, i + 50) - 0.5f))) / n);
-                        for (int i = 0; i < n; i++) Yard.Tooth(s, Cut(i), Cut(i + 1), tip + 1.5f * Forms.Hash(seed, i), full, 19f + 6f * Forms.Hash(i, seed), Pitch * (0.7f + 0.55f * Forms.Hash(i + 3, seed)), seed * 7 + i);
+                        for (int i = 0; i < n; i++)
+                        {
+                            // Each runs back into the moon's own face, however far round that is, with broken ground on its front.
+                            float mid = (Cut(i) + Cut(i + 1)) * 0.5f, h = Forms.Hash(i, seed), root = Mathf.Clamp(25f / Mathf.Max(0.1f, Mathf.Abs(Mathf.Sin(mid))), 21f, 40f) + 7f * h;
+                            Yard.Tooth(s, Cut(i), Cut(i + 1), tip + 1.5f * Forms.Hash(seed, i), full, root, Pitch * (0.7f + 0.55f * Forms.Hash(i + 3, seed)), seed * 7 + i);
+                            for (int k = 0; k < 2; k++)
+                            {
+                                float q = Mathf.Lerp(14f, root - 2f, (k + Forms.Hash(seed + k, i + 21)) * 0.5f), big = q * (0.1f + 0.08f * Forms.Hash(i + k, seed + 33));
+                                s.Lump(Yard.At(mid + 0.16f * (Forms.Hash(k, i + seed) - 0.5f), q, -Pitch * 0.42f), new Vector3(big * 1.3f, big, 1.1f + 0.9f * h), Quaternion.Euler(0f, 0f, 360f * Forms.Hash(i + 9, k + seed)), 0.24f, 7, 5);
+                            }
+                        }
                     }
                     if (half == 1) { Fill(Mathf.PI, Tunnel.TwoPi, 4.5f, 6.4f, kind + 3); return; }
                     Fill(0f, gap - Half, 4.5f, 6.4f, kind);
@@ -1098,23 +1108,35 @@ namespace StarGyre
             Forms.Put(on, "Crystals", big, Skins.Of(Surface.Ice, Violet, 5f, 0.12f));
             Forms.Put(on, "Dark Crystals", dark, Skins.Of(Surface.Ice, Deep, 5f, 0.1f));
             Forms.Put(on, "Lit Roots", root, Look.Glow(new Color(0.42f, 0.16f, 1f), 1.2f));
+            on.gameObject.AddComponent<OnTheWall>();
             return new Vector2(side * (24f + 4f * Forms.Hash(n, 40)), 6f * Mathf.Sin(n * 2.1f));
         }
     }
 
+    /// <summary>Grows on the canyon, so it goes when the canyon goes: the bonus run after the stage is open space.</summary>
+    public sealed class OnTheWall : MonoBehaviour
+    {
+        void LateUpdate() => transform.localScale = Railscape.I != null && Railscape.I.Active ? Vector3.one : Vector3.zero;
+    }
+
     /// <summary>
-    /// Rows of living crystal. In each, eight places round the ring: some already grown across, the rest only a bud on the wall.
-    /// A shot that strikes a bud wakes it, and it is across the ring before the row arrives. So whatever lane you fire down is
-    /// the lane that closes. Two places in every row never close, whatever you do.
+    /// Living crystal on ledges of the canyon wall, true to size and on the rail's path like the rock it grows from. In each row,
+    /// eight places round the ring: some already grown across, the rest only a bud. A shot that goes by a bud wakes it, and it is
+    /// across the ring before the row arrives. So whatever lane you fire down is the lane that closes. Two places in every row
+    /// never close, whatever you do.
     /// </summary>
     public sealed class CrystalReef : Hazard
     {
-        const float First = 122f, Half = Mathf.PI / 8f, GrowTime = 0.42f, Latest = 1.0f, Earliest = 2.1f, Depth = 1.3f;
+        const float First = 156f, Tip = 0.6f, GrowTime = 0.42f, Latest = 1.0f, Earliest = 2.1f, Depth = 1.3f;
+        static readonly Color Rock = new Color(0.1f, 0.1f, 0.17f);
         sealed class Row { public float S, Turn; public string Plan; public Transform T; public readonly float[] Grown = new float[8]; public readonly bool[] Woken = new bool[8]; public readonly Transform[] Spur = new Transform[8], Bud = new Transform[8]; public bool Done, Passed; }
         readonly List<Row> rows = new List<Row>();
         float speed, flown, hurt;
         int note;
 
+        static Vector3 Bend(float z) => Railscape.I != null ? Railscape.I.Bend(Mathf.Max(0f, z)) : Vector3.zero;
+
+        /// <summary>speed: the canyon's own, for the rows stand in it. every: seconds from row to row.</summary>
         public static CrystalReef Create(Game g, float speed, float every, string[] plan)
         {
             var go = new GameObject("Crystal Reef");
@@ -1133,6 +1155,18 @@ namespace StarGyre
                 Transform at = Smith.Node(r.T, "Place");
                 at.localRotation = Forge.Turn((r.Turn + i * Mathf.PI / 4f) * Mathf.Rad2Deg);
                 int kind = (i * 3 + n) % 3;
+                // The ledge of canyon rock it is rooted in, running back into the wall.
+                Transform ledge = Smith.Node(at, "Ledge");
+                ledge.localScale = new Vector3(1f + 0.22f * Forms.Hash(n, i + 11), 1f, 1f + 0.8f * Forms.Hash(i, n + 5));
+                Act01A.Weld(ledge, "reef-ledge-" + kind, Skins.Grown(Surface.Rock, Rock, 1.7f, 0.04f), s =>
+                {
+                    for (int k = -1; k <= 1; k++)
+                    {
+                        float a = k * 0.3f, h = Forms.Hash(k + 1, kind + 20), j = Forms.Hash(kind + 30, k + 1) - 0.5f;
+                        Yard.Tooth(s, a - 0.2f, a + 0.2f, 1.58f + 0.14f * h, 2.2f + 0.3f * h, 4.6f + 0.8f * h, 0.9f + 0.6f * h, k + 5 + kind * 7);
+                        s.Spar(Yard.At(a + 0.1f * j, 4.2f, 0.9f * j), Yard.At(a * 1.1f, 1.62f + 0.3f * h, 0.45f + 0.4f * j), 0.3f, k + kind * 3 + 50);
+                    }
+                });
                 // The spur grows from its root on the wall, so it is built from there inward.
                 Transform spur = r.Spur[i] = Smith.Node(at, "Spur", new Vector3(1.75f, 0f, 0f));
                 Act01A.Weld(spur, "reef-spur-" + kind, Skins.Grown(Surface.Ice, Shards.Violet * 1.15f, 0.7f, 0.16f), s =>
@@ -1146,7 +1180,7 @@ namespace StarGyre
                 Act01A.Weld(spur, "reef-dark-" + kind, Skins.Grown(Surface.Ice, Shards.Deep * 1.2f, 0.6f, 0.12f), s => { for (int k = -1; k <= 2; k++) { float a = (k - 0.5f) * 0.17f; s.Spar(Yard.At(a, 1.75f, 0.14f) - Vector3.right * 1.75f, Yard.At(a * 1.2f, 0.86f + 0.16f * Forms.Hash(k + 6, kind), 0.12f) - Vector3.right * 1.75f, 0.12f, k + 30); } });
                 // Hot along the ridges that kill, not one to a crystal.
                 Act01A.Weld(spur, "reef-tips-" + kind, Look.Glow(new Color(0.8f, 0.18f, 0.95f), 1.5f), s => { for (int k = -1; k <= 1; k++) { float a = k * 0.26f, h = Forms.Hash(k + 4, kind); s.Spar(Yard.At(a, 1.1f + 0.2f * h, -0.14f) - Vector3.right * 1.75f, Yard.At(a * 0.8f, 0.6f + 0.18f * h, -0.17f) - Vector3.right * 1.75f, 0.026f, k + 3); } });
-                Transform bud = r.Bud[i] = Smith.Node(at, "Bud");
+                Transform bud = r.Bud[i] = Smith.Node(at, "Bud", new Vector3(0.24f * Forms.Hash(n + 7, i), 0f, 0f));
                 Act01A.Weld(bud, "reef-bud", Skins.Grown(Surface.Ice, Shards.Violet, 0.5f, 0.2f), s => { for (int k = -2; k <= 2; k++) s.Spar(Yard.At(k * 0.13f, 1.72f), Yard.At(k * 0.1f, 1.3f + 0.1f * Mathf.Abs(k)), 0.07f, k + 14); });
                 Act01A.Weld(bud, "reef-bud-light", Look.Glow(Shards.Cyan, 1.5f), s => { for (int k = -1; k <= 1; k++) s.Spar(Yard.At(k * 0.07f, 1.44f, -0.1f), Yard.At(k * 0.05f, 1.26f + 0.05f * Mathf.Abs(k), -0.1f), 0.026f, k + 4); });
                 r.Woken[i] = r.Plan[i] == 'x';
@@ -1175,8 +1209,11 @@ namespace StarGyre
                 float z = r.S - flown;
                 if (z > First) break;
                 if (r.T == null) Build(r, n);
-                r.T.localPosition = new Vector3(0f, 0f, z);
-                r.T.localScale = Vector3.one * Mathf.Max(0.05f, Tunnel.ConeRadius(Mathf.Max(0f, z)));
+                // On the rail's path, and square on the ring by the time it is there.
+                Vector3 side = (Bend(z) - Bend(0f)) * Mathf.SmoothStep(0f, 1f, z / 14f), way = Bend(z + 4f) - Bend(z);
+                r.T.localPosition = new Vector3(side.x, side.y, z);
+                r.T.localRotation = Quaternion.Slerp(Quaternion.identity, Quaternion.LookRotation(new Vector3(way.x, way.y, 4f)), Mathf.Clamp01((z - 6f) / 30f));
+                r.T.localScale = Vector3.one * Tunnel.RingRadius;
                 for (int i = 0; i < 8; i++)
                 {
                     if (r.Woken[i]) r.Grown[i] = Mathf.MoveTowards(r.Grown[i], 1f, dt / GrowTime);
@@ -1188,7 +1225,7 @@ namespace StarGyre
                 if (ship.Alive && hurt <= 0f && Mathf.Abs(z - ship.Position.z) < Depth)
                 {
                     float d = ((Vector2)ship.Position).magnitude;
-                    if (d > Tunnel.RingRadius * 0.6f - HullHalf && Solid(r, Tunnel.AngleOf(ship.Position), HullHalf / Mathf.Max(1f, d))) { hurt = 0.6f; game.PlayerCrash(); }
+                    if (d > Tunnel.RingRadius * Tip - HullHalf && Solid(r, Tunnel.AngleOf(ship.Position), HullHalf / Mathf.Max(1f, d))) { hurt = 0.6f; game.PlayerCrash(); }
                 }
                 if (!r.Passed && z < -1f) { r.Passed = true; AudioHub.I.Play(Sfx.WallPass, 0.6f, 1.25f); if (ship.Alive) game.AddScore(200, ship.Position); }
                 if (z < -13f) { r.Done = true; Destroy(r.T.gameObject); }
@@ -1214,16 +1251,15 @@ namespace StarGyre
                 float z = r.S - flown, t = z / speed;
                 if (r.Done || r.T == null || z < prevZ || z > zz + 0.5f) continue;
                 int i = Place(r, angle);
-                if (r.Grown[i] > 0.45f) { Effects.I.Sparks(Tunnel.Point(angle, z), Shards.Cyan, 2); return true; }
+                // Inside the points of the crystal a shot goes through.
+                if (r.Grown[i] > 0.45f && Tunnel.ConeRadius(z) > Tunnel.RingRadius * Tip) { Effects.I.Sparks(Tunnel.Point(angle, z), Shards.Cyan, 2); return true; }
                 if (r.Woken[i] || t < Latest || t > Earliest) continue;
                 int open = 0;
                 foreach (bool w in r.Woken) if (!w) open++;
                 if (open <= 2) continue;
                 r.Woken[i] = true;
-                Vector3 at = Tunnel.Point(angle, z);
-                Effects.I.Sparkle(at, Shards.Cyan, 6, 1.1f);
+                Effects.I.Sparkle(r.Bud[i].TransformPoint(new Vector3(1.4f, 0f, 0f)), Shards.Cyan, 10, 2.2f);
                 AudioHub.I.Play(Sfx.Ping, 0.6f, 0.8f + 0.12f * (note++ % 5));
-                return true;
             }
             return false;
         }
