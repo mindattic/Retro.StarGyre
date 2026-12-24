@@ -9,6 +9,8 @@ namespace StarGyre
     public abstract class Step
     {
         public abstract IEnumerator Run(Game g);
+        /// <summary>Does it send things to dodge? The self-test's -walls flies only these.</summary>
+        public virtual bool HasWalls => false;
     }
 
     public sealed class LevelDef
@@ -180,6 +182,7 @@ namespace StarGyre
     /// <summary>A run of fatty blockages (RSG-T59): the ring filled with fat but for one or two openings to reach.</summary>
     public sealed class BlockageStep : Step
     {
+        public override bool HasWalls => true;
         readonly List<(float delay, int gaps, float drift)> items = new List<(float, int, float)>();
         readonly float speed;
         public BlockageStep(float speed = 28f) { this.speed = speed; }
@@ -369,6 +372,7 @@ namespace StarGyre
     /// </summary>
     public sealed class HazardStep : Step
     {
+        public override bool HasWalls => true;
         readonly List<(float delay, Func<Game, Hazard> make)> items = new List<(float, Func<Game, Hazard>)>();
         readonly List<Hazard> made = new List<Hazard>();
 
@@ -400,6 +404,7 @@ namespace StarGyre
     /// <summary>Wreckage jams with one narrow way through (RSG-T63).</summary>
     public sealed class WreckageStep : Step
     {
+        public override bool HasWalls => true;
         readonly List<(float delay, float gapDeg, float drift, bool scissor)> items = new List<(float, float, float, bool)>();
         readonly float speed;
         public WreckageStep(float speed = 26f) { this.speed = speed; }
@@ -432,6 +437,7 @@ namespace StarGyre
     /// <summary>A sequence of walls (RSG-T24 half-ring barriers, RSG-T25 bulkheads).</summary>
     public sealed class WallStep : Step
     {
+        public override bool HasWalls => true;
         public sealed class Wall
         {
             public float Delay;
@@ -493,6 +499,7 @@ namespace StarGyre
     {
         readonly Step[] steps;
         public TogetherStep(params Step[] steps) { this.steps = steps; }
+        public override bool HasWalls => Array.Exists(steps, s => s.HasWalls);
 
         public override IEnumerator Run(Game g)
         {

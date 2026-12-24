@@ -206,6 +206,7 @@ namespace StarGyre
                 {
                     Progress01 = step++ / (float)Level.Steps.Count;
                     skipRequested = false;
+                    if (SelfTest.WallsOnly) { if (!s.HasWalls) continue; UnityEngine.Random.InitState(184 + step); }
                     yield return s.Run(this);
                 }
                 RecordSector(true);

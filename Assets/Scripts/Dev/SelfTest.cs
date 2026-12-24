@@ -12,6 +12,7 @@ namespace StarGyre
     ///   -god             the player can't die; every death it is spared is logged with what would have done it
     ///   -bossOf N        fight stage N's boss (1 to 100) and nothing else, in its stage's colours, then quit (RSG-T111)
     ///   -bossCheck       log the stages with no boss, and any boss class or signature used twice; alone, then quit
+    ///   -walls           fly only the parts of a stage with things to dodge, the same way each time (RSG-T184)
     ///   -shots DIR       a screenshot every -shotEvery seconds (default 5) into DIR
     ///   -quitAfter S     quit after S seconds
     ///   -timeScale X     run faster
@@ -27,6 +28,7 @@ namespace StarGyre
         public static bool Active { get; private set; }
         public static bool God { get; private set; }
         public static bool Tour { get; private set; }
+        public static bool WallsOnly { get; private set; }
 
         static SelfTest me;
 
@@ -55,6 +57,7 @@ namespace StarGyre
                     case "-god": God = true; break;
                     case "-bossOf": Active = true; int.TryParse(next, out t.bossOf); t.level = Mathf.Max(t.level, 1); break;
                     case "-bossCheck": t.bossCheck = true; break;
+                    case "-walls": WallsOnly = true; break;
                     case "-progress": if (int.TryParse(next, out int cleared)) Save.Preview(cleared); break;
                     case "-select": t.selectPages = true; break;
                     case "-keys": t.keys = next; break;     // press these in the menus, one every half second: u d l r, E enter, X escape, . wait
