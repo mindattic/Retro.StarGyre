@@ -4,7 +4,7 @@ namespace StarGyre
 {
     /// <summary>
     /// The enemy sprites (RSG-T90): one atlas of original art drawn by tools/make_sprites.py, four looping frames per
-    /// kind in <see cref="EnemyKind"/> order, sixteen cells to a row. A frame is a shared quad with its cell baked
+    /// kind in <see cref="EnemyKind"/> order, sixteen 256-pixel cells to a row. A frame is a shared quad with its cell baked
     /// into the UVs, so every enemy draws with the same material and changing frame is only a mesh swap.
     /// </summary>
     public static class SpriteKit
@@ -42,7 +42,7 @@ namespace StarGyre
             if (quads == null) quads = new Mesh[Grid * Grid];
             int cell = (int)kind * Frames + frame % Frames;
             if (quads[cell] != null) return quads[cell];
-            const float s = 1f / Grid, inset = 0.5f / 2048f;
+            const float s = 1f / Grid, inset = 0.5f / 4096f;
             float u = (cell % Grid) * s, v = 1f - (cell / Grid + 1) * s;
             var m = new Mesh { name = kind + "-" + frame };
             m.vertices = new[] { new Vector3(-0.5f, -0.5f), new Vector3(0.5f, -0.5f), new Vector3(0.5f, 0.5f), new Vector3(-0.5f, 0.5f) };

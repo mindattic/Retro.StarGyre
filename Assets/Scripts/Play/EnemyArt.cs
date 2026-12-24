@@ -80,9 +80,10 @@ namespace StarGyre
         MeshRenderer spriteR;
         Transform trim;
         Transform[] flares;
+        Vector2 bell;
         int frame = -1;
         float animOffset;
-        static Mesh haloMesh;
+        static Mesh sightMesh, slabMesh, bladeMesh;
 
         void Build()
         {
@@ -106,6 +107,23 @@ namespace StarGyre
             for (int i = 0; i < renderers.Length; i++) baseMats[i] = renderers[i].sharedMaterial;
         }
 
+        /// <summary>Where a kind's right-hand engine bell opens, as a share of half its size (tools/make_sprites.py draws them there).</summary>
+        static Vector2 Bell(EnemyKind kind)
+        {
+            switch (kind)
+            {
+                case EnemyKind.Drone: return new Vector2(0.27f, 0.52f);
+                case EnemyKind.Gunner: return new Vector2(0.30f, 0.68f);
+                case EnemyKind.Pincer: return new Vector2(0.20f, 0.74f);
+                case EnemyKind.Crane: return new Vector2(0.73f, 0.40f);
+                case EnemyKind.Mech: return new Vector2(0.16f, 0.79f);
+                case EnemyKind.Guard: return new Vector2(0.24f, 0.84f);
+                case EnemyKind.Racer: return new Vector2(0.17f, 0.75f);
+                case EnemyKind.Enforcer: return new Vector2(0.44f, 0.87f);
+                default: return new Vector2(0.30f, 0.60f);
+            }
+        }
+
         /// <summary>The polygons around the sprite: behind it, or circling just outside its edge.</summary>
         void BuildTrim()
         {
@@ -115,31 +133,47 @@ namespace StarGyre
             switch (look.Trim)
             {
                 case Trim.Engines:
-                    // Thrust streams out behind it, toward the tunnel's centre.
-                    flares = new Transform[2];
+                    // Thrust streams out of the engine bells drawn on the sprite, toward the tunnel's centre: a needle of
+                    // flame drawn out to a point, in a soft glow.
+                    bell = Bell(Kind) * r;
+                    flares = new Transform[4];
                     for (int i = 0; i < 2; i++)
-                        flares[i] = MeshKit.Child(trim, "Flare", MeshKit.Pyramid(4, 0.5f, 1f), Look.Glow(look.Accent, 2.4f), new Vector3((i * 2 - 1) * r * 0.3f, r * 0.42f, 0.2f), Vector3.zero).transform;
+                    {
+                        float x = (i * 2 - 1) * bell.x;
+                        flares[i] = MeshKit.Child(trim, "Flame", MeshKit.Pyramid(6, 0.5f, 1f), Look.Glow(look.Accent, 1.3f), new Vector3(x, bell.y, 0.2f), Vector3.zero).transform;
+                        flares[i + 2] = MeshKit.Child(trim, "Plume", Look.HaloCard, Look.Halo(look.Accent, 1.1f), new Vector3(x, bell.y, 0.22f), Vector3.zero).transform;
+                    }
                     break;
                 case Trim.Blades:
-                    MeshKit.Child(trim, "Blades", MeshKit.Star(6, 1f, 0.34f, 0.16f), Look.Lit(look.Accent, 0.5f), new Vector3(0f, 0f, 0.35f), Vector3.zero, r * 0.92f);
+                    // Four separate hooked blades turning behind it.
+                    if (bladeMesh == null)
+                        bladeMesh = MeshKit.Extrude("enemy-blade", new[] { new Vector2(-0.08f, 0.5f), new Vector2(0.13f, 0.52f), new Vector2(0.17f, 0.74f), new Vector2(-0.10f, 1f), new Vector2(-0.02f, 0.78f) }, 0.1f);
+                    for (int i = 0; i < 4; i++)
+                        MeshKit.Child(trim, "Blade", bladeMesh, Look.Lit(look.Accent * 0.75f, 0.2f), new Vector3(0f, 0f, 0.35f), new Vector3(0f, 0f, i * 90f), r * 0.94f);
                     break;
                 case Trim.Orbs:
+                    // Three slivers flying escort, nose along their path.
                     for (int i = 0; i < 3; i++)
                     {
                         float a = i * Tunnel.TwoPi / 3f;
-                        MeshKit.Child(trim, "Orb", MeshKit.Octa(0.13f, 0.2f, 0.13f), Look.Glow(look.Accent, 2f), new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * r * 1.02f, new Vector3(0f, 0f, a * Mathf.Rad2Deg - 90f));
+                        MeshKit.Child(trim, "Sliver", MeshKit.Octa(0.06f, 0.26f, 0.08f), Look.Glow(look.Accent, 1.8f), new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * r * 1.02f, new Vector3(0f, 0f, a * Mathf.Rad2Deg));
                     }
                     break;
                 case Trim.Plates:
-                    for (int i = 0; i < 4; i++)
-                    {
-                        float a = (i + 0.5f) * Mathf.PI * 0.5f;
-                        MeshKit.Child(trim, "Plate", MeshKit.Box(new Vector3(0.95f, 0.2f, 0.4f)), Look.Lit(look.Accent, 0.25f), new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * r * 0.98f, new Vector3(0f, 0f, a * Mathf.Rad2Deg - 90f));
-                    }
+                    // A broken belt of armour: four spans, each of three slabs with a gap between.
+                    if (slabMesh == null) slabMesh = MeshKit.Arc(0.93f, 1.02f, 0f, 15f * Mathf.Deg2Rad, 1, 0.22f);
+                    for (int i = 0; i < 12; i++)
+                        MeshKit.Child(trim, "Slab", slabMesh, Look.Lit(look.Accent * (i % 3 == 1 ? 0.95f : 0.7f), 0.1f), Vector3.zero, new Vector3(0f, 0f, i / 3 * 90f + 19f + i % 3 * 18f), r * 0.98f);
                     break;
                 case Trim.Halo:
-                    if (haloMesh == null) haloMesh = MeshKit.Arc(0.94f, 1f, 0f, Tunnel.TwoPi, 28, 0.05f);
-                    MeshKit.Child(trim, "Halo", haloMesh, Look.Glow(look.Accent, 1.6f), new Vector3(0f, 0f, 0.15f), Vector3.zero, r * 0.98f);
+                    // Three short pieces of a targeting arc, never a closed ring.
+                    if (sightMesh == null) sightMesh = MeshKit.Arc(0.97f, 1f, 0f, 46f * Mathf.Deg2Rad, 7, 0.03f);
+                    for (int i = 0; i < 3; i++)
+                    {
+                        MeshKit.Child(trim, "Sight", sightMesh, Look.Glow(look.Accent, 1.5f), new Vector3(0f, 0f, 0.15f), new Vector3(0f, 0f, i * 120f), r * 0.98f);
+                        float a = (i * 120f + 23f) * Mathf.Deg2Rad;
+                        MeshKit.Child(trim, "Tick", MeshKit.Octa(0.025f, 0.12f, 0.03f), Look.Glow(look.Accent, 1.5f), new Vector3(Mathf.Cos(a) * r * 0.92f, Mathf.Sin(a) * r * 0.92f, 0.15f), new Vector3(0f, 0f, a * Mathf.Rad2Deg - 90f));
+                    }
                     break;
             }
         }
@@ -160,7 +194,12 @@ namespace StarGyre
             {
                 case Trim.Engines:
                     float burn = (State == Phase.Hold ? 0.55f : 1.15f) * (0.8f + 0.35f * Mathf.PerlinNoise(holdT * 9f, animOffset));
-                    foreach (Transform fl in flares) fl.localScale = new Vector3(0.3f, burn, 0.3f);
+                    for (int i = 0; i < 2; i++)
+                    {
+                        flares[i].localScale = new Vector3(0.15f, burn * 0.75f, 0.15f);
+                        flares[i + 2].localScale = new Vector3(0.55f, burn * 1.5f, 1f);
+                        flares[i + 2].localPosition = new Vector3((i * 2 - 1) * bell.x, bell.y + burn * 0.38f, 0.22f);
+                    }
                     break;
                 case Trim.Blades: trim.localRotation = Quaternion.Euler(0f, 0f, holdT * -150f - turn); break;
                 case Trim.Orbs: trim.localRotation = Quaternion.Euler(0f, 0f, holdT * 120f); break;
