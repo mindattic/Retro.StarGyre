@@ -105,43 +105,43 @@ It cannot be destroyed without collapsing the Gyre on every world inside it. It 
 | # | Stage | Boss | What the boss is |
 |---|---|---|---|
 | 41 | FROSTFALL (built) | RIME BLOOM | |
-| 42 | THE CREVASSE | THE ICEBREAKER | Runaway drilling colossus |
+| 42 | THE CREVASSE | THE ICEBREAKER | Runaway armoured drill ship, still ramming |
 | 43 | AVALANCHE | WHITEOUT | Predator seen only in the snow it moves |
 | 44 | THE GLASS DESERT | THE BURROWER | Sand leviathan |
-| 45 | RIVER OF STONE | THE FLOODGATE | Lava-control machine gone wrong |
+| 45 | RIVER OF STONE | THE DELUGE | Four-legged lava-control machine turned weapon |
 | 46 | CALDERA (built) | THE CALDERA | |
-| 47 | THE OBSIDIAN SHAFT | THE FORGE | Molten core inside black armour |
+| 47 | THE OBSIDIAN SHAFT | BLACK DWARF | Alien warship built round a molten star core |
 | 48 | VERDANCE (built) | THORNMOTHER | |
-| 49 | THE CANOPY | THE STRANGLER | Vine that has swallowed a warship |
-| 50 | STORM MAST | THE CONDUCTOR | Weather-control tower that aims lightning |
+| 49 | THE CANOPY | THE STRANGLER | Constricting parasite that has taken a warship |
+| 50 | STORM MAST | TYPHON | Storm-control station that aims lightning |
 
 ### Act 6: THE CALLED. A cult, a laboratory, and the truth that the machine is obeying a signal.
 
 | # | Stage | Boss | What the boss is |
 |---|---|---|---|
-| 51 | RADIO SILENCE | THE HUSH | Hunter that strikes at sound and fire |
-| 52 | THE ARRAY | THE LISTENER | City-sized dish that focuses to a beam |
+| 51 | RADIO SILENCE | THE HUSH | Black-winged hunter that strikes at sound and fire |
+| 52 | THE ARRAY | THE LISTENER | Beam cruiser that hunts by listening |
 | 53 | BLACK LAB (built) | THE WARDEN | |
-| 54 | COLD STORAGE | SUBJECT NINE | The experiment that got out |
-| 55 | THE LONG ASCENT | THE COLOSSUS | Statue-warship with open hands |
-| 56 | THE BELL SHAFT | THE CENSER | Swinging furnace of burning gas |
-| 57 | STAINED VOID | THE ROSE ENGINE | Turning window of coloured beams |
-| 58 | THE CATACOMBS | THE RELIQUARY | Vault of preserved dead, armed |
+| 54 | COLD STORAGE | SUBJECT NINE | Clear-fleshed predator that splits in two |
+| 55 | THE LONG ASCENT | THE COLOSSUS | Canyon-high war mech with crushing hands |
+| 56 | THE BELL SHAFT | FIREBRAND | Flame gunship swinging on a grapple cable |
+| 57 | STAINED VOID | SUNLANCE | Cruiser with twelve lance-wings of coloured beams |
+| 58 | THE CATACOMBS | CHARON | Funeral warship, its dead crews still at the guns |
 | 59 | CONFESSION | THE SHEPHERD | The leader's own warship |
-| 60 | THE CHOIR | THE CHOIR | Voices fused into one machine |
+| 60 | THE CHOIR | THE CHOIR | Eight gunships sharing one command core |
 
 ### Act 7: THE CORDON. A private fleet profits from the fall and will not let her pass.
 
 | # | Stage | Boss | What the boss is |
 |---|---|---|---|
-| 61 | CHECKPOINT | THE BARRICADE | Interlocking gate fortress |
-| 62 | IMPOUND | THE INSPECTOR | Scanner that locks on to what you do |
-| 63 | HOLDING PATTERN | THE ANCHOR | Gravity tether ship |
-| 64 | MAST FOREST | THE REPEATER | Transmitter that echoes its attacks |
-| 65 | THE UNDERPASS | THE JUGGERNAUT | Overloaded siege hauler |
+| 61 | CHECKPOINT | THE BARRICADE | Blockade monitor that launches its own armour |
+| 62 | IMPOUND | THE INQUISITOR | Folding search gunship that fires on movement |
+| 63 | HOLDING PATTERN | THE ANCHOR | Clawed gravity warship that tethers the lane |
+| 64 | MAST FOREST | THE REPEATER | Signal warship that repeats each volley, stronger |
+| 65 | THE UNDERPASS | THE JUGGERNAUT | Jointed land battleship built round a siege gun |
 | 66 | SCRAP CANYON | THE ENFORCER | Grappling pursuit ship |
-| 67 | THE SMELTER | THE CRUCIBLE | Foundry pouring molten metal |
-| 68 | KILL ZONE | THE GRID | Laser net run by one targeting mind |
+| 67 | THE SMELTER | THE CRUCIBLE | War machine with two arms of molten metal |
+| 68 | KILL ZONE | THE GRID | Many-legged laser walker that nets the lane |
 | 69 | NO STOPPING | THE SWARMLORD | Carrier whose fighters multiply |
 | 70 | IRON CITADEL (built) | CITADEL CORE | |
 
@@ -149,15 +149,15 @@ It cannot be destroyed without collapsing the Gyre on every world inside it. It 
 
 | # | Stage | Boss | What the boss is |
 |---|---|---|---|
-| 71 | THE COIL | MAINSPRING | World-sized coil releasing its force |
-| 72 | CABLE CANYON | THE SPLICER | Repair machine that cuts to mend |
-| 73 | THE GOVERNOR | THE GOVERNOR | Spinning regulator that speeds with damage |
+| 71 | THE COIL | THE CONSTRICTOR | Golden machine serpent that coils and lashes |
+| 72 | CABLE CANYON | THE SPLICER | Hook-armed gunship that knots the ring together |
+| 73 | THE GOVERNOR | THE GOVERNOR | Sentinel ship that matches your speed |
 | 74 | THE SUMPS | THE LEECH | Thing that feeds in the coolant |
-| 75 | THE BEARING RACE | THE LOOSE SPHERE | Moon-sized bearing off its track |
-| 76 | THE PATTERN HALL | THE LOOM | Machine weaving walls of light |
-| 77 | FLYWHEEL | THE FLYWHEEL | |
-| 78 | THE ESCAPEMENT | THE PENDULUMS | Paired blades on one beat |
-| 79 | ASSEMBLY LINE | THE FABRICATOR | Builds new weapons as you fight |
+| 75 | THE BEARING RACE | MIRRORBACK | Armoured war machine that rolls into a sphere |
+| 76 | THE PATTERN HALL | THE CIPHER | Six-armed machine sentinel casting walls of light |
+| 77 | FLYWHEEL | MAELSTROM | Spinning six-bladed dreadnought |
+| 78 | THE ESCAPEMENT | THE DUELLISTS | Paired crescent attack ships on one beat |
+| 79 | ASSEMBLY LINE | THE FABRICATOR | Half-built war titan that builds its own weapons |
 | 80 | THE COGWORKS (built) | THE CLOCKWORK MIND | |
 
 ### Act 9: LASTLIGHT. The city on the lip of the hole, where years pass as days.
@@ -185,9 +185,9 @@ It cannot be destroyed without collapsing the Gyre on every world inside it. It 
 | 94 | ELEVEN YEARS OF CALLS (built) | THE RECORDER | Machine that attacks, then plays it backwards |
 | 95 | THE BRIDGE THAT WASN'T (built) | THE GATEKEEPER | Lone builder-machine cranking gates in and out |
 | 96 | FIRST TO FALL | THE PROGENITOR | Ancestor of the leviathan |
-| 97 | THE THROAT | THE LONG SHIP | Alien ark, first of the recalled fleet |
-| 98 | THE LAST RING | THE CALIPER | Machine that measures you, then closes |
-| 99 | THE RECALL | THE MERIDIAN'S SHADOW | The machine's copy of the lost ship |
+| 97 | THE THROAT | VANGUARD | Alien battle ark, first of the recalled fleet |
+| 98 | THE LAST RING | THE PINCER | Horned warship that measures you, then closes |
+| 99 | THE RECALL | THE MERIDIAN'S SHADOW | The machine's armed copy of the lost ship |
 | 100 | EVENT HORIZON (built) | THE STARGYRE | |
 
 ## How the radio sounds

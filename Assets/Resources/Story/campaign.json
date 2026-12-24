@@ -3246,10 +3246,10 @@
    "boss": {
     "name": "THE ICEBREAKER",
     "subtitle": "Crew lost. Still drilling.",
-    "body": "A runaway drilling colossus, armoured prow rimed white, tearing up out of the ice wall with one control lamp lit.",
+    "body": "A runaway armoured drill ship tearing bow-first out of the ice wall, its ramming prow split into four cutting jaws, its plating rimed white, one bridge lamp lit.",
     "signature": "Rams through the ring and leaves cracks you cannot fly over, only roll across.",
-    "weakPoint": "Its hull plates have sprung round the lamp; shoot between them when it backs off to ram again.",
-    "death": "The drill seizes, the lamp goes out, and it slides back down the shaft it came from."
+    "weakPoint": "Its hull plates have sprung open round the bridge; shoot between them when it backs off to ram again.",
+    "death": "The cutting jaws seize, the bridge lamp goes out, and it slides back down the shaft it came from."
    },
    "lines": [
     {
@@ -3468,12 +3468,12 @@
    "hazardIdea": "Low stone arches cross the ring and boulders ride the updraft between them.",
    "moment": "Refugees are camped along the arches with everything they own, and they pull their lines clear to let you by.",
    "boss": {
-    "name": "THE FLOODGATE",
+    "name": "THE DELUGE",
     "subtitle": "Built to save the valley",
-    "body": "A curved dam of black armour with six iron gates in a ring and one lit control chamber.",
+    "body": "A war machine on four towering legs astride the lava river, its armoured hull slung between them, six projector gates in a ring on its underside.",
     "signature": "Opens its gates in sequence, and a solid column of lava comes down each one it opens.",
-    "weakPoint": "The control chamber is behind gate six, and gate six has to open sometimes.",
-    "death": "The dam cracks down the middle, and the river goes back to the bed it was cut from."
+    "weakPoint": "The control bridge is behind gate six, and gate six has to open sometimes.",
+    "death": "Its legs buckle, its hull cracks down the middle, and the river goes back to the bed it was cut from."
    },
    "lines": [
     {
@@ -3494,7 +3494,7 @@
     {
      "cue": "mid",
      "speaker": "bight",
-     "text": "That dam was built to protect them. It has turned the lava on the settlements."
+     "text": "That machine was built to protect them. It has turned the lava on the settlements."
     },
     {
      "cue": "mid",
@@ -3614,12 +3614,12 @@
    "hazardIdea": "Lavafalls hang across the way like curtains and part from the middle or the edge, never both.",
    "moment": "Your reflection flies beside you in the black glass, a moment behind.",
    "boss": {
-    "name": "THE FORGE",
-    "subtitle": "A star's heart in a cage",
-    "body": "A molten core inside a shell of black armour plates that open and close as it draws in heat.",
-    "signature": "Draws every ember in the tunnel to the middle, then blows them out as a ring of fire.",
-    "weakPoint": "A seam along its side splits open at full draw; the slice of the ring behind the seam stays cool.",
-    "death": "The core dims from white to red to black, and the armour closes over it for good."
+    "name": "BLACK DWARF",
+    "subtitle": "A star's heart, armoured",
+    "body": "A dagger-shaped alien warship hanging bow-down in the shaft, a molten star core caged amidships by overlapping black armour ribs that open and close.",
+    "signature": "Draws every ember in the tunnel to its core, then blows them out as a ring of fire.",
+    "weakPoint": "A seam between its ribs splits open at full draw; the slice of the ring behind the seam stays cool.",
+    "death": "The core dims from white to red to black, and the ribs close over it for good."
    },
    "lines": [
     {
@@ -3772,10 +3772,10 @@
    "boss": {
     "name": "THE STRANGLER",
     "subtitle": "There is a warship inside it",
-    "body": "A vine grown round and through the hull of a warship, all grey knotted roots, the ship's reactor still lit in the hollow.",
-    "signature": "Drives roots straight down through the ring as bars; young ones can be shot, old ones are there for good.",
-    "weakPoint": "The reactor hangs in the hollow, seen between roots you have managed to keep clear.",
-    "death": "The reactor goes, the roots fall slack, and what is left of the warship drops free into the light."
+    "body": "An armoured parasite wound in coils through a dead cruiser, segmented limbs gripping her hull, a barbed head at her bow, her reactor still lit inside.",
+    "signature": "Drives barbed limbs straight down through the ring as bars; young ones can be shot, hardened ones are there for good.",
+    "weakPoint": "The reactor shows in the broken hull, between limbs you have managed to keep clear.",
+    "death": "The reactor goes, the coils fall slack, and what is left of the warship drops free into the light."
    },
    "lines": [
     {
@@ -3811,7 +3811,7 @@
     {
      "cue": "boss",
      "speaker": "tolly",
-     "text": "There's a warship in there. The vine's grown right through her."
+     "text": "There's a warship in there. That thing's wound right through her."
     },
     {
      "cue": "bossHalf",
@@ -3848,18 +3848,18 @@
    "hazardIdea": "Broken pieces of four worlds go by, each carrying its own weather: slick ice, falling embers, vines, sand.",
    "moment": "For one moment all four worlds line up, and you see straight between them to a small bright point far below.",
    "boss": {
-    "name": "THE CONDUCTOR",
+    "name": "TYPHON",
     "subtitle": "It was built to keep four worlds alive",
-    "body": "A colossal weather-control tower, four long arms tipped with charged coils, a mast head turning above them.",
-    "signature": "Swings an arm to a quarter of the ring; that quarter glows, then lightning fills it and leaves it burning, iced or dark.",
-    "weakPoint": "The spindle below the mast head is open whenever it swings to a new quarter.",
-    "death": "The arms swing wild, the charge goes to ground through the tower itself, and four storms fall silent."
+    "body": "A storm-control station moored at the mast, an upright armoured hull with four long jointed booms tipped with charged coils and a command turret above.",
+    "signature": "Swings a boom to a quarter of the ring; that quarter glows, then lightning fills it and leaves it burning, iced or dark.",
+    "weakPoint": "The turret ring below the command deck is open whenever it swings to a new quarter.",
+    "death": "The booms swing wild, the charge goes to ground through its own hull, and four storms fall silent."
    },
    "lines": [
     {
      "cue": "start",
      "speaker": "bight",
-     "text": "That tower held the climate on all four worlds. Now it is firing on them."
+     "text": "That station held the climate on all four worlds. Now it is firing on them."
     },
     {
      "cue": "hazard",
@@ -3928,10 +3928,10 @@
    "boss": {
     "name": "THE HUSH",
     "subtitle": "It strikes at sound and fire",
-    "body": "A smooth black sphere hung in a cage of grey folding plates that swallow every signal near it.",
-    "signature": "Mutes the world, snuffs out every warning light, and strikes the slice you last fired from; one plate folds just before.",
-    "weakPoint": "The plates fold away from the sphere each time it strikes.",
-    "death": "The cage falls open and every sound comes back at once, your own breathing loudest."
+    "body": "An alien hunter-killer, bat-winged and matt black: a smooth sensor core slung between long folding wing plates that swallow every signal near it.",
+    "signature": "Mutes the world, snuffs out every warning light, and strikes the slice you last fired from; one wing plate folds just before.",
+    "weakPoint": "The wing plates fold away from the core each time it strikes.",
+    "death": "Its wings fall open and every sound comes back at once, your own breathing loudest."
    },
    "lines": [
     {
@@ -4006,10 +4006,10 @@
    "boss": {
     "name": "THE LISTENER",
     "subtitle": "It has heard you coming for days",
-    "body": "One white dish the size of a city, a receiver on three struts at its focus, a ring of green lamps round the edge.",
-    "signature": "Lamps light round its edge towards your slice, then it focuses to a single beam and sweeps after you as it narrows.",
+    "body": "A heavy beam cruiser with a segmented dish as wide as a city at its bow, a receiver on three jointed struts, a ring of green range lamps.",
+    "signature": "Lamps light round its dish towards your slice, then it focuses to a single beam and sweeps after you as it narrows.",
     "weakPoint": "The receiver slides out on its struts to find you again after each beam.",
-    "death": "The dish splits along its seams, still turning to follow the sound of it."
+    "death": "The dish splits along its seams, and the cruiser goes down still turning to follow the sound of it."
    },
    "lines": [
     {
@@ -4152,8 +4152,8 @@
    "boss": {
     "name": "SUBJECT NINE",
     "subtitle": "The other eleven died",
-    "body": "A clear living sphere with a violet spark in it, half still sitting in the wreck of a broken glass tank.",
-    "signature": "Splits in two each time it is hurt; the halves race opposite ways round the ring and slam together again.",
+    "body": "A long-limbed predator with clear flesh, clawed and finned, a violet spark burning behind its ribs and broken restraints still locked to its limbs.",
+    "signature": "Splits into two smaller beasts each time it is hurt; they race opposite ways round the ring and slam together again.",
     "weakPoint": "Its spark shows plainly only in the instant when the halves meet.",
     "death": "It splits, and splits again, until the pieces are too small to hold a light."
    },
@@ -4230,8 +4230,8 @@
    "boss": {
     "name": "THE COLOSSUS",
     "subtitle": "It receives all who come",
-    "body": "A statue the size of a warship, and armed like one: two colossal stone hands on armoured wrists, a light in one palm.",
-    "signature": "The palms slam shut across the whole ring; only the gaps between the fingers are safe.",
+    "body": "A hooded war mech the height of the canyon, rising from the waist out of the rock, two colossal jointed hands before it, a cannon lit in one palm.",
+    "signature": "Its palms slam shut across the whole ring; only the gaps between the fingers are safe.",
     "weakPoint": "The lit palm opens flat between one strike and the next.",
     "death": "The fingers break away joint by joint, and the light in the palm goes out."
    },
@@ -4264,7 +4264,7 @@
     {
      "cue": "boss",
      "speaker": "tolly",
-     "text": "The statue's armed. The hands are closing. Get between the fingers!"
+     "text": "That one's no statue. The hands are closing. Get between the fingers!"
     },
     {
      "cue": "bossHalf",
@@ -4301,12 +4301,12 @@
    "hazardIdea": "Bells swing right through the ring on long beams, each to its own time; pass at the top of the swing.",
    "moment": "Every bell in the shaft reaches the end of its swing at once, and there is one held second of silence.",
    "boss": {
-    "name": "THE CENSER",
+    "name": "FIREBRAND",
     "subtitle": "The fire is for the unbelieving",
-    "body": "A furnace of burning gas in a pierced iron shell, swinging the width of the shaft on a chain.",
+    "body": "A narrow-waisted incendiary gunship, hull slotted with glowing vents, four folding fins, swinging the width of the shaft on a grapple cable.",
     "signature": "Swings past and lights vents round the ring one by one; when all are lit the ring flares, except where you shot one out.",
-    "weakPoint": "The shell gapes and its burner is bare at the end of each swing, as it leans in to light the next vent.",
-    "death": "The chain parts, and it falls away down the shaft, burning until it is out of sight."
+    "weakPoint": "Its bow armour gapes and the burner is bare at the end of each swing, as it leans in to light the next vent.",
+    "death": "The cable parts, and it falls away down the shaft, burning until it is out of sight."
    },
    "lines": [
     {
@@ -4379,12 +4379,12 @@
    "hazardIdea": "Great glass wheels turn across the tunnel with one pane missing; each wheel's gap is a different colour.",
    "moment": "One window shows a ship in flight. It is an old Relay cruiser, and the name on its hull is MERIDIAN.",
    "boss": {
-    "name": "THE ROSE ENGINE",
+    "name": "SUNLANCE",
     "subtitle": "Its light has weight",
-    "body": "A slowly turning wheel of twelve coloured panes in a black armoured frame, a round clear eye in the middle.",
-    "signature": "Throws twelve slices of coloured light on the ring; the colour its eye turns to becomes solid.",
-    "weakPoint": "Its clear eye can be shot in the moment it goes from one colour to the next.",
-    "death": "The wheel comes apart in a fall of coloured glass, and there is only black space behind it."
+    "body": "A slender black cruiser that fans twelve long jointed lance-wings out round its hull, each tipped with a coloured beam projector, a clear targeting lens at the bow.",
+    "signature": "Throws twelve slices of coloured light on the ring; the colour its lens turns to becomes solid.",
+    "weakPoint": "Its lens can be shot in the moment it goes from one colour to the next.",
+    "death": "The wings shear off one after another in a fall of coloured light, and there is only black space behind them."
    },
    "lines": [
     {
@@ -4420,7 +4420,7 @@
     {
      "cue": "boss",
      "speaker": "tolly",
-     "text": "The eye picks a colour and the colour goes solid. Read the eye."
+     "text": "The lens picks a colour and the colour goes solid. Read the lens."
     },
     {
      "cue": "bossHalf",
@@ -4457,12 +4457,12 @@
    "hazardIdea": "Bone gates turn like combination locks: each has one opening and the next is always a third further on.",
    "moment": "A wall of name plates from lost ships goes by at speed, and Varga reads them aloud until she can't.",
    "boss": {
-    "name": "THE RELIQUARY",
+    "name": "CHARON",
     "subtitle": "The dead are kept. So are their guns.",
-    "body": "A tall gold vault, twelve armoured doors round its face, the preserved dead standing behind glass inside.",
-    "signature": "Opens one of twelve doors every beat, and an opened door never stops firing, so your clear space shrinks.",
-    "weakPoint": "The first door it opened is the first to run dry; shoot through it to the glass vault inside.",
-    "death": "All the doors swing wide together. The crews inside stand in their uniforms, in rows, and the lights go out on them."
+    "body": "A tall gilded funeral warship, twelve armoured gun casemates in a ring round its domed bow, the crews that served them still standing at their stations.",
+    "signature": "Opens one of twelve casemates every beat, and an opened gun never stops firing, so your clear space shrinks.",
+    "weakPoint": "The first casemate it opened is the first to run dry; shoot through it to the reactor vault inside.",
+    "death": "All the casemates swing wide together. The crews inside stand in their uniforms, in rows, and the lights go out on them."
    },
    "lines": [
     {
@@ -4498,12 +4498,12 @@
     {
      "cue": "boss",
      "speaker": "tolly",
-     "text": "Twelve doors, and they don't stop firing once they're open."
+     "text": "Twelve gun ports, and they don't stop firing once they're open."
     },
     {
      "cue": "bossHalf",
      "speaker": "tolly",
-     "text": "I'm down to three clear slices. The first door's running dry!"
+     "text": "I'm down to three clear slices. The first gun's running dry!"
     },
     {
      "cue": "bossDown",
@@ -4615,10 +4615,10 @@
    "boss": {
     "name": "THE CHOIR",
     "subtitle": "Ten thousand voices, one instruction",
-    "body": "Eight tall hooded engines round the rim, lamps where faces should be, a white core between them. Every voice runs through it.",
-    "signature": "Attacks in canon: one engine starts a pattern, and each in turn repeats it one place further on.",
-    "weakPoint": "Silence the engine that leads and the core between them is uncovered until another takes up the pattern.",
-    "death": "The engines stop one at a time. The last holds its note alone, then the chamber is quiet."
+    "body": "Eight tall black gunships standing bow-up in a ring on jointed docking arms, cowled prows, a gun slit in each, a white command core between them.",
+    "signature": "Attacks in canon: one ship starts a pattern, and each in turn repeats it one place further on.",
+    "weakPoint": "Silence the ship that leads and the core between them is uncovered until another takes up the pattern.",
+    "death": "The ships stop one at a time. The last holds its note alone, then the chamber is quiet."
    },
    "lines": [
     {
@@ -4702,11 +4702,11 @@
    "moment": "The barriers lift all along the line for a single black command cutter, and you go through in its wake.",
    "boss": {
     "name": "THE BARRICADE",
-    "subtitle": "Interlocking gate fortress",
-    "body": "A slab-sided fortress on tracks, its hull built from interlocking gate plates, two red range-finders above one wide launch breech.",
-    "signature": "Launches one huge gate plate down the tunnel; it tumbles, slows, and slams down flat across half the ring. Its lit edge shows which half.",
-    "weakPoint": "The launch breech at its foot stands open while the plate is still in the air.",
-    "death": "Its plates unlock one after another, and the whole wall comes apart along its seams."
+    "subtitle": "Cordon blockade monitor",
+    "body": "A slab-fronted blockade monitor, its bow a wall of interlocking armour plates on hinged arms, two red range-finders above one wide launch breech.",
+    "signature": "Launches one huge armour plate down the tunnel; it tumbles, slows, and slams down flat across half the ring. Its lit edge shows which half.",
+    "weakPoint": "The launch breech under its bow stands open while the plate is still in the air.",
+    "death": "Its plates unlock one after another, and the whole bow comes apart along its seams."
    },
    "lines": [
     {
@@ -4779,12 +4779,12 @@
    "hazardIdea": "Seized hulls ride conveyor rails across the tunnel from both sides, at two speeds, with inspection gaps between them.",
    "moment": "You drift through on the rail between two dead freighters, engines cold, while a patrol passes close enough to read its markings.",
    "boss": {
-    "name": "THE INSPECTOR",
+    "name": "THE INQUISITOR",
     "subtitle": "It fires on movement",
-    "body": "A tall jointed scanning frame that folds flat against the wall, one great lens at its head and a gun either side of it.",
+    "body": "A Cordon search gunship, thin as a blade side-on, that unfolds from the wall: a scanner head on a long jointed neck, a heavy gun on an arm either side.",
     "signature": "Sweeps its beam round the ring and fires on whoever moves while it is on them. Hold still in the light, then go.",
-    "weakPoint": "The lens housing lifts to record each scan, and the optics behind it are bare.",
-    "death": "The beam swings back along its own frame, and it fires on itself until nothing moves."
+    "weakPoint": "The scanner's housing lifts to record each scan, and the optics behind it are bare.",
+    "death": "The beam swings back along its own hull, and it fires on itself until nothing moves."
    },
    "lines": [
     {
@@ -4859,9 +4859,9 @@
    "boss": {
     "name": "THE ANCHOR",
     "subtitle": "Gravity tether ship",
-    "body": "A blunt iron hull longer than a street, hung beneath a tether drum, a chain of linked field coils below it and one red lamp at the drum.",
+    "body": "A blunt gravity warship, four curved hull claws closed round a tether projector, a tail of linked field coils behind it and one red lamp at the projector.",
     "signature": "Runs its tether straight down the middle of the tunnel: while it is down there, you cannot roll across.",
-    "weakPoint": "The drum lamp comes level with you as the tether is wound back in.",
+    "weakPoint": "The projector lamp comes level with you as the tether is wound back in.",
     "death": "The tether parts, and forty thousand ships find out that it was never holding them."
    },
    "lines": [
@@ -4931,11 +4931,11 @@
    "moment": "At 0600 every mast transmits at once, and what they send is Holt's voice.",
    "boss": {
     "name": "THE REPEATER",
-    "subtitle": "Transmitter that echoes its attacks",
-    "body": "A red lattice mast ringed with nine grey horn emitters, a heavy coil at its base, one lamp blinking at its peak.",
+    "subtitle": "Every attack comes back stronger",
+    "body": "A long red signal warship with a forked spine of folding antenna fins, nine grey wave cannon along it and a heavy coil at the stern.",
     "signature": "Sends the same ring volley three times, each stronger than the last: the gap halves, then halves again.",
     "weakPoint": "Shoot out the coil between the first volley and the second.",
-    "death": "It repeats its last transmission slower and slower, until it is only a tone, and then nothing."
+    "death": "It repeats its last volley slower and slower, until it is only a tone, and then nothing."
    },
    "lines": [
     {
@@ -5009,11 +5009,11 @@
    "moment": "You run so close behind an ammunition hauler that its drive flare fills your canopy with red.",
    "boss": {
     "name": "THE JUGGERNAUT",
-    "subtitle": "Overloaded siege hauler",
-    "body": "A blunt armoured tractor with a siege gun on a carriage three times its length, overloaded until its frame glows at the joints.",
-    "signature": "Brakes, jackknifes, and swings the gun carriage round the whole ring behind the cab like a gate.",
-    "weakPoint": "The coupling between tractor and carriage shows only while it is bent.",
-    "death": "The coupling shears. The gun carries on without it, breech open, and goes off against the roof."
+    "subtitle": "Two hulls, one siege gun",
+    "body": "A two-hulled land battleship: a blunt armoured lead hull towing a siege gun hull three times its length, overloaded until its frame glows at the joints.",
+    "signature": "Brakes, folds at the coupling, and swings the gun hull round the whole ring behind it like a gate.",
+    "weakPoint": "The coupling between the two hulls shows only while it is bent.",
+    "death": "The coupling shears. The gun hull carries on without it, breech open, and goes off against the roof."
    },
    "lines": [
     {
@@ -5165,11 +5165,11 @@
    "moment": "You fly through the bright spray where a warship's hull is being poured, her name still readable on the last plate to go in.",
    "boss": {
     "name": "THE CRUCIBLE",
-    "subtitle": "Foundry pouring molten metal",
-    "body": "A foundry gantry as tall as a mast, two huge ladles hung from its crossbeam, white-hot metal showing at their lips.",
-    "signature": "Fills one ladle and the whole ring tilts, sliding you down toward the heavy side, where it pours.",
-    "weakPoint": "The pivot at the top of the beam opens as the ladles swing past level.",
-    "death": "Both ladles tip at once. The beam softens, sags, and folds into its own pour."
+    "subtitle": "It fires molten metal",
+    "body": "A foundry war machine with a crossbeam for shoulders, two arms hung from it that end in vast vat-cannon, white-hot metal showing at their muzzles.",
+    "signature": "Fills one arm and the whole ring tilts, sliding you down toward the heavy side, where it fires.",
+    "weakPoint": "The pivot at the top of the crossbeam opens as the arms swing past level.",
+    "death": "Both arms discharge at once. The crossbeam softens, sags, and folds into its own fire."
    },
    "lines": [
     {
@@ -5195,7 +5195,7 @@
     {
      "cue": "boss",
      "speaker": "bight",
-     "text": "That gantry moves the gravity with the load. Expect the ring to tilt."
+     "text": "That machine moves the gravity with the load. Expect the ring to tilt."
     },
     {
      "cue": "boss",
@@ -5210,7 +5210,7 @@
     {
      "cue": "bossHalf",
      "speaker": "bight",
-     "text": "Left ladle is filling. Get to the right."
+     "text": "Left arm is filling. Get to the right."
     },
     {
      "cue": "bossDown",
@@ -5244,7 +5244,7 @@
    "boss": {
     "name": "THE GRID",
     "subtitle": "One targeting mind",
-    "body": "A many-legged emitter drum, wound with coils of red laser light, a cutting beam projecting from its head.",
+    "body": "A low many-legged laser walker with armoured shoulders, coils of red light wound along its back and a cutting beam mounted under its head.",
     "signature": "Runs round the ring trailing a solid laser line behind it. Keep ahead of it, and never cross the line.",
     "weakPoint": "The bare emitter hub shows when its charge runs out and it has to recharge.",
     "death": "It closes the loop on its own line, and the net cuts it into rings."
@@ -5476,11 +5476,11 @@
    "hazardIdea": "You fly inside the coil as its bands squeeze in turn, a tight one running down the length of it toward you.",
    "moment": "A chart of the whole galaxy is engraved along the coil, older than most of the stars on it.",
    "boss": {
-    "name": "MAINSPRING",
-    "subtitle": "World-sized coil, releasing",
-    "body": "A serpent of flat golden coil with a hooked end for a head and one hot blue rivet set in it.",
+    "name": "THE CONSTRICTOR",
+    "subtitle": "Machine serpent, coiled to strike",
+    "body": "A mechanical serpent of hundreds of linked golden hull segments, a wedge-shaped armoured head and one hot blue power cell set in its flank.",
     "signature": "Winds itself down to a tight bright knot, holds, then lashes out round the entire ring at once.",
-    "weakPoint": "The rivet comes to the outside only while it is wound tight.",
+    "weakPoint": "The power cell comes to the outside only while it is wound tight.",
     "death": "Its tension lets go, forty miles of it, and it lies there straight and still."
    },
    "lines": [
@@ -5550,8 +5550,8 @@
    "moment": "You follow a single cable for a mile, close enough to feel it in the hull. It is carrying a signal.",
    "boss": {
     "name": "THE SPLICER",
-    "subtitle": "It cuts to mend",
-    "body": "A seed-shaped steel shuttle with bright cutting hooks at each end, trailing a line of blue light.",
+    "subtitle": "It ties space in knots",
+    "body": "A lean double-ended gunship with hooked cutting forearms at bow and stern, trailing a line of blue light from an armoured spool amidships.",
     "signature": "Ties two far slices of the ring together: fly into one knot and you come out of the other.",
     "weakPoint": "Its spool shows while it is pulling the knot tight.",
     "death": "It draws its last knot through its own hull, and stops with the line still taut."
@@ -5629,9 +5629,9 @@
    "boss": {
     "name": "THE GOVERNOR",
     "subtitle": "It speeds with damage",
-    "body": "A tall metal spindle with two huge iron spheres on hinged arms, a toothed collar beneath them and a steam valve at its crown.",
-    "signature": "The faster you circle, the wider its spheres swing out; creep, and they hang in where you can pass. It quickens with every wound.",
-    "weakPoint": "The collar slides down off the valve when the spheres hang low.",
+    "body": "A tall spindle-hulled sentinel ship, two armoured gun spheres on long jointed arms, a heavy sliding collar beneath them and a reactor throat at its crown.",
+    "signature": "The faster you circle, the wider its gun spheres swing out; creep, and they hang in where you can pass. It quickens with every wound.",
+    "weakPoint": "The collar slides down off the reactor throat when the spheres hang low.",
     "death": "The arms go past their limit and tear free, and the spindle screams, slows and stops."
    },
    "lines": [
@@ -5783,12 +5783,12 @@
    "hazardIdea": "The spheres roll past in ranks; fly the curved gaps between them as they close and open.",
    "moment": "Between two of them the reflections go on for ever: ten thousand KESTRELs in a line, each one alone.",
    "boss": {
-    "name": "THE LOOSE SPHERE",
-    "subtitle": "Off its track",
-    "body": "One perfect mirror-steel sphere, bigger than the rest, with a single hairline crack glowing orange.",
+    "name": "MIRRORBACK",
+    "subtitle": "It has left the race",
+    "body": "A plated war machine that rolls itself into a perfect mirror-steel sphere, forty overlapping bands along its back, a hot orange seam where they meet.",
     "signature": "Bounces across the tunnel from wall to wall at true angles: work out the next bounce and be elsewhere.",
-    "weakPoint": "The crack faces you for a heartbeat after each bounce.",
-    "death": "The crack runs all the way round, the two halves slide apart, and there is only heat inside."
+    "weakPoint": "The seam between its plates gapes towards you for a heartbeat after each bounce.",
+    "death": "The seam splits all the way round, the plates fall open, and there is only heat inside."
    },
    "lines": [
     {
@@ -5819,7 +5819,7 @@
     {
      "cue": "boss",
      "speaker": "tolly",
-     "text": "One's off its track. It's coming across."
+     "text": "One of those isn't a bearing. It's armoured, and it's coming across."
     },
     {
      "cue": "bossHalf",
@@ -5851,12 +5851,12 @@
    "hazardIdea": "Plates swing across the tunnel with one or two holes each; the pattern repeats every fourth plate.",
    "moment": "One plate has been cut by hand, with a ship's torch: the word MERIDIAN and an arrow pointing back the way you came.",
    "boss": {
-    "name": "THE LOOM",
-    "subtitle": "It weaves walls of light",
-    "body": "A vast upright frame strung with lines of light, a stack of pattern plates above it, a heavy bar that slams down at every line.",
-    "signature": "Shows you a small plate with a hole pattern, then slams down the full-size wall of light: remember where the hole was.",
-    "weakPoint": "Its lines are bare while it draws the next plate.",
-    "death": "Its lines part from left to right, and the last wall it weaves is all hole."
+    "name": "THE CIPHER",
+    "subtitle": "It builds walls of light",
+    "body": "A tall six-armed machine sentinel, narrow and black, power lines glowing down its arms, a stack of pierced shield plates racked behind its shoulders.",
+    "signature": "Shows you a small plate with a hole pattern, then brings its arms down and casts the full-size wall of light: remember where the hole was.",
+    "weakPoint": "Its power lines are bare while it draws the next plate.",
+    "death": "Its arms lock one after another from left to right, and the last wall it casts is all hole."
    },
    "lines": [
     {
@@ -5929,12 +5929,12 @@
    "hazardIdea": "Spokes cross the ring as great girders, coming quicker as you near the rim, so your rhythm has to climb.",
    "moment": "You come out at the hub, where it is perfectly calm, and find a MERIDIAN safety line still tied off there.",
    "boss": {
-    "name": "THE FLYWHEEL",
+    "name": "MAELSTROM",
     "subtitle": "Nothing has ever stopped it",
-    "body": "A huge spoked iron wheel on edge, six teardrop weights round its rim, a white-hot bearing at the hub.",
-    "signature": "Throws a weight, then wobbles, and the whole ring lurches off-centre until it settles.",
-    "weakPoint": "The bearing glares out on whichever side has just lost its weight.",
-    "death": "It shakes itself off its axle and rolls away into the dark, taking a wall of the hall with it."
+    "body": "A pinwheel dreadnought: six swept hull-blades turning round a white-hot reactor hub, a teardrop warhead the size of a frigate locked to the tip of each.",
+    "signature": "Throws a warhead, then wobbles, and the whole ring lurches off-centre until it settles.",
+    "weakPoint": "The hub glares out on whichever side has just lost its warhead.",
+    "death": "It shakes itself off its own hub and tumbles away into the dark, taking a wall of the hall with it."
    },
    "lines": [
     {
@@ -5975,7 +5975,7 @@
     {
      "cue": "boss",
      "speaker": "tolly",
-     "text": "It's thrown a weight. The whole ring's gone off centre."
+     "text": "It's thrown a warhead. The whole ring's gone off centre."
     },
     {
      "cue": "bossDown",
@@ -6002,11 +6002,11 @@
    "hazardIdea": "Every gate and gear is still, then jumps one step on the beat: move between beats, be clear by the next.",
    "moment": "The beat misses. For one long second nothing in the world moves but you.",
    "boss": {
-    "name": "THE PENDULUMS",
-    "subtitle": "Two blades, one beat",
-    "body": "Two huge crescent blades on one rocking beam, one lit blue and one lit red, a toothed wheel turning between them.",
-    "signature": "Whatever the blue blade starts, the red one finishes from the opposite side of the ring, exactly one beat later.",
-    "weakPoint": "Only the blade that has just struck can be hurt, and only until the other strikes.",
+    "name": "THE DUELLISTS",
+    "subtitle": "Two ships, one beat",
+    "body": "Two crescent-winged attack ships, one lit blue and one lit red, locked to either end of a rocking armoured boom.",
+    "signature": "Whatever the blue ship starts, the red one finishes from the opposite side of the ring, exactly one beat later.",
+    "weakPoint": "Only the ship that has just struck can be hurt, and only until the other strikes.",
     "death": "They fall out of step, meet in the middle, and break on each other."
    },
    "lines": [
@@ -6038,12 +6038,12 @@
     {
      "cue": "boss",
      "speaker": "tolly",
-     "text": "Two blades. Blue strikes, then red, from the far side."
+     "text": "Two ships. Blue strikes, then red, from the far side."
     },
     {
      "cue": "bossHalf",
      "speaker": "tolly",
-     "text": "Hit the one that's just swung. You've got one beat."
+     "text": "Hit the one that's just struck. You've got one beat."
     },
     {
      "cue": "bossDown",
@@ -6081,10 +6081,10 @@
    "moment": "The lights come on row by row, and show a half-built hull on the line. It has the MERIDIAN's outline.",
    "boss": {
     "name": "THE FABRICATOR",
-    "subtitle": "It builds as you fight",
-    "body": "A giant of riveted plate, finished only to the waist, tool heads for hands, a furnace lamp burning where a face would be.",
-    "signature": "Builds a new set of weapons for each attack: stampers, then welders, then riveters, always in that order.",
-    "weakPoint": "Its lamp housing lifts to read the next pattern between sets.",
+    "subtitle": "It arms itself as you fight",
+    "body": "An unfinished war titan, armoured only to the waist, bare frame and cabling below, two huge arms ending in weapon mounts, a hooded sensor visor for a head.",
+    "signature": "Builds a new set of weapons for each attack: rams, then cutting beams, then cannon, always in that order.",
+    "weakPoint": "Its visor lifts to read the next pattern between sets.",
     "death": "It begins to build a replacement for itself, gets as far as the hands, and stops."
    },
    "lines": [
@@ -6126,7 +6126,7 @@
     {
      "cue": "bossHalf",
      "speaker": "tolly",
-     "text": "Stampers, welders, riveters. It never changes the order."
+     "text": "Rams, beams, cannon. It never changes the order."
     },
     {
      "cue": "bossHalf",
@@ -7464,12 +7464,12 @@
    "hazardIdea": "The walls are moving rock, white at the edges, and the gorge turns over itself without a straight yard in it.",
    "moment": "The gorge opens, and there it is, the Stargyre: three rings turning round one small captive star.",
    "boss": {
-    "name": "THE LONG SHIP",
+    "name": "VANGUARD",
     "subtitle": "First of the recalled fleet",
-    "body": "An alien ark drawn out by the tide until it is a hundred miles long and no wider than a street.",
+    "body": "An alien battle ark drawn out by the tide until it is a hundred miles long, keel jointed like a spine, armoured gun decks the whole length, seven bridges.",
     "signature": "Slides past down the middle of the tunnel while one broadside ripples along it, ring after ring after ring.",
     "weakPoint": "Each of its seven bridges comes level with you once.",
-    "death": "The stern goes past at last, every port along it lit, and follows the bow down into the dark."
+    "death": "The stern goes past at last, every gun deck along it lit, and follows the bow down into the dark."
    },
    "lines": [
     {
@@ -7542,12 +7542,12 @@
    "hazardIdea": "Hulls that got this far circle with you, held in line; slip up through them without touching one.",
    "moment": "You come up wing to wing with the MERIDIAN, and the pilot who looks across has not aged a day.",
    "boss": {
-    "name": "THE CALIPER",
+    "name": "THE PINCER",
     "subtitle": "It measures, then closes",
-    "body": "Two huge curved steel jaws hinged on a gold screw, notched along their edges, one cold white lamp.",
-    "signature": "Measures the slice of ring you are using, then snaps shut to exactly that: be somewhere else.",
-    "weakPoint": "The screw is bare while the jaws open to measure.",
-    "death": "It opens past its last notch, wider than it was built to go, and stays there."
+    "body": "A horned alien warship, two huge curved hull-jaws hinged on one gold reactor joint, turrets along their inner edges, a cold white scanner between them.",
+    "signature": "Scans the slice of ring you are using, then snaps shut to exactly that: be somewhere else.",
+    "weakPoint": "The reactor joint is bare while the jaws open to scan.",
+    "death": "Its jaws are driven back past their stops, the joint bursts, and they stay there, open."
    },
    "lines": [
     {
@@ -7617,10 +7617,10 @@
    "boss": {
     "name": "THE MERIDIAN'S SHADOW",
     "subtitle": "The machine's copy",
-    "body": "The MERIDIAN rebuilt from memory at ten times the size, white armour plate over bare machinery, an empty canopy, a crown of masts.",
+    "body": "The MERIDIAN rebuilt from memory at ten times the size: white armour plate over bare machinery, folding wing guns, a dark empty bridge, a crest of masts.",
     "signature": "Throws off its own plating at you, piece by piece, and is smaller, faster and more dangerous each time.",
-    "weakPoint": "Under every plate it sheds there is a rivet line you can shoot along.",
-    "death": "Stripped down to a frame and one empty seat, it transmits a confirmation. Nobody accepts it."
+    "weakPoint": "Under every plate it sheds there is a line of open seams you can shoot along.",
+    "death": "Stripped down to a frame and an empty bridge, it transmits a confirmation. Nobody accepts it."
    },
    "lines": [
     {
@@ -7656,7 +7656,7 @@
     {
      "cue": "bossHalf",
      "speaker": "tolly",
-     "text": "It's shedding armour. Smaller, faster. Shoot along the rivets."
+     "text": "It's shedding armour. Smaller, faster. Shoot along the seams."
     },
     {
      "cue": "bossDown",
