@@ -37,6 +37,13 @@ namespace StarGyre
             Style.Launched(mother, at);
         }
 
+        /// <summary>There from the start, out of sight, instead of flying in with its wave (ILurk, RSG-T250).</summary>
+        internal void Lurk()
+        {
+            transform.position = was = Vector3.back * 40f;
+            State = Phase.Hold;
+        }
+
         void AnimateStyled(float dt)
         {
             model.localScale = Vector3.one;

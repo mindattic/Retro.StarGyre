@@ -127,6 +127,7 @@ namespace StarGyre
                     e.Style.Join(run.Spec, mates, m, i);
                     EntryFrom way = Entries.Pick(run.Spec.From, stream, wave);
                     e.Enter(run, way, Entries.Angle(way, e.SlotAngle, stream), stream % 2 == 0 ? 0.7f : -0.7f, run.Spec.EnterTime + 0.25f * i, Mathf.Max(run.Spec.SwoopZ, foe.Near));
+                    if (e.Style is ILurk) e.Lurk();
                     all.Add(e);
                 }
             }
