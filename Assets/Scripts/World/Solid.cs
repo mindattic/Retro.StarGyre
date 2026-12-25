@@ -114,7 +114,7 @@ namespace StarGyre
                 }
                 Game g = Game.I;
                 foreach (Hazard h in g.HazardsView)
-                    if (h != null && !h.Dead && !(h is PowerUp) && h.GetComponentInChildren<Forged>() == null) List(h, null, true);
+                    if (h != null && !h.Dead && !(h is PowerUp) && h.GetComponentInChildren<Forged>() == null) List(h, null);      // shots too (RSG-T185)
                 if (g.Boss != null) List(g.Boss, null, true, g.Boss);
             }
             const float reach = Tunnel.RingRadius + 2.5f;
@@ -169,7 +169,20 @@ namespace StarGyre
         static string said;
         static float saidUntil;
 
-        static bool Hit(Vector3 a, Vector3 b, bool hull, out Vector3 at, out Vector3 normal, out Transform on)
+        /// <summary>The same for a shot nothing else answers for (RSG-T185): an enemy's or a missile. A wall is solid to it
+        /// inside the ring too; self is what is flying, which does not stop at its own skin.</summary>
+        public static bool Stops(Vector3 a, Vector3 b, Transform self, out Vector3 at, out Vector3 normal, out Transform on) => Hit(a, b, false, true, self, out at, out normal, out on);
+
+        /// <summary>Sparks and a burn where such a shot ended on the scenery.</summary>
+        public static void Struck(Vector3 at, Vector3 normal, Transform on, Color sparks, float size)
+        {
+            Effects.I.Sparks(at + normal * 0.2f, sparks, 3);
+            Scorch(at, normal, on, size);
+        }
+
+        static bool Hit(Vector3 a, Vector3 b, bool hull, out Vector3 at, out Vector3 normal, out Transform on) => Hit(a, b, hull, hull, null, out at, out normal, out on);
+
+        static bool Hit(Vector3 a, Vector3 b, bool hull, bool walls, Transform self, out Vector3 at, out Vector3 normal, out Transform on)
         {
             at = normal = Vector3.zero;
             on = null;
@@ -187,11 +200,12 @@ namespace StarGyre
                 if (Mathf.Abs(d.x) > e.x || Mathf.Abs(d.y) > e.y || Mathf.Abs(d.z) > e.z) continue;
                 if (!n.Body.R.enabled || !n.Body.T.gameObject.activeInHierarchy) continue;     // put away since the list was made
                 Transform t = n.Body.T;
+                if (self != null && t.IsChildOf(self)) continue;
                 Vector3 lp = t.InverseTransformPoint(p), lq = t.InverseTransformPoint(q);
                 float k = best;
                 if (!Cast(n.Body.S, lp, lq - lp, hull ? 0.8f : 0.62f, ref k, out Vector3 face)) continue;
                 Vector3 there = Vector3.Lerp(a, b, k);
-                if (!hull && n.Body.Wall != null && ((Vector2)n.Body.Wall.InverseTransformPoint(there)).sqrMagnitude < Works.Rim * Works.Rim) continue;
+                if (!walls && n.Body.Wall != null && ((Vector2)n.Body.Wall.InverseTransformPoint(there)).sqrMagnitude < Works.Rim * Works.Rim) continue;
                 best = k;
                 at = there;
                 normal = t.localToWorldMatrix.inverse.transpose.MultiplyVector(face).normalized;

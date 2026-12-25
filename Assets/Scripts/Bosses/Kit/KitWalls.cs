@@ -81,7 +81,7 @@ namespace StarGyre
 
         /// <summary>A flickering patch of the ring: something is coming down here.</summary>
         protected static MeshRenderer Mark(Transform on, float angle, float half)
-            => MeshKit.Child(on, "Mark", MeshKit.Arc(0.95f, 1.05f, -half, half * 2f, Mathf.Max(2, Mathf.CeilToInt(half * 8f)), 0.02f), Look.Glow(Look.Danger, 2f),
+            => MeshKit.Child(on, "Mark", MeshKit.Arc(0.95f, 1.05f, -half, half * 2f, Mathf.Max(2, Mathf.CeilToInt(half * 8f)), 0.02f), Signals.Marking,
                 new Vector3(0f, 0f, 0.4f), new Vector3(0f, 0f, angle * Mathf.Rad2Deg), Tunnel.RingRadius).GetComponent<MeshRenderer>();
     }
 

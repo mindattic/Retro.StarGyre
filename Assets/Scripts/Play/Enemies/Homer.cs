@@ -118,6 +118,13 @@ namespace StarGyre
             Vector3 at = Tunnel.Point(angle, z) + flung;
             transform.position = at;
             Vector3 way = at - was;
+            // Into rock or a column, it goes up there (RSG-T185); not while it is still leaving its tube.
+            if (life > 0.4f && StarGyre.Solid.Stops(was + Vector3.back * (Fixture.WorldPace * dt), at, transform, out Vector3 struck, out Vector3 face, out Transform on))
+            {
+                StarGyre.Solid.Struck(struck, face, on, Flame, 1.8f);
+                Blow();
+                return;
+            }
             was = at;
             if (way.sqrMagnitude > 1e-6f) model.rotation = Quaternion.Slerp(model.rotation, Quaternion.LookRotation(way), 1f - Mathf.Exp(-dt * 8f));
             jet.localScale = new Vector3(1f, 1f, Random.Range(0.8f, 1.3f));

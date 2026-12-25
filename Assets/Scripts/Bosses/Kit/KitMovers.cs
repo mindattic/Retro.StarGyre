@@ -172,6 +172,12 @@ namespace StarGyre
             if (way.sqrMagnitude > 1e-6f) dart.rotation = Quaternion.LookRotation(way) * Quaternion.Euler(0f, 0f, Age * 500f);
             dart.localScale = locked ? new Vector3(1f, 1f, 1.5f) : Vector3.one * (1f + 0.15f * Mathf.Sin(Age * 25f));
             tail.Tick(transform.position, dt);
+            if (Age > 0.4f && StarGyre.Solid.Stops(was + Vector3.back * (Fixture.WorldPace * dt), transform.position, transform, out Vector3 struck, out Vector3 face, out Transform on))
+            {
+                StarGyre.Solid.Struck(struck, face, on, color, 1.4f);
+                Remove();
+                return;
+            }
             if (Meets(game.Player)) game.PlayerHit();
             if (Z < -9f) Remove();
         }
@@ -284,7 +290,7 @@ namespace StarGyre
                 MeshKit.Child(l.model, "Vein", MeshKit.Octa(radius * 0.16f, radius * 0.16f, radius * 0.4f), Look.Glow(hp > 0 ? Color.white : color, 2.2f), d * radius * 0.85f, Quaternion.LookRotation(d).eulerAngles);
             }
             float half = l.Reach / Tunnel.RingRadius;
-            l.mark = MeshKit.Child(l.transform, "Mark", MeshKit.Arc(0.95f, 1.05f, -half, half * 2f, 4, 0.02f), Look.Glow(Look.Danger, 2f), Vector3.zero, Vector3.zero, Tunnel.RingRadius).GetComponent<MeshRenderer>();
+            l.mark = MeshKit.Child(l.transform, "Mark", MeshKit.Arc(0.95f, 1.05f, -half, half * 2f, 4, 0.02f), Signals.Marking, Vector3.zero, Vector3.zero, Tunnel.RingRadius).GetComponent<MeshRenderer>();
             l.Place();
             return l;
         }

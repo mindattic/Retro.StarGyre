@@ -10,8 +10,8 @@ namespace StarGyre
     /// </summary>
     public sealed class Shots : MonoBehaviour
     {
-        sealed class PShot { public Transform T; public PlasmaBall Ball; public float Angle, Z, MoteIn, Clear; public int Damage; public bool Plasma, Turn; }
-        sealed class EShot { public Transform T; public Vector3 Pos, Vel; public float Size; }
+        sealed class PShot { public Transform T; public PlasmaBall Ball; public float Angle, Z, MoteIn, Clear, Stop; public int Damage; public bool Plasma, Turn; }
+        sealed class EShot { public Transform T; public Vector3 Pos, Vel, Clear; public float Size, Since; public int Frames; }
 
         readonly List<PShot> player = new List<PShot>();
         readonly List<EShot> enemy = new List<EShot>();
@@ -19,9 +19,12 @@ namespace StarGyre
         readonly Stack<PShot> plasmaPool = new Stack<PShot>();
         readonly Stack<EShot> ePool = new Stack<EShot>();
         bool turn;
-        Mesh pMesh, eMesh;
-        Material pMat, eMat, eCoreMat;
+        Mesh pMesh;
+        Material pMat;
         static readonly Color SolidSpark = new Color(1f, 0.72f, 0.35f);
+        // How far into an obstacle a shot still reaches, so the obstacle can answer for it; and how far from its muzzle
+        // an enemy's shot is before the scenery counts, so it leaves whatever fired it.
+        const float Into = 1.5f, Muzzle = 1.5f;
 
         // Plasma (RSG-T68): a ball wider than a bolt, so it also catches what sits just beside its line.
         const float PlasmaSpread = 0.09f;
@@ -31,10 +34,7 @@ namespace StarGyre
         void Awake()
         {
             pMesh = MeshKit.Octa(0.09f, 0.09f, 1.15f);     // a needle: no square ends (RSG-T99)
-            eMesh = MeshKit.Octa(0.3f, 0.3f, 0.3f);
             pMat = Look.Glow(Look.PlayerShot, 3.2f);
-            eMat = Look.Glow(Look.EnemyShot, 2.6f);
-            eCoreMat = Look.Glow(Color.white, 2.4f);
         }
 
         /// <summary>A plasma ball (RSG-T68): the top gun's big blue-white shot, one of a staggered pair (RSG-T96), all particles
@@ -57,6 +57,7 @@ namespace StarGyre
         {
             s.Angle = angle;
             s.Clear = 0.6f;
+            s.Stop = float.MaxValue;
             s.Z = 0.6f + late * Tuning.D.shotSpeed;
             s.Damage = damage;
             s.Turn = turn = !turn;
@@ -84,15 +85,17 @@ namespace StarGyre
             EShot s = ePool.Count > 0 ? ePool.Pop() : null;
             if (s == null)
             {
-                GameObject go = MeshKit.Make("EnemyShot", eMesh, eMat, transform);
-                MeshKit.Child(go.transform, "Core", MeshKit.Octa(0.14f, 0.14f, 0.14f), eCoreMat, Vector3.zero, Vector3.zero);
-                s = new EShot { T = go.transform };
+                s = new EShot { T = MeshKit.Make("EnemyShot", Signals.BoltMesh, Signals.Bolt, transform).transform };
             }
             s.T.gameObject.SetActive(true);
             s.Pos = from;
             s.Vel = (target - from).normalized * speed;
             s.Size = size;
+            s.Clear = from + s.Vel.normalized * Muzzle;
+            s.Since = 0f;
+            s.Frames = 0;
             s.T.position = from;
+            if (s.Vel != Vector3.zero) s.T.rotation = Quaternion.LookRotation(s.Vel);     // its tail streams out behind it
             s.T.localScale = Vector3.one * size;
             enemy.Add(s);
         }
@@ -118,6 +121,22 @@ namespace StarGyre
             s.T.rotation = Quaternion.LookRotation(ahead - p, Vector3.up);
         }
 
+        /// <summary>Where this shot will meet the scenery, looked for a frame ahead so that nothing behind it is hit first.</summary>
+        static void Sight(PShot s, float step)
+        {
+            float to = Mathf.Min(s.Z + step + 1f, Tunnel.FarZ);
+            if (Solid.Hit(Tunnel.Point(s.Angle, s.Clear), Tunnel.Point(s.Angle, to), out Vector3 at, out _, out Transform on))
+            {
+                s.Stop = at.z + (on.GetComponentInParent<Hazard>() != null ? Into : 0f);
+                s.Clear = Mathf.Max(0.6f, Mathf.Min(s.Z, at.z - Into));     // the scenery comes on: keep it in the next look
+            }
+            else
+            {
+                s.Stop = float.MaxValue;
+                s.Clear = s.Z;
+            }
+        }
+
         public void Tick(float dt, Game game)
         {
             float speed = Tuning.D.shotSpeed;
@@ -126,21 +145,23 @@ namespace StarGyre
                 PShot s = player[i];
                 float prevZ = s.Z;
                 s.Z += speed * dt;
-                Vector3 a = Tunnel.Point(s.Angle, prevZ), b = Tunnel.Point(s.Angle, s.Z);
-                bool spent = s.Z > Tunnel.FarZ - 4f || game.ResolvePlayerShot(s.Angle, prevZ, s.Z, a, b, s.Damage);
+                // Rock, columns, hulls: a shot ends where the scenery begins (RSG-T185). Each looks every other frame,
+                // over all it has covered since and a frame on, and reaches nothing past what it found.
+                if (s.Turn = !s.Turn) Sight(s, speed * dt);
+                float reach = Mathf.Max(prevZ, Mathf.Min(s.Z, s.Stop));
+                Vector3 a = Tunnel.Point(s.Angle, prevZ), b = Tunnel.Point(s.Angle, reach);
+                bool spent = s.Z > Tunnel.FarZ - 4f || game.ResolvePlayerShot(s.Angle, prevZ, reach, a, b, s.Damage);
                 if (!spent && s.Plasma)
                 {
                     // The ball's width: try just either side of its line too.
                     float l = s.Angle - PlasmaSpread, r = s.Angle + PlasmaSpread;
-                    spent = game.ResolvePlayerShot(l, prevZ, s.Z, Tunnel.Point(l, prevZ), Tunnel.Point(l, s.Z), s.Damage)
-                         || game.ResolvePlayerShot(r, prevZ, s.Z, Tunnel.Point(r, prevZ), Tunnel.Point(r, s.Z), s.Damage);
+                    spent = game.ResolvePlayerShot(l, prevZ, reach, Tunnel.Point(l, prevZ), Tunnel.Point(l, reach), s.Damage)
+                         || game.ResolvePlayerShot(r, prevZ, reach, Tunnel.Point(r, prevZ), Tunnel.Point(r, reach), s.Damage);
                 }
-                if (!spent && (s.Turn = !s.Turn))
+                if (!spent && s.Z >= s.Stop)
                 {
-                    // Rock, columns, hulls: a shot ends where the scenery begins (RSG-T185). Each is tried every other frame,
-                    // over all it has covered since, and a little on for what the scenery itself has moved.
                     Vector3 from = Tunnel.Point(s.Angle, s.Clear), to = Tunnel.Point(s.Angle, Mathf.Min(s.Z + 1f, Tunnel.FarZ));
-                    s.Clear = s.Z;
+                    s.Stop = float.MaxValue;
                     if (Solid.Hit(from, to, out Vector3 at, out Vector3 face, out Transform on))
                     {
                         Vfx.I.Impact(at, s.Plasma);
@@ -180,10 +201,25 @@ namespace StarGyre
                 EShot s = enemy[i];
                 s.Pos += s.Vel * dt;
                 s.T.position = s.Pos;
-                s.T.Rotate(0f, 0f, 540f * dt, Space.Self);
                 bool gone = s.Pos.z < -4f || s.Pos.magnitude > 60f;
-                if (!gone && ship.Alive && Mathf.Abs(s.Pos.z - ship.Position.z) < 1.4f
-                    && Vector3.Distance(s.Pos, ship.Position) < 0.55f + 0.25f * s.Size)
+                bool near = !gone && ship.Alive && Mathf.Abs(s.Pos.z - ship.Position.z) < 1.4f
+                    && Vector3.Distance(s.Pos, ship.Position) < 0.55f + 0.25f * s.Size;
+                // Every third frame, and before it may hit the ship: has it run into the scenery (RSG-T185)?
+                s.Since += dt;
+                if ((++s.Frames % 3 == 0 || near) && Vector3.Dot(s.Pos - s.Clear, s.Vel) > 0f)
+                {
+                    // What it has covered since the last look, as the scenery that came on meanwhile met it.
+                    Vector3 from = s.Clear + Vector3.back * (Fixture.WorldPace * s.Since);
+                    s.Clear = s.Pos;
+                    s.Since = 0f;
+                    if (Solid.Stops(from, s.Pos, null, out Vector3 at, out Vector3 face, out Transform on))
+                    {
+                        Solid.Struck(at, face, on, Look.Danger, 0.9f * s.Size);
+                        gone = true;
+                        near = false;
+                    }
+                }
+                if (near)
                 {
                     // A hit that kills clears every enemy shot, this list included, so stop walking it then.
                     if (!ship.Invulnerable) { game.PlayerHit(); if (!ship.Alive) return; }
