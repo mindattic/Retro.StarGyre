@@ -90,6 +90,7 @@ namespace StarGyre
             AudioHub.I.DuckMusic(false);    // pause ducked it
             State = Mode.Title;
             Player.Hide();
+            Progress01 = 0f;
             // The start menu flies down the stage you have got to (RSG-T182).
             LevelDef at = Levels.Get(Save.Furthest);
             ApplyTheme(at != null ? at.Theme : Levels.TitleTheme);
@@ -131,6 +132,7 @@ namespace StarGyre
             bossOnly = true;
             LevelIndex = sector;
             Level = place;
+            Progress01 = 0f;
             ApplyTheme(place.Theme);
         }
 
@@ -210,6 +212,7 @@ namespace StarGyre
                 LevelIndex = i;
                 sectorScoreFrom = SelfTest.Active ? -1 : Score;   // the autopilot's points are not yours
                 Level = Levels.Get(i);
+                Progress01 = 0f;
                 ApplyTheme(Level.Theme);
                 int step = 0;
                 foreach (Step s in Level.Steps)
@@ -319,6 +322,7 @@ namespace StarGyre
                 run.Members.Add(e);
                 if (stream == streams - 1) yield return Wait(spec.SpawnGap);
             }
+            foreach (Enemy e in Foes.Muster(run, enemyRoot)) { enemies.Add(e); run.Members.Add(e); }
 
             float t = 0f, dive = spec.DiveEvery;
             while (run.Alive > 0 && t < spec.TimeLimit)
@@ -332,7 +336,7 @@ namespace StarGyre
                 if (dive <= 0f && Player.Alive)
                 {
                     dive = spec.DiveEvery * UnityEngine.Random.Range(0.7f, 1.3f);
-                    var holders = run.Members.FindAll(m => m != null && !m.Dead && m.State == Enemy.Phase.Hold);
+                    var holders = run.Members.FindAll(m => m != null && !m.Dead && m.State == Enemy.Phase.Hold && m.Style == null);
                     if (holders.Count > 0) holders[UnityEngine.Random.Range(0, holders.Count)].TryDive(this);
                 }
                 yield return null;
@@ -519,14 +523,16 @@ namespace StarGyre
         /// <summary>Shots call this each frame with the swept segment; true when something stopped the shot.</summary>
         public bool ResolvePlayerShot(float angle, float prevZ, float z, Vector3 a, Vector3 b, int damage)
         {
-            Enemy hit = null;
+            Enemy hit = null, shield = null;
             float best = float.MaxValue;
             foreach (Enemy e in enemies)
             {
                 if (e == null || e.Dead) continue;
+                if (e.Style != null && e.Style.Covers(angle, prevZ, z, out float at) && at < best) { best = at; shield = e; hit = null; }
                 float d = Tunnel.SegmentDistance(a, b, e.Pos);
-                if (d < e.Radius + 0.18f && e.Pos.z < best) { best = e.Pos.z; hit = e; }
+                if (d < e.Radius + 0.18f && e.Pos.z < best) { best = e.Pos.z; hit = e; shield = null; }
             }
+            if (shield != null) { shield.Style.Stopped(angle); return true; }
             if (hit != null) { hit.Hit(damage, this); return true; }
 
             foreach (Hazard h in hazards)
@@ -594,6 +600,7 @@ namespace StarGyre
         {
             Player.Tick(dt, this);
             Shots.Tick(dt, this);
+            while (Foes.Launched.Count > 0) enemies.Add(Foes.Launched.Dequeue());
             for (int i = enemies.Count - 1; i >= 0; i--)
             {
                 Enemy e = enemies[i];

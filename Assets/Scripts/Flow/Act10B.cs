@@ -32,6 +32,7 @@ namespace StarGyre
         static void RegisterBosses()
         {
             BossCatalog.Add<Progenitor>(96, "swims a three-looped knot through the ring with you inside the loops");
+            BossCatalog.Add<Stargyre>(100, "stands its gimballed rings on edge, and the plane of each cuts the lane in two");
         }
 
         // ---------------------------------------------------------------- 96

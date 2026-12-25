@@ -56,7 +56,7 @@ namespace StarGyre
             l.Add(Do(0.1f, g => Turns(g, (0f, 'R', 6f), (2.1f, 'L', -8f), (2f, 'P', 12f), (1.9f, 'R', -10f))));
             l.Add(new BannerStep("", "Patrol craft in the lanes - pass them or shoot them", 1.9f));
             l.Add(Do(0.1f, g => Traffic(g, (0f, "x--x--x-"), (1.5f, "-xx-xx--"), (1.5f, "xx-x--xx"), (1.4f, "x-xxx-xx"))));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "433433433433", Streams = 3, SpinTurns = -1.7f, EnterTime = 2.4f, FormationSpin = 0.36f, DiveEvery = 1.8f, FireEvery = 2.2f, ShotSpeed = 18.5f, TimeLimit = 15f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "433433433433", Also = "Flanker Charger", Streams = 3, SpinTurns = -1.7f, EnterTime = 2.4f, FormationSpin = 0.36f, DiveEvery = 1.8f, FireEvery = 2.2f, ShotSpeed = 18.5f, TimeLimit = 15f }));
             // The moment: the lights along the rim leave you, one after another, and go on ahead to the storm.
             l.Add(new BannerStep("", "Searchlights along the rim - they have you", 1.8f));
             l.Add(Show(g => RimWatch.Create(g), 15f));
@@ -65,7 +65,7 @@ namespace StarGyre
             l.Add(new TogetherStep(
                 Do(0.1f, g => Turns(g, (0.6f, 'G', 0f), (2.1f, 'R', 14f), (1.8f, 'L', 4f), (1.9f, 'P', -20f), (1.6f, 'G', -12f), (1.9f, 'L', 10f), (1.6f, 'R', -4f))),
                 Do(1.2f, g => Traffic(g, (0f, "x-------"), (2.2f, "--x---x-"), (2.2f, "x---x---"), (2.2f, "-x---x--"), (2.2f, "x--x----")))));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "43B343B343B343", Streams = 4, SpinTurns = 1.8f, TwoRings = true, EnterTime = 2.3f, FormationSpin = 0.42f, DiveEvery = 1.6f, FireEvery = 1.9f, ShotSpeed = 19f, TimeLimit = 17f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "43B343B343B343", Also = "Flanker Flanker Lancer", Streams = 4, SpinTurns = 1.8f, TwoRings = true, EnterTime = 2.3f, FormationSpin = 0.42f, DiveEvery = 1.6f, FireEvery = 1.9f, ShotSpeed = 19f, TimeLimit = 17f }));
             StageKit.BossFight(l, 86, "Gate pilot ahead - nobody has ever got past him");
             return l;
         }
@@ -89,7 +89,7 @@ namespace StarGyre
             l.Add(Do(0.1f, g => Surges(g, (0f, -3.6f, 2.2f), (1.6f, -0.6f, 2.4f))));
             l.Add(new BannerStep("", "Towers down across the street", 1.8f));
             l.Add(Do(0.1f, g => Streets(g, (0f, 'r', -3f), (2.4f, 'T', 2f), (2.4f, 'L', 0f), (2.2f, 'r', -1f), (2.3f, 'R', 0f))));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "CPSCPSCPSCPS", Streams = 3, SpinTurns = -1.5f, EnterTime = 2.6f, FormationSpin = 0.32f, DiveEvery = 1.9f, FireEvery = 2.3f, ShotSpeed = 17.5f, TimeLimit = 15f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "CPSCPSCPSCPS", Also = "Carrier", Streams = 3, SpinTurns = -1.5f, EnterTime = 2.6f, FormationSpin = 0.32f, DiveEvery = 1.9f, FireEvery = 2.3f, ShotSpeed = 17.5f, TimeLimit = 15f }));
             // The moment: a sea hangs over the city, and the fishing fleet is still working it.
             l.Add(new BannerStep("", "Water overhead - and lights on it", 1.8f));
             l.Add(Show(g => HangingFleet.Create(g), 15f));
@@ -98,7 +98,7 @@ namespace StarGyre
             l.Add(new TogetherStep(
                 Do(0.1f, g => Streets(g, (1f, 'T', 4f), (2.7f, 'L', 0f), (2.5f, 'T', 5.4f), (2.5f, 'R', 0f), (2.5f, 'T', 3.8f), (2.4f, 'L', 0f))),
                 Do(0.8f, g => Surges(g, (0f, -4.6f, 3f), (1.4f, -4f, 3f), (1.2f, -3.4f, 3.4f)))));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "CAPSCAPSCAPSCA", Streams = 4, SpinTurns = 1.7f, TwoRings = true, EnterTime = 2.5f, FormationSpin = 0.38f, DiveEvery = 1.7f, FireEvery = 2f, ShotSpeed = 18f, TimeLimit = 17f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "CAPSCAPSCAPSCA", Also = "Tether Homer Minelayer", Streams = 4, SpinTurns = 1.7f, TwoRings = true, EnterTime = 2.5f, FormationSpin = 0.38f, DiveEvery = 1.7f, FireEvery = 2f, ShotSpeed = 18f, TimeLimit = 17f }));
             StageKit.BossFight(l, 87, "Warship surfacing ahead - five guns, five necks");
             return l;
         }

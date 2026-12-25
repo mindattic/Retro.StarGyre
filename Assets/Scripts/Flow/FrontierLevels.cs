@@ -15,7 +15,7 @@ namespace StarGyre
         static BarGate SpinDoor(Game g, int vanes, float speed, float spin, Color trim) => BarGate.Door(g.HazardRoot, vanes, speed, spin, trim);
         static Bolt BoltAt(Game g, float off, float warn) => Bolt.Create(g.HazardRoot, (g.Player.Alive ? g.Player.Angle : 0f) + off, warn, StormBlue);
 
-        /// <summary>Stage 80: inside a clock the size of a moon. Spinning doors, slow ones first; ends at the Clockmaker.</summary>
+        /// <summary>Stage 80: inside a clock the size of a moon. Spinning doors, slow ones first; ends at the Reckoner.</summary>
         static LevelDef Cogworks()
         {
             var l = new LevelDef
@@ -61,11 +61,11 @@ namespace StarGyre
             l.Add(new WaveStep(new WaveSpec { Pattern = "221111221111221111", Streams = 4, SpinTurns = 1.7f, TwoRings = true, FormationSpin = 0.4f, DiveEvery = 1.6f, FireEvery = 1.9f, ShotSpeed = 18.5f, FireWhileEntering = true, TimeLimit = 30f }));
             l.Add(new PowerUpStep(22f, 3f));
             l.Add(new BannerStep("WARNING", "The engine has registered you", 2.4f));
-            l.Add(new BossStep(() => new GameObject("Clockmaker").AddComponent<Clockmaker>()));
+            l.Add(new BossStep(BossCatalog.For(80)));
             return l;
         }
 
-        /// <summary>Stage 82: a race down a neon street that bends, splits and dead-ends; ends at the Highway King.</summary>
+        /// <summary>Stage 82: a race down a neon street that bends, splits and dead-ends; ends at the Lawbringer.</summary>
         static LevelDef NeonMile()
         {
             Color wall = new Color(0.17f, 0.12f, 0.36f);
@@ -105,7 +105,7 @@ namespace StarGyre
             l.Add(new WaveStep(new WaveSpec { Pattern = "443333443333443333", Streams = 4, SpinTurns = 1.7f, TwoRings = true, EnterTime = 2.2f, FormationSpin = 0.4f, DiveEvery = 1.45f, FireEvery = 1.85f, ShotSpeed = 19f, FireWhileEntering = true, TimeLimit = 30f }));
             l.Add(new PowerUpStep(22f, 3f));
             l.Add(new BannerStep("WARNING", "Police dreadnought - it fills the road", 2.4f));
-            l.Add(new BossStep(() => new GameObject("Highway King").AddComponent<HighwayKing>()));
+            l.Add(new BossStep(BossCatalog.For(82)));
             return l;
         }
 
@@ -211,8 +211,8 @@ namespace StarGyre
                 .Add(1.8f, g => SpinDoor(g, 4, 28f, 0.7f, Color.white)));
             l.Add(new WaveStep(new WaveSpec { Pattern = "778877887788778877", Streams = 6, SpinTurns = 1.6f, TwoRings = true, FormationSpin = 0.45f, DiveEvery = 1.5f, FireEvery = 1.9f, ShotSpeed = 19f, FireWhileEntering = true, TimeLimit = 32f }));
             l.Add(new PowerUpStep(22f, 3f));
-            l.Add(new BannerStep("WARNING", "Six prisms ahead, moving as one", 2.4f));
-            l.Add(new BossStep(() => new GameObject("Kaleidoscope").AddComponent<Kaleidoscope>()));
+            l.Add(new BannerStep("WARNING", "Six wings ahead, moving as one", 2.4f));
+            l.Add(new BossStep(BossCatalog.For(93)));
             return l;
         }
 
@@ -255,7 +255,7 @@ namespace StarGyre
             l.Add(new WaveStep(new WaveSpec { Pattern = "00999900999900999900", Streams = 4, SpinTurns = 2f, TwoRings = true, FormationSpin = 0.4f, DiveEvery = 1.35f, FireEvery = 1.7f, ShotSpeed = 20f, FireWhileEntering = true, TimeLimit = 32f }));
             l.Add(new PowerUpStep(22f, 3f));
             l.Add(new BannerStep("WARNING", "The machine that turns the Gyre", 2.6f));
-            l.Add(new BossStep(() => new GameObject("Stargyre").AddComponent<Stargyre>()));
+            l.Add(new BossStep(BossCatalog.For(100)));
             return l;
         }
     }

@@ -111,9 +111,9 @@ Kept: Dray's armed salvage ship. No text changes.
 
 - **Name:** THE GAOLER (unchanged)
 - **Subtitle:** Warden cruiser
-- **Body:** A black high-sterned prison cruiser, armoured ram prow with a signal lamp above it, towing seven armoured cell hulls on jointed couplings that swing behind it.
+- **Body:** A black high-sterned prison cruiser, armoured ram prow, a signal furnace in the foot of its bridge tower, towing seven armoured cell hulls on jointed couplings that swing behind it.
 - **Signature:** Drops a cage on you: a line of barrier pylons either side of your ship, and the whole cage moves round the ring with you inside.
-- **Weak point:** One coupling lights to match the lamp at the prow; shoot that coupling and the cage falls away.
+- **Weak point:** One coupling turns red to match the bars on its signal mast; shoot that coupling and the cage falls away.
 - **Death:** Its couplings release. All down the line the cell doors open and lifeboats launch.
 - **Radio:** no changes.
 
@@ -222,7 +222,7 @@ Kept, tightened. Towering fungal organism.
 
 ### 36 RESONANCE CUT: THE RESONATOR
 
-Redesigned. Fork-hulled alien sonic warship.
+**Done (RSG-T202).** Redesigned. Fork-hulled alien sonic warship.
 
 - **Name:** THE RESONATOR (unchanged)
 - **Subtitle:** A weapon left running (unchanged)
@@ -234,11 +234,11 @@ Redesigned. Fork-hulled alien sonic warship.
 
 ### 37 LUMEN FALLS: THE WEAVER
 
-Kept: needle-legged predator closing a web. No text changes.
+**Done (RSG-T202).** Kept: needle-legged predator closing a web, its body rebuilt. No text changes.
 
 ### 39 THE PIPES: THE HOWLER
 
-Redesigned. Alien gunship with twelve rotary cannon.
+**Done (RSG-T202).** Redesigned. Alien gunship with twelve rotary cannon.
 
 - **Name:** THE HOWLER (unchanged)
 - **Subtitle:** It has never needed ammunition (unchanged)
@@ -250,21 +250,21 @@ Redesigned. Alien gunship with twelve rotary cannon.
 
 ### 40 THE LULL: THE MIMIC
 
-Kept: translucent predator speaking in Holt's voice. No text changes.
+**Done (RSG-T202).** Redesigned. Lost deep survey ship under an armoured listening dome, with jointed cable booms, still speaking in Holt's voice.
 
 ## RSG-T203 (Act10A.cs, and Kaleidoscope in FrontierBosses.cs)
 
 ### 91 THE AMBER MILE: THE PRESERVED
 
-Kept: giant insect held in stopped time. No text changes.
+**Done (RSG-T203).** Still held in stopped time, but a stock raider warship with scythe arms, six vanes and a stinger tail instead of an insect. Body text changed to match.
 
 ### 92 YESTERDAY'S CANYON: KESTREL, EARLIER
 
-Kept: your own fighter, forty times the size. No text changes.
+**Done (RSG-T203).** Kept: your own fighter, forty times the size, now in jointed blue armour with shoulder cannons. Body text changed to match.
 
 ### 93 PRISM HALLS: KALEIDOSCOPE becomes THE HEXARCH
 
-Redesigned. Six-winged mirror warship.
+**Done (RSG-T244).** Redesigned. Six-winged mirror warship.
 
 - **Name:** THE HEXARCH
 - **Subtitle:** One attack, six times (unchanged)
@@ -278,7 +278,7 @@ Redesigned. Six-winged mirror warship.
 
 ### 94 ELEVEN YEARS OF CALLS: THE RECORDER becomes BACKLASH
 
-Redesigned. Double-ended warship that fights in reverse.
+**Done (RSG-T203).** Redesigned. Double-ended warship that fights in reverse.
 
 - **Name:** BACKLASH
 - **Subtitle:** It fights the battle backwards
@@ -416,7 +416,7 @@ Kept: insect-headed worm with no visible end. No text changes.
 
 ### 38 DEEP HOLLOW: THE OVERSEER
 
-Redesigned. Heavy mining mech, still at work.
+**Done (RSG-T236).** Redesigned. Heavy mining mech, still at work.
 
 - **Name:** THE OVERSEER (unchanged)
 - **Subtitle:** The mine closed. It did not. (unchanged)
@@ -428,7 +428,7 @@ Redesigned. Heavy mining mech, still at work.
 
 ### 48 VERDANCE: THORNMOTHER
 
-Redesigned. Brood beast with six jawed limbs.
+**Done (RSG-T234).** Redesigned. Brood beast with six jawed limbs.
 
 - **Name:** THORNMOTHER (unchanged)
 - **Subtitle:** Everything here feeds her (unchanged)
@@ -469,7 +469,7 @@ Redesigned. Brood beast with six jawed limbs.
 
 ### 80 THE COGWORKS: THE CLOCKWORK MIND becomes THE RECKONER
 
-Redesigned. Command station with one siege cannon arm.
+**Done (RSG-T242).** Redesigned. Command station with one siege cannon arm.
 
 - **Name:** THE RECKONER
 - **Subtitle:** It keeps the order open (unchanged)
@@ -506,7 +506,7 @@ Redesigned. Storm drake with five charged spines.
 
 ### 100 EVENT HORIZON: THE STARGYRE
 
-Redesigned. Three-ringed battle fortress round a star.
+**Done (RSG-T241).** Redesigned. Three-ringed battle fortress round a star.
 
 - **Name:** THE STARGYRE (unchanged)
 - **Subtitle:** It is following orders (unchanged)

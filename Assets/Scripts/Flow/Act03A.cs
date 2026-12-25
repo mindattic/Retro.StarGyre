@@ -58,7 +58,7 @@ namespace StarGyre
             l.Add(Do(0.1f, g => Waves(g, (0f, 0.3f, 1, 24))));
             l.Add(new BannerStep("", "It closes the rest of the ring - get across before it does", 2f));
             l.Add(Do(0.1f, g => Waves(g, (0.9f, 1.7f, 1, 26), (1.7f + Far, 1.1f + Far, -1, 26))));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "ACWWACWWACWW", Streams = 3, SpinTurns = -1.5f, EnterTime = 2.7f, FormationSpin = 0.28f, DiveEvery = 2.3f, FireEvery = 2.9f, ShotSpeed = 15f, TimeLimit = 16f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "ACWWACWWACWW", Also = "Homer", Streams = 3, SpinTurns = -1.5f, EnterTime = 2.7f, FormationSpin = 0.28f, DiveEvery = 2.3f, FireEvery = 2.9f, ShotSpeed = 15f, TimeLimit = 16f }));
             // The moment: everyone who got off Merrow, hanging over your head.
             l.Add(new BannerStep("", "Lights on the far wall", 1.6f));
             l.Add(Show(g => Flotilla.Create(g), 14f));
@@ -97,7 +97,7 @@ namespace StarGyre
             StageKit.Breather(l, "Through the spawn - free points", -1.6f, 14);
             l.Add(new BannerStep("", "The narrows of the reef", 1.6f));
             l.Add(Do(0.1f, g => Heads(g, 1.45f, "xxox", "oxxx", "xxox", "xoxx", "xxxo", "xoxx", "oxxx", "xxxo", "xxox")));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "CPLPCPLPCPLPCP", Streams = 4, SpinTurns = -1.7f, TwoRings = true, EnterTime = 2.6f, FormationSpin = 0.35f, DiveEvery = 2f, FireEvery = 2.4f, ShotSpeed = 16f, TimeLimit = 18f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "CPLPCPLPCPLPCP", Also = "Charger", Streams = 4, SpinTurns = -1.7f, TwoRings = true, EnterTime = 2.6f, FormationSpin = 0.35f, DiveEvery = 2f, FireEvery = 2.4f, ShotSpeed = 16f, TimeLimit = 18f }));
             StageKit.BossFight(l, 22, "Something armoured in the reef, guarding the spawn");
             return l;
         }
@@ -130,7 +130,7 @@ namespace StarGyre
             StageKit.Breather(l, "Light again - free points", 1.4f);
             l.Add(new BannerStep("", "The swell is getting up", 1.6f));
             l.Add(Do(0.1f, g => Curtains(g, 0.62f, 1f, 3.9f, 0f, 0.3f, 0.6f, 0.9f, 1.2f, 1.1f, 0.8f, 0.5f, 0.2f, -0.1f, -0.4f, -0.7f, -1f, -1.3f)));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "ALWLALWLALWLA", Streams = 3, SpinTurns = 1.5f, TwoRings = true, EnterTime = 2.8f, FormationSpin = 0.3f, DiveEvery = 2.2f, FireEvery = 2.6f, ShotSpeed = 15.5f, TimeLimit = 18f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "ALWLALWLALWLA", Also = "Minelayer", Streams = 3, SpinTurns = 1.5f, TwoRings = true, EnterTime = 2.8f, FormationSpin = 0.3f, DiveEvery = 2.2f, FireEvery = 2.6f, ShotSpeed = 15.5f, TimeLimit = 18f }));
             StageKit.BossFight(l, 23, "Nothing on sensors - but the wall just moved");
             return l;
         }

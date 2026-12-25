@@ -53,7 +53,7 @@ It cannot be destroyed without collapsing the Gyre on every world inside it. It 
 | 7 | WRECKERS' GAP | THE CORMORANT | Dray's armed salvage ship |
 | 8 | SERPENT CUT | THE PLOUGH | Bladed lane-clearing engine |
 | 9 | LAST BEACON | THE STALKER | Alien war machine on three legs, with a searchlight for a head |
-| 10 | FURNACE GATE (built) | GATE ENGINE | The reactor that seals the way back |
+| 10 | FURNACE GATE (built) | GATE ENGINE | The station that seals the way back |
 
 ### Act 2: THE GLASS FRONT. Two fleets fight a forty-year war while both fall.
 
@@ -93,12 +93,12 @@ It cannot be destroyed without collapsing the Gyre on every world inside it. It 
 | 32 | THE WATCHING STONES (built) | THE SLEEPER | Buried war colossus that turns the tunnel |
 | 33 | DREAMING NEBULA (built) | THE ENDLESS WORM | |
 | 34 | THE SWARM (built) | THE SHOAL | Swarm of blade drones that forms shapes |
-| 35 | SPORE DARK (built) | THE BLOOM | Fungal beast with a curtain of spore pods |
-| 36 | RESONANCE CUT (built) | THE RESONATOR | Alien twin-pronged weapon that shatters rock |
+| 35 | SPORE DARK (built) | THE BLOOM | Overgrown hauler that lets down a curtain of spore pods |
+| 36 | RESONANCE CUT (built) | THE RESONATOR | Fork-hulled alien sonic warship |
 | 37 | LUMEN FALLS (built) | THE WEAVER | Needle-legged predator closing a web |
 | 38 | DEEP HOLLOW (built) | THE OVERSEER | Machine still driving a dead mine |
-| 39 | THE PIPES (built) | THE HOWLER | Wind-driven alien siege engine |
-| 40 | THE LULL (built) | THE MIMIC | Creature speaking with Holt's voice |
+| 39 | THE PIPES (built) | THE HOWLER | Alien gunship with twelve rotary cannon |
+| 40 | THE LULL (built) | THE MIMIC | Lost survey ship speaking with Holt's voice |
 
 ### Act 5: FOUR WORLDS. Inhabited worlds in free fall. Varga learns who the lost pilot is and cuts the link.
 
@@ -111,7 +111,7 @@ It cannot be destroyed without collapsing the Gyre on every world inside it. It 
 | 45 | RIVER OF STONE | THE DELUGE | Four-legged lava-control machine turned weapon |
 | 46 | CALDERA (built) | PYROCLAST | Volcanic armoured behemoth |
 | 47 | THE OBSIDIAN SHAFT | BLACK DWARF | Alien warship built round a molten star core |
-| 48 | VERDANCE (built) | THORNMOTHER | |
+| 48 | VERDANCE (built) | THORNMOTHER | Brood beast with six jawed limbs |
 | 49 | THE CANOPY | THE STRANGLER | Constricting parasite that has taken a warship |
 | 50 | STORM MAST | TYPHON | Storm-control station that aims lightning |
 
@@ -121,7 +121,7 @@ It cannot be destroyed without collapsing the Gyre on every world inside it. It 
 |---|---|---|---|
 | 51 | RADIO SILENCE | THE HUSH | Black-winged hunter that strikes at sound and fire |
 | 52 | THE ARRAY | THE LISTENER | Beam cruiser that hunts by listening |
-| 53 | BLACK LAB (built) | THE WARDEN | |
+| 53 | BLACK LAB (built) | THE WARDEN | Containment mech on a roof rail |
 | 54 | COLD STORAGE | SUBJECT NINE | Clear-fleshed predator that splits in two |
 | 55 | THE LONG ASCENT | THE COLOSSUS | Canyon-high war mech with crushing hands |
 | 56 | THE BELL SHAFT | FIREBRAND | Flame gunship swinging on a grapple cable |
@@ -143,7 +143,7 @@ It cannot be destroyed without collapsing the Gyre on every world inside it. It 
 | 67 | THE SMELTER | THE CRUCIBLE | War machine with two arms of molten metal |
 | 68 | KILL ZONE | THE GRID | Many-legged laser walker that nets the lane |
 | 69 | NO STOPPING | THE SWARMLORD | Carrier whose fighters multiply |
-| 70 | IRON CITADEL (built) | CITADEL CORE | |
+| 70 | IRON CITADEL (built) | CITADEL CORE | Heart of the blockade |
 
 ### Act 8: THE WORKS. Inside the Stargyre's own machinery.
 
@@ -158,7 +158,7 @@ It cannot be destroyed without collapsing the Gyre on every world inside it. It 
 | 77 | FLYWHEEL | MAELSTROM | Spinning six-bladed dreadnought |
 | 78 | THE ESCAPEMENT | THE DUELLISTS | Paired crescent attack ships on one beat |
 | 79 | ASSEMBLY LINE | THE FABRICATOR | Half-built war titan that builds its own weapons |
-| 80 | THE COGWORKS (built) | THE CLOCKWORK MIND | |
+| 80 | THE COGWORKS (built) | THE RECKONER | Command station with twelve gun bays and one siege cannon arm |
 
 ### Act 9: LASTLIGHT. The city on the lip of the hole, where years pass as days.
 
@@ -179,16 +179,16 @@ It cannot be destroyed without collapsing the Gyre on every world inside it. It 
 
 | # | Stage | Boss | What the boss is |
 |---|---|---|---|
-| 91 | THE AMBER MILE (built) | THE PRESERVED | Giant insectoid held in stopped time |
+| 91 | THE AMBER MILE (built) | THE PRESERVED | Old raider warship held in stopped time |
 | 92 | YESTERDAY'S CANYON (built) | KESTREL, EARLIER | You, ten seconds ago |
-| 93 | PRISM HALLS (built) | KALEIDOSCOPE | |
-| 94 | ELEVEN YEARS OF CALLS (built) | THE RECORDER | Machine that attacks, then plays it backwards |
+| 93 | PRISM HALLS (built) | THE HEXARCH | Six-winged alien warship in mirror armour |
+| 94 | ELEVEN YEARS OF CALLS (built) | BACKLASH | Double-ended warship that attacks, then plays it backwards |
 | 95 | THE BRIDGE THAT WASN'T (built) | THE GATEKEEPER | Lone builder-machine cranking gates in and out |
 | 96 | FIRST TO FALL | THE PROGENITOR | Ancestor of the leviathan |
 | 97 | THE THROAT | VANGUARD | Alien battle ark, first of the recalled fleet |
 | 98 | THE LAST RING | THE PINCER | Horned warship that measures you, then closes |
 | 99 | THE RECALL | THE MERIDIAN'S SHADOW | The machine's armed copy of the lost ship |
-| 100 | EVENT HORIZON (built) | THE STARGYRE | |
+| 100 | EVENT HORIZON (built) | THE STARGYRE | Three-ringed battle fortress round a captive star |
 
 ## How the radio sounds
 

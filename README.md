@@ -120,13 +120,13 @@ Sectors 4-20 ride a rail: the world streams past and the rail bends.
     doors, some slamming shut, a service corridor you fly down between solid walls, guards, and a lockdown of narrow
     doors coming fast. Boss: the **Citadel Core**.
 16. **The Cogworks** - inside a clock the size of a moon: spinning doors, slow and single, then winding up against each
-    other, then at the stroke of twelve all at once. Boss: **the Clockmaker**, who throws more of them.
+    other, then at the stroke of twelve all at once. Boss: **the Reckoner**, a command station that throws more of them.
 17. **Neon Mile** - flat out down a night city's street. The lane bends, splits in two and dead-ends, and the only way
     on is a roll to the other lane. Boss: the **Highway King**, a police dreadnought.
 18. **Stormwall** - down a hurricane's throat: lightning flickers on a slice of the ring and then falls there, and the
     wind drags you round into the next one. Boss: the **Thunderhead**.
 19. **Prism Halls** - a kaleidoscope: turning frames of bars, and Mirrors that throw your shots back. Boss: the
-    **Kaleidoscope**, which does everything six times round.
+    **Hexarch**, a six-winged warship that does everything six times round.
 20. **Event Horizon** - the fall into a black hole that grows as you fly: its pull, and everything else so far. Boss:
     **the Stargyre**.
 

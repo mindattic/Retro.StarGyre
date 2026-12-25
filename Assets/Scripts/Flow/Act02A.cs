@@ -31,9 +31,10 @@ namespace StarGyre
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void RegisterBosses()
         {
-            BossCatalog.Add<Bristle>(12, "a spined wheel that mines both sides of you and rolls round the rim, then doubles back");
+            BossCatalog.Add<GlassMarshal>(11, "throws its eight mirror plates end-on through the ring, four and then four, and calls them back round behind it");
+            BossCatalog.Add<Bristle>(12, "a warship in a mine-laying disc that mines both sides of you and rolls round the rim, then doubles back");
             BossCatalog.Add<Sapper>(13, "demolition charges laid on every third of the ring that go off in the order they were laid");
-            BossCatalog.Add<Gaoler>(14, "a barred cage shut round your ship and marched past the coupling that opens it");
+            BossCatalog.Add<Gaoler>(14, "a cage of barrier pylons shut round your ship and marched past the coupling that opens it");
             BossCatalog.Add<SiegeBattery>(15, "six loading strikes, then one shell that fills half the tunnel");
         }
 
@@ -61,7 +62,7 @@ namespace StarGyre
             l.Add(Do(0.1f, g => Fire(g, "LRLR", 2.5f, 3f)));
             l.Add(new TogetherStep(
                 Do(0.4f, g => Fire(g, "RLRLRL", 2.1f)),
-                new WaveStep(new WaveSpec { Pattern = "GDWGDWGDWGDW", Streams = 3, SpinTurns = -1.4f, FormationSpin = 0.3f, DiveEvery = 2.5f, FireEvery = 3f, ShotSpeed = 15f, TimeLimit = 17f })));
+                new WaveStep(new WaveSpec { Pattern = "GDWGDWGDWGDW", Also = "Lancer", Streams = 3, SpinTurns = -1.4f, FormationSpin = 0.3f, DiveEvery = 2.5f, FireEvery = 3f, ShotSpeed = 15f, TimeLimit = 17f })));
             l.Add(new BannerStep("", "Mines adrift in the trench", 1.6f));
             l.Add(new HazardStep()
                 .Add(0.1f, g => Mines(g, 30f, 0f, 1.25f, -1.25f, 2.6f))
@@ -81,7 +82,7 @@ namespace StarGyre
             l.Add(new BannerStep("", "Every battery on both fronts", 1.7f));
             l.Add(new TogetherStep(
                 Do(0.1f, g => Fire(g, "LRLRHORLHLRO", 1.62f, 3f)),
-                new WaveStep(new WaveSpec { Pattern = "GDGWGDGWGDGWGDGW", Streams = 4, SpinTurns = 1.5f, TwoRings = true, FormationSpin = 0.35f, DiveEvery = 2.2f, FireEvery = 2.6f, ShotSpeed = 16f, TimeLimit = 21f })));
+                new WaveStep(new WaveSpec { Pattern = "GDGWGDGWGDGWGDGW", Also = "ShieldBearer Lancer", Streams = 4, SpinTurns = 1.5f, TwoRings = true, FormationSpin = 0.35f, DiveEvery = 2.2f, FireEvery = 2.6f, ShotSpeed = 16f, TimeLimit = 21f })));
             StageKit.BossFight(l, 12, "Minelayer on the rim - roll across it");
             return l;
         }
@@ -150,7 +151,7 @@ namespace StarGyre
                 .Add(2.3f, g => Bridge(g, Over(g, true), 31f)));
             l.Add(new TogetherStep(
                 new HazardStep().Add(1.4f, g => Bridge(g, Over(g, true), 32f)).Add(3.4f, g => Bridge(g, Over(g, true), 32f)).Add(3.4f, g => Bridge(g, "x.x", 32f)).Add(3.2f, g => Bridge(g, Over(g, true), 32f)),
-                new WaveStep(new WaveSpec { Pattern = "2D22D22D22D2", Streams = 3, SpinTurns = -1.5f, EnterTime = 2.8f, FormationSpin = 0.3f, DiveEvery = 2.3f, FireEvery = 3f, ShotSpeed = 15f, TimeLimit = 17f })));
+                new WaveStep(new WaveSpec { Pattern = "2D22D22D22D2", Also = "Minelayer", Streams = 3, SpinTurns = -1.5f, EnterTime = 2.8f, FormationSpin = 0.3f, DiveEvery = 2.3f, FireEvery = 3f, ShotSpeed = 15f, TimeLimit = 17f })));
             l.Add(new BannerStep("", "They are walking the shells along the deck", 1.8f));
             l.Add(new HazardStep()
                 .Add(0.1f, g => Bridge(g, "12.", 34f))
@@ -374,7 +375,7 @@ namespace StarGyre
                 .Add(3.6f, g => Chains(g, 2.3f, 2, -0.8f, 0.85f))
                 .Add(3.4f, g => Anchor(g, 32f, 0f, 1f))
                 .Add(1.7f, g => Chains(g, 1.9f, 3, 0f, 0.8f)));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "TSQSTSQSTSQSTS", Streams = 4, SpinTurns = 1.4f, TwoRings = true, EnterTime = 2.8f, FormationSpin = 0.28f, DiveEvery = 2.1f, FireEvery = 2.6f, ShotSpeed = 15.5f, TimeLimit = 20f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "TSQSTSQSTSQSTS", Also = "Tether", Streams = 4, SpinTurns = 1.4f, TwoRings = true, EnterTime = 2.8f, FormationSpin = 0.28f, DiveEvery = 2.1f, FireEvery = 2.6f, ShotSpeed = 15.5f, TimeLimit = 20f }));
             StageKit.BossFight(l, 14, "Warden ship ahead, towing cell blocks");
             return l;
         }
@@ -423,7 +424,7 @@ namespace StarGyre
             l.Add(new HazardStep().Add(0.1f, g => Shell(g, 3, 30f)).Add(2.6f, g => Shell(g, 4, 31f)).Add(2.6f, g => Shell(g, 5, 32f)));
             l.Add(new TogetherStep(
                 new HazardStep().Add(1.4f, g => Salvo(g, 32f, 0f, 1.6f, -1.6f)).Add(2.6f, g => Shell(g, 4, 33f, 0.35f)).Add(3f, g => Salvo(g, 33f, 0f, 0.9f, 2.2f, 3.1f, -1.5f)).Add(2.8f, g => Shell(g, 5, 34f, -0.35f)),
-                new WaveStep(new WaveSpec { Pattern = "JGJJGJJGJJGJ", Streams = 3, SpinTurns = -1.6f, EnterTime = 2.5f, FormationSpin = 0.35f, DiveEvery = 2.2f, FireEvery = 2.8f, ShotSpeed = 16f, TimeLimit = 16f })));
+                new WaveStep(new WaveSpec { Pattern = "JGJJGJJGJJGJ", Also = "Flanker", Streams = 3, SpinTurns = -1.6f, EnterTime = 2.5f, FormationSpin = 0.35f, DiveEvery = 2.2f, FireEvery = 2.8f, ShotSpeed = 16f, TimeLimit = 16f })));
             l.Add(new BannerStep("", "They have our range", 1.4f));
             l.Add(new HazardStep()
                 .Add(0.1f, g => Shell(g, 6, 36f)).Add(1.6f, g => Salvo(g, 36f, 0f, 1.1f, -1.1f, 2.4f, -2.4f)).Add(1.6f, g => Shell(g, 4, 37f, 0.5f)).Add(1.7f, g => Shell(g, 5, 37f, -0.5f)).Add(1.6f, g => Salvo(g, 37f, 0f, 0.95f, 1.9f, 2.85f, -1.4f)));
@@ -437,7 +438,7 @@ namespace StarGyre
             l.Add(new HazardStep()
                 .Add(0.1f, g => Shell(g, 5, 38f, 0.4f)).Add(1.45f, g => Shell(g, 5, 38f, -0.4f)).Add(1.5f, g => Salvo(g, 38f, 0f, 1f, -1f, 2.1f, -2.1f)).Add(1.45f, g => Shell(g, 6, 39f, 0.3f))
                 .Add(1.5f, g => Shell(g, 3, 39f, 0.9f)).Add(1.6f, g => Salvo(g, 39f, 0f, 0.9f, 1.8f, -0.9f, -2.2f)).Add(1.45f, g => Shell(g, 6, 39f, -0.5f)));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "JBJGJBJGJBJGJBJG", Streams = 4, SpinTurns = 1.7f, TwoRings = true, EnterTime = 2.5f, FormationSpin = 0.38f, DiveEvery = 1.9f, FireEvery = 2.3f, ShotSpeed = 17f, TimeLimit = 20f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "JBJGJBJGJBJGJBJG", Also = "Flanker Homer", Streams = 4, SpinTurns = 1.7f, TwoRings = true, EnterTime = 2.5f, FormationSpin = 0.38f, DiveEvery = 1.9f, FireEvery = 2.3f, ShotSpeed = 17f, TimeLimit = 20f }));
             StageKit.BossFight(l, 15, "Gun fortress - count six strikes, then move");
             return l;
         }
@@ -664,7 +665,7 @@ namespace StarGyre
             face.localPosition = new Vector3(s * 3.4f, 0f, 3f);
             face.localRotation = Quaternion.Euler(0f, s * 32f, 0f);
             Color paint = side == 0 ? new Color(0.36f, 0.22f, 0.25f) : new Color(0.21f, 0.25f, 0.36f), slot = side == 0 ? new Color(1f, 0.42f, 0.2f) : new Color(0.4f, 0.7f, 1f);
-            Material armour = Skins.Of(Surface.Plate, paint, 4.5f, 0.08f, slot * 0.8f), iron = Look.Lit(new Color(0.12f, 0.12f, 0.15f), 0.05f), block = Skins.Of(Surface.Windows, paint * 0.7f, 11f, 0.05f, new Color(1f, 0.6f, 0.3f) * 0.6f);
+            Material armour = Skins.Of(Surface.Plate, paint, 4.5f, 0.08f, slot * 0.8f), iron = Look.Lit(new Color(0.12f, 0.12f, 0.15f), 0.05f), block = Skins.Of(Surface.Plate, paint * 0.5f, 6f, 0.05f, new Color(1f, 0.6f, 0.3f) * 0.35f);
             int kind = seed / 2 % 3;
             Act01A.Weld(face, "casemate-" + kind, armour, c =>
             {
@@ -1502,7 +1503,7 @@ namespace StarGyre
             h.model.SetParent(h.transform, false);
             Color steel = new Color(0.36f, 0.31f, 0.4f), brass = new Color(0.62f, 0.4f, 0.2f), hot = new Color(1f, 0.24f, 0.1f);
             // Nose on: rings of plate climbing to the fuse, a driving band, and a hot rim that says how wide it is.
-            for (int i = 0; i < 6; i++) MeshKit.Child(h.model, "Plate", MeshKit.Prism(26, Wide * (1f - 0.16f * i), 0.34f), Skins.Grown(Surface.Plate, i % 2 == 0 ? steel : steel * 0.7f, 0.8f, 0.12f, hot), new Vector3(0f, 0f, 0.15f - 0.25f * i), new Vector3(0f, 0f, i * 11f));
+            for (int i = 0; i < 6; i++) MeshKit.Child(h.model, "Plate", MeshKit.Prism(26, Wide * (1f - 0.16f * i), 0.34f), Skins.Grown(Surface.Plate, i % 2 == 0 ? steel : steel * 0.8f, 2.4f, 0.12f, hot), new Vector3(0f, 0f, 0.15f - 0.25f * i), new Vector3(0f, 0f, i * 11f));
             Act01A.Weld(h.model, "half-shell-bands", Look.Lit(brass, 0.25f), s =>
             {
                 for (int i = 1; i < 6; i++) for (int k = 0; k < 24; k++) { float a = k * Tunnel.TwoPi / 24f, r = Wide * (1f - 0.16f * i); s.Box(new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, 0.02f - 0.25f * i), new Vector3(0.04f, r * 0.2f, 0.07f), Forge.Turn(a * Mathf.Rad2Deg)); }
@@ -1511,7 +1512,7 @@ namespace StarGyre
             Act01A.Weld(h.model, "half-shell-scars", Look.Glow(hot, 2f), s => { for (int k = 0; k < 9; k++) { float a = k * 2.4f, r = Wide * (0.22f + 0.075f * k); s.Box(new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, -1.25f + r * 1.02f), new Vector3(0.18f, 0.018f, 0.05f), Forge.Turn(a * 140f)); } });
             MeshKit.Child(h.model, "Rim", MeshKit.Arc(Wide - 0.035f, Wide, 0f, Tunnel.TwoPi, 36, 0.34f), Look.Glow(hot, 2.2f), new Vector3(0f, 0f, 0.13f), Vector3.zero);
             MeshKit.Child(h.model, "Fuse", MeshKit.Pyramid(6, 0.14f, 0.34f), Look.Glow(new Color(1f, 0.5f, 0.15f), 1.8f), new Vector3(0f, 0f, -1.28f), new Vector3(-90f, 0f, 0f));
-            MeshKit.Child(h.model, "Tail", MeshKit.Pyramid(12, Wide * 0.8f, 6f), Look.Glow(hot, 0.9f), new Vector3(0f, 0f, 0.35f), new Vector3(90f, 0f, 0f));
+            Exhaust.Make(h.model, Wide * 0.55f, 5f, hot, new Vector3(0f, 0f, 0.35f), Quaternion.Euler(0f, 180f, 0f));
             h.mark = Mark(h.transform, angle, 1.45f);
             h.Draw(0f);
             return h;
@@ -1529,13 +1530,14 @@ namespace StarGyre
             model.gameObject.SetActive(flying);
             mark.enabled = Age < WarnTime && Blink;
             if (!flying) return;
-            float k = (Age - wait) / Mathf.Max(0.1f, WarnTime - wait), z = fromZ * (1f - k);
+            float k = (Age - wait) / Mathf.Max(0.1f, WarnTime - wait), z = Mathf.Max(fromZ * (1f - k), -1.2f);
             float s = Mathf.Max(0.3f, Tunnel.ConeRadius(Mathf.Max(0f, z)));
             var d = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f);
             // It leaves the muzzle in the middle, no wider than the gun, and swells across to its own side.
             float e = Mathf.Clamp01(k * 1.5f);
-            model.localPosition = d * Off * s * e + new Vector3(0f, 0f, z);
-            model.localScale = Vector3.one * s * Mathf.Lerp(0.3f, 1f, e);
+            // Once it has struck it goes on outward, clear of the view, and it is blunt: a long nose would reach the camera.
+            model.localPosition = d * (Off * s * e + 26f * Left01 * Left01) + new Vector3(0f, 0f, z);
+            model.localScale = new Vector3(1f, 1f, 0.45f) * (s * Mathf.Lerp(0.3f, 1f, e));
             model.localRotation = Quaternion.Euler(0f, 0f, spun += 150f * dt);
         }
 

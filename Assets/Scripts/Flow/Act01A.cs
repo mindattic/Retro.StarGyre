@@ -34,9 +34,10 @@ namespace StarGyre
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void RegisterBosses()
         {
-            BossCatalog.Add<Turnstile>(2, "a fortress door whose gun arms ratchet round the ring in quarter turns");
-            BossCatalog.Add<Spanlayer>(4, "girders laid until only a slot is left, then one across it");
-            BossCatalog.Add<Breaker>(5, "a demolition mass that laps the ring faster and faster until its chain wraps the mast");
+            BossCatalog.Add<RelayWarden>(1, "brakes its ring of four gun booms, turns it back, and throws a ring of shots whose gap is where its ports stay dark");
+            BossCatalog.Add<Turnstile>(2, "a blockade ship whose four gun booms ratchet round the ring in quarter turns");
+            BossCatalog.Add<Spanlayer>(4, "armoured beams laid until only a slot is left, then one across it");
+            BossCatalog.Add<Breaker>(5, "a demolition mass that laps the ring faster and faster until its chain wraps the hull");
             BossCatalog.Add<Lattice>(6, "current between any two of eleven linked drones, both glowing first");
         }
 

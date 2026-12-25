@@ -18,7 +18,7 @@ namespace StarGyre
             switch (number)
             {
                 case 81: return Arrivals();
-                // 82  NEON MILE, boss HIGHWAY KING (hand-made already, in Levels; a case here would replace it)
+                // 82  NEON MILE, boss LAWBRINGER (hand-made already, in Levels; a case here would replace it)
                 case 83: return TheUndercity();
                 case 84: return TheFallenSector();
                 case 85: return TheHighWires();
@@ -30,6 +30,7 @@ namespace StarGyre
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void RegisterBosses()
         {
+            BossCatalog.Add<Lawbringer>(82, "crosses the beams of its two long guns round the ring like scissors, open on one side that walks");
             BossCatalog.Add<HarbourGuard>(81, "shoves a whole ship broadside down the tunnel, with only its open hatch to go through");
             BossCatalog.Add<Basilisk>(83, "lights the batteries on its eight faces in the shape of the next volley, one beat ahead");
             BossCatalog.Add<Scavenger>(84, "strikes three times, and the third hits every slice but the one under its targeting lamp");

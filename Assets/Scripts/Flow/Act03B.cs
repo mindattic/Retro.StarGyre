@@ -30,6 +30,8 @@ namespace StarGyre
             BossCatalog.Add<Ironjaw>(24, "an assault carrier that drops its bow door and lets a load of crushed hulls tumble round the ring");
             BossCatalog.Add<Carrion>(25, "two bone claws that slide round the ring from the far side and meet where you are");
             BossCatalog.Add<CormorantRearmed>(26, "folds its vanes, dives on your slice and drags you half round the ring by the hull");
+            BossCatalog.Add<OilTanker>(29, "lobbed drums that burst into burning slicks and hold their slice of the ring");
+            BossCatalog.Add<Wrecker>(30, "seven arms with seven weapons on a slewing collar, and a claw that opens before it grabs");
         }
 
         static HazardStep Do(float delay, Func<Game, Hazard> make) => new HazardStep().Add(delay, make);
@@ -54,14 +56,14 @@ namespace StarGyre
             l.Add(Do(0.1f, g => Spans(g, (0f, 0f, false), (2.3f, Far, false), (2.3f, Quarter, false))));
             l.Add(new BannerStep("", "Double deck - take the slot with the green light", 2f));
             l.Add(Do(0.1f, g => Spans(g, (0f, 0.4f, true), (2f, 0.4f, false), (1.9f, -0.9f, true), (2.2f, Far, false), (1.9f, 1.4f, true))));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "TSSTSSTSSTSS", Streams = 3, SpinTurns = -1.5f, EnterTime = 2.7f, FormationSpin = 0.28f, DiveEvery = 2.3f, FireEvery = 2.9f, ShotSpeed = 15f, TimeLimit = 15f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "TSSTSSTSSTSS", Also = "Tether", Streams = 3, SpinTurns = -1.5f, EnterTime = 2.7f, FormationSpin = 0.28f, DiveEvery = 2.3f, FireEvery = 2.9f, ShotSpeed = 15f, TimeLimit = 15f }));
             // The moment: down into the drowned tunnel, past everyone who was trying to leave.
             l.Add(new BannerStep("", "Transit tunnel ahead - no power inside", 1.8f));
             l.Add(Do(0.1f, g => TransitTunnel.Create(g)));
             StageKit.Breather(l, "Open water - free points", 1.7f);
             l.Add(new BannerStep("", "The interchange - watch every signal", 1.6f));
             l.Add(Do(0.1f, g => Spans(g, (0f, 0f, false), (1.55f, 2f, false), (1.5f, 0.6f, true), (1.6f, -1.6f, false), (1.5f, -2.6f, true), (1.6f, 0.4f, false), (1.4f, 1.9f, true), (1.6f, -1f, false), (1.5f, -2f, true))));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "GSQGSQGSQGSQGS", Streams = 4, SpinTurns = 1.6f, TwoRings = true, EnterTime = 2.6f, FormationSpin = 0.34f, DiveEvery = 2f, FireEvery = 2.5f, ShotSpeed = 16f, TimeLimit = 17f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "GSQGSQGSQGSQGS", Also = "Carrier", Streams = 4, SpinTurns = 1.6f, TwoRings = true, EnterTime = 2.6f, FormationSpin = 0.34f, DiveEvery = 2f, FireEvery = 2.5f, ShotSpeed = 16f, TimeLimit = 17f }));
             StageKit.BossFight(l, 24, "Lock gate ahead - it is under its own power");
             return l;
         }
@@ -116,14 +118,14 @@ namespace StarGyre
             l.Add(Do(0.1f, g => Water(g, (0f, One, 0f, 5f, 0.6f), (1.8f, One, 4f, 4f, 2.2f), (1.8f, One, -4f, 4f, 3.6f))));
             l.Add(new BannerStep("", "Rock both sides - break through or go round", 1.8f));
             l.Add(Do(0.1f, g => Water(g, (0f, Rock, 0.3f, 0f, 0f), (1.6f, One, 0f, 5f, 1f), (1.5f, Rock, -1.2f, 0f, 0f), (1.7f, Two, 5.6f, 2f, 0f), (1.7f, Two, 4.4f, 3f, 2f))));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "RASRASRASRAS", Streams = 3, SpinTurns = -1.6f, EnterTime = 2.5f, FormationSpin = 0.3f, DiveEvery = 2.1f, FireEvery = 2.7f, ShotSpeed = 15.5f, TimeLimit = 14f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "RASRASRASRAS", Also = "Charger", Streams = 3, SpinTurns = -1.6f, EnterTime = 2.5f, FormationSpin = 0.3f, DiveEvery = 2.1f, FireEvery = 2.7f, ShotSpeed = 15.5f, TimeLimit = 14f }));
             // The moment: in the tightest of it, Dray's boarding clamp comes down on the hull and starts to cut.
             l.Add(new BannerStep("", "It gets tighter here", 1.4f));
             l.Add(new HazardStep().Add(0.1f, g => { SeaGorge.Tighten(13f); return HullClamp.Create(g); }).Add(1.6f, g => Water(g, (0f, One, 6.2f, 1.5f, 0f), (2.6f, One, -6.2f, 1.5f, 1f), (2.6f, One, 6.4f, 1.2f, 2f))));
             StageKit.Breather(l, "He has let go - free points", 1.8f);
             l.Add(new BannerStep("", "The race - spouts and rock together", 1.6f));
             l.Add(Do(0.1f, g => Water(g, (0f, Two, 5f, 2.6f, 1f), (1.3f, Rock, 1.4f, 0f, 0f), (1.3f, One, 0f, 6f, 2f), (1.2f, One, 3f, 5f, 4f), (1.3f, Rock, -1.9f, 0f, 0f), (1.4f, Two, 4.6f, 2.8f, 3f), (1.3f, One, -2f, 6f, 5f), (1.3f, Rock, 0.4f, 0f, 0f), (1.4f, Two, 5.6f, 2.2f, 0.5f))));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "RARSRARSRARSRA", Streams = 4, SpinTurns = 1.7f, TwoRings = true, EnterTime = 2.4f, FormationSpin = 0.36f, DiveEvery = 1.9f, FireEvery = 2.3f, ShotSpeed = 16.5f, TimeLimit = 16f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "RARSRARSRARSRA", Also = "Carrier ShieldBearer", Streams = 4, SpinTurns = 1.7f, TwoRings = true, EnterTime = 2.4f, FormationSpin = 0.36f, DiveEvery = 1.9f, FireEvery = 2.3f, ShotSpeed = 16.5f, TimeLimit = 16f }));
             StageKit.BossFight(l, 26, "Drive flare astern - it is Dray");
             return l;
         }

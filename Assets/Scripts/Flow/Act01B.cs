@@ -33,6 +33,7 @@ namespace StarGyre
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void RegisterBosses()
         {
+            BossCatalog.Add<GateEngine>(10, "one great cannon that winds up and carries a single beam once right round the ring");
             BossCatalog.Add<Cormorant>(7, "a net of cable and scrap thrown through the ring, then hauled back through it");
             BossCatalog.Add<Plough>(8, "comes through as a blade filling the ring but for one notch");
             BossCatalog.Add<Stalker>(9, "a turning cone of light that wakes the mines lying in it");

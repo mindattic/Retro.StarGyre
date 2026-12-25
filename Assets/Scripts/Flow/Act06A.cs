@@ -27,6 +27,7 @@ namespace StarGyre
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void RegisterBosses()
         {
+            BossCatalog.Add<FacilityBoss>(53, "a mech on a roof rail whose four arms each guard a quarter of the ring, then a beam from its open chest");
         }
     }
 }

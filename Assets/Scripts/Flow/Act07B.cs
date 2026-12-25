@@ -27,6 +27,7 @@ namespace StarGyre
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void RegisterBosses()
         {
+            BossCatalog.Add<CitadelCore>(70, "a crown of eight armour petals that turns back on itself and twists each spiral the other way");
         }
     }
 }

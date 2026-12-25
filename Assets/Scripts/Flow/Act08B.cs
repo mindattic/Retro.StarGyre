@@ -18,7 +18,7 @@ namespace StarGyre
                 // 77  FLYWHEEL BRIDGE, boss THE FLYWHEEL
                 // 78  THE ESCAPEMENT, boss TICK AND TOCK
                 // 79  THE LAST FOREMAN, boss THE FOREMAN
-                // 80  THE COGWORKS, boss THE CLOCKMAKER (hand-made already, in Levels; a case here would replace it)
+                // 80  THE COGWORKS, boss THE RECKONER (hand-made already, in Levels; a case here would replace it)
                 default: return null;
             }
         }
@@ -27,6 +27,7 @@ namespace StarGyre
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void RegisterBosses()
         {
+            BossCatalog.Add<Reckoner>(80, "its cannon arm calls twelve gun bays one after another round the ring, and three stay shut");
         }
     }
 }
