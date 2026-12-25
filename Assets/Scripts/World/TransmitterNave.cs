@@ -46,7 +46,7 @@ namespace StarGyre
         }
         readonly Dictionary<bool, Set> sets = new Dictionary<bool, Set>();
         Set now;
-        Material iron, black, brass, robe, cloth, flame, gleam, cloud, ray, dressed, block, flag, worn, bell, sawn, slabs, timber;
+        Material iron, black, brass, robe, flame, gleam, cloud, ray, dressed, block, flag, worn, bell, sawn, slabs, timber, laid, edged;
         Color candle, haze;
 
         protected override void Raise()
@@ -70,7 +70,6 @@ namespace StarGyre
             flag = Finish.On(Solid(t => Color.Lerp(t.Rock, t.Background, 0.22f) * 0.4f, 0.1f, Surface.Stone, 18f), Finish.Kind.Ashlar, 0.6f, 0.6f);
             worn = Finish.On(Solid(t => t.Rock * 0.5f, 0.14f, Surface.Stone, 18f), Finish.Kind.Ashlar, 0.75f, 0.35f);
             robe = Solid(t => Color.Lerp(t.Rock, t.Background, 0.7f) * 0.7f, 0.12f);
-            cloth = Finish.On(Solid(t => Color.Lerp(t.Rock, new Color(0.34f, 0.05f, 0.08f), 0.8f) * 0.6f, 0.2f, Surface.Plate, 7f), Finish.Kind.Steel, 0.4f);
             flame = Shine(t => Flame(t) * 1.6f);
             gleam = Shine(t => Flame(t) * 0.7f);
         }
@@ -508,13 +507,15 @@ namespace StarGyre
                 MeshKit.Child(d, "Choir", people.Build("choir"), robe, Vector3.zero, Vector3.zero);
                 Strew(d, Period);
             }
-            // The floor, laid in rings of pale and dark.
+            // The floor: big dressed slabs, all of one stone, with a border of a slightly darker one along each side and across every tenth course.
+            laid = Finish.On(Solid(t => Color.Lerp(t.Rock, t.Background, 0.3f) * 0.42f, 0.12f, Surface.Stone, 17f), Finish.Kind.Ashlar, 0.6f, 0.55f);
+            edged = Finish.On(Solid(t => Color.Lerp(t.Rock, t.Background, 0.38f) * 0.4f, 0.12f, Surface.Stone, 17f), Finish.Kind.Ashlar, 0.65f, 0.55f);
             Loft("Floor", Period, Rows, r =>
             {
                 var p = new Vector2[13];
                 for (int i = 0; i < 13; i++) p[i] = new Vector2((i / 6f - 1f) * 26f, Floor - 0.35f * Mathf.Cos((i / 6f - 1f) * 2.6f));
                 return p;
-            }, new[] { sawn, slabs, brass }, (r, e) => { int q = (int)(Mathf.Abs(e - 5.5f) + Mathf.Abs(r % 10 - 4.5f) * 0.9f); return q == 5 ? 2 : q % 2; }, 1f);
+            }, new[] { laid, edged }, (r, e) => e == 2 || e == 9 || r % 10 == 0 ? 1 : 0, 1f);
 
             for (int i = 0; i < 10; i++) Mullions(i);
             for (int i = 0; i < 8; i++)
@@ -524,7 +525,6 @@ namespace StarGyre
                 Hung h = GreatLamp(t, new Vector3(x * 0.8f, 49f, 0f), 49f - y, size);
                 Hang(Stand(t, (i + 0.2f) * Span / 8f), h);
             }
-            for (int i = 0; i < 10; i++) Banner(i);
             for (int i = 0; i < 9; i++) Horns(i);
         }
 
@@ -558,30 +558,6 @@ namespace StarGyre
             Put(t, "Collars", trim, brass);
             MeshRenderer f = MeshKit.Child(t, "Branch Lamps", lights.Done("branch lamps"), flame, Vector3.zero, Vector3.zero).GetComponent<MeshRenderer>();
             Hang(Stand(t, z), new Hung { Flame = f });
-        }
-
-        /// <summary>An iron banner in hinged leaves, hung from a gallery front, a sounding horn cut on it.</summary>
-        void Banner(int i)
-        {
-            float z = (i + 0.02f) * Span / 10f, side = i % 2 * 2f - 1f, x = side * (Bow(Mathf.Repeat(z, Period), 3) - 3.4f), top = TierY(3 + i % 3 / 2) - 0.6f;
-            Transform t = Node("Iron Banner", Vector3.zero), h = Joint(t, new Vector3(x, top, 0f));
-            var plate = new Sculpt();
-            var edge = new Sculpt();
-            const float w = 4f;
-            edge.Beam(new Vector3(-w * 0.6f, 0f, 0f), new Vector3(w * 0.6f, 0f, 0f), 0.4f).Beam(Vector3.zero, new Vector3(side * 4f, 0.3f, 0f), 0.3f);
-            for (int k = 0; k < 4; k++)
-            {
-                float y = -1.8f - k * 2.9f, narrow = w - k * 0.12f;
-                plate.Box(new Vector3(0f, y, 0f), new Vector3(narrow, 2.6f, 0.2f));
-                for (int s = -1; s <= 1; s += 2) edge.Box(new Vector3(s * narrow * 0.5f, y, -0.08f), new Vector3(0.24f, 2.7f, 0.34f)).Beam(new Vector3(s * narrow * 0.33f, y + 1.1f, 0f), new Vector3(s * narrow * 0.33f, y + 1.7f, 0f), 0.16f);
-            }
-            // The tail comes to a point.
-            plate.Tube(new[] { new Vector3(0f, -11.9f, 0f), new Vector3(0f, -14.2f, 0f) }, new[] { w * 0.5f, 0f }, 4, 0.06f);
-            edge.Lathe(new[] { new Vector2(0.2f, 1.5f), new Vector2(0.35f, 0f), new Vector2(0.75f, -1.2f), new Vector2(1.45f, -2f) }, 12, new Vector3(0f, -5.4f, -0.2f), Quaternion.identity);
-            for (int k = 1; k <= 3; k++) for (int a = 0; a < 7; a++) { float p = (-150f + a * 17.2f) * Mathf.Deg2Rad, q = (-150f + (a + 0.9f) * 17.2f) * Mathf.Deg2Rad, r = 1f + k * 0.55f; edge.Beam(new Vector3(Mathf.Cos(p) * r, -7.6f + Mathf.Sin(p) * r, -0.16f), new Vector3(Mathf.Cos(q) * r, -7.6f + Mathf.Sin(q) * r, -0.16f), 0.12f); }
-            Put(h, "Banner", plate, i % 3 == 0 ? cloth : black);
-            Put(h, "Banner Edge", edge, brass);
-            Hang(Stand(t, z), new Hung { T = h, Swing = 1.8f });
         }
 
         /// <summary>Horns standing on the floor against the galleries, mouths up, the size of bells.</summary>

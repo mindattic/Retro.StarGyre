@@ -32,7 +32,7 @@ namespace StarGyre
                 Look = t =>
                 {
                     t.Rock = new Color(0.36f, 0.45f, 0.5f); t.Accent = new Color(1f, 0.74f, 0.4f);
-                    t.Fog = new Color(0.06f, 0.115f, 0.14f); t.Background = new Color(0.018f, 0.04f, 0.055f); t.FogStart = 36f; t.FogEnd = 162f;
+                    t.Fog = new Color(0.085f, 0.155f, 0.185f); t.Background = new Color(0.024f, 0.052f, 0.07f); t.FogStart = 36f; t.FogEnd = 162f;
                 },
                 Air = new Surrounds.Place { Banks = 34, Thick = 0.32f, Size = 30f, Tint = 0.1f },
                 Build = City, Mark = Dome, Gate = Bulkhead
@@ -54,19 +54,19 @@ namespace StarGyre
         {
             // When the stage puts the light out, these go out too.
             float left = 1f - Mathf.Clamp01(Rail.OverrideWeight);
-            if (Marked == fracture) Look.Fade(dawn, new Color(1f, 0.9f, 0.68f) * (0.7f * left * Sight(fracture)), Color.black, 0.999f);
+            if (Marked == fracture) Look.Fade(dawn, new Color(1f, 0.9f, 0.68f) * (0.42f * Thinned * left * Sight(fracture)), Color.black, 0.999f);
             if (Marked == city)
                 for (int i = 0; i < lamps.Count; i++)
                 {
                     // The power is failing: each goes dark for a moment now and then.
                     float k = Mathf.PerlinNoise(Clock * 2.3f, i * 7.1f) < 0.24f ? 0.12f : 1f;
-                    Look.Fade(lamps[i], new Color(1f, 0.72f, 0.38f) * (0.75f * k * left * Sight(city)), Color.black, 0.999f);
+                    Look.Fade(lamps[i], new Color(1f, 0.72f, 0.38f) * (0.8f * Thinned * k * left * Sight(city)), Color.black, 0.999f);
                 }
             if (Marked == core)
             {
                 float s = left * Sight(core), beat = 0.9f + 0.1f * Mathf.Sin(Clock * 1.3f);
-                Look.Fade(heart, new Color(1f, 0.72f, 0.36f) * (0.85f * beat * s), Color.black, 0.999f);
-                Look.Fade(halo, new Color(1f, 0.36f, 0.1f) * (0.5f * beat * s), Color.black, 0.999f);
+                Look.Fade(heart, new Color(1f, 0.72f, 0.36f) * (0.4f * Thinned * beat * s), Color.black, 0.999f);
+                Look.Fade(halo, new Color(1f, 0.36f, 0.1f) * (0.3f * Thinned * beat * s), Color.black, 0.999f);
             }
         }
 
@@ -177,13 +177,14 @@ namespace StarGyre
 
         void City()
         {
-            Material slab = Solid(t => t.Rock * 0.5f, 0.06f, Surface.Stone, 9f), inner = Solid(t => t.Rock * 0.24f, 0.05f, Surface.Stone, 7f), outer = Solid(t => t.Rock * 0.38f, 0.06f, Surface.Plate, 7f), iron = Solid(t => t.Rock * 0.17f, 0.05f);
-            Material warm = Solid(t => Color.Lerp(t.Rock, t.Accent, 0.7f) * 0.6f, 0.55f), lamp = Shine(t => t.Accent * 1.35f), cloth = Solid(t => Color.Lerp(t.Rock, new Color(0.5f, 0.22f, 0.18f), 0.7f) * 0.6f, 0.08f);
+            Material slab = Solid(t => t.Rock * 0.5f, 0.06f, Surface.Stone, 9f), inner = Solid(t => t.Rock * 0.32f, 0.07f, Surface.Plate, 12f), outer = Solid(t => t.Rock * 0.38f, 0.06f, Surface.Plate, 7f), iron = Solid(t => t.Rock * 0.17f, 0.05f);
+            Material warm = Solid(t => Color.Lerp(t.Rock, t.Accent, 0.8f) * 0.62f, 0.9f), low = Solid(t => Color.Lerp(t.Rock, t.Accent, 0.6f) * 0.38f, 0.6f), rim = Solid(t => Color.Lerp(t.Rock, new Color(0.75f, 0.92f, 1f), 0.55f) * 0.72f, 0.3f), lamp = Shine(t => t.Accent * 1.35f), cloth = Solid(t => Color.Lerp(t.Rock, new Color(0.5f, 0.22f, 0.18f), 0.7f) * 0.6f, 0.08f);
             // A block sliced through: floors, party walls and stairs, open to the lane, every floor broken off at its own line.
             var blocks = new Transform[4];
             for (int n = 0; n < blocks.Length; n++)
             {
                 int salt = 1550 + n * 20;
+                var on3 = new List<Vector3>();
                 blocks[n] = Model("Cut Block", of =>
                 {
                     const int floors = 9, rooms = 5;
@@ -195,13 +196,22 @@ namespace StarGyre
                         {
                             float z = (k - (rooms - 1) * 0.5f) * wide, cut = 3.6f * Hash(f * 7 + k, salt) * Hash(f, salt + 1), next = 3.6f * Hash((f + 1) * 7 + k, salt) * Hash(f + 1, salt + 1);
                             of(slab).Box(new Vector3((cut + deep) * 0.5f, y, z), new Vector3(deep - cut, 0.5f, wide));
+                            // The broken edge of every floor is pale, and catches what light there is.
+                            of(rim).Box(new Vector3(cut + 0.03f, y + 0.02f, z), new Vector3(0.14f, 0.56f, wide));
                             for (int e = 0; e < 3; e++) of(iron).Beam(new Vector3(cut + 0.3f, y, z + (e - 1) * 1.4f), new Vector3(cut - 0.1f - 0.6f * Hash(f + e, salt + 2), y - 0.5f * Hash(k + e, salt + 3), z + (e - 1) * 1.5f), 0.1f);
                             if (f == floors) continue;
                             float back = Mathf.Max(cut, next);
                             of(inner).Box(new Vector3((back + deep) * 0.5f + 0.4f, y + high * 0.5f, z - wide * 0.5f), new Vector3(deep - back - 0.8f, high - 0.5f, 0.3f));
-                            // One room in nine has its light on still.
-                            bool on = Hash(f * 11 + k, salt + 4) > 0.89f;
-                            of(on ? warm : inner).Box(new Vector3(deep - 0.2f, y + high * 0.5f, z), new Vector3(0.3f, high - 0.5f, wide - 0.3f));
+                            // One room in four has its light on still, some of them only just. A lit one is lit on its walls and its ceiling.
+                            float power = Hash(f * 11 + k, salt + 4);
+                            bool on = power > 0.74f;
+                            Material lit = power > 0.85f ? warm : low;
+                            if (on)
+                            {
+                                of(lit).Box(new Vector3((back + deep) * 0.5f + 0.4f, y + high * 0.5f, z - wide * 0.5f + 0.18f), new Vector3(deep - back - 0.9f, high - 0.6f, 0.06f)).Box(new Vector3((back + deep) * 0.5f + 0.4f, y + high * 0.5f, z + wide * 0.5f - 0.18f), new Vector3(deep - back - 0.9f, high - 0.6f, 0.06f)).Box(new Vector3((back + deep) * 0.5f + 0.4f, y + high - 0.3f, z), new Vector3(deep - back - 0.9f, 0.08f, wide - 0.5f));
+                                if (power > 0.85f) on3.Add(new Vector3(back + 1.4f, y + high * 0.55f, z));
+                            }
+                            of(on ? lit : inner).Box(new Vector3(deep - 0.2f, y + high * 0.5f, z), new Vector3(0.3f, high - 0.5f, wide - 0.3f));
                             if (on) of(lamp).Box(new Vector3(back + 3.4f, y + high - 0.6f, z), new Vector3(0.9f, 0.16f, 0.9f));
                             // What people had: a table, a bed, a cupboard, a curtain blown out.
                             float at = back + 2.2f + 2f * Hash(f + k * 3, salt + 5);
@@ -216,6 +226,7 @@ namespace StarGyre
                     of(outer).Box(new Vector3(deep + 0.5f, 0f, 0f), new Vector3(0.8f, floors * high + 1f, rooms * wide + 0.6f)).Box(new Vector3(deep * 0.6f, 0f, rooms * wide * 0.5f + 0.1f), new Vector3(deep * 0.8f, floors * high, 0.5f));
                     for (int k = 0; k < 2; k++) of(iron).Tube(new[] { new Vector3(3.8f, floors * -high * 0.5f - 3f, (k * 2 - 1) * 9.4f), new Vector3(3.8f, floors * high * 0.5f + 3f, (k * 2 - 1) * 9.4f) }, new[] { 0.34f, 0.34f }, 6);
                 });
+                for (int i = 0; i < Mathf.Min(6, on3.Count); i++) Lit(blocks[n], on3[i * on3.Count / Mathf.Min(6, on3.Count)], 9f, 7f, new Color(1f, 0.7f, 0.36f), 0.3f);
             }
             for (int i = 0; i < 14; i++) Beside(Pick(blocks, i), i % 2 == 0 ? 1f : -1f, 8f * (Hash(i, 1640) - 0.5f), i % 4 < 2 ? 14.4f : 21f + 5f * Hash(i, 1641), (i / 2 + 0.5f + 0.12f * (i % 2)) * Span / 7f, 0.92f + 0.2f * Hash(i, 1642));
 
@@ -269,9 +280,10 @@ namespace StarGyre
                 float x = (i - 10) * 6.4f, tall = 6f + 11f * Hash(i, 1662) + (i == 10 ? 26f : 0f), wide = 4.4f + 1.6f * Hash(i, 1663);
                 town.Box(new Vector3(x, -16f + tall * 0.5f, 5f), new Vector3(wide, tall, 5f));
                 if (i == 10) { town.Box(new Vector3(x, 8f, 5f), new Vector3(8f, 2.4f, 6f)).Tube(new[] { new Vector3(x, 14f, 5f), new Vector3(x + 0.6f, 26f, 5f), new Vector3(x + 3f, 30f, 5f) }, new[] { 1f, 0.5f, 0.1f }, 6); }
-                for (int k = 0; k < 4; k++) if (Hash(i * 4 + k, 1664) > 0.72f) windows.Box(new Vector3(x + 1.2f * (Hash(k, 1665 + i) - 0.5f), -14f + tall * (0.2f + 0.2f * k), 2.2f), new Vector3(1.1f, 0.6f, 0.2f));
+                for (int k = 0; k < 4; k++) if (Hash(i * 4 + k, 1664) > 0.45f) windows.Box(new Vector3(x + 1.2f * (Hash(k, 1665 + i) - 0.5f), -14f + tall * (0.2f + 0.2f * k), 2.2f), new Vector3(1.1f, 0.6f, 0.2f));
             }
-            town.Box(new Vector3(0f, -30f, 5f), new Vector3(170f, 28f, 10f));
+            // The rock it stands on, broken off below.
+            for (int i = 0; i < 19; i++) { float x = (i - 9) * 8.4f; town.Lump(new Vector3(x, -24f + 0.0012f * x * x, 5f), new Vector3(7.5f, 9f + 9f * Hash(i, 1666) * (1f - Mathf.Abs(i - 9) / 11f), 6f), Quaternion.Euler(0f, 0f, 30f * (Hash(i, 1667) - 0.5f)), 0.18f, 10, 7); }
             var sun = new Vector3(-0.5f, 0.75f, -0.5f);
             Relief(end, town.Done("dome town"), tones, sun, 0.12f);
             Relief(end, ribs.Done("dome ribs"), tones, sun, -0.06f);
@@ -364,34 +376,65 @@ namespace StarGyre
             Material[] shell = Tones(6, t => t.Background * 0.7f, t => Color.Lerp(t.Rock, t.Accent, 0.3f) * 0.66f), hot = Tones(5, t => t.Accent * 0.45f, t => Color.Lerp(t.Accent, new Color(1f, 0.9f, 0.6f), 0.7f) * 1.35f);
             const float r = 19f;
             var at = new Vector3(0f, 0f, 24f);
-            Relief(end, new Sculpt().Lump(at, Vector3.one * r * 0.93f, Quaternion.identity, 0f, 30, 20).Done("melt"), hot, new Vector3(0.1f, 0.1f, -1f), 0f);
-            // Plates in courses, with the melt between them; the ones toward you are thrown off and hang before it.
-            var plate = new Sculpt();
-            Vector3 On(float a, float e, float far) => at + new Vector3(Mathf.Cos(e) * Mathf.Sin(a), Mathf.Sin(e), -Mathf.Cos(e) * Mathf.Cos(a)) * far;
-            for (int row = 0; row < 7; row++)
-            {
-                float e0 = Mathf.Lerp(-1.45f, 1.45f, row / 7f), e1 = Mathf.Lerp(-1.45f, 1.45f, (row + 1f) / 7f), mid = (e0 + e1) * 0.5f;
-                int many = Mathf.Max(4, Mathf.RoundToInt(13f * Mathf.Cos(mid)));
-                for (int i = 0; i < many; i++)
+            // Iron that cooled and cracked: plates of every size, each its own height, rough on top, with the melt down in the cracks between.
+            // Toward one side it has burst, and there the melt stands open.
+            const int cells = 74, across = 150, up = 96;
+            var seed = new Vector3[cells];
+            for (int i = 0; i < cells; i++) { float y = 1f - 2f * (i + 0.5f) / cells, a = i * 2.39996f; seed[i] = (new Vector3(Mathf.Sqrt(1f - y * y) * Mathf.Cos(a), y, Mathf.Sqrt(1f - y * y) * Mathf.Sin(a)) + 0.34f * (new Vector3(Hash(i, 1820), Hash(i, 1821), Hash(i, 1822)) - Vector3.one * 0.5f)).normalized; }
+            Vector3 wound = new Vector3(0.42f, 0.2f, -0.88f).normalized;
+            float Rough(Vector3 d) => 0.5f * Mathf.Sin(d.x * 17f + 3f * Mathf.Sin(d.y * 11f)) + 0.35f * Mathf.Sin(d.y * 23f + d.z * 19f) + 0.25f * Mathf.Sin(d.z * 41f - d.x * 37f);
+            var point = new Vector3[across + 1, up + 1];
+            var deep = new float[across + 1, up + 1];      // 0 at the bottom of a crack, 1 on a plate
+            for (int i = 0; i <= across; i++)
+                for (int k = 0; k <= up; k++)
                 {
-                    float a = (i + 0.5f * (row % 2)) * Tunnel.TwoPi / many, half = Mathf.PI / many * (0.78f + 0.12f * Hash(i, 1820 + row)), front = Mathf.Cos(a) * Mathf.Cos(mid);
-                    if (front < -0.2f) continue;
-                    float off = front > 0.86f ? 0f : 0.4f + 5f * Mathf.Pow(Hash(i * 7 + row, 1821), 3f), ea = Mathf.Lerp(e0, e1, 0.1f), eb = Mathf.Lerp(e0, e1, 0.9f), low = r + off, high = low + 1.7f;
-                    if (front > 0.86f && Hash(i, 1822 + row) < 0.6f) continue;     // burst open here
-                    Vector3[] f = { On(a - half, ea, high), On(a + half, ea, high), On(a + half * 0.9f, eb, high), On(a - half * 0.95f, eb, high) }, b = { On(a - half, ea, low), On(a + half, ea, low), On(a + half * 0.9f, eb, low), On(a - half * 0.95f, eb, low) };
-                    Vector3 way = On(a, mid, 1f) - at, centre = (f[0] + f[2]) * 0.5f;
-                    plate.Face(f[0], f[1], f[2], f[3], way);
-                    for (int k = 0; k < 4; k++) { int m = (k + 1) % 4; plate.Face(f[k], f[m], b[m], b[k], (f[k] + f[m]) * 0.5f - centre); }
+                    float a = Mathf.Lerp(-1.75f, 1.75f, i / (float)across), e = Mathf.Lerp(-1.5f, 1.5f, k / (float)up);
+                    var d = new Vector3(Mathf.Cos(e) * Mathf.Sin(a), Mathf.Sin(e), -Mathf.Cos(e) * Mathf.Cos(a));
+                    // The cracks wander.
+                    Vector3 look = (d + 0.028f * new Vector3(Mathf.Sin(d.y * 31f + d.x * 13f), Mathf.Sin(d.z * 29f + d.x * 17f), Mathf.Sin(d.x * 33f - d.y * 15f))).normalized;
+                    float first = -9f, second = -9f; int own = 0;
+                    for (int c = 0; c < cells; c++) { float like = seed[c].x * look.x + seed[c].y * look.y + seed[c].z * look.z; if (like > first) { second = first; first = like; own = c; } else if (like > second) second = like; }
+                    first = Mathf.Sqrt(Mathf.Max(0f, 2f - 2f * first)); second = Mathf.Sqrt(Mathf.Max(0f, 2f - 2f * second));
+                    float open = Ease(0.62f, 0.2f, (d - wound).magnitude), wide = 0.018f + 0.05f * Hash(own, 1823) * Hash(own, 1824) + 0.1f * open;
+                    bool gone = open > 0.55f && Hash(own, 1825) < 0.75f;
+                    float top = gone ? 0f : Ease(wide, wide + 0.03f, second - first);
+                    deep[i, k] = top;
+                    point[i, k] = at + d * (r * 0.95f + top * (1f + 1.5f * Hash(own, 1826) + 0.35f * Rough(d)) + (1f - top) * 0.2f * Rough(d * 1.4f));
                 }
-            }
+            var iron = new MeshKit[shell.Length];
+            var melt = new MeshKit[hot.Length];
+            Vector3 light = new Vector3(-0.45f, 0.75f, -0.45f).normalized;
+            for (int i = 0; i < across; i++)
+                for (int k = 0; k < up; k++)
+                {
+                    Vector3 a = point[i, k], b = point[i + 1, k], c = point[i + 1, k + 1], d = point[i, k + 1], way = (a + c) * 0.5f - at, n = Vector3.Cross(c - a, d - b).normalized;
+                    if (Vector3.Dot(n, way) < 0f) n = -n;
+                    float top = (deep[i, k] + deep[i + 1, k] + deep[i + 1, k + 1] + deep[i, k + 1]) * 0.25f;
+                    if (top < 0.5f)
+                    {
+                        // Brightest where it is deepest and widest, with a skin forming on it in patches.
+                        float heat = 1f - top * 1.7f - 0.3f * Mathf.Max(0f, Rough(way / r * 1.7f));
+                        int t = Mathf.Clamp((int)(heat * hot.Length), 0, hot.Length - 1);
+                        (melt[t] ??= new MeshKit()).Quad(a, b, c, d, way);
+                    }
+                    else
+                    {
+                        int t = Mathf.Clamp((int)((0.42f + 0.5f * Vector3.Dot(n, light)) * shell.Length), 0, shell.Length - 1);
+                        (iron[t] ??= new MeshKit()).Quad(a, b, c, d, way);
+                    }
+                }
+            for (int t = 0; t < iron.Length; t++) if (iron[t] != null) MeshKit.Child(end, "Iron", iron[t].Build("heart iron"), shell[t], Vector3.zero, Vector3.zero);
+            for (int t = 0; t < melt.Length; t++) if (melt[t] != null) MeshKit.Child(end, "Melt", melt[t].Build("heart melt"), hot[t], Vector3.zero, Vector3.zero);
+            // Pieces of it, thrown out round about.
+            var plate = new Sculpt();
             for (int i = 0; i < 26; i++)
             {
                 float a = i * 2.4f, far = 25f + 34f * Hash(i, 1823), size = 0.8f + 2f * Hash(i, 1824);
                 plate.Lump(new Vector3(Mathf.Cos(a) * far * 1.3f, Mathf.Sin(a) * far * 0.45f, 16f), new Vector3(size * 1.6f, size, size), Quaternion.Euler(0f, 0f, a * 60f), 0.25f, 7, 5);
             }
             Relief(end, plate.Done("heart plates"), shell, new Vector3(-0.4f, 0.75f, -0.5f), 0.12f);
-            halo = Lit(end, new Vector3(0f, 0f, 3f), 120f, 74f, Color.white, 1f);
-            heart = Lit(end, new Vector3(0f, 0f, 3f), 40f, 38f, Color.white, 1f);
+            halo = Lit(end, new Vector3(0f, 0f, 46f), 120f, 74f, Color.white, 1f);
+            heart = Lit(end, new Vector3(8f, 4f, 2f), 34f, 30f, Color.white, 1f);
             return end;
         }
     }

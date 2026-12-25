@@ -359,7 +359,7 @@ namespace StarGyre
         {
             const float period = Span * 0.5f;
             const int rows = 44;
-            Material crown = Shine(t => Color.Lerp(Fire, t.Accent, 0.4f) * 1.1f), margin = Burning(t => Color.Lerp(t.Rock, Fire, 0.5f) * 0.5f, 0.5f, 6f, 1.35f);
+            Material crown = Burning(t => Color.Lerp(t.Rock, Fire, 0.85f) * 0.8f, 0.9f, 9f, 1.7f), margin = Burning(t => Color.Lerp(t.Rock, Fire, 0.5f) * 0.5f, 0.5f, 6f, 1.35f);
             Material[] mats = { crust, rock[Red], rock[Hot], margin, crown, rock[Top] };
             float Mid(int c, float u) => c == 0 ? -40f + 5f * Mathf.Sin(u + 1f) + 2f * Mathf.Sin(u * 3f) : c == 1 ? 7f * Mathf.Sin(u) + 2.5f * Mathf.Sin(u * 2f + 0.8f) : 42f + 5f * Mathf.Sin(u * 2f + 2f) + 2f * Mathf.Sin(u * 3f + 1f);
             float[] wide = { 2.6f, 4.2f, 3f };
@@ -515,49 +515,99 @@ namespace StarGyre
                 float u = i / (tone.Length - 1f);
                 tone[i] = Distant(t => Color.Lerp(Color.Lerp(t.Background, t.Rock, 0.12f), Color.Lerp(Color.Lerp(t.Rock, t.Fog, 0.35f), Fire, 0.22f) * 0.85f, u));
             }
-            Material[] heat = { Distant(t => Color.Lerp(Fire, new Color(0.4f, 0.04f, 0.01f), 0.45f) * 0.95f), Distant(t => Fire * 1.15f), Distant(t => Color.Lerp(Fire, t.Accent, 0.6f) * 1.5f) };
-            const int around = 72, high = 20;
-            const float foot = -26f, rim = 33f;
-            // The flank facing you, steeper as it climbs, cut by gullies; the crater's near lip is broken down to one side.
-            Vector3 On(float i, float j)
+            Material flank = Ramp(t => Color.Lerp(t.Background, t.Rock, 0.05f), t => Color.Lerp(t.Background, t.Rock, 0.24f), t => Color.Lerp(t.Fog, t.Rock, 0.48f) * 0.9f, t => Color.Lerp(t.Rock, Fire, 0.12f) * 0.72f, t => Color.Lerp(t.Rock, Fire, 0.5f) * 0.85f);
+            Material heat = Ramp(t => Color.Lerp(t.Background, t.Rock, 0.16f), t => new Color(0.2f, 0.04f, 0.02f), t => new Color(0.62f, 0.13f, 0.03f), t => Fire * 1.05f, t => Color.Lerp(Fire, t.Accent, 0.55f) * 1.35f);
+            const int around = 168, high = 58;
+            const float foot = -26f, rim = 33f, mouth = 4.62f;
+            // How far the ground stands out at an angle and a height: long ridges that fork as they come down, and gullies between.
+            float Ridge(float a, float u)
             {
-                float u = j / high, a = Mathf.PI + i / around * Mathf.PI, gully = Mathf.Sin(a * 13f + 1.5f * Mathf.Sin(u * 5f)) + 0.6f * Mathf.Sin(a * 29f + u * 3f);
-                float r = Mathf.Lerp(74f, 9f, Mathf.Pow(u, 0.52f)) + gully * 1.6f * (1.15f - u), notch = 7f * Mathf.Exp(-(a - 4.55f) * (a - 4.55f) * 14f) * u * u;
-                return new Vector3(Mathf.Cos(a) * r - 5f * u, Mathf.Lerp(foot, rim, u) - notch + 1.2f * u * Mathf.Sin(a * 9f), Mathf.Sin(a) * r * 0.16f);
+                float warp = a + 0.09f * Mathf.Sin(u * 6f + a * 3f) + 0.05f * Mathf.Sin(u * 13f);
+                float main = 1f - Mathf.Abs(Mathf.PerlinNoise(warp * 3.1f + 4f, u * 0.7f + 2f) * 2f - 1f) * 1.9f, less = 1f - Mathf.Abs(Mathf.PerlinNoise(warp * 8.3f + 11f, u * 1.6f + 7f) * 2f - 1f) * 1.8f;
+                return (5.6f * main + 3f * less * (1f - 0.5f * u)) * (1.1f - 0.75f * u) + 0.9f * (Mathf.PerlinNoise(a * 26f, u * 15f) - 0.5f);
             }
-            var side = new MeshKit();
-            for (int i = 0; i < around; i++)
-                for (int j = 0; j < high; j++)
-                {
-                    side.Tri(On(i, j), On(i + 1, j), On(i + 1, j + 1), Vector3.back);
-                    side.Tri(On(i, j), On(i + 1, j + 1), On(i, j + 1), Vector3.back);
-                }
-            Modelling.Relief(end, side.Build("mountain"), tone, new Vector3(0.75f, 0.3f, -0.1f), -0.04f);
-            // Fire in the gullies: from the notch, parting as it comes down.
-            var fire = new[] { new MeshKit(), new MeshKit(), new MeshKit() };
-            void Run(float from, float to, float top, float low, float wide, int seed)
+            // Slack at the foot and steep at the head, with a shoulder on one side where an older mouth was; the lip stands in teeth, broken down before you.
+            Vector3 Bare(float a, float u)
             {
-                const int cuts = 26;
-                for (int c = 0; c < cuts; c++)
-                {
-                    Vector3 At(int n, float across)
-                    {
-                        float v = n / (float)cuts, i = Mathf.Lerp(from, to, v) + 0.9f * Mathf.Sin(v * 9f + seed) * v + 0.5f * Mathf.Sin(v * 23f + seed);
-                        return On(i, Mathf.Lerp(top, low, v)) + new Vector3(across * wide * (0.35f + 0.9f * v) * (0.7f + 0.6f * Hash(n, seed + 990)), 0f, -1.2f);
-                    }
-                    int h = c < 6 ? 2 : Hash(c, seed + 995) < 0.35f ? 2 : 1;
-                    fire[h].Quad(At(c, -0.45f), At(c, 0.45f), At(c + 1, 0.45f), At(c + 1, -0.45f), Vector3.back);
-                    fire[0].Quad(At(c, -1f), At(c, -0.45f), At(c + 1, -0.45f), At(c + 1, -1f), Vector3.back);
-                    fire[0].Quad(At(c, 0.45f), At(c, 1f), At(c + 1, 1f), At(c + 1, 0.45f), Vector3.back);
-                }
+                float old = 13f * Mathf.Exp(-(a - 5.75f) * (a - 5.75f) * 5f - (u - 0.52f) * (u - 0.52f) * 16f), r = Mathf.Lerp(82f, 9.5f, Mathf.Pow(u, 0.46f)) + Ridge(a, u) + old;
+                float low = 9f * Mathf.Exp(-(a - mouth) * (a - mouth) * 9f), teeth = 5.5f * (Mathf.PerlinNoise(a * 3.7f, 5f) - 0.4f) + 1.7f * (Mathf.PerlinNoise(a * 11f, 8f) - 0.5f), top = Mathf.Pow(u, 5f);
+                return new Vector3(Mathf.Cos(a) * r - 5f * u, Mathf.Lerp(foot, rim, u) + (teeth - low) * top, Mathf.Sin(a) * r);
             }
-            Run(32.4f, 27f, high - 0.2f, 0f, 1.5f, 1);
-            Run(32.6f, 41f, high - 2f, 0f, 1.1f, 2);
-            Run(30.5f, 17f, 13f, 2f, 0.8f, 3);
-            Run(37f, 50f, 11f, 1f, 0.7f, 4);
-            // Inside the lip, seen through the notch.
-            for (int i = 18; i < 54; i++) fire[i > 27 && i < 38 ? 2 : 1].Quad(On(i, high) + Vector3.down * 1.5f + Vector3.forward * 2f, On(i + 1, high) + Vector3.down * 1.5f + Vector3.forward * 2f, new Vector3(On(i + 1, high).x * 0.94f - 0.3f, rim + 1.7f, 4f), new Vector3(On(i, high).x * 0.94f - 0.3f, rim + 1.7f, 4f), Vector3.back);
-            for (int i = 0; i < 3; i++) MeshKit.Child(end, "Fire", fire[i].Build("mountain fire"), heat[i], Vector3.zero, Vector3.zero);
+            Vector3 Flat(Vector3 p) { p.z *= 0.16f; return p; }
+            Mesh side = Modelling.Sheet("mountain", around, high, (i, j) => Bare(Mathf.PI * (0.97f + 1.06f * i / around), j / (float)high), Vector3.back);
+
+            // The flows go down where the ground is lowest, slow and wide on the flats, and part round what stands in the way.
+            var beds = new List<(float A, float U, float Wide)[]>();
+            void Run(float a, float from, float to, float wide, int seed)
+            {
+                const int steps = 80;
+                var bed = new (float, float, float)[steps + 1];
+                float go = 0f;
+                for (int n = 0; n <= steps; n++)
+                {
+                    float v = n / (float)steps, u = Mathf.Lerp(from, to, v), fall = Ridge(a - 0.035f, u) - Ridge(a + 0.035f, u);
+                    go = Mathf.Lerp(go, Mathf.Clamp(fall * 0.011f, -0.022f, 0.022f) + 0.006f * Mathf.Sin(n * 0.31f + seed), 0.3f);
+                    a += go;
+                    float swell = Mathf.PerlinNoise(n * 0.13f, seed * 3.3f), pinch = Mathf.PerlinNoise(n * 0.22f, seed * 7.7f);
+                    bed[n] = (a, u, wide * (0.45f + 0.9f * v) * (0.35f + 1.3f * swell) * (0.75f + 0.5f * pinch) * Mathf.InverseLerp(1.01f, 0.88f, v));
+                }
+                beds.Add(bed);
+            }
+            Run(mouth, 0.985f, 0.03f, 3f, 1);
+            Run(mouth + 0.05f, 0.8f, 0.12f, 2f, 2);
+            Run(mouth - 0.09f, 0.66f, 0.3f, 1.5f, 3);
+            Run(mouth + 0.42f, 0.55f, 0.2f, 1.7f, 4);
+            Run(5.7f, 0.5f, 0.02f, 1.5f, 5);
+            Mesh worn = Modelling.Shade(end, side, flank, (p, n) =>
+            {
+                float a = Mathf.Repeat(Mathf.Atan2(p.z, p.x) - 1f, Tunnel.TwoPi) + 1f, u = Mathf.InverseLerp(foot, rim, p.y), lit = Mathf.Max(0f, Vector3.Dot(n, new Vector3(0.72f, 0.42f, -0.55f)));
+                float ground = 0.05f + 0.95f * Mathf.Pow(lit, 1.3f) * (0.75f + 0.6f * (Mathf.PerlinNoise(a * 19f, u * 24f) - 0.5f)) + 0.018f * Ridge(a, u);
+                // The rock beside a flow takes its light.
+                float fire = 0f;
+                foreach (var bed in beds)
+                {
+                    float at = Mathf.InverseLerp(bed[0].U, bed[80].U, u) * 80f;
+                    var b = bed[Mathf.RoundToInt(at)];
+                    float d = Mathf.Abs(Mathf.Cos(b.A) - Mathf.Cos(a)) * new Vector2(p.x, p.z).magnitude;
+                    float past = Mathf.Max(0f, Mathf.Max(u - bed[0].U, bed[80].U - u)) * 59f;
+                    fire = Mathf.Max(fire, Mathf.Exp(-(d * d + past * past) / 34f) * Mathf.Clamp01(b.Wide));
+                }
+                return ground + 0.34f * fire + 0.2f * Mathf.Pow(u, 9f);
+            });
+            Vector3[] skin = side.vertices;
+            UnityEngine.Object.Destroy(side);
+            // Squashed toward flat once it is shaded, so that all of it stays at the landmark's distance.
+            for (int i = 0; i < skin.Length; i++) skin[i] = Flat(skin[i]);
+            worn.vertices = skin;
+            worn.RecalculateBounds();
+            for (int b = 0; b < beds.Count; b++)
+            {
+                var bed = beds[b];
+                int seed = b;
+                Mesh flow = Modelling.Sheet("flow", 8, 80, (i, j) =>
+                {
+                    float across = i / 4f - 1f, r = new Vector2(Bare(bed[j].A, bed[j].U).x, Bare(bed[j].A, bed[j].U).z).magnitude, ragged = 0.7f + 0.7f * Mathf.PerlinNoise(j * 0.25f, seed * 9f + (i < 4 ? 3.5f : 6.5f));
+                    Vector3 p = Flat(Bare(bed[j].A + across * bed[j].Wide * ragged / r, bed[j].U));
+                    p.z -= 1.1f + 0.3f * seed;
+                    return p;
+                }, Vector3.back);
+                int corner = 0;
+                Modelling.Shade(end, flow, heat, (p, n) =>
+                {
+                    int i = corner % 9, j = corner++ / 9;
+                    float across = i / 4f - 1f, v = j / 80f, raft = Mathf.PerlinNoise(p.x * 0.55f + 40f, p.y * 0.32f + seed * 5f + 40f);
+                    // Brightest down the middle and near the mouth; lower down crust rafts over it until only the seams show.
+                    float hot = (1f - across * across) * (1.05f - 0.42f * v), crust = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.62f - 0.24f * v, 0.72f - 0.16f * v, raft));
+                    return Mathf.Abs(across) > 0.9f ? 0.04f : hot * (1f - 0.8f * crust);
+                });
+            }
+            // The far wall of the crater, lit from below, seen over the broken part of the lip.
+            Mesh far = Modelling.Sheet("crater wall", 40, 8, (i, j) =>
+            {
+                float x = i / 20f - 1f, y = j / 8f;
+                return new Vector3(-5f + 9f * x, rim - 10f + y * (9f + 3f * Mathf.PerlinNoise(i * 0.23f, 3f) + 2f * Mathf.PerlinNoise(i * 0.8f, 9f)), 3f - 2f * x * x);
+            }, Vector3.back);
+            Modelling.Shade(end, far, heat, (p, n) => { float y = Mathf.InverseLerp(rim - 10f, rim + 2f, p.y); return Mathf.Clamp01(0.95f - 0.85f * y) + 0.3f * (Mathf.PerlinNoise(p.x * 0.9f + 20f, p.y * 0.35f + 60f) - 0.5f); });
             // Lower hills before it, dark.
             var hills = new Sculpt();
             for (int i = 0; i < 11; i++) hills.Lump(new Vector3((i - 5f) * 17f + 8f * Hash(i, 1000), -29f, -14f), new Vector3(15f + 8f * Hash(i, 1001), 7f + 7f * Hash(i, 1002), 3f), Quaternion.identity, 0.1f, 12, 8);

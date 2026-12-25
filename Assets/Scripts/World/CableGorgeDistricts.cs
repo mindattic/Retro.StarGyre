@@ -176,6 +176,12 @@ namespace StarGyre
             sooty = Solid(t => Color.Lerp(t.Rock * 0.22f, t.Background, 0.3f), 0.05f, Surface.Plate, 6f);
             painted = Solid(t => Color.Lerp(t.Rock, new Color(0.72f, 0.56f, 0.24f), 0.6f) * 0.46f, 0.07f, Surface.Plate, 6f);
             line = Solid(t => Color.Lerp(t.Rock, new Color(0.5f, 0.42f, 0.34f), 0.5f) * 0.5f, 0.07f, Surface.Plate, 4f);
+            steel = Solid(t => Color.Lerp(t.Rock, new Color(0.44f, 0.45f, 0.46f), 0.65f) * 0.5f, 0.07f, Surface.Plate, 7f);
+            rubbed = Solid(t => Color.Lerp(t.Rock, new Color(0.8f, 0.82f, 0.84f), 0.7f) * 0.7f, 0.1f);
+            rubbed.SetFloat("_Smoothness", 0.7f);
+            pitted = Solid(t => Color.Lerp(t.Rock, new Color(0.3f, 0.17f, 0.1f), 0.6f) * 0.42f, 0.05f, Surface.Plate, 5f);
+            tallow = Solid(t => Color.Lerp(new Color(0.045f, 0.035f, 0.025f), t.Background, 0.3f), 0.03f);
+            tallow.SetFloat("_Smoothness", 0.85f);
             beacon = Shine(t => Color.Lerp(t.Accent, Color.white, 0.25f) * 1.4f);
             Material pane = Shine(t => t.Accent * 0.34f);
             for (int s = -1; s <= 1; s += 2)
@@ -210,6 +216,65 @@ namespace StarGyre
             }
         }
 
+        Material steel, rubbed, pitted, tallow;
+
+        /// <summary>
+        /// The wheel itself, made once for each row: a cast rim with a deep groove, its lips worn bright, rust where nothing rubs,
+        /// old grease thrown out from the boss, and the rope lying in the groove, three strands laid round one another.
+        /// </summary>
+        KeyValuePair<Material, Mesh>[] Cast(int pair, float r)
+        {
+            Quaternion lie = Quaternion.Euler(0f, 0f, 90f);
+            Sculpt rim = new Sculpt(), web = new Sculpt(), bright = new Sculpt(), black = new Sculpt(), rope = new Sculpt();
+            rim.Lathe(new[] { new Vector2(r - 1.9f, -0.35f), new Vector2(r - 1.7f, -0.75f), new Vector2(r - 0.5f, -0.95f), new Vector2(r + 0.75f, -1.3f), new Vector2(r + 0.95f, -1.15f) }, 48, Vector3.zero, lie);
+            rim.Lathe(new[] { new Vector2(r + 0.95f, 1.15f), new Vector2(r + 0.75f, 1.3f), new Vector2(r - 0.5f, 0.95f), new Vector2(r - 1.7f, 0.75f), new Vector2(r - 1.9f, 0.35f), new Vector2(r - 1.9f, -0.35f) }, 48, Vector3.zero, lie);
+            for (int e = -1; e <= 1; e += 2)
+            {
+                bright.Lathe(new[] { new Vector2(r + 0.78f, e * 1.33f), new Vector2(r + 0.99f, e * 1.17f), new Vector2(r + 0.96f, e * 1f), new Vector2(r + 0.7f, e * 0.86f) }, 48, Vector3.zero, lie);
+                black.Lathe(new[] { new Vector2(r + 0.7f, e * 0.86f), new Vector2(r - 0.1f, e * 0.6f), new Vector2(r - 0.45f, 0f) }, 48, Vector3.zero, lie);
+                // Two bolted rings on the web, and the boss with its cap.
+                web.Lathe(new[] { new Vector2(r * 0.3f, e * 0.3f), new Vector2(r * 0.3f, e * 0.62f), new Vector2(r * 0.22f, e * 0.8f), new Vector2(r * 0.1f, e * 0.8f) }, 24, Vector3.zero, lie);
+                rim.Lathe(new[] { new Vector2(1.7f, 0f), new Vector2(1.7f, e * 1.35f), new Vector2(1.35f, e * 1.6f), new Vector2(0f, e * 1.6f) }, 20, Vector3.zero, lie);
+                black.Lathe(new[] { new Vector2(2.3f, e * 0.84f), new Vector2(1.72f, e * 1.02f), new Vector2(1.72f, e * 0.8f) }, 20, Vector3.zero, lie);
+            }
+            int spokes = pair == 0 ? 6 : 8;
+            Vector3 On(float rad, float a, float x = 0f) => new Vector3(x, Mathf.Cos(a) * rad, Mathf.Sin(a) * rad);
+            for (int k = 0; k < spokes; k++)
+            {
+                float a = k * Tunnel.TwoPi / spokes;
+                // Ribbed arms: a flat of plate and a flange standing up on both faces of it, spreading into the rim.
+                for (int e = -1; e <= 1; e += 2)
+                {
+                    web.Tube(new[] { On(1.4f, a, e * 0.4f), On(r * 0.5f, a, e * 0.3f), On(r - 1.8f, a, e * 0.4f) }, new[] { 0.5f, 0.3f, 0.42f }, 6);
+                    web.Face(On(1.5f, a - 0.42f, e * 0.16f), On(1.5f, a + 0.42f, e * 0.16f), On(r * 0.5f, a + 0.11f, e * 0.16f), On(r * 0.5f, a - 0.11f, e * 0.16f), new Vector3(e, 0f, 0f));
+                    web.Face(On(r * 0.5f, a - 0.11f, e * 0.16f), On(r * 0.5f, a + 0.11f, e * 0.16f), On(r - 1.8f, a + 0.2f, e * 0.16f), On(r - 1.8f, a - 0.2f, e * 0.16f), new Vector3(e, 0f, 0f));
+                    float far = r * (0.32f + 0.3f * Hash(k, e + 260));
+                    black.Tube(new[] { On(1.6f, a + 0.16f, e * 0.72f), On(far * 0.7f, a + 0.05f, e * 0.6f), On(far, a + 0.02f, e * 0.5f) }, new[] { 0.42f, 0.3f, 0f }, 6);
+                    for (int b = 0; b < 3; b++) rim.Lump(On(r - 1.15f, a + (b - 1) * 0.16f, e * 0.9f), Vector3.one * 0.2f, Quaternion.identity, 0f, 6, 4);
+                }
+            }
+            const int steps = 96;
+            int turns = pair == 0 ? 16 : 21;
+            for (int s = 0; s < 3; s++)
+            {
+                var line3 = new Vector3[steps + 1];
+                var fat = new float[steps + 1];
+                for (int k = 0; k <= steps; k++)
+                {
+                    float a = k * Tunnel.TwoPi / steps, b = a * turns + s * Tunnel.TwoPi / 3f;
+                    line3[k] = On(r + 0.24f + 0.29f * Mathf.Cos(b), a, 0.29f * Mathf.Sin(b));
+                    fat[k] = 0.33f;
+                }
+                rope.Tube(line3, fat, 5);
+            }
+            return new[]
+            {
+                new KeyValuePair<Material, Mesh>(steel, rim.Done("sheave rim")), new KeyValuePair<Material, Mesh>(pitted, web.Done("sheave web")), new KeyValuePair<Material, Mesh>(rubbed, bright.Done("sheave lips")),
+                new KeyValuePair<Material, Mesh>(tallow, black.Done("sheave grease")), new KeyValuePair<Material, Mesh>(line, rope.Done("sheave rope"))
+            };
+        }
+        readonly KeyValuePair<Material, Mesh>[][] sheaves = new KeyValuePair<Material, Mesh>[2][];
+
         /// <summary>A sheave on its bearings: pair 0 is one of the near row, 1 one of the greater row behind it.</summary>
         void Rank(float side, int i, int pair)
         {
@@ -219,21 +284,7 @@ namespace StarGyre
             var hub = new Vector3(x, y, 0f);
             Transform turn = Joint(t, hub);
             turn.name = "Sheave";
-            Quaternion lie = Quaternion.Euler(0f, 0f, 90f);
-            Sculpt w = new Sculpt(), worn = new Sculpt();
-            // Grooved rim, its web with holes between the spokes, and the boss.
-            w.Lathe(new[] { new Vector2(r - 1.5f, -0.5f), new Vector2(r + 0.5f, -1.1f), new Vector2(r + 0.6f, -0.8f), new Vector2(r - 0.5f, 0f), new Vector2(r + 0.6f, 0.8f), new Vector2(r + 0.5f, 1.1f), new Vector2(r - 1.5f, 0.5f) }, 36, Vector3.zero, lie);
-            w.Lathe(new[] { new Vector2(0f, -1.3f), new Vector2(1.9f, -1.3f), new Vector2(2.2f, -0.8f), new Vector2(2.2f, 0.8f), new Vector2(1.9f, 1.3f), new Vector2(0f, 1.3f) }, 18, Vector3.zero, lie);
-            int spokes = pair == 0 ? 8 : 10;
-            for (int k = 0; k < spokes; k++)
-            {
-                float a = k * Tunnel.TwoPi / spokes;
-                Vector3 On(float rad, float off) => new Vector3(0f, Mathf.Cos(a + off) * rad, Mathf.Sin(a + off) * rad);
-                w.Tube(new[] { On(1.6f, 0f), On(r * 0.55f, 0.05f), On(r - 1.3f, 0f) }, new[] { 0.75f, 0.42f, 0.7f }, 6);
-                worn.Box(On(r - 1f, Mathf.PI / spokes), new Vector3(1.2f, 0.8f, 0.8f), Quaternion.Euler(a * Mathf.Rad2Deg, 0f, 0f));
-            }
-            Part(turn, "Wheel", w.Done("sheave"), pair == 0 ? painted : frame, Vector3.zero, Vector3.zero, Vector3.one);
-            Part(turn, "Lugs", worn.Done("sheave lugs"), sooty, Vector3.zero, Vector3.zero, Vector3.one);
+            foreach (var kv in sheaves[pair] ??= Cast(pair, r)) Part(turn, "Wheel", kv.Value, kv.Key, Vector3.zero, Vector3.zero, Vector3.one);
             wheels.Add(new Wheel { T = turn, Speed = 7f / r * Mathf.Rad2Deg });
             // It stands between two trestles, the lane-side one low and open.
             for (int e = -1; e <= 1; e += 2)

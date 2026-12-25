@@ -99,39 +99,90 @@ namespace StarGyre
             }
         }
 
-        static float Lie(Vector3 p, float at) => (Mathf.PerlinNoise(p.x + at, p.y + at * 1.7f) + Mathf.PerlinNoise(p.y + at * 2.3f, p.z + at) + Mathf.PerlinNoise(p.z + at * 0.6f, p.x + at * 3.1f)) / 1.5f - 1f;
+        static float Lie(Vector3 p, float at) => Modelling.Noise(p, at);
+
+        static readonly Dictionary<int, (Vector3[] V, int[] T)> balls = new Dictionary<int, (Vector3[], int[])>();
+
+        /// <summary>A ball of even triangles that share their corners, cut finer by halves.</summary>
+        static (Vector3[] V, int[] T) Ball(int fine)
+        {
+            if (balls.TryGetValue(fine, out var known)) return known;
+            var v = new List<Vector3>();
+            var f = new List<int>();
+            if (fine == 0)
+            {
+                Vector3[] from = MeshKit.Ico(1f, 0).vertices;
+                foreach (Vector3 p in from)
+                {
+                    int at = v.FindIndex(q => (q - p).sqrMagnitude < 1e-4f);
+                    if (at < 0) { at = v.Count; v.Add(p); }
+                    f.Add(at);
+                }
+            }
+            else
+            {
+                var (was, t) = Ball(fine - 1);
+                v.AddRange(was);
+                var mid = new Dictionary<long, int>();
+                int Mid(int a, int b)
+                {
+                    long key = a < b ? ((long)a << 32) | (uint)b : ((long)b << 32) | (uint)a;
+                    if (mid.TryGetValue(key, out int at)) return at;
+                    v.Add((v[a] + v[b]).normalized);
+                    return mid[key] = v.Count - 1;
+                }
+                for (int i = 0; i < t.Length; i += 3)
+                {
+                    int a = t[i], b = t[i + 1], c = t[i + 2], ab = Mid(a, b), bc = Mid(b, c), ca = Mid(c, a);
+                    f.AddRange(new[] { a, ab, ca, b, bc, ab, c, ca, bc, ab, bc, ca });
+                }
+            }
+            return balls[fine] = (v.ToArray(), f.ToArray());
+        }
 
         /// <summary>
         /// A rock of the sky, no part of it more than 1 from its middle: lumps on lumps, faces it was broken along, and the bowls
-        /// of old strikes. fine 2 for small ones, 4 for one that fills the view.
+        /// of old strikes. fine 2 for small ones, 4 for one that fills the view, 5 for a landmark that is mostly rock.
         /// </summary>
         protected static Mesh Crag(int seed, int fine, int faces = 5, int bowls = 5) => MeshKit.Keep($"crag{seed}/{fine}/{faces}/{bowls}", () =>
         {
-            Mesh from = MeshKit.Ico(1f, fine);
-            Vector3[] v = from.vertices;
+            var (ball, tris) = Ball(fine);
+            var v = new Vector3[ball.Length];
             Vector3 Way(int k) { float y = Hash(k, seed + 31) * 2f - 1f, a = Hash(k, seed + 47) * Tunnel.TwoPi, r = Mathf.Sqrt(1f - y * y); return new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r); }
+            Vector3[] struck = new Vector3[bowls], broken = new Vector3[faces];
+            float[] wide = new float[bowls], near = new float[bowls], flat = new float[faces];
+            for (int k = 0; k < bowls; k++) { struck[k] = Way(k + 40); wide[k] = 0.22f + 0.3f * Hash(k, seed + 61); near[k] = Mathf.Cos(1.35f * wide[k]); }
+            for (int k = 0; k < faces; k++) { broken[k] = Way(k); flat[k] = 0.6f + 0.25f * Hash(k, seed + 83); }
             float most = 0f;
             for (int i = 0; i < v.Length; i++)
             {
-                Vector3 d = v[i].normalized;
-                float r = 1f + 0.34f * Lie(d * 1.1f, 20f + seed * 3.7f) + 0.14f * Lie(d * 2.9f, 50f + seed) + (fine > 2 ? 0.05f * Lie(d * 7.3f, 90f + seed) : 0f);
+                Vector3 d = ball[i];
+                float r = 1f + 0.34f * Lie(d * 1.1f, 20f + seed * 3.7f) + 0.14f * Lie(d * 2.9f, 50f + seed) + (fine > 2 ? 0.05f * Lie(d * 7.3f, 90f + seed) : 0f) + (fine > 4 ? 0.03f * Lie(d * 16f, 130f + seed) : 0f);
                 for (int k = 0; k < bowls; k++)
                 {
-                    float wide = 0.22f + 0.3f * Hash(k, seed + 61), u = Vector3.Angle(d, Way(k + 40)) * Mathf.Deg2Rad / wide;
-                    if (u < 1.35f) r += wide * (u < 1f ? -0.3f * (1f - u * u) + 0.07f * u * u * u : 0.07f * (1.35f - u) / 0.35f);
+                    float c = Vector3.Dot(d, struck[k]);
+                    if (c <= near[k]) continue;
+                    float u = Mathf.Acos(Mathf.Min(c, 1f)) / wide[k];
+                    r += wide[k] * (u < 1f ? -0.3f * (1f - u * u) + 0.07f * u * u * u : 0.07f * (1.35f - u) / 0.35f);
                 }
                 for (int k = 0; k < faces; k++)
                 {
-                    float q = Vector3.Dot(d, Way(k)) * r, flat = 0.6f + 0.25f * Hash(k, seed + 83);
-                    if (q > flat) r *= Mathf.Lerp(1f, flat / q, 0.88f);
+                    float q = Vector3.Dot(d, broken[k]) * r;
+                    if (q > flat[k]) r *= Mathf.Lerp(1f, flat[k] / q, 0.88f);
                 }
                 v[i] = d * r;
                 most = Mathf.Max(most, r);
             }
             for (int i = 0; i < v.Length; i++) v[i] /= most;
-            var m = new Mesh { name = "crag", vertices = v, triangles = from.triangles };
+            if (fine <= 2)
+            {
+                // Small ones keep their facets.
+                var kit = new MeshKit();
+                for (int i = 0; i < tris.Length; i += 3) kit.TriFrom(v[tris[i]], v[tris[i + 1]], v[tris[i + 2]], Vector3.zero);
+                return kit.Build("crag");
+            }
+            var m = new Mesh { name = "crag", vertices = v, triangles = tris };
             m.RecalculateNormals();
-            if (fine > 2) Modelling.Smooth(m);
             m.RecalculateBounds();
             return m;
         });
@@ -153,6 +204,24 @@ namespace StarGyre
             }
             shell = a.Build("half rock");
             face = b.Build("broken face");
+        }
+
+        /// <summary>
+        /// A rock as a landmark: lit from the sun's side, with a soft edge to its shadow, pitted and streaked all over. on's own turn and
+        /// scale are allowed for; also may darken or lighten a place by where it is, in on's parent's measure.
+        /// </summary>
+        protected static void Rocky(Transform on, Mesh rock, Material ramp, Vector3 sun, System.Func<Vector3, float> also = null)
+        {
+            Vector3 s = on.localScale, at = on.localPosition;
+            Quaternion q = on.localRotation;
+            sun = sun.normalized;
+            Modelling.Shade(on, rock, ramp, (v, n) =>
+            {
+                Vector3 p = Vector3.Scale(v, s), way = (q * new Vector3(n.x / s.x, n.y / s.y, n.z / s.z)).normalized;
+                float pits = Modelling.Noise(p * 0.11f, 31f) + 0.8f * Modelling.Noise(p * 0.29f, 57f), streak = Modelling.Noise(new Vector3(p.x * 0.05f, p.y * 0.24f, p.z * 0.05f), 83f);
+                float lit = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-0.12f, 1.05f, Vector3.Dot(way, sun)));
+                return 0.05f + 0.07f * (0.5f + 0.5f * way.y) + lit * (0.72f + 0.42f * pits + 0.3f * streak) + 0.05f * pits + (also != null ? also(at + q * p) : 0f);
+            });
         }
 
         /// <summary>-1 to 1, smooth round the clock and along: how far a rough hole's wall stands out or in.</summary>

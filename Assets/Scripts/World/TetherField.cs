@@ -62,6 +62,9 @@ namespace StarGyre
             Material[] rock = { Ground(0.4f, 15f), Ground(0.52f, 11f), Ground(0.68f, 8f) };
             Material steel = Steel(0.6f), lamp = Shine(t => t.Accent * 1.5f);
             // Worked-out rocks, a derrick still standing on the side that looks away, a lamp nobody has turned off.
+            var mast = new Sculpt();
+            Derrick(mast, 1f);
+            Mesh derrick = mast.Done("Derrick");
             for (int i = 0; i < 6; i++)
             {
                 float r = 17f + 4f * (i * 3 % 5), a = i * 2.4f + 0.5f, off = r * 1.02f + 14.5f + 5f * Hash(i, 1);
@@ -70,7 +73,7 @@ namespace StarGyre
                 Quaternion q = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg - 90f + (i % 2 == 0 ? 50f : -50f));
                 Transform works = Joint(g, Vector3.zero);
                 works.localRotation = q;
-                Put(works, "Derrick", steel, s => Derrick(s, r));
+                Part(works, "Derrick", derrick, steel, Vector3.zero, Vector3.zero, Vector3.one * r);
                 Light(g, q * new Vector3(0f, r * 1.42f, 0f), 0.8f, Red, i * 0.3f, 0.4f);
                 for (int k = 0; k < 3; k++) Part(works, "Work Lamp", MeshKit.Box(Vector3.one), lamp, new Vector3((k - 1) * r * 0.16f, r * 1.05f, -r * 0.12f), Vector3.zero, new Vector3(1.2f, 0.4f, 0.5f));
                 Stream(g, Around(a, off, Back + (i + 0.5f) * Span / 6f), new Vector3(0f, 0f, 0f));
@@ -81,19 +84,27 @@ namespace StarGyre
                 Tumble("Rock", Crag(i % 7, 2), rock[i % 3], Around(a, 13.6f + size + 24f * Hash(i, 6), Back + (i + 0.5f) * Span / 38f), Vector3.one * size, i, 16f);
             }
             // Spoil: tipped out in long belts that have kept together, one above and one below and across one another.
+            const int loads = 5;
+            var spoil = new MeshRenderer[loads][];
             for (int kind = 0; kind < 2; kind++)
                 for (int i = 0; i < 12; i++)
                 {
+                    int load = (i + kind * 2) % loads;
                     float z = Back + (i + 0.5f * kind + 0.25f) * Span / 12f, a = kind * Mathf.PI + 0.9f + 1.1f * Mathf.Sin(i * Tunnel.TwoPi / 12f + kind);
                     Transform b = Node("Spoil", Vector3.zero);
-                    for (int k = 0; k < 15; k++)
+                    if (spoil[load] != null) foreach (MeshRenderer was in spoil[load]) Part(b, "Spoil", was.GetComponent<MeshFilter>().sharedMesh, was.sharedMaterial, Vector3.zero, Vector3.zero, Vector3.one);
+                    else
                     {
-                        float size = 0.3f + 1.1f * Hash(k + i * 15, kind + 8) * Hash(k, i + 9);
-                        Vector3 at = new Vector3((Hash(k, i + 10) - 0.5f) * 15f, 0f, (Hash(k + 3, i + 12) - 0.5f) * 17f);
-                        at.y = (Hash(k, i + 11) - 0.5f) * 3.4f + 0.02f * at.x * at.x;
-                        Part(b, "Stone", Crag(k % 7, 1), rock[(k + i) % 3], at, new Vector3(Hash(k, 13), Hash(k, 14), Hash(k, 15)) * 360f, new Vector3(size, size * 0.8f, size * 1.2f));
+                        for (int k = 0; k < 15; k++)
+                        {
+                            float size = 0.3f + 1.1f * Hash(k + load * 15, 8) * Hash(k, load + 9);
+                            Vector3 at = new Vector3((Hash(k, load + 10) - 0.5f) * 15f, 0f, (Hash(k + 3, load + 12) - 0.5f) * 17f);
+                            at.y = (Hash(k, load + 11) - 0.5f) * 3.4f + 0.02f * at.x * at.x;
+                            Part(b, "Stone", Crag(k % 7, 1), rock[(k + load) % 3], at, new Vector3(Hash(k, 13), Hash(k, 14), Hash(k, 15)) * 360f, new Vector3(size, size * 0.8f, size * 1.2f));
+                        }
+                        Weld(b);
+                        spoil[load] = b.GetComponentsInChildren<MeshRenderer>();
                     }
-                    Weld(b);
                     b.localRotation = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg - 90f);
                     Stand(b, Mathf.Cos(a) * 20f, Mathf.Sin(a) * 20f, z);
                 }
@@ -120,7 +131,8 @@ namespace StarGyre
             Mesh body = Crag(30, 4, 7, 8);
             Transform b = Joint(end, mid);
             b.localScale = Vector3.one * r;
-            Relief(b, body, tone, sun);
+            Material stone = Stony(t => Color.Lerp(t.Rock, new Color(0.6f, 0.68f, 0.8f), 0.3f));
+            Rocky(b, body, stone, sun);
             Vector3[] skin = body.vertices;
             Vector3 On(Vector3 way) { float most = -1f; Vector3 at = way; foreach (Vector3 v in skin) { float d = Vector3.Dot(v.normalized, way); if (d > most) { most = d; at = v; } } return at; }
             Sculpt net = new Sculpt(), knots = new Sculpt(), l = new Sculpt();
@@ -145,7 +157,7 @@ namespace StarGyre
                 net.Beam(from, far, 0.9f);
                 Transform k = Joint(end, far);
                 k.localScale = Vector3.one * (6f + 5f * Hash(i, 22));
-                Relief(k, Crag(i + 40, 3), tone, sun);
+                Rocky(k, Crag(i + 40, 3), stone, sun);
             }
             // Where they live: rows of windows let into the dark side of it.
             for (int i = 0; i < 60; i++)
@@ -160,6 +172,9 @@ namespace StarGyre
             v0.Glow(mid + new Vector3(-28f, 20f, -50f), new Vector3(110f, 90f, 1f), t => Color.Lerp(t.Fog, new Color(0.5f, 0.65f, 0.9f), 0.4f) * 0.28f);
             return end;
         }
+
+        /// <summary>Bare rock from its night side to the full light.</summary>
+        Material Stony(System.Func<Theme, Color> lit) => Ramp(t => Color.Lerp(t.Background, t.Fog, 0.4f) * 0.75f, t => Color.Lerp(t.Fog, lit(t), 0.1f), t => Color.Lerp(t.Fog, lit(t), 0.3f), t => Color.Lerp(t.Fog, lit(t), 0.56f), t => Color.Lerp(t.Fog, lit(t), 0.9f));
 
         Material[] Tones(System.Func<Theme, Color> lit) => new[]
         {
@@ -242,15 +257,22 @@ namespace StarGyre
                 }, new[] { bright, oily }, (r, e) => (r + e) % 5 < 2 ? 1 : 0, 1f);
             }
             // The posts: a comb for each lay of lines, reaching out to a rock that is bolted down to be an anchor.
+            const int kinds = 4;
+            var made = new Mesh[kinds][];
             for (int p = 0; p < Posts; p++)
             {
+                int kind = p % kinds;
                 Transform t = Node("Line Post", Vector3.zero);
                 Sculpt s = new Sculpt(), d = new Sculpt(), w = new Sculpt();
                 for (int lay = 0; lay < 3; lay++)
                 {
                     int first = lay * 3, last = Mathf.Min(first + 2, Lines - 1);
-                    float a = (LineAt[first] + LineAt[last]) * 0.5f * Mathf.Deg2Rad, reach = 36f + 5f * Hash(p, lay + 30);
+                    float a = (LineAt[first] + LineAt[last]) * 0.5f * Mathf.Deg2Rad, reach = 36f + 5f * Hash(kind, lay + 30);
                     Vector3 o = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f), x = new Vector3(-o.y, o.x, 0f), root = o * 25f;
+                    float size = 9f + 6f * Hash(p, lay + 33);
+                    Part(t, "Anchor Rock", Crag((p + lay * 3) % 9, 3), rock[(p + lay) % 2], o * (reach + size * 0.72f), new Vector3(p * 80f, lay * 120f, p * 33f), Vector3.one * size);
+                    Light(t, root + o * 1.6f + Vector3.back * 1.6f, 0.7f, Green, p / (float)Posts, 0.6f);
+                    if (made[kind] != null) continue;
                     Lattice(s, root - x * 8f, root + x * 8f, 1.8f, 1.8f, 0.42f, 6);
                     for (int i = first; i <= last; i++)
                     {
@@ -262,20 +284,18 @@ namespace StarGyre
                     }
                     Lattice(s, root, o * reach, 3.4f, 3.4f, 0.6f, 4);
                     s.Beam(root - x * 7.5f, o * (reach + 3f), 0.55f).Beam(root + x * 7.5f, o * (reach + 3f), 0.55f);
-                    float size = 9f + 6f * Hash(p, lay + 33);
-                    Part(t, "Anchor Rock", Crag((p + lay * 3) % 9, 3), rock[(p + lay) % 2], o * (reach + size * 0.72f), new Vector3(p * 80f, lay * 120f, p * 33f), Vector3.one * size);
-                    if ((p + lay) % 3 == 0)
+                    if ((kind + lay) % 3 == 0)
                     {
                         // A winch house on the root of it, a drum in the open end, somebody at the window.
                         Vector3 h = root + o * 5f + x * 5.4f + Vector3.back * 3f;
                         d.Box(h, new Vector3(4.6f, 4.6f, 7f), Quaternion.LookRotation(Vector3.forward, o)).Rod(h - x * 2.6f + Vector3.back * 4.6f, h + x * 2.6f + Vector3.back * 4.6f, 1.5f, 12);
                         for (int k = 0; k < 3; k++) w.Box(h + Vector3.back * 3.55f + x * (k - 1) * 1.3f + o * 1.4f, new Vector3(0.9f, 0.8f, 0.1f), Quaternion.LookRotation(Vector3.forward, o));
                     }
-                    Light(t, root + o * 1.6f + Vector3.back * 1.6f, 0.7f, Green, p / (float)Posts, 0.6f);
                 }
-                Part(t, "Steel", s.Done("line post"), steel, Vector3.zero, Vector3.zero, Vector3.one);
-                Part(t, "Sheaves", d.Done("line sheaves"), dark, Vector3.zero, Vector3.zero, Vector3.one);
-                Part(t, "Windows", w.Done("winch windows"), window, Vector3.zero, Vector3.zero, Vector3.one);
+                if (made[kind] == null) made[kind] = new[] { s.Done("line post"), d.Done("line sheaves"), w.Done("winch windows") };
+                Part(t, "Steel", made[kind][0], steel, Vector3.zero, Vector3.zero, Vector3.one);
+                Part(t, "Sheaves", made[kind][1], dark, Vector3.zero, Vector3.zero, Vector3.one);
+                Part(t, "Windows", made[kind][2], window, Vector3.zero, Vector3.zero, Vector3.one);
                 Item it = Stand(t, 0f, 0f, Back + p * Apart);
                 if (p == 0) post = it;
             }
@@ -342,10 +362,18 @@ namespace StarGyre
                 s.Box(new Vector3(k * 40f, -34f, 0f), new Vector3(15f, 9f, 13f)).Box(new Vector3(k * 43f, -27f, 0f), new Vector3(8f, 6f, 10f));
             }
             s.Rod(hub + Vector3.back * 10f, hub + Vector3.forward * 10f, 3.6f, 14).Box(hub + new Vector3(0f, 5f, -7f), new Vector3(9f, 5f, 5f));
-            Relief(end, s.Done("head frame"), tone, sun);
+            Relief(end, s.Done("head frame"), new[] { tone[0], tone[1], tone[2], tone[2], tone[3] }, sun);
             Transform r = Joint(end, new Vector3(0f, -66f, 16f));
             r.localScale = new Vector3(92f, 40f, 34f);
-            Relief(r, Crag(33, 4), tone, sun);
+            // The works stand in a hollow of their own shadow, and wear a pale track to either side of it.
+            float Under(Vector3 p)
+            {
+                float house = 0f;
+                for (int k = -1; k <= 1; k += 2) { float x = (p.x - k * 41f) / 14f, y = (p.y + 42f) / 9f; house = Mathf.Max(house, Mathf.Exp(-x * x - y * y)); }
+                return -0.34f * house - 0.2f * Mathf.Exp(-p.x * p.x / 260f) * Mathf.InverseLerp(-60f, -38f, p.y) + 0.1f * Mathf.Exp(-(p.y + 47f + 0.1f * p.x) * (p.y + 47f + 0.1f * p.x) / 5f);
+            }
+            Mesh ground = Crag(33, 5, 5, 13);
+            Rocky(r, ground, Stony(t => Color.Lerp(t.Rock, new Color(0.62f, 0.56f, 0.46f), 0.4f) * 0.85f), new Vector3(0.85f, 0.55f, -0.35f), Under);
             // The wheel: a grooved rim on spokes that cross, lightened with holes. It is lit from the front, so its shading may turn with it.
             wheel = Joint(end, hub);
             var w = new Sculpt();
@@ -360,9 +388,31 @@ namespace StarGyre
             Relief(wheel, w.Done("head wheel"), new[] { tone[1], tone[2], tone[3] }, new Vector3(0f, 0f, -1f), 0.1f);
             var l = new Sculpt();
             for (int k = -1; k <= 1; k += 2) for (int i = 0; i < 12; i++) if (Hash(i, k + 50) < 0.6f) l.Box(new Vector3(k * 40f + (i % 6 - 2.5f) * 2.2f, -35.5f + i / 6 * 3f, -7f), new Vector3(1.3f, 1f, 0.3f));
+            // People live down the face of it: galleries of windows let into the rock, a string of lamps on the road between them.
+            const int wide = 48, tall = 16;
+            var front = new float[wide, tall];
+            foreach (Vector3 p in ground.vertices)
+            {
+                Vector3 q = Vector3.Scale(p, r.localScale) + r.localPosition;
+                int i = Mathf.FloorToInt((q.x + 96f) / 4f), j = Mathf.FloorToInt((q.y + 100f) / 4f);
+                if (i >= 0 && j >= 0 && i < wide && j < tall) front[i, j] = Mathf.Min(front[i, j], q.z - 40f);
+            }
+            void Lamp(float x, float y, float across, float up)
+            {
+                float z = front[Mathf.Clamp((int)((x + 96f) / 4f), 0, wide - 1), Mathf.Clamp((int)((y + 100f) / 4f), 0, tall - 1)];
+                // Nothing where there is no rock to hold it.
+                if (z < 0f) l.Box(new Vector3(x, y, z + 39f), new Vector3(across, up, 0.5f));
+            }
+            for (int g = 0; g < 7; g++)
+            {
+                float x = -62f + 20f * g + 6f * Hash(g, 52), y = -49f - 9f * Hash(g, 53);
+                for (int i = 0; i < 9; i++) if (Hash(i, g + 54) < 0.62f) Lamp(x + (i % 5 - 2f) * 2f, y - i / 5 * 2.1f, 1.1f, 0.7f);
+            }
+            for (int i = 0; i < 24; i++) Lamp(-70f + 6f * i, -46f - 2.4f * Mathf.Sin(i * 0.5f), 0.5f, 0.5f);
             MeshKit.Child(end, "Windows", l.Done("wheel windows"), Distant(t => new Color(1f, 0.8f, 0.5f) * 1.3f), Vector3.zero, Vector3.zero);
             Veil day = Before(end);
             day.Glow(new Vector3(26f, 34f, -30f), new Vector3(150f, 120f, 1f), t => new Color(0.75f, 0.72f, 0.58f) * 0.16f);
+            for (int g = 0; g < 4; g++) day.Glow(new Vector3(-56f + 37f * g, -52f, -33f), new Vector3(30f, 17f, 1f), t => new Color(1f, 0.74f, 0.42f) * 0.12f);
             for (int k = -1; k <= 1; k += 2) day.Glow(hub + new Vector3(k * 3f, 9f, -14f), new Vector3(8f, 8f, 1f), t => Green * 0.6f);
             return end;
         }
@@ -457,10 +507,9 @@ namespace StarGyre
         Transform CrackedRock()
         {
             Transform end = Node("The Cracked Rock", Vector3.zero);
-            Material[] tone = Tones(t => Color.Lerp(t.Rock, new Color(0.9f, 0.6f, 0.5f), 0.35f)), heat =
-            {
-                Distant(t => Color.Lerp(t.Background, new Color(0.35f, 0.08f, 0.05f), 0.6f)), Distant(t => new Color(0.55f, 0.14f, 0.06f)), Distant(t => new Color(1.1f, 0.38f, 0.12f)), Distant(t => new Color(1.9f, 1f, 0.5f))
-            };
+            Material[] tone = Tones(t => Color.Lerp(t.Rock, new Color(0.9f, 0.6f, 0.5f), 0.35f)), ember = { tone[0], Distant(t => new Color(0.5f, 0.13f, 0.06f)), Distant(t => new Color(0.95f, 0.34f, 0.12f)) };
+            Material stone = Stony(t => Color.Lerp(t.Rock, new Color(0.8f, 0.5f, 0.42f), 0.35f) * 0.8f);
+            Material heat = Ramp(t => new Color(0.05f, 0.022f, 0.022f), t => new Color(0.2f, 0.05f, 0.03f), t => new Color(0.52f, 0.13f, 0.05f), t => new Color(0.98f, 0.34f, 0.1f), t => new Color(1.25f, 0.62f, 0.26f));
             for (int e = 0; e < 2; e++)
             {
                 Split(e + 31, 4, out Mesh shell, out Mesh face);
@@ -469,18 +518,15 @@ namespace StarGyre
                 Quaternion lie = Quaternion.Euler(0f, 0f, s * -13f) * (e == 0 ? Quaternion.Euler(0f, -34f, 0f) : Quaternion.Euler(0f, 34f, 180f));
                 h.localRotation = lie;
                 h.localScale = Vector3.one * r;
-                Relief(h, shell, tone, Quaternion.Inverse(lie) * new Vector3(-0.35f, 0.75f, -0.5f));
-                // The break: crust at its edge, hotter toward the middle, in patches.
-                Vector3[] v = face.vertices;
-                var kits = new MeshKit[heat.Length];
-                for (int i = 0; i + 2 < v.Length; i += 3)
+                Rocky(h, shell, stone, new Vector3(-0.35f, 0.75f, -0.5f));
+                // The break: a dark crust that has begun to form on it, hot in the seams, and hotter toward the middle.
+                float half = e * 7f;
+                Modelling.Shade(h, face, heat, (p, n) =>
                 {
-                    Vector3 mid = (v[i] + v[i + 1] + v[i + 2]) / 3f;
-                    float out01 = new Vector2(mid.y, mid.z).magnitude, how = 1.12f - out01 * 1.25f + 0.75f * (Mathf.PerlinNoise(mid.y * 5f + 9f, mid.z * 5f + 9f + e) - 0.5f) + 0.2f * (Hash(i, e) - 0.5f);
-                    int k = Mathf.Clamp((int)(how * heat.Length), 0, heat.Length - 1);
-                    (kits[k] ??= new MeshKit()).Tri(v[i], v[i + 1], v[i + 2], Vector3.left);
-                }
-                for (int k = 0; k < kits.Length; k++) if (kits[k] != null) MeshKit.Child(h, "Break", kits[k].Build("break"), heat[k], Vector3.zero, Vector3.zero);
+                    var at = new Vector3(half, p.y, p.z);
+                    float out01 = new Vector2(p.y, p.z).magnitude, seam = 1f - Mathf.Clamp01(Mathf.Abs(Modelling.Noise(at * 3.4f, 21f)) * 5f), fine = 1f - Mathf.Clamp01(Mathf.Abs(Modelling.Noise(at * 8f, 44f)) * 4f);
+                    return Mathf.Clamp01(0.62f - 0.72f * out01 + 0.4f * Modelling.Noise(at * 2f, 67f)) + (0.42f * seam + 0.16f * fine) * Mathf.Clamp01(1.25f - out01 * 1.2f);
+                });
             }
             // What flew out, thickest over the crack.
             for (int i = 0; i < 26; i++)
@@ -489,7 +535,7 @@ namespace StarGyre
                 Transform b = Joint(end, new Vector3(Mathf.Cos(a) * 34f * out01 * (0.4f + Mathf.Abs(Mathf.Sin(a))), Mathf.Sin(a) * 62f * out01, -24f));
                 b.localScale = Vector3.one * (0.8f + 3.4f * Hash(i, 72) * Hash(i, 73));
                 b.localRotation = Quaternion.Euler(i * 40f, i * 70f, 0f);
-                Relief(b, Crag(i % 7, 1, 8, 0), i % 5 == 0 ? new[] { tone[0], heat[1], heat[2] } : tone, new Vector3(-0.3f, 0.5f, -0.6f));
+                Relief(b, Crag(i % 7, 1, 8, 0), i % 5 == 0 ? ember : tone, new Vector3(-0.3f, 0.5f, -0.6f));
             }
             Veil v0 = Before(end);
             v0.Glow(new Vector3(0f, 0f, -34f), new Vector3(70f, 130f, 1f), t => Ember * 0.26f);

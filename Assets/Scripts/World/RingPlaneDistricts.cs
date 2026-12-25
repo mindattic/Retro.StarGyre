@@ -72,42 +72,63 @@ namespace StarGyre
             Light(torchFar, new Color(1f, 0.66f, 0.34f), (0.45f + 0.5f * Mathf.PerlinNoise(Clock * 17f, 1f)) * Sight(stripped[1]));
         }
 
-        Material[] Ices(int n, float dark, float light, float tile)
+        Material[] Ices(int n, float dark, float light, float tile, float dull = 0.12f, float clear = 0.62f)
         {
             var m = new Material[n];
-            for (int i = 0; i < n; i++) { float u = i / (n - 1f); m[i] = Paint(t => Color.Lerp(Color.Lerp(t.Rock, t.Fog, 0.3f), new Color(0.72f, 0.86f, 0.98f), 0.12f + 0.5f * u) * Mathf.Lerp(dark, light, u), 0.12f + 0.14f * u, Surface.Ice, tile); }
+            for (int i = 0; i < n; i++) { float u = i / (n - 1f); m[i] = Paint(t => Color.Lerp(Color.Lerp(t.Rock, t.Fog, 0.3f), new Color(0.72f, 0.86f, 0.98f), Mathf.Lerp(dull, clear, u)) * Mathf.Lerp(dark, light, u), 0.12f + 0.08f * u, Surface.Ice, tile); }
             return m;
         }
 
         // ---------------------------------------------------------------- the wake
 
-        /// <summary>A standing breaker of ring ice, from its foot by the lane up its hollow face, over the curl and down behind.</summary>
+        /// <summary>A standing breaker of ring ice, from its foot by the lane up its hollow face, over the curl and down behind: bed upon bed, with a dark seam worn in between.</summary>
         static Vector2[] Breaker(int r, int side)
         {
             float a = r * Tunnel.TwoPi / Cuts, high = 25f + 9f * Mathf.Sin(a * 2f + side) + 5f * Mathf.Sin(a * 3f + 2f), lean = 6f + 4f * Mathf.Sin(a * 2f + side + 0.7f);
             var line = new[]
             {
-                new Vector2(20f, -25f), new Vector2(16.6f, -18f), new Vector2(17.6f, -14.8f), new Vector2(24f, -13f), new Vector2(31f, -9f), new Vector2(36.5f, -2f), new Vector2(39f, 0.32f * high),
+                new Vector2(20f, -25f), new Vector2(16.9f, -18f), new Vector2(18f, -14.8f), new Vector2(24f, -13f), new Vector2(31f, -9f), new Vector2(36.5f, -2f), new Vector2(39f, 0.32f * high),
                 new Vector2(38.5f, 0.62f * high), new Vector2(35.5f, 0.85f * high), new Vector2(38.5f - lean, high), new Vector2(39f, high * 1.03f), new Vector2(47f, 0.75f * high), new Vector2(56f, 0.25f * high), new Vector2(70f, -7f), new Vector2(104f, -13f)
             };
+            // Each bed swells and thins by itself along the way, slowly, so no two cuts of it step.
             for (int i = 0; i < line.Length; i++)
             {
-                float rough = i < 4 ? 0.5f : 1.7f;
-                line[i] = new Vector2(side * (line[i].x + rough * Hash(r, i + (side > 0 ? 600 : 620))), line[i].y + rough * (Hash(r, i + (side > 0 ? 640 : 660)) - 0.5f));
+                float rough = i < 4 ? 0.3f : 1f;
+                line[i] += rough * new Vector2(0.6f + 0.6f * Mathf.Sin(a * (3 + i % 3) + i * 1.9f + side), 0.8f * Mathf.Sin(a * (2 + i % 4) + i * 2.7f));
             }
-            return line;
+            var p = new List<Vector2>();
+            for (int i = 0; i < line.Length; i++)
+            {
+                if (!Seamed(i)) { p.Add(line[i]); continue; }
+                Vector2 on = (line[i + 1] - line[i - 1]).normalized;
+                p.Add(line[i] + (line[i - 1] - line[i]).normalized * 0.45f);
+                p.Add(line[i] + new Vector2(on.y, -on.x) * 0.8f);
+                p.Add(line[i] + (line[i + 1] - line[i]).normalized * 0.45f);
+            }
+            for (int i = 0; i < p.Count; i++) p[i] = new Vector2(side * p[i].x, p[i].y);
+            return p.ToArray();
+        }
+        static bool Seamed(int i) => i == 3 || i == 4 || i == 5 || i == 6 || i == 7 || i == 11 || i == 12;
+        /// <summary>For each edge of a breaker's outline the bed it is on, or -1 in a seam.</summary>
+        static readonly int[] beds = Beds();
+        static int[] Beds()
+        {
+            var all = new List<int>();
+            for (int i = 0; i < 15; i++) { if (Seamed(i)) { all.Add(-1); all.Add(-1); } if (i < 14) all.Add(i); }
+            return all.ToArray();
         }
 
         void Wake()
         {
-            Material[] frost = Ices(4, 0.5f, 0.82f, 9f);
-            Material glass = Paint(t => Color.Lerp(t.Accent, new Color(0.35f, 0.65f, 0.95f), 0.6f) * 0.5f, 0.6f, Surface.Ice, 7f);
+            Material[] frost = Ices(4, 0.54f, 0.74f, 9f, 0.26f, 0.5f);
+            Material glass = Paint(t => Color.Lerp(t.Accent, new Color(0.35f, 0.65f, 0.95f), 0.6f) * 0.48f, 0.34f, Surface.Ice, 7f), seam = Paint(t => Color.Lerp(t.Rock, t.Fog, 0.5f) * 0.3f, 0.08f, Surface.Ice, 9f);
             for (int side = -1; side <= 1; side += 2)
             {
                 int s = side;
                 // Light comes through the thin of the curl; the hollow under it is in shade.
-                Loft("Ice Breaker", Period, Cuts, r => Breaker(r, s), new[] { frost[0], frost[1], frost[2], frost[3], glass },
-                    (r, e) => e == 8 || (e == 7 && Hash(r / 2, 680) > 0.45f) ? 4 : e < 3 ? 1 + (r + e) % 2 : e < 7 ? (Hash(r / 2, e + 681) > 0.6f ? 1 : 0) : 2 + (r / 2 + e) % 2, side);
+                Length[] wave = Loft("Ice Breaker", Period, Cuts, r => Breaker(r, s), new[] { frost[0], frost[1], frost[2], frost[3], glass, seam },
+                    (r, e) => { int b = beds[e]; return b < 0 ? 5 : b == 8 ? 4 : b < 3 ? 2 : b < 8 ? b % 2 : 2 + b % 2; }, side);
+                Modelled.Smooth(System.Array.ConvertAll(wave, l => l.Mesh));
             }
             // Blocks thrown off the crests, hanging where they were thrown.
             for (int i = 0; i < 26; i++)
@@ -137,8 +158,8 @@ namespace StarGyre
 
         void Arch()
         {
-            Material[] frost = Ices(4, 0.45f, 0.85f, 9f);
-            Material glass = Paint(t => Color.Lerp(t.Accent, new Color(0.35f, 0.65f, 0.95f), 0.6f) * 0.5f, 0.6f, Surface.Ice, 7f);
+            Material[] frost = Ices(4, 0.56f, 0.68f, 9f, 0.32f, 0.44f);
+            Material glass = Paint(t => Color.Lerp(t.Accent, new Color(0.35f, 0.65f, 0.95f), 0.6f) * 0.48f, 0.34f, Surface.Ice, 7f);
             Transform g = Through("Ice Arch", frost, (a, u) => 14.5f + 2.6f * Mathf.Abs(Mathf.Sin(a * 2f + 0.5f + u)) + 1.1f * Hash(Mathf.RoundToInt(a * 8f), 750) + 5f * (u - 0.5f) * (u - 0.5f) * 4f, a =>
             {
                 float s = Mathf.Sin(a), up = s > 0f ? 33f + 11f * Hash(Mathf.RoundToInt(a * 8f), 751) : 27f;
@@ -248,23 +269,43 @@ namespace StarGyre
 
         void Yard()
         {
-            Material[] pan = Ices(4, 0.42f, 0.6f, 11f);
+            Material[] pan = Ices(2, 0.48f, 0.52f, 11f, 0.2f, 0.28f);
+            Material crack = Paint(t => Color.Lerp(t.Rock, t.Fog, 0.5f) * 0.3f, 0.06f, Surface.Ice, 6f);
             Material steel = Paint(t => new Color(0.23f, 0.24f, 0.28f), 0.1f, Surface.Plate, 5f), rust = Paint(t => new Color(0.32f, 0.19f, 0.14f), 0.1f, Surface.Plate, 5f), crane = Paint(t => new Color(0.42f, 0.29f, 0.12f), 0.1f, Surface.Plate, 5f);
             Material[] coat = { Paint(t => new Color(0.33f, 0.35f, 0.38f), 0.1f, Surface.Plate, 7f), Paint(t => new Color(0.36f, 0.22f, 0.17f), 0.1f, Surface.Plate, 7f), Paint(t => new Color(0.2f, 0.27f, 0.32f), 0.1f, Surface.Plate, 7f) };
             for (int i = 0; i < torch.Length; i++) torch[i] = Shine(t => t.Accent);
             work = Shine(t => t.Accent * 1.7f);
             // The ring packed hard underfoot, trodden and scored, with a trough down the lane.
+            // It lies in long floes frozen edge to edge, one tone to a floe, and the cracks between them wander along the way.
             const int across = 28;
-            Loft("Yard Ice", Period, Cuts, r =>
+            bool Cracked(int i) => i == 3 || i == 7 || i == 10 || i == 13 || i == 17 || i == 20 || i == 24;
+            var floe = new List<int>();
+            for (int i = 0, k = 0; i < across; i++) { floe.Add(k); if (!Cracked(i)) continue; for (int c = 0; c < 3; c++) floe.Add(-1); floe.Add(++k); }
+            Length[] ground = Loft("Yard Ice", Period, Cuts, r =>
             {
-                var p = new Vector2[across + 1];
+                var p = new List<Vector2>();
+                float a = r * Tunnel.TwoPi / Cuts;
+                float Wide(float i) { float e = i * 2f / across - 1f; return e * (52f + 52f * Mathf.Abs(e)); }
+                float Level(float x)
+                {
+                    float far = Mathf.Clamp01((Mathf.Abs(x) - 16f) / 80f);
+                    return -18.6f + 1.6f * Ease(12f, 17f, Mathf.Abs(x)) + 15f * far * far + (0.18f + 1.1f * far) * (Mathf.Sin(a * 3f + x * 0.31f) + Mathf.Sin(a * 5f - x * 0.17f + 1f));
+                }
                 for (int i = 0; i <= across; i++)
                 {
-                    float e = i * 2f / across - 1f, x = e * (52f + 52f * Mathf.Abs(e)), far = Mathf.Clamp01((Mathf.Abs(x) - 16f) / 80f);
-                    p[i] = new Vector2(x, -18.6f + 1.6f * Ease(12f, 17f, Mathf.Abs(x)) + 15f * far * far + (0.5f + 2.5f * far) * (Hash(r, i + 800) - 0.5f));
+                    float x = Wide(i);
+                    p.Add(new Vector2(x, Level(x)));
+                    if (!Cracked(i)) continue;
+                    float cut = Wide(i + 0.5f + 0.22f * Mathf.Sin(a * 2f + i) + 0.09f * Mathf.Sin(a * 7f + i * 3f)), half = 0.32f + 0.16f * Mathf.Sin(a * 4f + i);
+                    // One floe rides a little up over the other.
+                    p.Add(new Vector2(cut - half, Level(cut) + 0.3f));
+                    p.Add(new Vector2(cut - half * 0.4f, Level(cut) - 0.8f));
+                    p.Add(new Vector2(cut + half * 0.4f, Level(cut) - 0.8f));
+                    p.Add(new Vector2(cut + half, Level(cut)));
                 }
-                return p;
-            }, pan, (r, e) => Mathf.Clamp((int)(4f * Hash(r / 3, e + 830)), 0, 3), 1f);
+                return p.ToArray();
+            }, new[] { pan[0], pan[1], crack }, (r, e) => floe[e] < 0 ? 2 : floe[e] % 2, 1f);
+            Modelled.Smooth(System.Array.ConvertAll(ground, l => l.Mesh));
 
             for (int i = 0; i < 8; i++)
             {

@@ -25,6 +25,45 @@ namespace StarGyre
             }
         }
 
+        /// <summary>
+        /// A landmark shaded smoothly: tone gives each corner, from where it is and which way it faces, its place 0 to 1 in a run of
+        /// colours (Winding.Ramp).
+        /// </summary>
+        public static Mesh Shade(Transform on, Mesh from, Material ramp, Func<Vector3, Vector3, float> tone)
+        {
+            Mesh m = UnityEngine.Object.Instantiate(from);
+            m.name = from.name;
+            Vector3[] v = m.vertices, n = m.normals;
+            var uv = new Vector2[v.Length];
+            for (int i = 0; i < v.Length; i++) uv[i] = new Vector2(Mathf.Clamp(tone(v[i], n[i]), 0.01f, 0.99f), 0.5f);
+            m.uv = uv;
+            MeshKit.Child(on, from.name, m, ramp, Vector3.zero, Vector3.zero);
+            return m;
+        }
+
+        /// <summary>A sheet of points, across by along, sharing its corners so that it is smooth. No face may be seen from behind.</summary>
+        public static Mesh Sheet(string name, int across, int along, Func<int, int, Vector3> at, Vector3 toward)
+        {
+            var v = new Vector3[(across + 1) * (along + 1)];
+            for (int j = 0; j <= along; j++) for (int i = 0; i <= across; i++) v[j * (across + 1) + i] = at(i, j);
+            var t = new int[across * along * 6];
+            int k = 0;
+            for (int j = 0; j < along; j++)
+                for (int i = 0; i < across; i++)
+                {
+                    int a = j * (across + 1) + i, b = a + 1, c = a + across + 1, d = c + 1;
+                    bool turn = Vector3.Dot(Vector3.Cross(v[b] - v[a], v[d] - v[a]) + Vector3.Cross(v[d] - v[a], v[c] - v[a]), toward) < 0f;
+                    t[k++] = a; t[k++] = turn ? d : b; t[k++] = turn ? b : d;
+                    t[k++] = a; t[k++] = turn ? c : d; t[k++] = turn ? d : c;
+                }
+            var m = new Mesh { name = name, vertices = v, triangles = t };
+            m.RecalculateNormals();
+            return m;
+        }
+
+        /// <summary>Smooth noise in space, about -0.6 to 0.6.</summary>
+        public static float Noise(Vector3 p, float at) => (Mathf.PerlinNoise(p.x + at, p.y + at * 1.7f) + Mathf.PerlinNoise(p.y + at * 2.3f, p.z + at) + Mathf.PerlinNoise(p.z + at * 0.6f, p.x + at * 3.1f)) / 1.5f - 1f;
+
         /// <summary>A landmark's solid model, each face given a tone, dark to light, by how it is turned to the sun.</summary>
         public static void Relief(Transform on, Mesh from, Material[] tones, Vector3 sun, float dim = 0f)
         {

@@ -43,15 +43,17 @@ namespace StarGyre
 
         /// <summary>A tower of ice off the shelf's edge: it goes as you come up to it, straight down through the cloud.</summary>
         sealed class Calf { public Item It; public Transform T; public Vector3 At; public float Gone = -1f, Seed; public MeshRenderer[] Burst; }
-        /// <summary>Fire turning on itself: a bright core inside, and round it, slower, what it has picked up.</summary>
-        sealed class Whirl { public Item It; public Transform Core, Skirt; public MeshRenderer Fire, Ash, Foot; public float Rate, Seed; }
+        /// <summary>Fire turning on itself: soft clouds of it carried up and round a funnel, and what it has picked up going round outside.</summary>
+        sealed class Whirl { public Item It; public Swarm Fire, Ash; public MeshRenderer Foot; public float High, Thin, Wide, Rate, Seed; }
+        /// <summary>Many soft cards in one mesh, set out afresh each frame.</summary>
+        sealed class Swarm { public Mesh Mesh; public MeshRenderer R; public Vector3[] Card, V; public Color[] C; public int Count, First; }
         /// <summary>Hail or cinders, going up or down past the sides of the lane and never across it.</summary>
         sealed class Fall { public Item It; public float Rate, Seed; }
 
         readonly List<Calf> calves = new List<Calf>();
         readonly List<Whirl> whirls = new List<Whirl>();
         readonly List<Fall> falls = new List<Fall>();
-        Material flame, deepIce, midIce, paleIce, snow, basalt, ash, melt;
+        Material deepIce, midIce, paleIce, snow, basalt, ash, melt;
         MeshRenderer cold, furnace, underlight;
 
         float First => now.Run == null ? 1f : Sight(now.Run[0]);
@@ -126,13 +128,15 @@ namespace StarGyre
             foreach (Whirl w in whirls)
             {
                 float seen = w.It == null ? Sight(now.Run[2]) : Ease(150f, 100f, w.It.Pos.z) * Ease(-12f, 10f, w.It.Pos.z), beat = 0.86f + 0.14f * Mathf.Sin(Clock * 5.3f + w.Seed) * Mathf.Sin(Clock * 3.1f);
-                w.Core.localRotation = Quaternion.Euler(0f, -Clock * w.Rate, 0f);
-                w.Skirt.localRotation = Quaternion.Euler(0f, -Clock * w.Rate * 0.55f, 0f);
-                Color hot = Color.Lerp(fire.Accent, Color.white, 0.08f) * (0.75f * beat), dim = Color.Lerp(fire.Fog, fire.Rock, 0.4f) * 1.1f;
+                if (seen <= 0f) { w.Fire.R.enabled = w.Ash.R.enabled = w.Foot.enabled = false; continue; }
+                w.Fire.R.enabled = w.Ash.R.enabled = w.Foot.enabled = true;
+                Carry(w, w.Fire, true);
+                Carry(w, w.Ash, false);
+                Color hot = Color.white * (1.05f * beat), dim = Color.Lerp(fire.Fog, fire.Rock, 0.45f) * 1.5f;
                 hot.a = seen;
-                dim.a = 0.75f * seen;
-                Look.Fade(w.Fire, hot, Color.black, 0.999f);
-                Look.Fade(w.Ash, dim, Color.black, 0.999f);
+                dim.a = seen;
+                Look.Fade(w.Fire.R, hot, Color.black, 0.999f);
+                Look.Fade(w.Ash.R, dim, Color.black, 0.999f);
                 Look.Fade(w.Foot, fire.Accent * ((w.It == null ? 0.14f : 0.36f) * beat * seen), Color.black, 0.999f);
             }
             Look.Fade(cold, winter.Accent * (0.26f * Sight(now.Run[1])), Color.black, 0.999f);
@@ -304,6 +308,7 @@ namespace StarGyre
                 if (k < 3 || k > along - 4) continue;
                 for (int e = 0; e < 2; e++)
                 {
+                    if (Hash(k * 2 + e, i + 864) > 0.4f) continue;
                     Vector3 root = P(k, 4) + new Vector3(e, 0.6f, 2f * e - 1f);
                     float len = Mathf.Min(1.5f + 3.5f * Hash(k * 2 + e, i + 863), root.magnitude - 17f);
                     if (len > 0.8f) hang.Tube(new[] { root, root + Vector3.down * len }, new[] { 0.5f, 0f }, 5);
@@ -336,21 +341,24 @@ namespace StarGyre
             }
             var eye = new Vector2(12f, 4f);
             const int along = 46, deep = 18;
+            // Its lip has torn away unevenly all along.
+            float Lip(float d) => 0.97f - 0.1f * Mathf.Abs(Mathf.Sin(d * 7.3f + 0.6f)) - 0.07f * Mathf.Abs(Mathf.Sin(d * 19f + 1f));
             // The barrel narrows as it goes back, so you look into it: flutes run the way the water did.
             Vector3 In(int k, int w)
             {
-                float s = k / (float)along, d = w / (float)deep, flute = 1f + 0.05f * Mathf.Sin(d * 31f + 1.5f * Mathf.Sin(s * 5f)) + 0.03f * Mathf.Sin(d * 70f + s * 9f) + 0.02f * Hash(k * 23 + w, 870);
+                float d = w / (float)deep, s = k / (float)along * Lip(d), flute = 1f + 0.05f * Mathf.Sin(d * 31f + 1.5f * Mathf.Sin(s * 5f)) + 0.03f * Mathf.Sin(d * 70f + s * 9f) + 0.02f * Hash(k * 23 + w, 870);
                 Vector2 p = eye + (Curve(s) - eye) * ((1.08f - 0.5f * d) * flute);
                 return new Vector3(p.x, p.y, -5f + 26f * d);
             }
             Vector3 Out(int k)
             {
-                float s = k / (float)along;
+                float s = k / (float)along * Lip(0f);
                 Vector2 p = Curve(s), q = Curve(Mathf.Min(1f, s + 0.01f)) - Curve(Mathf.Max(0f, s - 0.01f)), n = new Vector2(q.y, -q.x).normalized;
-                p = eye + (p - eye) * 1.08f + n * (Mathf.Lerp(17f, 2.2f, Mathf.Pow(s, 0.7f)) * (0.8f + 0.35f * Hash(k, 871)));
+                p = eye + (p - eye) * 1.08f + n * (Mathf.Lerp(17f, 2.2f, Mathf.Pow(s, 0.7f)) * (0.95f + 0.14f * Mathf.Sin(s * 9f + 0.5f) + 0.1f * Mathf.Sin(s * 23f)));
                 return new Vector3(p.x, p.y, -2.5f);
             }
-            Sculpt barrel = new Sculpt(), back = new Sculpt(), edge = new Sculpt();
+            Sculpt barrel = new Sculpt(), back = new Sculpt();
+            var torn = new[] { new Sculpt(), new Sculpt(), new Sculpt() };
             for (int k = 0; k < along; k++)
             {
                 for (int w = 0; w < deep; w++)
@@ -359,18 +367,54 @@ namespace StarGyre
                     barrel.Face(a, In(k + 1, w), c, In(k, w + 1), new Vector3(eye.x - a.x, eye.y - a.y, -30f));
                 }
                 back.Face(In(k, 0), In(k + 1, 0), Out(k + 1), Out(k), Vector3.back);
-                edge.Beam(In(k, 0) + Vector3.back * 0.3f, In(k + 1, 0) + Vector3.back * 0.3f, 0.5f);
-                // What was spray when it stopped.
-                float at = k / (float)along;
-                if (at < 0.42f) continue;
-                float len = (4f + 13f * Hash(k, 872)) * Ease(0.4f, 0.8f, at);
-                edge.Tube(new[] { In(k, 0), In(k, 0) + new Vector3(-0.6f, -len * 0.5f, 0f), In(k, 0) + new Vector3(-0.8f, -len, 0f) }, new[] { 0.9f, 0.5f, 0f }, 5);
-                if (k % 2 == 0) edge.Tube(new[] { Out(k), Out(k) + new Vector3(-1.5f - 3f * Hash(k, 873), 2f + 3f * Hash(k, 874), 0f) }, new[] { 1.2f, 0f }, 4);
             }
+            // What was tearing off it when it stopped: broad sheets of water going to rags, bent over by the wind of its own fall.
+            // They leave the crest in bunches, each lying partly over the last, and lengthen toward the lip.
+            void Rag(Vector2 root, Vector2 way, float bend, float len, float wide, float z, int seed)
+            {
+                const int steps = 9;
+                Vector2 p = root;
+                float a = Mathf.Atan2(way.y, way.x);
+                Vector3 l0 = default, r0 = default, m0 = default;
+                for (int k = 0; k <= steps; k++)
+                {
+                    float u = k / (float)steps, w = wide * Mathf.Pow(1f - u, 0.75f) * (0.72f + 0.5f * Hash(k, seed));
+                    var n = new Vector2(-Mathf.Sin(a), Mathf.Cos(a));
+                    Vector3 l = p + n * w, r = p - n * w * (0.6f + 0.6f * Hash(k, seed + 1)), m = p + n * (w * 0.25f);
+                    l.z = z + 0.5f; r.z = z + 0.7f; m.z = z - 0.9f * (1f - u);
+                    if (k > 0)
+                    {
+                        torn[Hash(seed, k / 3) > 0.45f ? 1 : 0].Face(l0, m0, m, l, Vector3.back);
+                        torn[Hash(seed, k / 3 + 5) > 0.7f ? 2 : 1].Face(m0, r0, r, m, Vector3.back);
+                    }
+                    l0 = l; r0 = r; m0 = m;
+                    a += bend / steps * (0.5f + u);
+                    p += new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (len / steps);
+                }
+            }
+            for (int k = 0; k < 44; k++)
+            {
+                // Bunched, not spaced out: five gatherings of them along the crest.
+                float s = Mathf.Lerp(0.4f, 1f, Mathf.Clamp01((k % 5 + 0.75f * (Hash(k, 872) - 0.2f)) / 4.6f)) * Lip(0f), late = Ease(0.45f, 1f, s), big = 0.5f + Hash(k, 873);
+                Vector2 on2 = eye + (Curve(s) - eye) * 1.08f, go = (Curve(Mathf.Min(1f, s + 0.02f)) - Curve(s - 0.02f)).normalized, outward = new Vector2(go.y, -go.x);
+                bool under = k % 3 == 0;
+                if (under) Rag(on2 - outward * 0.5f, (go - outward * 0.5f).normalized, 1.1f + 0.7f * Hash(k, 874), (5f + 15f * late) * big, (1.6f + 2.4f * late) * big, -6f - 0.03f * k, k * 7 + 880);
+                else Rag(on2 + outward * (Mathf.Lerp(9f, 1.5f, late) * Hash(k, 875)), (go + outward * (0.1f + 0.35f * Hash(k, 876))).normalized, 0.8f + 0.9f * Hash(k, 877), (8f + 13f * late) * big, (2.4f + 2.2f * late) * big, -4f - 0.03f * k, k * 7 + 881);
+            }
+            // The finest of it hangs in the air yet, streaming back over the shoulder.
+            var spray = new Puffs();
+            for (int k = 0; k < 22; k++)
+            {
+                float s = Mathf.Lerp(0.36f, 0.98f, Hash(k, 882));
+                Vector2 on2 = eye + (Curve(s) - eye) * 1.14f, go = (Curve(Mathf.Min(1f, s + 0.02f)) - Curve(s - 0.02f)).normalized;
+                spray.Add(on2.x + 3f + 7f * Hash(k, 883), on2.y + 2f + 5f * Hash(k, 884), 9f + 7f * Hash(k, 885), 3.4f + 2.4f * Hash(k, 886), Mathf.Atan2(go.y, go.x) * Mathf.Rad2Deg, k % 2 + 1, 0.7f, 1f, 0.5f);
+            }
+            Card(null, spray.On(on, "Spray", cloud, -8.5f).transform, 0.6f, 4);
+            now.Cards[now.Cards.Count - 1].Gain = 2.2f;
             var light = new Vector3(-0.35f, 0.55f, -0.7f);
             Shaded(on, "Barrel", barrel.Done("frozen barrel"), tone, light, -0.02f);
             Shaded(on, "Shoulder", back.Done("frozen shoulder"), tone, light, 0.12f);
-            MeshKit.Child(on, "Spray", edge.Done("frozen spray"), rim, Vector3.zero, Vector3.zero);
+            for (int k = 0; k < 3; k++) MeshKit.Child(on, "Torn Crest", torn[k].Done("torn crest"), k == 2 ? rim : tone[4 + 2 * k], Vector3.zero, Vector3.zero);
             // The shelf running away on the left, and peaks of the ice pack on the right.
             var pack = new Sculpt();
             for (int k = 0; k < 16; k++)
@@ -499,55 +543,81 @@ namespace StarGyre
             Aim(Stream(t, new Vector3(0f, 0f, Back + (i + 0.5f) * Span / 9f)));
         }
 
-        /// <summary>
-        /// One whirl. Each layer is a mesh of soft bands wound up a funnel, narrow at the foot; turning it is all the motion it needs.
-        /// </summary>
+        /// <summary>One whirl, standing on its foot. All of it is soft, so it can stand near the lane.</summary>
         Whirl Turning(Transform on, Vector3 foot, float high, float thin, float wide, int seed)
         {
             Transform stand = Joint(on, foot);
             stand.name = "Whirl";
-            // Flattened a little, so a great one does not stand out toward you.
-            stand.localScale = new Vector3(1f, 1f, 0.5f);
-            var one = new Whirl { Core = Joint(stand, Vector3.zero), Skirt = Joint(stand, Vector3.zero), Rate = 210f / Mathf.Sqrt(wide / 9f), Seed = seed * 1.7f };
-            one.Ash = Layer(one.Skirt, "Ash", disc, 7, 1.15f, 0.1f, seed + 950, false);
-            one.Fire = Layer(one.Core, "Fire", flame, 6, 0.72f, 0.075f, seed + 960, true);
+            var one = new Whirl { High = high, Thin = thin, Wide = wide, Rate = 2.6f / Mathf.Sqrt(wide / 9f), Seed = seed * 1.7f };
+            one.Ash = Many(stand, "Ash", cloud, 34, 1f);
+            one.Fire = Many(stand, "Fire", glow, 58, 0f);
             one.Foot = Gleam(on, "Foot", foot + new Vector3(0f, high * 0.16f, 1f), wide * 5f, high * 0.8f);
             whirls.Add(one);
             return one;
 
-            MeshRenderer Layer(Transform t, string name, Material m, int bands, float size, float broad, int id, bool hot)
+            Swarm Many(Transform t, string name, Material m, int count, float z)
             {
-                const int steps = 34;
-                var v = new List<Vector3>();
-                var c = new List<Color>();
-                var tri = new List<int>();
-                for (int b = 0; b < bands; b++)
+                // The two full clouds of the four, turn about.
+                Mesh a = Look.CloudCard(1), b = Look.CloudCard(2);
+                Vector3[] card = a.vertices;
+                Vector2[] ua = a.uv, ub = b.uv;
+                int[] ta = a.triangles;
+                int n = card.Length;
+                var uv = new Vector2[n * count];
+                var tris = new int[ta.Length * count];
+                for (int i = 0; i < count; i++)
                 {
-                    float start = b * Tunnel.TwoPi / bands + Hash(b, id), turns = 1.5f + 0.8f * Hash(b, id + 1), from = 0.16f * Hash(b, id + 2), to = 0.8f + 0.2f * Hash(b, id + 3);
-                    for (int k = 0; k <= steps; k++)
-                    {
-                        float f = k / (float)steps, u = Mathf.Lerp(from, to, f), a = start + turns * Tunnel.TwoPi * u, r = size * Mathf.Lerp(thin, wide, Mathf.Pow(u, 1.5f)) * (1f + 0.12f * Mathf.Sin(u * 13f + b));
-                        float ends = Ease(0f, 0.12f, f) * Ease(1f, 0.6f, f);
-                        Color mid = hot ? Color.Lerp(new Color(1f, 0.92f, 0.7f), new Color(0.75f, 0.32f, 0.22f), Mathf.Pow(u, 0.6f)) : Color.Lerp(new Color(1f, 0.8f, 0.7f), new Color(0.45f, 0.4f, 0.42f), u);
-                        mid.a = (hot ? 0.55f : 0.5f) * ends;
-                        Color edge = mid;
-                        edge.a = 0f;
-                        float half = high * broad * (0.5f + u);
-                        for (int j = -1; j <= 1; j++) { v.Add(new Vector3(Mathf.Cos(a - 0.35f * j) * r, high * u + half * j, Mathf.Sin(a - 0.35f * j) * r)); c.Add(j == 0 ? mid : edge); }
-                        if (k == 0) continue;
-                        int n = v.Count - 6;
-                        for (int j = 0; j < 2; j++) tri.AddRange(new[] { n + j, n + j + 1, n + j + 3, n + j + 1, n + j + 4, n + j + 3 });
-                    }
+                    for (int k = 0; k < n; k++) uv[i * n + k] = i % 2 == 0 ? ua[k] : ub[k];
+                    for (int k = 0; k < ta.Length; k++) tris[i * ta.Length + k] = i * n + ta[k];
                 }
-                var mesh = new Mesh { name = "whirl" };
-                mesh.SetVertices(v);
-                mesh.SetColors(c);
-                mesh.SetUVs(0, new Vector2[v.Count]);
-                mesh.SetTriangles(tri, 0);
-                mesh.RecalculateNormals();
-                mesh.RecalculateBounds();
-                return MeshKit.Child(t, name, mesh, m, Vector3.zero, Vector3.zero).GetComponent<MeshRenderer>();
+                var s = new Swarm { Card = card, V = new Vector3[n * count], C = new Color[n * count], Count = count, First = seed * 100 + count, Mesh = new Mesh { name = "whirl" } };
+                s.Mesh.MarkDynamic();
+                s.Mesh.vertices = s.V;
+                s.Mesh.uv = uv;
+                s.Mesh.colors = s.C;
+                s.Mesh.triangles = tris;
+                s.Mesh.bounds = new Bounds(new Vector3(0f, high * 0.5f, 0f), new Vector3(wide * 4f, high * 1.5f, wide * 2f));
+                s.R = MeshKit.Child(t, name, s.Mesh, m, new Vector3(0f, 0f, z), Vector3.zero).GetComponent<MeshRenderer>();
+                return s;
             }
+        }
+
+        void Carry(Whirl w, Swarm s, bool hot)
+        {
+            int n = s.Card.Length;
+            for (int i = 0; i < s.Count; i++)
+            {
+                float own = Hash(i, s.First), u = Mathf.Repeat((i + own) / s.Count + Clock * (hot ? 0.1f : 0.06f), 1f);
+                // Tight and quick at the foot, wide and slow at the top; the whole of it leans about as it goes.
+                float a = i * 2.399f + w.Seed - w.Rate * Clock * (hot ? 1f : 0.7f), r = Mathf.Lerp(w.Thin, w.Wide, Mathf.Pow(u, 1.6f)) * (hot ? 0.35f + 0.5f * own : 0.95f + 0.35f * own);
+                a += 5f * u;
+                float round = Mathf.Cos(a), front = -Mathf.Sin(a), sway = w.Wide * 0.32f * u * Mathf.Sin(u * 4.4f - Clock * 0.8f + w.Seed);
+                float big = (hot ? 0.62f : 0.72f) * Mathf.Lerp(w.Thin * 1.3f, w.Wide, Mathf.Pow(u, 1.2f)) * (0.75f + 0.5f * own) + 0.03f * w.High;
+                // Drawn out along the way it is going, and rising: up to one side in front, to the other behind.
+                float tilt = 0.42f * front, c = Mathf.Cos(tilt), d = Mathf.Sin(tilt), wide = big * (1f + 0.55f * Mathf.Abs(front)), tall = big * (hot ? 0.8f : 0.55f);
+                var at = new Vector3(round * r + sway, w.High * u, -front * r * 0.4f);
+                Color tint;
+                if (hot)
+                {
+                    tint = Color.Lerp(new Color(1f, 0.62f, 0.24f), new Color(0.85f, 0.2f, 0.06f), Mathf.Pow(u, 0.45f)) * (0.75f + 0.25f * front);
+                    tint = Color.Lerp(tint, new Color(0.3f, 0.05f, 0.03f), Ease(0.45f, 1f, u));
+                    tint.a = 0.3f * Ease(0f, 0.05f, u) * Ease(1f, 0.62f, u);
+                }
+                else
+                {
+                    float lit = 0.35f + 0.4f * (1f - u) * (0.5f - 0.5f * front);
+                    tint = new Color(lit * 1.25f, lit * 0.95f, lit * 0.9f, (front > 0f ? 0.34f : 0.5f) * Ease(0f, 0.12f, u) * Ease(1f, 0.7f, u));
+                }
+                for (int k = 0; k < n; k++)
+                {
+                    Vector3 p = s.Card[k];
+                    float x = p.x * wide, y = p.y * tall;
+                    s.V[i * n + k] = at + new Vector3(x * c - y * d, x * d + y * c, 0f);
+                    s.C[i * n + k] = tint;
+                }
+            }
+            s.Mesh.SetVertices(s.V, 0, s.V.Length, UnityEngine.Rendering.MeshUpdateFlags.DontRecalculateBounds);
+            s.Mesh.SetColors(s.C);
         }
 
         /// <summary>The landmark of the fires: the whirl the others are thrown off by, over the crater that feeds it.</summary>
@@ -556,10 +626,9 @@ namespace StarGyre
             Transform on = Node("Great Whirl", Vector3.zero);
             var tone = new Material[7];
             for (int i = 0; i < tone.Length; i++) { float u = i / (tone.Length - 1f); tone[i] = Distant(t => Color.Lerp(Color.Lerp(t.Background, t.Fog, 0.25f), Color.Lerp(t.Rock, t.Accent, 0.5f), 0.03f + 0.75f * u * u)); }
-            Material hot = Distant(t => Color.Lerp(t.Accent, new Color(1f, 0.8f, 0.4f), 0.3f) * 1.5f);
             Planet(on, World.Fire, new Vector3(-66f, 38f, 47f), 34f, 0.9f);
             // The crater: a broken ring of crags, lit from inside it.
-            Sculpt crags = new Sculpt(), seams = new Sculpt(), teeth = new Sculpt();
+            Sculpt crags = new Sculpt(), teeth = new Sculpt();
             const int round = 34, up = 6;
             Vector3 P(int k, int h)
             {
@@ -570,10 +639,8 @@ namespace StarGyre
             for (int k = 0; k < round; k++)
             {
                 for (int h = 0; h < up; h++) crags.Face(P(k, h), P(k + 1, h), P(k + 1, h + 1), P(k, h + 1), new Vector3(P(k, h).x * 0.01f, 0.5f, -1f));
-                if (k % 4 == 1) for (int h = up - 1; h > 1; h--) seams.Beam(P(k + (h % 2), h) + Vector3.back * 0.7f, P(k + ((h + 1) % 2), h + 1) + Vector3.back * 0.7f, 0.4f + 0.22f * h);
             }
             Shaded(on, "Crater", crags.Done("crater"), tone, new Vector3(0f, 0.85f, -0.35f));
-            MeshKit.Child(on, "Seams", seams.Done("crater seams"), hot, Vector3.zero, Vector3.zero);
             // Pieces of the ground it has lifted, hanging round it.
             for (int k = 0; k < 9; k++)
             {

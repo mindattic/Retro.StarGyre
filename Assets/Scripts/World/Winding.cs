@@ -29,7 +29,7 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- colour
 
-        sealed class Recipe { public Material M; public Func<Theme, Color> Mix; public float Emission = -1f; public bool Far; public District Home, For; public float Shown; }
+        sealed class Recipe { public Material M; public Func<Theme, Color> Mix; public float Emission = -1f; public bool Far; public District Home, For; public float Shown; public Func<Theme, Color>[] Stops; public Texture2D Band; }
         readonly List<Recipe> recipes = new List<Recipe>();
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor"), EmissionColor = Shader.PropertyToID("_EmissionColor");
 
@@ -41,6 +41,37 @@ namespace StarGyre
         /// <summary>A colour for the landmark, seen through the haze as it is given.</summary>
         protected Material Distant(Func<Theme, Color> mix) => Add(new Recipe { M = SkyDome.Landmark(new Material(Look.Glow(Color.white, 1f))), Mix = mix, Far = true });
 
+        /// <summary>
+        /// A run of colours for the landmark, dark to light, each seen through the haze as it is given. A mesh takes its place in the
+        /// run from its uv.x, so shading made with Modelling.Shade goes smoothly from one to the next.
+        /// </summary>
+        protected Material Ramp(params Func<Theme, Color>[] stops)
+        {
+            var r = new Recipe { M = SkyDome.Landmark(new Material(Look.Glow(Color.white, 1f))), Stops = stops, Far = true };
+            r.Band = new Texture2D(Steps, 1, TextureFormat.RGBAHalf, false, true) { name = "ramp", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            r.M.SetTexture(BaseMap, r.Band);
+            r.M.SetColor(BaseColor, Color.white);
+            return Add(r);
+        }
+        const int Steps = 64;
+        static readonly int BaseMap = Shader.PropertyToID("_BaseMap");
+        static readonly Color[] band = new Color[Steps];
+
+        static void Lay(Recipe r, Theme t, Color lost, float how)
+        {
+            var at = new Color[r.Stops.Length];
+            for (int i = 0; i < at.Length; i++) at[i] = Color.Lerp(lost, Mixed(r.Stops[i], true, t), how);
+            for (int i = 0; i < Steps; i++)
+            {
+                float u = i / (Steps - 1f) * (at.Length - 1);
+                int k = Mathf.Min((int)u, at.Length - 2);
+                band[i] = Color.Lerp(at[k], at[k + 1], u - k);
+                band[i].a = 1f;
+            }
+            r.Band.SetPixels(band);
+            r.Band.Apply(false);
+        }
+
         Material Add(Recipe r) { r.Home = Making; recipes.Add(r); return r.M; }
 
         protected override void Dress(Theme t)
@@ -48,19 +79,20 @@ namespace StarGyre
             base.Dress(t);
             foreach (Recipe r in recipes)
             {
-                Color c = Mixed(r, r.Home?.Seen ?? t);
                 r.Shown = -1f;
+                if (r.Stops != null) { Lay(r, r.Home?.Seen ?? t, Color.black, 1f); continue; }
+                Color c = Mixed(r.Mix, r.Far, r.Home?.Seen ?? t);
                 r.M.SetColor(BaseColor, c);
                 if (r.Emission >= 0f) r.M.SetColor(EmissionColor, c * r.Emission);
             }
         }
 
-        static Color Mixed(Recipe r, Theme t)
+        static Color Mixed(Func<Theme, Color> mix, bool distant, Theme t)
         {
-            Color c = r.Mix(t);
+            Color c = mix(t);
             float fog = Mathf.Clamp(Mathf.InverseLerp(t.FogStart, t.FogEnd, FarOff - Tunnel.CameraZ), 0f, 0.93f);
             // The fog will take its share of a far thing, so give it that much more to start with.
-            if (r.Far) for (int i = 0; i < 3; i++) c[i] = Mathf.Max(0f, (c[i] - t.Fog[i] * fog) / (1f - fog));
+            if (distant) for (int i = 0; i < 3; i++) c[i] = Mathf.Max(0f, (c[i] - t.Fog[i] * fog) / (1f - fog));
             c.a = 1f;
             return c;
         }
@@ -332,11 +364,16 @@ namespace StarGyre
                 if (how == r.Shown && on == r.For) continue;
                 r.Shown = how;
                 r.For = on;
-                Color c = Color.Lerp(lost, Mixed(r, on.Seen), how);
+                if (r.Stops != null) { Lay(r, on.Seen, lost, how); continue; }
+                Color c = Color.Lerp(lost, Mixed(r.Mix, true, on.Seen), how);
                 c.a = 1f;
                 r.M.SetColor(BaseColor, c);
             }
         }
+
+        /// <summary>What to multiply a light on the landmark by, so that the haze before it leaves what was asked for: haze thins what
+        /// is added to the picture just as it hides what is solid.</summary>
+        protected static float Thinned => 1f / (1f - Mathf.Clamp(Mathf.InverseLerp(RenderSettings.fogStartDistance, RenderSettings.fogEndDistance, FarOff - Tunnel.CameraZ), 0f, 0.85f));
 
         protected sealed override void Frame(float dt, float speed)
         {

@@ -66,7 +66,15 @@ namespace StarGyre
                 guns[i].enabled = k > 0.02f;
                 Look.Fade(guns[i], new Color(1f, 0.62f, 0.32f) * (1.4f * k), Color.black, 0.999f);
             }
-            for (int i = 0; i < beams.Count; i++) beams[i].transform.localRotation = Quaternion.Euler(0f, 0f, (i - 1) * 24f + 17f * Mathf.Sin(Clock * (0.23f + 0.06f * i) + i * 2f));
+            if (Marked == rock)
+                for (int i = 0; i < beams.Count; i++)
+                {
+                    // Three to a light: the wide cone of lit haze, the core of it, and the lamp. The haze drifts through them.
+                    int n = i / 3, part = i % 3;
+                    if (part < 2) beams[i].transform.localRotation = Quaternion.Euler(0f, 0f, (n - 1) * 24f + 17f * Mathf.Sin(Clock * (0.23f + 0.06f * n) + n * 2f));
+                    float thick = 0.75f + 0.35f * Mathf.PerlinNoise(Clock * 0.35f + n * 5f, part * 3f);
+                    Look.Fade(beams[i], new Color(1f, 0.84f, 0.82f) * ((part == 0 ? 0.13f : part == 1 ? 0.2f : 0.7f) * thick * Thinned * Sight(rock) * (1f - clear)), Color.black, 0.999f);
+                }
             if (Marked == magazine)
             {
                 Look.Fade(hearth, new Color(1f, 0.36f, 0.12f) * ((0.62f + 0.07f * Mathf.Sin(Clock * 1.7f)) * Sight(magazine)), Color.black, 0.999f);
@@ -188,7 +196,7 @@ namespace StarGyre
 
         void CraterRim()
         {
-            Material[] stone = { Solid(t => t.Rock * 0.24f, 0.05f, Surface.Rock, 11f), Solid(t => t.Rock * 0.4f, 0.06f, Surface.Rock, 11f), Solid(t => t.Rock * 0.6f, 0.07f, Surface.Rock, 11f) };
+            Material[] stone = { Solid(t => Earth(t, 0f) * 0.32f, 0.04f, Surface.Rock, 11f), Solid(t => Earth(t, 0.3f) * 0.52f, 0.05f, Surface.Rock, 11f), Solid(t => Earth(t, 0.6f) * 0.72f, 0.05f, Surface.Rock, 11f) };
             Material iron = Solid(t => t.Rock * 0.17f, 0.05f);
             Transform g = Node("Crater Rim", Vector3.zero);
             // Shot through and through: the hole flares toward you, and the rock breaks off in a ragged arch well short of the sky.
@@ -205,9 +213,13 @@ namespace StarGyre
             Portal(g);
         }
 
+        /// <summary>The ground's own colour, brown to ash grey, with no more of the stage's plum in it than the light gives.</summary>
+        static Color Earth(Theme t, float ash) => Color.Lerp(t.Rock, Color.Lerp(new Color(0.44f, 0.33f, 0.21f), new Color(0.45f, 0.42f, 0.36f), ash), 0.88f);
+
         void LongRock()
         {
-            Material[] beds = { Solid(t => t.Rock * 0.3f, 0.06f, Surface.Rock, 13f), Solid(t => t.Rock * 0.4f, 0.06f, Surface.Rock, 13f), Solid(t => t.Rock * 0.54f, 0.07f, Surface.Rock, 13f) };
+            // Churned earth in the middle, clay on the slopes, and ash along the tops.
+            Material[] beds = { Solid(t => Earth(t, 0f) * 0.4f, 0.03f, Surface.Rock, 13f), Solid(t => Earth(t, 0.35f) * 0.62f, 0.04f, Surface.Rock, 13f), Solid(t => Earth(t, 0.8f) * 0.74f, 0.04f, Surface.Rock, 13f) };
             Material brass = Solid(t => Color.Lerp(t.Rock, new Color(0.62f, 0.42f, 0.18f), 0.75f) * 0.58f, 0.08f, Surface.Plate, 5f), dull = Solid(t => Color.Lerp(t.Rock, new Color(0.4f, 0.28f, 0.16f), 0.6f) * 0.36f, 0.05f, Surface.Plate, 5f), mouth = Solid(t => t.Background * 0.5f, 0.03f), steel = Solid(t => t.Rock * 0.22f, 0.05f, Surface.Plate, 5f);
             const int rows = 48, across = 27;
             float Height(float x, float z)
@@ -311,11 +323,25 @@ namespace StarGyre
             Relief(end, ridge.Done("yard ridge"), tones, sun, 0.24f);
             Relief(end, iron.Done("derricks"), tones, sun, 0.02f);
             MeshKit.Child(end, "Lamps", lit.Done("derrick lamps"), lamp, Vector3.zero, Vector3.zero);
-            Material ray = Distant(t => Color.Lerp(t.Fog, t.Accent, 0.2f) * 1.22f);
+            // A cone is a card of the halo picture from its middle up: bright at the lamp, soft at the sides, gone at the top.
+            Mesh Cone(float foot, float head, float high)
+            {
+                const int n = 14, half = 5;
+                var v = new Vector3[(n + 1) * (half * 2 + 1)]; var uv = new Vector2[v.Length]; var white = new Color[v.Length]; var idx = new int[n * half * 2 * 6];
+                for (int k = 0, i = 0; k <= n; k++)
+                    for (int e = -half; e <= half; e++, i++) { float u = k / (float)n, x = e / (float)half; v[i] = new Vector3(x * Mathf.Lerp(foot, head, u), u * high, 0f); uv[i] = new Vector2(0.5f + 0.5f * x, 0.5f + 0.5f * u); white[i] = Color.white; }
+                for (int k = 0, q = 0; k < n; k++)
+                    for (int e = 0; e < half * 2; e++) { int a = k * (half * 2 + 1) + e, b = a + half * 2 + 1; idx[q++] = a; idx[q++] = b; idx[q++] = a + 1; idx[q++] = a + 1; idx[q++] = b; idx[q++] = b + 1; }
+                return new Mesh { name = "light cone", vertices = v, uv = uv, colors = white, triangles = idx };
+            }
+            Mesh wideCone = Cone(1.1f, 15f, 104f), core = Cone(0.5f, 6f, 96f);
+            Material ray = Look.Halo(Color.white, 1f);
             for (int i = 0; i < 3; i++)
             {
-                Transform t = Part(end, "Searchlight", new Sculpt().Face(new Vector3(-0.3f, 0f, 0f), new Vector3(0.3f, 0f, 0f), new Vector3(3.4f, 88f, 0f), new Vector3(-3.4f, 88f, 0f), Vector3.back).Done("searchlight"), ray, new Vector3((i - 1) * 37f, -13f, 9f), Vector3.zero, Vector3.one);
-                beams.Add(t.GetComponent<MeshRenderer>());
+                var at = new Vector3((i - 1) * 37f, -13f, 13f);
+                beams.Add(Part(end, "Searchlight", wideCone, ray, at, Vector3.zero, Vector3.one).GetComponent<MeshRenderer>());
+                beams.Add(Part(end, "Searchlight", core, ray, at, Vector3.zero, Vector3.one).GetComponent<MeshRenderer>());
+                beams.Add(Lit(end, at, 15f, 12f, Color.white, 1f));
             }
             return end;
         }

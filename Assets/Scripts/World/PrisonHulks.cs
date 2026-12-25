@@ -662,31 +662,64 @@ namespace StarGyre
             }
         }
 
+        /// <summary>
+        /// The near side of a dead world, radius 1: plains and highlands, struck all over, the light going off it slowly at the edge of
+        /// night. The bowls are only leaned into the light, not cut; a few young ones have thrown pale dust about them.
+        /// </summary>
+        static void World(Transform on, Material ramp, Vector3 sun)
+        {
+            const int strikes = 90, across = 280, along = 120;
+            var at = new Vector3[strikes];
+            float[] wide = new float[strikes], near = new float[strikes];
+            for (int k = 0; k < strikes; k++)
+            {
+                float a = Hash(k, 110) * Tunnel.TwoPi, r = Mathf.Sqrt(Hash(k, 111)) * 0.97f;
+                at[k] = new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, -Mathf.Sqrt(1f - r * r));
+                wide[k] = 0.045f + 0.17f * Mathf.Pow(Hash(k, 112), 4f);
+                near[k] = Mathf.Cos(wide[k] * (k % 11 == 0 ? 3.4f : 1.6f));
+            }
+            Mesh globe = Modelling.Sheet("world", across, along, (i, j) =>
+            {
+                float a = i * Tunnel.TwoPi / across, b = j * 1.72f / along;
+                return new Vector3(Mathf.Cos(a) * Mathf.Sin(b), Mathf.Sin(a) * Mathf.Sin(b), -Mathf.Cos(b));
+            }, Vector3.back);
+            Modelling.Shade(on, globe, ramp, (p, _) =>
+            {
+                float day = Vector3.Dot(p, sun);
+                if (day < -0.18f) return 0.05f;
+                Vector3 n = p;
+                float pale = 0f;
+                for (int k = 0; k < strikes; k++)
+                {
+                    float c = Vector3.Dot(p, at[k]);
+                    if (c <= near[k]) continue;
+                    float u = Mathf.Acos(Mathf.Min(c, 1f)) / wide[k];
+                    Vector3 away = (p - at[k] * c) / Mathf.Max(1e-4f, Mathf.Sqrt(1f - Mathf.Min(1f, c * c)));
+                    // Down into the bowl, up its side, over the rim and out.
+                    if (u < 1f) n -= away * (0.62f * u * u * Mathf.SmoothStep(1f, 0f, (u - 0.82f) / 0.18f));
+                    else if (u < 1.6f) n += away * (0.34f * Mathf.Sin((u - 1f) / 0.6f * Mathf.PI));
+                    if (u < 0.75f) pale -= 0.06f * (1f - u);
+                    if (k % 11 == 0 && u > 0.9f) pale += 0.16f * Mathf.Pow(1f - (u - 0.9f) / 2.5f, 2f) * (0.6f + 0.8f * Mathf.PerlinNoise(Mathf.Atan2(away.y, away.x) * 4f + 9f, k));
+                }
+                float broad = Modelling.Noise(p * 1.7f, 12f), mid = Modelling.Noise(p * 4.6f, 35f), grain = Modelling.Noise(p * 13f, 71f);
+                n += new Vector3(Modelling.Noise(p * 7f, 91f), Modelling.Noise(p * 7f, 118f), 0f) * 0.16f;
+                float plains = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-0.08f, 0.16f, broad + 0.3f * mid));
+                float ground = Mathf.Lerp(0.66f, 0.96f, plains) + 0.2f * mid * plains + 0.1f * grain + pale;
+                float lit = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-0.1f, 0.95f, Vector3.Dot(n.normalized, sun))) * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-0.18f, 0.42f, day));
+                return 0.05f + lit * ground;
+            });
+        }
+
         /// <summary>The loose line going away over the edge of the moon, chains trailing, black against the lit side of the world it goes round.</summary>
         Transform LooseLine()
         {
             Transform end = Node("The Loose Line", Vector3.zero);
-            Material[] world =
-            {
-                Distant(t => Color.Lerp(t.Background, t.Fog, 0.35f)), Distant(t => Color.Lerp(t.Background, t.Fog, 0.7f)), Distant(t => Color.Lerp(t.Fog, new Color(0.5f, 0.52f, 0.6f), 0.18f)),
-                Distant(t => Color.Lerp(t.Fog, new Color(0.72f, 0.68f, 0.64f), 0.4f)), Distant(t => Color.Lerp(t.Fog, new Color(0.9f, 0.8f, 0.68f), 0.68f)), Distant(t => new Color(1f, 0.89f, 0.72f) * 0.95f)
-            };
             var sun = new Vector3(-0.86f, 0.42f, -0.3f);
             Transform w = Joint(end, new Vector3(26f, 14f, 40f));
             w.localScale = Vector3.one * 58f;
-            // Bands of weather: the tones laid by the light, and shifted a little by where on it they lie.
-            Mesh globe = MeshKit.Ico(1f, 5);
-            Vector3[] v = globe.vertices;
-            MeshKit[] kits = new MeshKit[world.Length];
-            for (int i = 0; i + 2 < v.Length; i += 3)
-            {
-                Vector3 mid = (v[i] + v[i + 1] + v[i + 2]) / 3f;
-                if (mid.z > 0.25f) continue;
-                float lit = Vector3.Dot(mid.normalized, sun.normalized), band = 0.05f * Mathf.Sin(mid.y * 21f + 1.4f * Mathf.Sin(mid.x * 5f)) + 0.03f * Mathf.Sin(mid.y * 47f + mid.x * 6f);
-                int k = Mathf.Clamp((int)((Mathf.InverseLerp(-0.12f, 0.95f, lit) + (lit > 0f ? band : 0f)) * world.Length), 0, world.Length - 1);
-                (kits[k] ??= new MeshKit()).Tri(v[i], v[i + 1], v[i + 2], mid);
-            }
-            for (int k = 0; k < kits.Length; k++) if (kits[k] != null) MeshKit.Child(w, "World", kits[k].Build("world"), world[k], Vector3.zero, Vector3.zero);
+            Material dust = Ramp(t => Color.Lerp(t.Background, t.Fog, 0.3f) * 0.8f, t => Color.Lerp(t.Background, t.Fog, 0.62f), t => Color.Lerp(t.Fog, new Color(0.42f, 0.42f, 0.48f), 0.3f),
+                t => Color.Lerp(t.Fog, new Color(0.62f, 0.59f, 0.57f), 0.62f), t => new Color(0.72f, 0.665f, 0.59f), t => new Color(0.9f, 0.82f, 0.69f));
+            World(w, dust, sun.normalized);
             // The edge of the plain, in two ranks of low hills.
             Material[] hill = { Distant(t => Color.Lerp(t.Fog, t.Background, 0.35f)), Distant(t => Color.Lerp(t.Fog, t.Background, 0.62f)) };
             for (int rank = 0; rank < 2; rank++)

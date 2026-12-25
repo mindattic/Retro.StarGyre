@@ -47,7 +47,7 @@ namespace StarGyre
             brass.SetFloat("_Smoothness", 0.7f);
             hull = Solid(t => Color.Lerp(t.Rock, new Color(0.35f, 0.4f, 0.46f), 0.7f) * 0.44f, 0.06f, Surface.Plate, 8f);
             livery = Solid(t => Color.Lerp(t.Rock, new Color(0.5f, 0.12f, 0.08f), 0.6f) * 0.44f, 0.07f, Surface.Plate, 11f);
-            flame = Shine(t => Color.Lerp(t.Accent, new Color(1f, 0.85f, 0.5f), 0.4f) * 1.6f);
+            flame = Shine(t => Color.Lerp(t.Accent, new Color(1f, 0.72f, 0.36f), 0.5f) * 1.15f);
             tones = Tones(9, (t, u) => Color.Lerp(Color.Lerp(t.Background, t.Fog, 0.45f), Color.Lerp(t.Rock, t.Accent, 0.32f), u * (0.3f + 0.6f * u)));
             warm = Tones(4, (t, u) => Color.Lerp(Color.Lerp(t.Fog, t.Accent, 0.55f), Color.Lerp(t.Accent, new Color(1f, 0.95f, 0.8f), 0.6f) * 1.35f, u));
         }
@@ -60,6 +60,13 @@ namespace StarGyre
         readonly List<MeshRenderer> lights = new List<MeshRenderer>();
         void Flames(float dt, float speed)
         {
+            foreach (Tongue f in tongues)
+            {
+                if (!f.It.T.gameObject.activeSelf) continue;
+                // Each draws up thin and sinks again in its own time, and now and then gutters.
+                float t = Clock + f.Seed, up = 1f + 0.12f * Mathf.Sin(t * 9.1f) + 0.09f * Mathf.Sin(t * 14.7f + f.Seed), gutter = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(t * 0.9f) * Mathf.Sin(t * 2.3f)), 6f);
+                f.It.T.localScale = new Vector3(f.Size.x * (1.9f - 0.9f * up) * (1f - 0.25f * gutter), f.Size.y * up * (1f - 0.45f * gutter), 1f);
+            }
             // The one thing alive down here: a slow, uneven breathing of the lamps on what stands at the end.
             for (int i = 0; i < lights.Count; i++) Lit(lights[i], Shown.Accent, (i % 4 == 0 ? 0.46f : 0.34f) * (0.88f + 0.12f * Mathf.Sin(Clock * 1.7f + i * 2.1f) * Mathf.Sin(Clock * 0.83f + i)));
         }
@@ -68,7 +75,29 @@ namespace StarGyre
         void OilLamp(Cast c, Vector3 at, float size)
         {
             c[brass].Lathe(new[] { new Vector2(0.1f, -0.3f), new Vector2(0.42f, -0.1f), new Vector2(0.5f, 0.1f), new Vector2(0.4f, 0.08f) }, 8, at, Quaternion.Euler(0f, 0f, 0f));
-            c[flame].Tube(new[] { at + Vector3.up * 0.08f * size, at + Vector3.up * 0.42f * size, at + Vector3.up * 1.15f * size }, new[] { 0.13f * size, 0.21f * size, 0f }, 6);
+            // Only the heart of the flame is a thing; what is seen of it is the soft light round that, put there by Tended.
+            c[flame].Tube(new[] { at + Vector3.up * 0.08f * size, at + Vector3.up * 0.16f * size, at + Vector3.up * 0.28f * size, at + Vector3.up * 0.42f * size, at + Vector3.up * 0.62f * size }, new[] { 0.03f * size, 0.075f * size, 0.085f * size, 0.05f * size, 0f }, 8);
+            if (size >= 1.2f) lamps.Add(at + Vector3.up * 0.42f * size);
+        }
+
+        sealed class Tongue { public Item It; public Vector2 Size; public float Seed; }
+        readonly List<Vector3> lamps = new List<Vector3>();
+        readonly Dictionary<Made, Vector3[]> lampsOf = new Dictionary<Made, Vector3[]>();
+        readonly List<Tongue> tongues = new List<Tongue>();
+
+        /// <summary>Remember where the lamps modelled since the last time are on this piece.</summary>
+        Made Lamped(Made m) { lampsOf[m] = lamps.ToArray(); lamps.Clear(); return m; }
+
+        /// <summary>Stand a piece with its flames lit: each a small upright tongue of light and a wider warmth, turned as the piece is.</summary>
+        Item Tended(Made m, Vector3 at, float yaw = 0f, float roll = 0f)
+        {
+            Quaternion q = Quaternion.Euler(0f, yaw, 0f) * Quaternion.Euler(0f, 0f, roll);
+            foreach (Vector3 p in lampsOf[m])
+            {
+                var size = new Vector2(0.95f, 2.3f);
+                tongues.Add(new Tongue { It = Wisp(true, 0, at + q * p + Vector3.back * 0.3f, default, size, 0.9f, t => Color.Lerp(t.Accent, new Color(1f, 0.66f, 0.3f), 0.35f)), Size = size, Seed = 11f * Hash(tongues.Count, 70) });
+            }
+            return Stand(m, at, yaw);
         }
 
         // ---------------------------------------------------------------- the shaft
@@ -112,7 +141,7 @@ namespace StarGyre
             }
             // The moulding between this course and the next.
             c[stone].Lathe(new[] { new Vector2(Ring + 0.2f, half - 0.36f), new Vector2(Ring - 0.42f, half - 0.24f), new Vector2(Ring - 0.42f, half + 0.24f), new Vector2(Ring + 0.2f, half + 0.36f) }, 40, Vector3.zero, Quaternion.Euler(90f, 0f, 0f));
-            return c.Done("niches", cloth);
+            return Lamped(c.Done("niches", cloth));
         }
 
         /// <summary>A length of the stair that winds down the wall: treads on corbels and an iron rail.</summary>
@@ -138,7 +167,7 @@ namespace StarGyre
             {
                 // Ten degrees a course: once round in the whole of what can be seen.
                 float z = (i + 0.5f) * Bay;
-                Turned(Stand(kinds[i % 3], new Vector3(0f, 0f, z)), i * 10f);
+                Turned(Tended(kinds[i % 3], new Vector3(0f, 0f, z), 0f, i * 10f), i * 10f);
                 Turned(Stand(stair, new Vector3(0f, 0f, z)), 205f + i * 30f);
             }
         }
@@ -232,7 +261,7 @@ namespace StarGyre
             }
             OilLamp(c, new Vector3(x - 1.9f, -1f, -half), 1.7f);
             c[iron].Beam(new Vector3(x - 1.9f, -1.4f, -half), new Vector3(x - 0.9f, -2.4f, -half), 0.2f);
-            return c.Done("bone wall", bone, oldBone);
+            return Lamped(c.Done("bone wall", bone, oldBone));
         }
 
         /// <summary>The vault over a bay: two ribs crossing, a transverse arch on the piers, and a lantern hung from the boss.</summary>
@@ -265,7 +294,7 @@ namespace StarGyre
             for (int i = 0; i < bays; i++)
             {
                 float z = (i + 0.5f) * Span / bays;
-                for (int s = -1; s <= 1; s += 2) Stand(walls[(i + (s > 0 ? 1 : 0)) % 2], new Vector3(0f, 0f, z), s > 0 ? 0f : 180f);
+                for (int s = -1; s <= 1; s += 2) Tended(walls[(i + (s > 0 ? 1 : 0)) % 2], new Vector3(0f, 0f, z), s > 0 ? 0f : 180f);
                 Stand(ribs, new Vector3(0f, 0f, z));
             }
             Loft("Vault Web", Span / bays, 4, r =>
@@ -287,9 +316,9 @@ namespace StarGyre
             tomb[hewn].Box(new Vector3(0f, Floor + 0.3f, 0f), new Vector3(4.4f, 0.8f, 7f)).Box(new Vector3(0f, Floor + 1.5f, 0f), new Vector3(3.2f, 1.8f, 5.8f)).Box(new Vector3(0f, Floor + 2.6f, 0f), new Vector3(3.9f, 0.5f, 6.4f));
             tomb[cloth].Tube(new[] { new Vector3(0f, Floor + 3f, -2.5f), new Vector3(0f, Floor + 3.1f, -2.2f), new Vector3(0f, Floor + 3.1f, -1.7f), new Vector3(0f, Floor + 3.1f, -1.2f), new Vector3(0f, Floor + 3f, 1f), new Vector3(0f, Floor + 3.1f, 2.4f), new Vector3(0f, Floor + 3f, 2.7f) }, new[] { 0f, 0.36f, 0.34f, 0.76f, 0.5f, 0.36f, 0f }, 9);
             for (int k = 0; k < 4; k++) tomb[brass].Box(new Vector3(-1.64f, Floor + 1.5f, -2.1f + 1.4f * k), new Vector3(0.1f, 1f, 0.9f));
-            OilLamp(tomb, new Vector3(0f, Floor + 3.4f, -3.4f), 1f);
-            Made chest = tomb.Done("tomb", cloth);
-            for (int i = 0; i < 10; i++) Stand(chest, new Vector3((i % 2 * 2 - 1) * 10.6f, 0f, (i + 0.3f) * Span / 10f));
+            OilLamp(tomb, new Vector3(0f, Floor + 3.4f, -3.4f), 1.2f);
+            Made chest = Lamped(tomb.Done("tomb", cloth));
+            for (int i = 0; i < 10; i++) Tended(chest, new Vector3((i % 2 * 2 - 1) * 10.6f, 0f, (i + 0.3f) * Span / 10f));
         }
 
         void VaultsAir()
@@ -340,9 +369,9 @@ namespace StarGyre
                 float x = -10f + 20f * i / 33f;
                 if (Mathf.Abs(x) < 3f && i % 2 == 0) continue;
                 var at = new Vector3(x, Floor + (i % 3 == 0 ? 2.2f : 3.5f) + 0.9f * Hash(i, 41), i % 3 == 0 ? -5f : -3f);
-                flames.Tube(new[] { at, at + Vector3.up * 0.5f, at + Vector3.up * 1.7f }, new[] { 0.24f, 0.34f, 0f }, 6);
+                flames.Tube(new[] { at, at + Vector3.up * 0.5f, at + Vector3.up * 1.3f }, new[] { 0.1f, 0.2f, 0f }, 7);
             }
-            Relief(end, flames.Done("shrine lamps"), new[] { warm[3] }, Vector3.up);
+            Relief(end, flames.Done("shrine lamps"), new[] { warm[2] }, Vector3.up);
             lights.Add(Flare(end, new Vector3(0f, Floor + 5f, -8f), new Vector3(52f, 34f, 1f)));
             return end;
         }
@@ -398,7 +427,7 @@ namespace StarGyre
             c[brass].Box(new Vector3(-1.76f, Floor + 0.9f, 0f), new Vector3(0.12f, 0.9f, 6.6f));
             for (int i = 0; i < 9; i++) if (Hash(i, kind + 52) > 0.2f) c[deep].Box(new Vector3(-1.84f, Floor + 0.9f, -2.6f + 0.65f * i), new Vector3(0.05f, 0.5f, 0.36f));
             OilLamp(c, new Vector3(-2.2f, Floor + 2.4f, -3f), 1.2f);
-            return c.Done("ship's marker");
+            return Lamped(c.Done("ship's marker"));
         }
 
         void Roll()
@@ -408,7 +437,7 @@ namespace StarGyre
                 for (int row = 0; row < 3; row++)
                 {
                     int n = 13 - 2 * row;
-                    for (int i = 0; i < n; i++) Stand(kinds[(i * 3 + row + (s > 0 ? 2 : 0)) % 4], new Vector3(s * (18.6f + row * 12f), row * 2.4f, (i + 0.5f * (row % 2)) * Span / n), s > 0 ? 0f : 180f);
+                    for (int i = 0; i < n; i++) Tended(kinds[(i * 3 + row + (s > 0 ? 2 : 0)) % 4], new Vector3(s * (18.6f + row * 12f), row * 2.4f, (i + 0.5f * (row % 2)) * Span / n), s > 0 ? 0f : 180f);
                 }
             Smooth(Loft("Steps", Span / 4f, 4, r => new[] { new Vector2(-62f, Floor + 7.2f), new Vector2(-50f, Floor + 7.2f), new Vector2(-36.4f, Floor + 4.8f), new Vector2(-36.3f, Floor + 2.4f), new Vector2(-24.4f, Floor + 2.4f), new Vector2(-24.3f, Floor), new Vector2(24.3f, Floor), new Vector2(24.4f, Floor + 2.4f), new Vector2(36.3f, Floor + 2.4f), new Vector2(36.4f, Floor + 4.8f), new Vector2(50f, Floor + 7.2f), new Vector2(62f, Floor + 7.2f) }, new[] { stone, hewn }, (r, e) => e == 5 ? 1 : 0, 1f));
             // Square piers far back, and a flat roof on them, cut out of the same rock.
@@ -478,9 +507,9 @@ namespace StarGyre
             {
                 float a = Mathf.PI * (0.05f + 0.9f * i / 45f), r = 19f + 3f * Hash(i, 62);
                 var at = new Vector3(Mathf.Cos(a) * r, Floor - 2f + 0.7f * Hash(i, 63), -Mathf.Sin(a) * 9f - 1f);
-                flames.Tube(new[] { at, at + Vector3.up * 0.5f, at + Vector3.up * 1.8f }, new[] { 0.24f, 0.36f, 0f }, 6);
+                flames.Tube(new[] { at, at + Vector3.up * 0.5f, at + Vector3.up * 1.4f }, new[] { 0.1f, 0.21f, 0f }, 7);
             }
-            Relief(end, flames.Done("prow lamps"), new[] { warm[3] }, Vector3.up);
+            Relief(end, flames.Done("prow lamps"), new[] { warm[2] }, Vector3.up);
             lights.Add(Flare(end, new Vector3(0f, Floor + 2f, -11f), new Vector3(66f, 30f, 1f)));
             return end;
         }
@@ -521,6 +550,7 @@ namespace StarGyre
                         OilLamp(c, niche + Vector3.down * 1.2f, 2f);
                     }
             }
+            lamps.Clear();
             Raised(c.Done("stone door", bone), g);
             Portal(g);
         }

@@ -310,12 +310,8 @@ namespace StarGyre
             Transform end = Node("The Reservoir", Vector3.zero);
             end.localScale = Vector3.one * 0.6f;
             Material[] tone = Tones(6, 0.04f, 0.52f);
-            var ice = new Material[7];
-            for (int i = 0; i < ice.Length; i++)
-            {
-                float u = i / (ice.Length - 1f);
-                ice[i] = Distant(t => Color.Lerp(Color.Lerp(t.Fog, t.Rock, 0.2f), Color.Lerp(t.Rock, Color.white, 0.4f) * 0.98f, u));
-            }
+            Material ice = Ramp(t => t.Fog * 0.6f, t => Color.Lerp(t.Fog, new Color(0.05f, 0.2f, 0.26f), 0.7f), t => Color.Lerp(t.Fog, new Color(0.13f, 0.4f, 0.46f), 0.8f),
+                t => Color.Lerp(t.Rock, new Color(0.3f, 0.62f, 0.66f), 0.6f) * 0.85f, t => Color.Lerp(t.Rock, new Color(0.62f, 0.88f, 0.9f), 0.7f) * 0.92f);
             const float r = 25f, up = 9f;
             const int around = 44, high = 22;
             float Tear(float y) => (y - up < 15f ? 5.5f + 4.5f * Mathf.Exp(-(y - up + 7f) * (y - up + 7f) / 90f) : 5.5f * Mathf.InverseLerp(22f, 15f, y - up)) + 1.6f * (Hash((int)(y * 0.7f + 60f), 100) - 0.5f);
@@ -348,33 +344,66 @@ namespace StarGyre
                 for (int i = 0; i < 6; i++) tank.Box(new Vector3(s * (34f + i * 8f), 10f, 4f), new Vector3(2.2f, 110f, 3f)).Box(new Vector3(s * (38f + i * 8f), -8f + 13f * (i % 3), 4.5f), new Vector3(6f, 1.4f, 2f));
             }
             Modelling.Relief(end, tank.Done("reservoir"), tone, new Vector3(-0.5f, 0.6f, -0.5f), 0.06f);
-            // The leap of it: thick at the seam, over and out, and down in a fan to the floor, with spray set in spines along its crest.
-            for (int i = 0; i < 46; i++)
+            // The leap of it: ropes and curtains, thick at the seam, over and out, and down in a fan to the floor; spines of spray along its crest.
+            var crack = new Sculpt();
+            for (int i = 0; i < 40; i++)
             {
-                float side = (Hash(i, 102) - 0.5f) * 2f, from = up - 13f + 26f * Hash(i, 103), reach = 8f + 27f * Mathf.Abs(side) + 5f * Hash(i, 104), w = 1.1f + 1.7f * Hash(i, 105);
-                var p = new Vector3[9];
-                var q = new float[9];
-                for (int k = 0; k < 9; k++)
+                const int cuts = 15;
+                float side = (i + 0.5f) / 20f - 1f + 0.06f * (Hash(i, 102) - 0.5f), from = up - 13f + 26f * Hash(i, 103) * (1f - 0.75f * side * side), reach = 6f + 25f * Mathf.Abs(side) + 7f * Hash(i, 104), w = 0.7f + 2f * Hash(i, 105) * Hash(i, 109), deep = 4f * Hash(i, 106);
+                var p = new Vector3[cuts];
+                var q = new float[cuts];
+                for (int k = 0; k < cuts; k++)
                 {
-                    float v = k / 8f;
-                    p[k] = new Vector3(2f + side * (4f + reach * v), Mathf.Lerp(from, -30f, v * v) + 5f * v * (1f - v), -9f - 7f * v - 2f * Hash(i, 106));
-                    q[k] = w * (0.75f + 1.2f * v) * (k % 2 == 0 ? 1.1f : 0.9f);
+                    float v = k / (cuts - 1f);
+                    p[k] = new Vector3(2f + side * (4f + reach * v) + 0.5f * Mathf.Sin(v * 9f + i * 2f), Mathf.Lerp(from, -30f, v * v) + 7f * v * (1f - v), -8f - 7f * v - deep);
+                    // Set in rolls, as it slowed.
+                    q[k] = w * (0.8f + 1.3f * v) * (1f + 0.2f * Mathf.Sin(k * 1.9f + i));
                 }
-                flood.Tube(p, q, 8);
+                flood.Tube(p, q, 10);
+                if (i % 2 == 1) continue;
+                // Cracks across the front of it, dark, each running out thin.
+                for (int c = 0; c < 3; c++)
+                {
+                    float along = 2f + 10f * Hash(c, i + 113), lean = Hash(c, i + 116) * 1.6f - 0.8f, run = Hash(c, i + 119) < 0.5f ? 0.22f : -0.22f;
+                    for (int k = 0; k < 6; k++)
+                    {
+                        float next = lean + run * (0.3f + 1.4f * Hash(k, i + c + 122)), on = along + 0.5f * (Hash(k, i + c + 128) - 0.3f);
+                        if (Mathf.Abs(next) > 1.2f || on > cuts - 2f) break;
+                        crack.Beam(Front(along, lean), Front(on, next), 0.28f - 0.04f * k);
+                        lean = next;
+                        along = on;
+                    }
+                }
+                Vector3 Front(float k, float a)
+                {
+                    int n = Mathf.Min((int)k, cuts - 2);
+                    float w2 = Mathf.Lerp(q[n], q[n + 1], k - n);
+                    return Vector3.Lerp(p[n], p[n + 1], k - n) + new Vector3(Mathf.Sin(a) * w2, 0f, -Mathf.Cos(a) * w2);
+                }
             }
             for (int i = 0; i < 24; i++)
             {
-                float side = (i / 23f - 0.5f) * 2f, y = up + 9f - 16f * side * side;
+                float side = (i / 23f - 0.5f) * 2f + 0.12f * (Hash(i, 134) - 0.5f), y = up + 9f - 16f * side * side, tall = 0.35f + 0.9f * Hash(i, 135);
                 var foot = new Vector3(2f + side * 13f, y - 3f, -14f);
-                flood.Tube(new[] { foot, foot + new Vector3(side * 3f, 3f, -1f), foot + new Vector3(side * (6f + 6f * Hash(i, 107)), 5f + 7f * Hash(i, 108), -2f) }, new[] { 1.1f, 0.55f, 0f }, 6);
+                flood.Tube(new[] { foot, foot + new Vector3(side * 4f, 3f, -1f) * tall, foot + new Vector3(side * (9f + 8f * Hash(i, 107)), 4f + 5f * Hash(i, 108), -2f) * tall }, new[] { 1.3f * tall, 0.6f * tall, 0f }, 6);
             }
-            Modelling.Relief(end, flood.Done("reservoir flood"), ice, new Vector3(-0.35f, 0.75f, -0.35f), 0.02f);
-            var inner = new MeshKit();
-            for (int j = 0; j < 14; j++) { float y0 = up - 21f + j * 3f, y1 = y0 + 3f; inner.Quad(new Vector3(2f - Tear(y0) - 1f, y0, -4f), new Vector3(2f + Tear(y0) + 1f, y0, -4f), new Vector3(2f + Tear(y1) + 1f, y1, -4f), new Vector3(2f - Tear(y1) - 1f, y1, -4f), Vector3.back); }
-            MeshKit.Child(end, "Lit Ice", inner.Build("reservoir heart"), Distant(t => Color.Lerp(t.Rock, new Color(0.75f, 1f, 1f), 0.5f) * 1.1f), Vector3.zero, Vector3.zero);
+            Mesh leap = flood.Done("reservoir flood");
+            Modelling.Smooth(leap);
+            Vector3 sun = new Vector3(-0.4f, 0.8f, -0.4f).normalized;
+            Modelling.Shade(end, leap, ice, (p, n) =>
+            {
+                // Pale where it faces up, deep where it is thick; near the seam the light behind it comes through its thin edges.
+                float x = (p.x - 2f) / 15f, y = (p.y - up + 3f) / 20f, thin = 1f - Mathf.Abs(n.z), through = Mathf.Exp(-x * x - y * y);
+                float cloud = Modelling.Noise(new Vector3(p.x * 0.16f, p.y * 0.07f, p.z * 0.16f), 41f), vein = 1f - Mathf.Clamp01(Mathf.Abs(Modelling.Noise(p * 0.21f, 63f)) * 9f);
+                return 0.16f + 0.62f * Mathf.Pow(Mathf.Max(0f, Vector3.Dot(n, sun)), 1.6f) + through * (0.24f + 0.42f * thin * thin) + 0.26f * cloud + 0.12f * vein - 0.12f * Mathf.InverseLerp(-6f, -30f, p.y);
+            });
+            MeshKit.Child(end, "Cracks", crack.Done("reservoir cracks"), Distant(t => Color.Lerp(t.Fog, new Color(0.03f, 0.17f, 0.23f), 0.75f)), Vector3.zero, Vector3.zero);
+            // What is left inside, with the lamps of the place behind it: bright low in the seam, blue and dark above.
+            Mesh inner = Modelling.Sheet("reservoir heart", 10, 28, (i, j) => { float y = up - 21f + j * 1.5f, half = Tear(y) + 1f; return new Vector3(2f + (i / 5f - 1f) * half, y, -4f); }, Vector3.back);
+            Modelling.Shade(end, inner, ice, (p, n) => 0.85f * Mathf.Exp(-(p.y - up + 6f) * (p.y - up + 6f) / 130f) * (0.75f + 0.8f * Modelling.Noise(new Vector3(p.x * 0.4f, p.y * 0.13f, 0f), 17f)) + 0.12f);
             var light = new Veil(Making, end);
             veils.Add(light);
-            light.Glow(new Vector3(2f, up, -16f), new Vector3(46f, 64f, 1f), t => Color.Lerp(t.Rock, new Color(0.6f, 1f, 1f), 0.5f) * 0.2f);
+            light.Glow(new Vector3(2f, up - 5f, -18f), new Vector3(44f, 52f, 1f), t => new Color(0.3f, 0.72f, 0.78f) * 0.16f);
             return end;
         }
 

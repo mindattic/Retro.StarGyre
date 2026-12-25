@@ -24,7 +24,7 @@ namespace StarGyre
                 Look = t =>
                 {
                     t.Rock = new Color(0.4f, 0.45f, 0.5f); t.Accent = new Color(0.62f, 0.88f, 1f);
-                    t.Fog = new Color(0.085f, 0.12f, 0.15f); t.Background = new Color(0.025f, 0.037f, 0.055f);
+                    t.Fog = new Color(0.12f, 0.17f, 0.205f); t.Background = new Color(0.04f, 0.06f, 0.082f);
                     t.FogStart = 28f; t.FogEnd = 160f;
                 },
                 Air = new Surrounds.Place { Banks = 40, Thick = 0.3f, Size = 32f, Tint = 0.2f, Pale = 0.2f, From = 190f, To = 350f },
@@ -47,13 +47,14 @@ namespace StarGyre
         sealed class Plume { public Item It; public Transform T; public MeshRenderer R; public Vector3 From, Go; public float Big, Rate, Seed, Strength; public Plate Of; }
         /// <summary>Armour plate on its hoist: up in the air, down into the water, and up again black.</summary>
         sealed class Plate { public Item It; public Transform T; public MeshRenderer R, Glow; public Vector3 At; public float Seed, Steam; }
-        sealed class Run { public Item It; public MeshRenderer R, Glow; public Transform Pot; public float Seed, Side; }
+        sealed class Run { public Item It; public MeshRenderer R, Glow, Fall; public Transform Pot; public Transform[] Sparks; public Vector3 At; public float Seed, Side; }
 
         readonly List<Plume> plumes = new List<Plume>();
         readonly List<Plate> plates = new List<Plate>();
         readonly List<Run> runs = new List<Run>();
         readonly List<Item> ash = new List<Item>();
-        Material stone, damp, metal, water, glint, ember2, cinder, clinker, live;
+        Material stone, damp, metal, water, glint, ember2, cinder, clinker, live, scale, seared, poured;
+        MaterialPropertyBlock block;
         MeshRenderer moon, crownGlow, slopeGlow;
         readonly List<MeshRenderer> columns = new List<MeshRenderer>();
 
@@ -95,8 +96,10 @@ namespace StarGyre
                 float down = Ease(1.4f, 3.4f, t) * Ease(6.8f, 5f, t), heat = t < 2.6f ? Ease(0f, 0.8f, t) : Mathf.Exp(-1.1f * (t - 2.6f)) * Ease(7.9f, 7f, t);
                 p.T.localPosition = p.At + Vector3.down * (14f * down);
                 p.T.localRotation = Quaternion.Euler(2f * Mathf.Sin(Clock * 0.9f + p.Seed) * (1f - down), 0f, 0f);
-                p.Steam = Ease(2.4f, 3f, t) * Ease(7.6f, 5.2f, t);
-                Color c = Color.Lerp(p.It.Home.Seen.Rock * 0.12f, new Color(1f, 0.3f, 0.09f) * 1.2f, heat);
+                p.Steam = Ease(1.9f, 2.4f, t) * Ease(7.9f, 6.2f, t);
+                // Yellow in the middle while it is new, red as it dies, and the black comes in from the edges.
+                Color c = Color.Lerp(new Color(0.55f, 0.16f, 0.1f), Color.white, heat) * 1.25f;
+                c.a = Ease(0f, 0.55f, heat);
                 Look.Fade(p.R, c, Color.black, 0.999f);
                 Look.Fade(p.Glow, new Color(1f, 0.36f, 0.12f) * (0.32f * heat * seen), Color.black, 0.999f);
             }
@@ -117,7 +120,19 @@ namespace StarGyre
                 float tip = Ease(0.8f, 3f, t) * Ease(7.4f, 5.6f, t), hot = Ease(2f, 3.4f, t) * Mathf.Exp(-0.35f * Mathf.Max(0f, t - 5f));
                 r.Pot.localRotation = Quaternion.Euler(0f, 0f, r.Side * 74f * tip);
                 Color c = r.It.Home.Seen.Accent;
-                Look.Fade(r.R, Color.Lerp(c * new Color(0.34f, 0.12f, 0.08f), Color.Lerp(c, Color.white, 0.12f) * 1.3f, hot), Color.black, 0.999f);
+                // The crust stays black: what changes is the fire in its cracks.
+                block ??= new MaterialPropertyBlock();
+                block.SetColor(LightId, new Color(1f, 0.42f, 0.12f) * (0.35f + 1.5f * hot));
+                r.R.SetPropertyBlock(block);
+                float pours = Ease(1.7f, 2.4f, t) * Ease(6.8f, 5.9f, t);
+                r.Fall.enabled = pours > 0.02f;
+                r.Fall.transform.localScale = new Vector3(pours, 1f, pours);
+                for (int k = 0; k < r.Sparks.Length; k++)
+                {
+                    float age = Mathf.Repeat(Clock * 1.1f + k * 0.618f, 1f), lane = Hash(k, 341) - 0.5f;
+                    r.Sparks[k].localPosition = r.At + new Vector3(-r.Side * (1f + 4f * Hash(k, 340)) * age, (4f + 5f * Hash(k, 342)) * age - 12f * age * age, 7f * lane * age);
+                    r.Sparks[k].localScale = Vector3.one * (0.24f * pours * (1f - age));
+                }
                 Look.Fade(r.Glow, c * ((0.1f + 0.4f * hot) * seen), Color.black, 0.999f);
             }
             foreach (Item it in ash) it.T.localPosition += new Vector3(0.9f * Mathf.Sin(Clock * 1.3f + it.Pos.x), 0.7f * Mathf.Sin(Clock * 0.8f + it.Pos.x * 2f), 0f);
@@ -161,10 +176,13 @@ namespace StarGyre
 
         void Quench()
         {
-            stone = Solid(t => t.Rock * 0.36f, 0.05f, Surface.Stone, 12f);
-            damp = Solid(t => Color.Lerp(t.Rock * 0.24f, t.Background, 0.35f), 0.05f, Surface.Stone, 9f);
-            metal = Solid(t => Color.Lerp(t.Rock, t.Fog, 0.3f) * 0.34f, 0.05f, Surface.Plate, 7f);
-            water = Solid(t => Color.Lerp(t.Background, t.Accent, 0.1f), 0.4f);
+            stone = Solid(t => t.Rock * 0.52f, 0.07f, Surface.Stone, 12f);
+            damp = Solid(t => Color.Lerp(t.Rock * 0.38f, t.Background, 0.25f), 0.06f, Surface.Stone, 9f);
+            metal = Solid(t => Color.Lerp(t.Rock, t.Fog, 0.2f) * 0.5f, 0.05f, Surface.Plate, 7f);
+            water = Solid(t => Color.Lerp(t.Background, t.Accent, 0.16f), 0.4f);
+            scale = Solid(t => Color.Lerp(t.Rock * 0.3f, new Color(0.13f, 0.1f, 0.1f), 0.5f), 0.05f, Surface.Plate, 5f);
+            seared = Look.Cloud(Color.white, false);
+            seared.SetTexture("_BaseMap", Texture2D.whiteTexture);
             glint = Shine(t => t.Accent * 1.3f);
             for (int s = -1; s <= 1; s += 2)
             {
@@ -238,19 +256,51 @@ namespace StarGyre
             for (int e = -1; e <= 1; e += 2) h.Bar(metal, 17.2f, 17f, e * 2.8f, 17.2f, 0.2f, e * 2.8f, 0.16f).Box(metal, 17.2f, -0.2f, e * 2.8f, 0.9f, 1.1f, 0.7f);
             h.On(hang);
             Weld(hang);
-            // The plate: slightly dished, with holes cut for her ports.
-            var p = new Sculpt();
-            for (int k = 0; k < 5; k++)
-                for (int j = 0; j < 3; j++)
+            // The plate: as thick as a hand is long, bowed to her side, stiffened on the face you see. The heat lies over it.
+            const int wide = 10, tall = 8;
+            Vector3 P(int k, int j, float up)
+            {
+                float u = k * 2f / wide - 1f, v = j * 2f / tall - 1f, trim = 1f - 0.2f * Mathf.Pow(Mathf.Abs(v), 5f);
+                return c.At(16.9f + 1.5f * u * u + 0.35f * v * v - up, -4.9f + 3.7f * v * (1f - 0.12f * Mathf.Pow(Mathf.Abs(u), 5f)), 4.9f * u * trim);
+            }
+            Sculpt p = new Sculpt(), ribs = new Sculpt();
+            var fire = new List<Vector3>();
+            var tint = new List<Color>();
+            var tris = new List<int>();
+            for (int j = 0; j <= tall; j++)
+                for (int k = 0; k <= wide; k++)
                 {
-                    if (k == 2 && j == 1) continue;
-                    float z = -3.6f + 1.8f * k, y = -1f - 2.3f * j, o0 = 0.05f * (z - 0.9f) * (z - 0.9f), o1 = 0.05f * (z + 0.9f) * (z + 0.9f);
-                    p.Sheet(c.At(17.2f + o0, y, z - 0.9f), c.At(17.2f + o1, y, z + 0.9f), c.At(17.2f + o1, y - 2.3f, z + 0.9f), c.At(17.2f + o0, y - 2.3f, z - 0.9f));
+                    float u = k * 2f / wide - 1f, v = j * 2f / tall - 1f, hot = Mathf.Clamp01(1.12f - Mathf.Sqrt(u * u * 0.95f + v * v) - 0.16f * Hash(k * 11 + j, i + 330));
+                    fire.Add(P(k, j, 0.07f));
+                    Color at = Color.Lerp(new Color(0.42f, 0.03f, 0.01f), new Color(1f, 0.3f, 0.06f), Ease(0.05f, 0.5f, hot));
+                    at = Color.Lerp(at, new Color(1f, 0.68f, 0.26f), Ease(0.5f, 1f, hot));
+                    at.a = Ease(0f, 0.38f, hot);
+                    tint.Add(at);
+                    if (k == wide || j == tall) continue;
+                    int n = j * (wide + 1) + k;
+                    tris.AddRange(new[] { n, n + 1, n + wide + 2, n, n + wide + 2, n + wide + 1 });
+                    p.Face(P(k, j, 0f), P(k + 1, j, 0f), P(k + 1, j + 1, 0f), P(k, j + 1, 0f), new Vector3(-side, 0f, 0f));
+                    p.Face(P(k, j, -0.9f), P(k + 1, j, -0.9f), P(k + 1, j + 1, -0.9f), P(k, j + 1, -0.9f), new Vector3(side, 0f, 0f));
                 }
-            var one = new Plate { T = hang, Seed = i * 3.1f, R = MeshKit.Child(hang, "Plate", p.Done("armour plate"), glint, Vector3.zero, Vector3.zero).GetComponent<MeshRenderer>() };
+            for (int k = 0; k < wide; k++) foreach (int j in new[] { 0, tall }) p.Face(P(k, j, 0f), P(k + 1, j, 0f), P(k + 1, j, -0.9f), P(k, j, -0.9f), new Vector3(0f, j == 0 ? -1f : 1f, 0f));
+            for (int j = 0; j < tall; j++) foreach (int k in new[] { 0, wide }) p.Face(P(k, j, 0f), P(k, j + 1, 0f), P(k, j + 1, -0.9f), P(k, j, -0.9f), new Vector3(0f, 0f, k == 0 ? -1f : 1f));
+            foreach (int k in new[] { 2, 5, 8 }) for (int j = 0; j < tall; j++) ribs.Beam(P(k, j, 0.25f), P(k, j + 1, 0.25f), 0.42f);
+            foreach (int j in new[] { 2, 6 }) for (int k = 0; k < wide; k++) ribs.Beam(P(k, j, 0.2f), P(k + 1, j, 0.2f), 0.34f);
+            for (int e = 0; e < 2; e++) ribs.Lump(P(2 + 6 * e, tall, -0.4f), new Vector3(0.5f, 0.9f, 0.7f), Quaternion.identity, 0f, 8, 5);
+            MeshKit.Child(hang, "Plate", p.Done("armour plate"), scale, Vector3.zero, Vector3.zero);
+            MeshKit.Child(hang, "Ribs", ribs.Done("plate ribs"), scale, Vector3.zero, Vector3.zero);
+            var heat = new Mesh { name = "plate heat" };
+            heat.SetVertices(fire);
+            heat.SetColors(tint);
+            heat.SetUVs(0, new Vector2[fire.Count]);
+            heat.SetTriangles(tris, 0);
+            heat.RecalculateNormals();
+            heat.RecalculateBounds();
+            var one = new Plate { T = hang, Seed = i * 3.1f, R = MeshKit.Child(hang, "Heat", heat, seared, Vector3.zero, Vector3.zero).GetComponent<MeshRenderer>() };
             one.Glow = Halo(hang, "Glow", c.At(16.6f, -4.4f, -1f), 17f, 15f);
             one.It = Aim(Stream(t, new Vector3(0f, 0f, Back + (i + 0.5f) * Span / 10f)));
-            Smoke(one.It, t, c.At(17.4f, Bed + 1f, -1f), new Vector3(side * 3f, 15f, 0f), 6f, 0.34f, 0.6f, 5, one);
+            Smoke(one.It, t, c.At(17.4f, Bed + 1f, -1f), new Vector3(side * 3f, 15f, 0f), 8f, 0.3f, 0.85f, 5, one);
+            Smoke(one.It, t, c.At(16f, Bed + 1.4f, -1f), new Vector3(-side * 3f, 3f, -2f), 5f, 0.5f, 0.7f, 3, one);
             plates.Add(one);
         }
 
@@ -337,7 +387,7 @@ namespace StarGyre
             {
                 float a = 0.35f + 0.3f * i, r = 21f + 5f * Hash(i, 233);
                 var top = new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, -16.4f);
-                c.Of(ember2).Tube(new[] { top, top + new Vector3(0.4f, -2.4f, -0.2f), top + new Vector3(0.1f, -5.5f, 0.2f) }, new[] { 0.5f, 0.4f, 0f }, 6, 0.5f);
+                c.Of(live).Tube(new[] { top, top + new Vector3(0.4f, -2.4f, -0.2f), top + new Vector3(0.1f, -5.5f, 0.2f) }, new[] { 0.5f, 0.4f, 0f }, 6, 0.5f);
             }
             c.On(g);
             Weld(g);
@@ -353,6 +403,7 @@ namespace StarGyre
             Material pale = Solid(t => Color.Lerp(t.Rock, new Color(0.55f, 0.46f, 0.36f), 0.4f) * 0.4f, 0.05f, Surface.Sand, 14f);
             live = Molten(0.72f, 7f, 0.9f);
             Material bright = Molten(0.45f, 5f, 1.6f);
+            poured = Molten(0.2f, 4f, 1.9f);
             metal = Solid(t => Color.Lerp(t.Rock, t.Background, 0.3f) * 0.34f, 0.04f, Surface.Plate, 6f);
             stone = Solid(t => Color.Lerp(t.Rock, new Color(0.42f, 0.2f, 0.14f), 0.5f) * 0.36f, 0.04f, Surface.Stone, 8f);
             ember2 = Shine(t => t.Accent * 1.2f);
@@ -423,22 +474,40 @@ namespace StarGyre
             var p = new Sculpt();
             p.Lathe(new[] { new Vector2(0f, -2f), new Vector2(1.5f, -1.7f), new Vector2(2.7f, 1.4f), new Vector2(3f, 1.5f), new Vector2(3f, 1.9f), new Vector2(2.5f, 1.9f), new Vector2(1.4f, -1.2f) }, 16, Vector3.zero, Quaternion.identity);
             MeshKit.Child(pot, "Pot", p.Done("slag pot"), metal, Vector3.zero, Vector3.zero);
-            // The run: a tongue that widens as it goes, lying on the slope, with fingers at its foot.
-            var tongue = new Sculpt();
-            for (int f = -1; f <= 1; f++)
+            // The run: it has built itself banks on the way down the slope, and goes between them under a broken crust.
+            Sculpt bank = new Sculpt(), fire = new Sculpt();
+            Vector2[] slope = { new Vector2(31f, -3f), new Vector2(28f, -3.7f), new Vector2(25.6f, -5.2f), new Vector2(23f, -9f), new Vector2(20.9f, -12.4f), new Vector2(19.4f, -15f) };
+            for (int f = 0; f < 3; f++)
             {
-                var line = new Vector3[8];
-                var fat = new float[8];
-                for (int k = 0; k < 8; k++)
+                // One stream as far as the brow, then two or three fingers, none of them the same length.
+                const int steps = 14;
+                float from = f == 0 ? 0f : 0.34f, to = f == 0 ? 1f : 0.62f + 0.36f * Hash(i, f + 350), aim = f == 0 ? 0f : f == 1 ? 5.5f : -5f;
+                var line = new[] { -3.2f, -1.9f, -1.25f, -0.95f, 0f, 0.95f, 1.25f, 1.9f, 3.2f };
+                var lift = new[] { -4.5f, 0.2f, 0.75f, 0.25f, 0.42f, 0.25f, 0.75f, 0.2f, -4.5f };
+                Vector3 Q(int k, int j)
                 {
-                    float u = k / 7f;
-                    line[k] = c.At(Mathf.Lerp(31.4f, 19.6f, Mathf.Pow(u, 0.8f)), Mathf.Lerp(rail + 0.6f, -12.4f + 1.5f * Hash(i, f + 281), u), f * 3.4f * u * u + 0.7f * Mathf.Sin(k * 1.7f + i + f));
-                    fat[k] = k == 7 ? 0f : 0.7f + 0.8f * u;
+                    float u = Mathf.Lerp(from, to, k / (float)steps), at = u * (slope.Length - 1.001f), own = k / (float)steps;
+                    int n = (int)at;
+                    Vector2 a = slope[n], b = slope[n + 1], p2 = Vector2.Lerp(a, b, at - n), way = (b - a).normalized, up = new Vector2(way.y, -way.x);
+                    float w = (f == 0 ? 1.15f : 0.8f) * (0.65f + 0.6f * Hash(k, i * 3 + f + 351)) * (k == steps ? 0.3f : 1f), z = aim * own * (0.5f + 0.5f * own) + 1.3f * Mathf.Sin(u * 8f + i * 2f + f) * u;
+                    p2 += up * (lift[j] * (j == 0 || j == 8 ? 1f : 0.7f + 0.6f * Hash(k * 9 + j, i + 352)));
+                    return c.At(p2.x, p2.y, z + line[j] * w);
                 }
-                tongue.Tube(line, fat, 7);
+                for (int k = 0; k < steps; k++)
+                    for (int j = 0; j < 8; j++)
+                    {
+                        bool hot = j > 2 && j < 5 && (k < steps - 1) && Hash(k * 5 + f, i + 353) > 0.1f;
+                        (hot ? fire : bank).Face(Q(k, j), Q(k, j + 1), Q(k + 1, j + 1), Q(k + 1, j), new Vector3(-side, 0.7f, (j - 3.5f) * 0.5f));
+                    }
+                bank.Lump(Q(steps, 4), new Vector3(1.3f, 1.1f, 1.8f), Quaternion.Euler(0f, 40f * f, 0f), 0.25f, 9, 6);
             }
-            var one = new Run { Pot = pot, Side = side, Seed = i * 3.7f, R = MeshKit.Child(t, "Run", tongue.Done("slag run"), ember2, Vector3.zero, Vector3.zero).GetComponent<MeshRenderer>() };
-            one.Glow = Halo(t, "Glow", c.At(23f, -1f, -3f), 30f, 34f);
+            MeshKit.Child(t, "Banks", bank.Done("slag banks"), clinker, Vector3.zero, Vector3.zero);
+            var pour = new Sculpt();
+            pour.Tube(new[] { Vector3.zero, new Vector3(-side * 0.3f, -3f, 0.2f), new Vector3(-side * 0.1f, -7f, -0.2f), new Vector3(0f, -14.6f, 0f) }, new[] { 0.95f, 0.6f, 0.42f, 0.7f }, 8);
+            var one = new Run { Pot = pot, Side = side, Seed = i * 3.7f, At = c.At(29.8f, -2.4f, 0f), Sparks = new Transform[9], R = MeshKit.Child(t, "Run", fire.Done("slag run"), live, Vector3.zero, Vector3.zero).GetComponent<MeshRenderer>() };
+            one.Fall = MeshKit.Child(t, "Pour", pour.Done("slag pour"), poured, c.At(29.8f, rail + 0.4f, 0f), Vector3.zero).GetComponent<MeshRenderer>();
+            for (int k = 0; k < one.Sparks.Length; k++) one.Sparks[k] = Part(t, "Spark", MeshKit.Octa(0.5f, 0.5f, 0.5f), ember2, one.At, Vector3.zero, Vector3.zero);
+            one.Glow = Halo(t, "Glow", c.At(25f, -5f, -4f), 34f, 26f);
             one.It = Aim(Stream(t, new Vector3(0f, 0f, Back + (i + 0.5f) * Span / 8f)));
             runs.Add(one);
             Smoke(one.It, t, c.At(27f, 4f, -1f), new Vector3(5f, 17f, 0f), 7f, 0.12f, 0.4f, 3);
@@ -504,29 +573,37 @@ namespace StarGyre
             for (int i = 0; i < across; i++)
                 for (int k = 0; k < up; k++) body.Face(P(i, k), P(i + 1, k), P(i + 1, k + 1), P(i, k + 1), new Vector3(0f, 0.4f, -1f));
             Shaded(on, "Mountain", body.Done("slag mountain"), tone, new Vector3(-0.7f, 0.55f, -0.45f), -0.04f);
-            // Three runs from the crown, forking on the way down.
-            Sculpt hotRun = new Sculpt(), rim = new Sculpt();
-            void Flow(float x0, float v0, float x1, float v1, float wide, int seed)
+            // Runs from the crown. No two are alike: they wander, swell, pinch out, and darken as they go down.
+            var heat = new[] { fresh, Distant(t => t.Accent * 1.05f), Distant(t => t.Accent * new Color(0.72f, 0.42f, 0.3f)), old };
+            var runs3 = new[] { new Sculpt(), new Sculpt(), new Sculpt(), new Sculpt() };
+            Sculpt bank = new Sculpt(), raft = new Sculpt();
+            void Flow(float x0, float v0, float x1, float v1, float wide, float cool, int seed)
             {
-                Vector3 last = Vector3.zero;
-                float lastWide = 0f;
-                for (int k = 0; k <= 9; k++)
+                const int steps = 30;
+                Vector3 At(int k, float e)
                 {
-                    float u = k / 9f, x = Mathf.Lerp(x0, x1, u) + 1.8f * Mathf.Sin(k * 1.5f + seed) * u, v = Mathf.Lerp(v0, v1, u), w = wide * (0.5f + 0.7f * u) * (0.8f + 0.4f * Hash(k, seed + 320));
-                    var at = new Vector3(x, -28f + High(x) * v, -15f * (1f - v) - 5.4f);
-                    if (k > 0)
-                    {
-                        var a = new Vector3(lastWide, 0f, 0f); var b = new Vector3(w, 0f, 0f); Vector3 back = Vector3.forward * 0.4f;
-                        hotRun.Face(last - a, last + a, at + b, at - b, Vector3.back);
-                        rim.Face(last - a * 1.8f + back, last + a * 1.8f + back, at + b * 1.8f + back, at - b * 1.8f + back, Vector3.back);
-                    }
-                    last = at; lastWide = w;
+                    float u = k / (float)steps, v = Mathf.Lerp(v0, v1, u) - 0.012f * Hash(k, seed + 321), swell = 0.5f + 0.5f * Mathf.Sin(u * 11f + seed * 2.1f);
+                    float x = Mathf.Lerp(x0, x1, u * (0.55f + 0.45f * u)) + (3.4f * Mathf.Sin(u * 6f + seed) + 1.2f * Mathf.Sin(u * 15f + seed * 3f)) * Mathf.Min(1f, u * 2.5f);
+                    float w = wide * (0.25f + 1.5f * swell * swell + 0.7f * u) * (0.7f + 0.6f * Hash(k * 3 + (e < 0f ? 1 : 0), seed + 320)) * Ease(1f, 0.86f, u);
+                    return new Vector3(x + e * w, -28f + High(x) * v, -15f * (1f - v) - 5.4f);
+                }
+                for (int k = 0; k < steps; k++)
+                {
+                    float u = k / (float)steps;
+                    Vector3 back = Vector3.forward * 0.4f;
+                    bank.Face(At(k, -2.1f) + back, At(k, 2.1f) + back, At(k + 1, 2.1f) + back, At(k + 1, -2.1f) + back, Vector3.back);
+                    int glow = Mathf.Clamp((int)(4f * (cool + (1f - cool) * u) + 1.1f * (Hash(k / 2, seed + 322) - 0.5f)), 0, 3);
+                    runs3[Mathf.Min(3, glow + 1)].Face(At(k, -1f), At(k, 1f), At(k + 1, 1f), At(k + 1, -1f), Vector3.back);
+                    if (Hash(k, seed + 323) > 0.2f) runs3[glow].Face(At(k, -0.45f) + Vector3.back * 0.3f, At(k, 0.5f) + Vector3.back * 0.3f, At(k + 1, 0.45f) + Vector3.back * 0.3f, At(k + 1, -0.5f) + Vector3.back * 0.3f, Vector3.back);
+                    // Crust that has set on it and is riding down.
+                    if (Hash(k, seed + 324) > 0.62f) raft.Lump(At(k, 1.2f * (Hash(k, seed + 325) - 0.5f)) + Vector3.back * 0.5f, new Vector3(0.5f + 0.9f * wide * Hash(k, seed + 326), 0.5f, 0.2f), Quaternion.Euler(0f, 0f, 50f * (Hash(k, seed + 327) - 0.5f)), 0.25f, 7, 4);
                 }
             }
-            Flow(6f, 0.97f, -4f, 0.42f, 0.9f, 1); Flow(-4f, 0.44f, -21f, 0.04f, 1f, 2); Flow(-3f, 0.46f, 6f, 0.1f, 0.7f, 3);
-            Flow(8f, 0.96f, 27f, 0.3f, 0.8f, 4); Flow(27f, 0.32f, 46f, 0.05f, 0.9f, 5); Flow(-66f, 0.95f, -58f, 0.3f, 0.6f, 6);
-            MeshKit.Child(on, "Runs", hotRun.Done("mountain runs"), fresh, Vector3.zero, Vector3.zero);
-            MeshKit.Child(on, "Run Edges", rim.Done("mountain run edges"), old, Vector3.zero, Vector3.zero);
+            Flow(6f, 0.97f, -24f, 0.02f, 1.1f, 0f, 1); Flow(-1f, 0.6f, 9f, 0.16f, 0.65f, 0.35f, 2); Flow(9f, 0.93f, 41f, 0.04f, 0.9f, 0.12f, 4);
+            Flow(24f, 0.5f, 22f, 0.12f, 0.5f, 0.5f, 5); Flow(-66f, 0.95f, -52f, 0.12f, 0.75f, 0.4f, 6); Flow(-14f, 0.36f, -42f, 0.05f, 0.5f, 0.55f, 8);
+            for (int k = 0; k < 4; k++) MeshKit.Child(on, "Runs", runs3[k].Done("mountain runs"), heat[k], Vector3.zero, Vector3.zero);
+            MeshKit.Child(on, "Banks", bank.Done("mountain banks"), tone[0], Vector3.zero, Vector3.zero);
+            MeshKit.Child(on, "Crust", raft.Done("mountain crust"), tone[1], Vector3.zero, Vector3.zero);
             // The tipping boom at the summit, black against the glow, and the trestle that climbs to it.
             var iron = new Sculpt();
             Vector3 top = new Vector3(6f, peak - 28.5f, -6f);

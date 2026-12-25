@@ -96,7 +96,7 @@ namespace StarGyre
         // ---------------------------------------------------------------- the Sea Cave
 
         const float Tide = -20.6f;
-        readonly List<Length> seas = new List<Length>(), surf = new List<Length>();
+        readonly List<Length> seas = new List<Length>();
         readonly List<(Item It, MeshRenderer R, float Late, Vector3 At)> sprays = new List<(Item, MeshRenderer, float, Vector3)>();
         Material sprayed;
 
@@ -170,14 +170,10 @@ namespace StarGyre
             return Done(k.Kits, "cave-roof");
         }
 
-        /// <summary>Water, in long slow swells, with the light ahead lying down the middle of it.</summary>
+        /// <summary>Water, dark, in long slow swells, with the light ahead lying down the middle of it in soft broken pools.</summary>
         void Water(float level, float half, float swell)
         {
-            Material[] mats =
-            {
-                Solid(t => Color.Lerp(t.Background, Sea, 0.55f), 0.35f), Solid(t => Color.Lerp(t.Fog, Sea, 0.6f), 0.4f),
-                Solid(t => Color.Lerp(Color.Lerp(t.Fog, Sea, 0.4f), t.Accent, 0.16f), 0.5f), Solid(t => Color.Lerp(Color.Lerp(t.Fog, Sea, 0.3f), t.Accent, 0.42f), 0.6f)
-            };
+            Material deep = Solid(t => Color.Lerp(Color.Lerp(t.Background, t.Fog, 0.5f), Sea, 0.6f), 0.35f);
             const int lanes = 24, rows = 44;
             Length[] sheet = Loft("Water", Span * 0.5f, rows, r =>
             {
@@ -186,16 +182,33 @@ namespace StarGyre
                 for (int i = 0; i <= lanes; i++)
                 {
                     float x = i / (float)lanes * 2f - 1f, near = 0.4f + 0.6f * Mathf.Abs(x);
-                    o[i] = new Vector2(half * x * near + 0.7f * Mathf.Sin(u * 5f + i * 2.4f) * (1f - x * x), level + swell * (Mathf.Sin(u * 6f + i * 0.35f) + 0.5f * Mathf.Sin(u * 11f - i * 0.8f)));
+                    o[i] = new Vector2(half * x * near, level + swell * (Mathf.Sin(u * 6f + i * 0.35f) + 0.5f * Mathf.Sin(u * 11f - i * 0.8f)));
                 }
                 return o;
-            }, mats, (r, e) =>
-            {
-                float off = Mathf.Abs(e - (lanes - 1) * 0.5f);
-                return off < 1.1f ? 3 : off < 3.2f ? (e % 2 == 0 ? 2 : 1) : off < 7f && e % 3 == 0 ? 1 : 0;
-            }, 1f);
+            }, new[] { deep }, (r, e) => 0, 1f);
             Smooth(sheet);
             seas.AddRange(sheet);
+            // Each pool of light is wider and fainter than the last where the swell has spread it, and small ones glint among them.
+            float over = level + swell * 1.5f + 0.1f;
+            for (int i = 0; i < 20; i++)
+                Pool(i, 20, new Vector3(2.4f * Mathf.Sin(i * 2.4f) + 3f * (Hash(i, 290) - 0.5f), over, 0f), new Vector2(7f + 7f * Hash(i, 291), 13f + 7f * Hash(i, 292)), 0.13f, false);
+            for (int i = 0; i < 28; i++)
+                Pool(i, 28, new Vector3(13f * (Hash(i, 293) - 0.5f) * (0.5f + Hash(i, 294)), over + 0.05f, 0f), new Vector2(1.6f + 2.2f * Hash(i, 295), 0.7f + 0.8f * Hash(i, 296)), 0.3f, false);
+        }
+
+        readonly List<(Item It, MeshRenderer R, float Late, float Strong, bool White)> pools = new List<(Item, MeshRenderer, float, float, bool)>();
+        Material shine;
+
+        /// <summary>A soft patch lying on the water: light, or white water that hides what is under it.</summary>
+        void Pool(int i, int of, Vector3 at, Vector2 size, float strong, bool white)
+        {
+            if (shine == null) shine = Look.Halo(Color.white, 1f);
+            if (sprayed == null) sprayed = Look.Cloud(Color.white, false);
+            Transform t = Node(white ? "Foam" : "Pool", Vector3.zero);
+            // A cloud's card is two across and a halo's one.
+            Transform card = Part(t, "Card", white ? Look.CloudCard(i) : Look.HaloCard, white ? sprayed : shine, Vector3.zero, new Vector3(90f, 0f, 0f), new Vector3(size.x, size.y, 1f) * (white ? 0.5f : 1f));
+            Item it = Aim(Stream(t, new Vector3(at.x, at.y, Back + (i + 0.5f) * Span / of)));
+            pools.Add((it, card.GetComponent<MeshRenderer>(), Hash(i, of + 297), strong, white));
         }
 
         static void Smooth(Length[] pieces)
@@ -205,22 +218,12 @@ namespace StarGyre
             Modelling.Smooth(made);
         }
 
-        /// <summary>A line of white where the water meets the stone on either side, coming and going in width.</summary>
+        /// <summary>White water where the sea meets the stone on either side: loose rafts of it, coming and going.</summary>
         void Foam(float level, float x, float wide)
         {
-            Material white = Solid(t => Color.Lerp(Color.Lerp(t.Fog, Color.white, 0.3f), t.Accent, 0.2f) * 0.8f, 0.4f);
             for (int s = -1; s <= 1; s += 2)
-                for (int line = 0; line < 3; line++)
-                {
-                    float side = s;
-                    int n = line;
-                    surf.AddRange(Loft("Foam", Span * 0.5f, 52, r =>
-                    {
-                        float u = r / 52f * Tunnel.TwoPi, at = x - n * 2.3f * wide + 1.6f * wide * Mathf.Sin(u * 4f + side + n) + 0.6f * wide * Mathf.Sin(u * 11f + n * 2f);
-                        float w = wide * (n == 0 ? 0.55f : 0.16f) * Mathf.Max(0f, 0.6f + 0.6f * Mathf.Sin(u * 7f + n * 2f + side) + 0.3f * Mathf.Sin(u * 17f));
-                        return new[] { new Vector2(side * at - w, level + 0.75f), new Vector2(side * at + w, level + 0.75f) };
-                    }, new[] { white }, (r, e) => 0, 1f));
-                }
+                for (int i = 0; i < 22; i++)
+                    Pool(i, 22, new Vector3(s * (x - 1.2f * wide * Hash(i, s + 300)), level + 0.75f + 0.02f * (i % 3), 0f), new Vector2(wide * (3.4f + 2.6f * Hash(i, s + 303)), 11f + 7f * Hash(i, s + 306)), 0.3f, true);
         }
 
         /// <summary>Where a sea breaks: at gives across, up and how large it goes up.</summary>
@@ -418,7 +421,14 @@ namespace StarGyre
         void Shore()
         {
             foreach (Length l in seas) l.Drift = 5f;            // the swell comes in to meet you
-            foreach (Length l in surf) l.Drift = 0.8f * Mathf.Sin(Clock * 0.6f);
+            foreach (var p in pools)
+            {
+                Theme t = p.It.Home.Seen;
+                float z = p.It.Pos.z, seen = Ease(-14f, 4f, z) * (1f - Ease(80f, 112f, z)), beat = 0.62f + 0.38f * Mathf.Sin(Clock * (p.White ? 0.7f : 1.1f) + p.Late * 40f);
+                Color c = p.White ? Color.Lerp(Color.Lerp(t.Fog, Color.white, 0.22f), t.Accent, 0.2f) : t.Accent * (p.Strong * beat * seen);
+                c.a = p.White ? p.Strong * beat * seen : 1f;
+                Look.Fade(p.R, c, Color.black, 0.999f);
+            }
             foreach (var s in sprays)
             {
                 // A sea breaks: up fast, then blown away and falling.

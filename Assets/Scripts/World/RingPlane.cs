@@ -47,7 +47,7 @@ namespace StarGyre
         {
             var floes = new Mesh[3, 3];
             for (int d = 0; d < 3; d++) for (int k = 0; k < 3; k++) floes[d, k] = Floe(d == 0 ? 9 : d == 1 ? 18 : 30);
-            Mesh hull = Buoy(out Mesh trim), bulb = MeshKit.Octa(0.75f, 1f, 0.75f);
+            Mesh can = Buoy(true, out Mesh canTrim), cone = Buoy(false, out Mesh coneTrim), bulb = new Sculpt().Lathe(new[] { new Vector2(0f, 3.84f), new Vector2(0.18f, 3.86f), new Vector2(0.18f, 4.16f), new Vector2(0f, 4.18f) }, 10, Vector3.zero, Quaternion.identity).Done("buoy-lantern");
             Material steel = Over(Paint(t => Color.Lerp(t.Rock, new Color(0.3f, 0.33f, 0.4f), 0.6f) * 0.7f, 0.1f, Surface.Plate, 6f)), lit = Over(Shine(t => t.Accent * 2.2f));
             var halo = Look.Particle(1f);
             glow = halo;
@@ -73,10 +73,10 @@ namespace StarGyre
                     }
                 for (int side = -1; side <= 1; side += 2)
                 {
-                    Transform b = Part(row, "Buoy", hull, steel, new Vector3(side * 15.6f, side * (i % 2 == 0 ? 1.4f : -1.4f), 0f), new Vector3(0f, 0f, side * -8f), Vector3.one);
-                    Part(b, "Trim", trim, ice[3], Vector3.zero, Vector3.zero, Vector3.one);
-                    Part(b, "Bulb", bulb, lit, new Vector3(0f, 2.5f, 0f), Vector3.zero, Vector3.one);
-                    lamps[i * 2 + (side + 1) / 2] = Part(b, "Halo", Look.HaloCard, halo, new Vector3(0f, 2.5f, 0f), Vector3.zero, Vector3.one);
+                    Transform b = Part(row, "Buoy", side < 0 ? can : cone, steel, new Vector3(side * 15.6f, side * (i % 2 == 0 ? 1.4f : -1.4f), 0f), new Vector3(0f, 0f, side * -8f), Vector3.one);
+                    Part(b, "Trim", side < 0 ? canTrim : coneTrim, ice[3], Vector3.zero, Vector3.zero, Vector3.one);
+                    Part(b, "Bulb", bulb, lit, Vector3.zero, Vector3.zero, Vector3.one);
+                    lamps[i * 2 + (side + 1) / 2] = Part(b, "Halo", Look.HaloCard, halo, new Vector3(0f, 4f, 0f), Vector3.zero, Vector3.one);
                     Grow(b, rows[i], Vector3.one, 0f);
                 }
             }
@@ -114,20 +114,32 @@ namespace StarGyre
             return s.Done("floe");
         }
 
-        static Mesh Buoy(out Mesh trim)
+        /// <summary>A channel buoy: a drum of a float on a ballast stem, over it a lattice tower with a radar reflector, a small lantern and a topmark. can: the mark for one side of the lane, or else the cone for the other.</summary>
+        static Mesh Buoy(bool can, out Mesh trim)
         {
             var s = new Sculpt();
             var g = new Sculpt();
-            s.Lathe(new[] { new Vector2(0f, -1.5f), new Vector2(0.7f, -1f), new Vector2(1f, -0.2f), new Vector2(1f, 0.3f), new Vector2(0.45f, 0.9f), new Vector2(0f, 1f) }, 8, Vector3.zero, Quaternion.identity);
-            s.Tube(new[] { new Vector3(0f, -1.3f, 0f), new Vector3(0f, -3f, 0f), new Vector3(0f, -5.4f, 0f) }, new[] { 0.26f, 0.16f, 0f }, 5);
+            s.Lathe(new[] { new Vector2(0f, -0.95f), new Vector2(1.15f, -0.9f), new Vector2(1.45f, -0.6f), new Vector2(1.45f, -0.16f) }, 18, Vector3.zero, Quaternion.identity);
+            s.Lathe(new[] { new Vector2(1.45f, 0.2f), new Vector2(1.45f, 0.42f), new Vector2(1.2f, 0.6f), new Vector2(0f, 0.66f) }, 18, Vector3.zero, Quaternion.identity);
+            g.Lathe(new[] { new Vector2(1.45f, -0.16f), new Vector2(1.47f, -0.12f), new Vector2(1.47f, 0.16f), new Vector2(1.45f, 0.2f) }, 18, Vector3.zero, Quaternion.identity);
+            s.Lathe(new[] { new Vector2(0.24f, -0.9f), new Vector2(0.2f, -3.2f), new Vector2(0.55f, -3.3f), new Vector2(0.6f, -4.1f), new Vector2(0f, -4.3f) }, 12, Vector3.zero, Quaternion.identity);
             for (int k = 0; k < 4; k++)
             {
-                Quaternion q = Quaternion.Euler(0f, k * 90f + 45f, 0f);
-                // A cage round the lamp, meeting in a spike over it.
-                s.Tube(new[] { q * new Vector3(0.55f, 0.8f, 0f), q * new Vector3(1.15f, 2.4f, 0f), new Vector3(0f, 4.6f, 0f) }, new[] { 0.09f, 0.09f, 0.04f }, 4);
-                g.Box(q * new Vector3(1.35f, 0f, 0f), new Vector3(0.9f, 0.5f, 0.1f), q);
+                Quaternion q = Quaternion.Euler(0f, k * 90f + 45f, 0f), n = Quaternion.Euler(0f, k * 90f + 135f, 0f);
+                Vector3 Leg(Quaternion at, float y) => at * new Vector3(Mathf.Lerp(0.95f, 0.34f, (y - 0.6f) / 3f), y, 0f);
+                s.Beam(Leg(q, 0.6f), Leg(q, 3.6f), 0.1f);
+                for (int b = 0; b < 3; b++) s.Beam(Leg(q, 0.6f + b), Leg(n, 1.6f + b), 0.05f).Beam(Leg(q, 1.6f + b), Leg(n, 1.6f + b), 0.06f);
+                // Eyes to lift it by, and a cell panel on every face of the tower.
+                s.Lathe(new[] { new Vector2(0.12f, -0.04f), new Vector2(0.2f, 0f), new Vector2(0.12f, 0.04f) }, 8, q * new Vector3(1.25f, 0.7f, 0f), q * Quaternion.Euler(90f, 0f, 0f));
+                Quaternion f = Quaternion.Euler(0f, k * 90f, 0f);
+                g.Box(f * new Vector3(0.72f, 1.25f, 0f), new Vector3(0.05f, 0.8f, 0.7f), f * Quaternion.Euler(0f, 0f, 12f));
             }
-            g.Lathe(new[] { new Vector2(1.06f, -0.12f), new Vector2(1.06f, 0.2f) }, 8, Vector3.zero, Quaternion.identity);
+            // The reflector: three plates crossed square to one another.
+            s.Box(new Vector3(0f, 2.75f, 0f), new Vector3(0.62f, 0.62f, 0.03f), Quaternion.Euler(0f, 45f, 45f)).Box(new Vector3(0f, 2.75f, 0f), new Vector3(0.03f, 0.62f, 0.62f), Quaternion.Euler(45f, 0f, 45f)).Box(new Vector3(0f, 2.75f, 0f), new Vector3(0.62f, 0.03f, 0.62f), Quaternion.Euler(45f, 45f, 0f));
+            s.Lathe(new[] { new Vector2(0f, 3.58f), new Vector2(0.48f, 3.6f), new Vector2(0.48f, 3.68f), new Vector2(0.2f, 3.72f), new Vector2(0.2f, 3.84f) }, 12, Vector3.zero, Quaternion.identity);
+            s.Lathe(new[] { new Vector2(0.24f, 4.18f), new Vector2(0.24f, 4.26f), new Vector2(0.05f, 4.32f), new Vector2(0.05f, 4.7f) }, 10, Vector3.zero, Quaternion.identity);
+            if (can) g.Lathe(new[] { new Vector2(0f, 4.6f), new Vector2(0.36f, 4.6f), new Vector2(0.36f, 5.3f), new Vector2(0f, 5.3f) }, 12, Vector3.zero, Quaternion.identity);
+            else g.Lathe(new[] { new Vector2(0f, 4.6f), new Vector2(0.44f, 4.6f), new Vector2(0f, 5.4f) }, 12, Vector3.zero, Quaternion.identity);
             trim = g.Done("buoy-trim");
             return s.Done("buoy");
         }
@@ -340,7 +352,7 @@ namespace StarGyre
                 {
                     // The lamps flash in turn, running away up the lane: this way.
                     float beat = Mathf.Repeat(Clock * 0.9f - i / 5f, 1f);
-                    lamps[i * 2 + k].localScale = Vector3.one * (2.6f + 3f * Mathf.Exp(-beat * 6f));
+                    lamps[i * 2 + k].localScale = Vector3.one * (0.9f + 2.6f * Mathf.Exp(-beat * 6f));
                 }
             }
             foreach (Sprout s in sprouts)

@@ -1,7 +1,8 @@
 // The face of a star seen from close over it (RSG-T229): bright grains with dark lanes between them, each swelling and sinking
 // in its own time, wider brighter patches drifting under them, spots with combed edges, and a blaze toward the horizon where the
 // surface is seen edge-on. The grains are worked out here, fixed to the ground, so the mesh can stay coarse. The same shader
-// draws the limb at the end of the world; there uv is where on the ground each point stands for.
+// draws the limb at the end of the world; there uv is where on the ground each point stands for. It also draws a whole star seen
+// from far off: a disc whose uv is each point's way from the middle, in metres over the star's own surface.
 Shader "StarGyre/StarSurface"
 {
     Properties
@@ -19,6 +20,8 @@ Shader "StarGyre/StarSurface"
         _Edge ("1: the limb, placed by its uv", Float) = 0
         _Haze ("Share of the fog it takes", Range(0, 1)) = 0.35
         _Ride ("1: a strip that slides along the rail", Float) = 0
+        _Ball ("A star seen whole: its radius, or 0", Float) = 0
+        _Shown ("0: lost in the haze", Range(0, 1)) = 1
     }
     SubShader
     {
@@ -34,7 +37,7 @@ Shader "StarGyre/StarSurface"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Lane, _Grain, _Hot, _Blaze, _SpotA, _SpotB, _SpotC;
-                float _Size, _Bend, _Period, _Edge, _Haze, _Ride;
+                float _Size, _Bend, _Period, _Edge, _Haze, _Ride, _Ball, _Shown;
             CBUFFER_END
             // Railscape's path, undone so that the grains stay put on the ground.
             float4 _RailBend[111];
@@ -58,6 +61,7 @@ Shader "StarGyre/StarSurface"
                 p.x -= BendAt(p.y).x * _Ride;
                 p = lerp(p, float2(v.positionOS.x, 128 + v.uv.x), _Edge);
                 p.y += _RailRide.x;
+                if (_Ball > 0) p = v.uv;
                 o.at = p;
                 o.rim = v.uv.y * _Edge;
                 return o;
@@ -128,10 +132,11 @@ Shader "StarGyre/StarSurface"
                 float3 V = GetWorldSpaceNormalizeViewDir(i.positionWS), N = normalize(float3(2 * _Bend * p.x, 1, 0));
                 float turned = lerp(saturate(1 - dot(V, N)), 0.81, _Edge);
                 float rim = max(smoothstep(0.72, 1, turned) * 0.5 + 0.22 * smoothstep(60, 150, eye), i.rim);
+                if (_Ball > 0) rim = 0.8 * smoothstep(0.5, 1, 1 - cos(min(length(i.at) / _Ball, 1.5708)));
                 c = lerp(c, _Blaze.rgb * (0.86 + 0.28 * heat), saturate(rim) * (1 - 0.7 * s.x));
                 float fog = saturate(eye * unity_FogParams.z + unity_FogParams.w);      // the game only uses linear fog
                 c = lerp(unity_FogColor.rgb, c, lerp(1, fog, _Haze));
-                return half4(c, 1);
+                return half4(lerp(unity_FogColor.rgb, c, _Shown), 1);
             }
             ENDHLSL
         }

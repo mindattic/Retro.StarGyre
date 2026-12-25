@@ -74,8 +74,6 @@ namespace StarGyre
             disc = Look.Cloud(Color.white, false);
             disc.SetTexture("_BaseMap", Texture2D.whiteTexture);
             ray = Look.Halo(Color.white, 1f);
-            flame = Look.Cloud(Color.white, true);
-            flame.SetTexture("_BaseMap", Texture2D.whiteTexture);
         }
 
         protected override void Dress(Theme t)

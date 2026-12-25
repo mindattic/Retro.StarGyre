@@ -88,10 +88,10 @@ namespace StarGyre
             return y;
         }
 
-        /// <summary>One wall of the crack at a cut along it: a ledge and a face for every bed.</summary>
+        /// <summary>One wall of the crack at a cut along it: a ledge and a face for every bed, and in some of the faces a seam of old ice, sunk in.</summary>
         static Vector2[] Torn(int r, int side)
         {
-            var p = new Vector2[Beds * 2];
+            var p = new List<Vector2>();
             float a = r * Tunnel.TwoPi / Cuts, dip = 5f * Mathf.Sin(a) + 2f * Mathf.Sin(2f * a + 1f);
             for (int b = 0; b < Beds; b++)
             {
@@ -101,23 +101,53 @@ namespace StarGyre
                 float x = 14.4f + 4.4f * (side > 0 ? out01 : 1f - out01) + 0.06f * Mathf.Max(0f, mid) + 0.0035f * Mathf.Max(0f, mid) * Mathf.Max(0f, mid);
                 // Far below, the crack comes to its end.
                 x = Mathf.Lerp(x, 2.5f, Ease(-24f, -52f, mid));
-                p[b * 2] = new Vector2(side * x, low);
-                p[b * 2 + 1] = new Vector2(side * (x + 0.35f), high);
+                p.Add(new Vector2(side * x, low));
+                if (Iced(b))
+                {
+                    // It swells and pinches, and never fills the bed.
+                    float half = (0.1f + 0.15f * (0.5f + 0.5f * Mathf.Sin(2f * a + b)) + 0.05f * Mathf.Sin(5f * a + b * 2f)) * (high - low), at = mid + 0.12f * (high - low) * Mathf.Sin(3f * a + b);
+                    foreach (Vector2 q in Seam) p.Add(new Vector2(side * (x + 0.18f + q.x), at + q.y * half));
+                }
+                p.Add(new Vector2(side * (x + 0.35f), high));
             }
-            return p;
+            return p.ToArray();
+        }
+        static bool Iced(int b) => b % 7 == 3;
+        /// <summary>A seam's section, foot to head: a dark lip, then ice that goes back in and comes out again. How deep, and how far up from its middle.</summary>
+        static readonly Vector2[] Seam = { new Vector2(0f, -1f), new Vector2(0.75f, -0.82f), new Vector2(1.5f, -0.4f), new Vector2(1.15f, 0.12f), new Vector2(1.7f, 0.5f), new Vector2(0.8f, 0.86f), new Vector2(0f, 1f) };
+        /// <summary>For each edge of the wall's outline its bed, and what part of it: -2 a ledge, -1 rock, or how far up a seam.</summary>
+        static readonly List<(int bed, int part)> parts = Parts();
+        static List<(int, int)> Parts()
+        {
+            var all = new List<(int, int)>();
+            for (int b = 0; b < Beds; b++)
+            {
+                all.Add((b, -1));
+                if (Iced(b)) { for (int k = 0; k + 1 < Seam.Length; k++) all.Add((b, k)); all.Add((b, -1)); }
+                all.Add((b, -2));
+            }
+            return all;
         }
 
         void Fracture()
         {
             Material[] rock = Rocks(4, 0.42f, 0.92f, 13f);
-            var all = new Material[6];
+            var all = new Material[8];
             rock.CopyTo(all, 0);
             all[4] = Paint(t => Color.Lerp(t.Rock, Color.white, 0.25f) * 0.8f, 0.12f, Surface.Sand, 9f);       // dust lying on the ledges
-            all[5] = Paint(t => Color.Lerp(t.Accent, new Color(0.75f, 0.9f, 1f), 0.4f) * 0.55f, 0.55f, Surface.Ice, 8f);
+            // Old ice: nearly black where it meets the rock, dull blue further in, cracked through, and only a little light in the heart of it.
+            all[5] = Paint(t => Color.Lerp(t.Rock * 0.3f, t.Accent, 0.12f) * 0.42f, 0.06f, Surface.Ice, 4f);
+            all[6] = Paint(t => Color.Lerp(t.Accent, new Color(0.16f, 0.3f, 0.42f), 0.72f) * 0.42f, 0.14f, Surface.Ice, 4.5f);
+            all[7] = Paint(t => Color.Lerp(t.Accent, new Color(0.3f, 0.52f, 0.66f), 0.6f) * 0.46f, 0.26f, Surface.Ice, 4.5f);
             for (int side = -1; side <= 1; side += 2)
             {
                 int s = side;
-                Loft("Torn Wall", Period, Cuts, r => Torn(r, s), all, (r, e) => e % 2 == 1 ? 4 : e / 2 % 7 == 3 ? 5 : (int)(3.99f * Mathf.Clamp01(0.7f * Hash(e / 2, 8) + 0.3f * Hash(r / 3, e))), side);
+                Loft("Torn Wall", Period, Cuts, r => Torn(r, s), all, (r, e) =>
+                {
+                    int b = parts[e].bed, part = parts[e].part;
+                    if (part >= 0) return part == 0 || part == Seam.Length - 2 ? 5 : part == 2 || part == 3 ? 7 : 6;
+                    return part == -2 ? 4 : (int)(3.99f * Mathf.Clamp01(0.7f * Hash(b, 8) + 0.3f * Hash(r / 3, b * 2)));
+                }, side);
             }
 
             // Pieces of it that fell and wedged between the walls, well overhead.
@@ -158,7 +188,7 @@ namespace StarGyre
             Strew(survey, Period);
 
             // Cold light out of the ice at the bottom, and dust still sifting off the ledges.
-            for (int i = 0; i < 9; i++) Wisp(true, 0, new Vector3((i % 3 - 1) * 5f, -27f - 4f * (i % 2), (i + 0.5f) * Span / 9f), new Vector3(0f, 0f, i * 40f), new Vector2(34f, 20f), 0.26f, t => t.Accent);
+            for (int i = 0; i < 9; i++) Wisp(true, 0, new Vector3((i % 3 - 1) * 5f, -27f - 4f * (i % 2), (i + 0.5f) * Span / 9f), new Vector3(0f, 0f, i * 40f), new Vector2(34f, 20f), 0.17f, t => t.Accent);
             for (int i = 0; i < 10; i++) Wisp(false, i, new Vector3((i % 2 == 0 ? 1f : -1f) * 16f, 8f + 9f * Hash(i, 71), (i + 0.2f) * Span / 10f), new Vector3(0f, 0f, 80f + 20f * Hash(i, 72)), new Vector2(26f, 7f), 0.24f, t => Color.Lerp(t.Fog, t.Rock, 0.5f) * 1.3f);
         }
 
@@ -241,7 +271,7 @@ namespace StarGyre
         void Heart()
         {
             Material[] rock = Rocks(5, 0.42f, 0.95f, 15f);
-            Material seam = Paint(t => Color.Lerp(t.Accent, new Color(0.5f, 0.78f, 1f), 0.5f) * 0.5f, 0.75f, Surface.Ice, 8f);
+            Material seam = Paint(t => Color.Lerp(t.Accent, new Color(0.26f, 0.46f, 0.6f), 0.65f) * 0.44f, 0.22f, Surface.Ice, 4.5f);
             // The dark between the boulders: more of them, close behind.
             const int round = 26;
             Vector2[] Shell(int r)

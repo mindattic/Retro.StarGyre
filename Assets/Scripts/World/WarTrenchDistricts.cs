@@ -48,6 +48,7 @@ namespace StarGyre
         readonly List<Fire> fires = new List<Fire>();
         readonly List<Lamp2> lights = new List<Lamp2>();
         readonly List<MeshRenderer> hullFires = new List<MeshRenderer>();
+        static readonly float[] hullLight = { 0.34f, 0.8f, 0.3f, 0.3f, 0.3f };       // behind her, in the break, along her decks, and the whole sky beyond
         Material puff, blaze;
 
         /// <summary>A gate's body: its outline cut square, higher than the walls that run up to it.</summary>
@@ -413,8 +414,8 @@ namespace StarGyre
             MeshKit.Child(end, "Embers", fire.Done("embers"), ember, Vector3.zero, Vector3.zero);
             MeshKit.Child(end, "Ports", ports.Done("ports"), lit, Vector3.zero, Vector3.zero);
             Material light = Look.Halo(Color.white, 1f);
-            foreach (Vector4 f in new[] { new Vector4(0f, 6f, 46f, 40f), new Vector4(0f, -3f, 15f, 20f), new Vector4(-19f, 6f, 26f, 17f), new Vector4(24f, 12f, 26f, 18f) })
-                hullFires.Add(Part(end, "Fire", Look.HaloCard, light, new Vector3(f.x, f.y, hullFires.Count == 0 ? 9f : 1.5f), Vector3.zero, new Vector3(f.z, f.w, 1f)).GetComponent<MeshRenderer>());
+            foreach (Vector4 f in new[] { new Vector4(0f, 6f, 46f, 40f), new Vector4(0f, -3f, 15f, 20f), new Vector4(-19f, 6f, 26f, 17f), new Vector4(24f, 12f, 26f, 18f), new Vector4(4f, 2f, 170f, 58f) })
+                hullFires.Add(Part(end, "Fire", Look.HaloCard, light, new Vector3(f.x, f.y, hullFires.Count == 0 || hullFires.Count == 4 ? 11f : 1.5f), Vector3.zero, new Vector3(f.z, f.w, 1f)).GetComponent<MeshRenderer>());
             return end;
         }
 
@@ -558,7 +559,7 @@ namespace StarGyre
                 }
             }
             float far = Sight(craters);
-            for (int i = 0; i < hullFires.Count; i++) Look.Fade(hullFires[i], flame * (far * (i == 1 ? 0.95f : 0.3f) * (0.7f + 0.3f * Mathf.PerlinNoise(Clock * 3f, i * 7f))), Color.black, 0.999f);
+            for (int i = 0; i < hullFires.Count; i++) Look.Fade(hullFires[i], flame * (far * Thinned * hullLight[i] * (0.7f + 0.3f * Mathf.PerlinNoise(Clock * 3f, i * 7f))), Color.black, 0.999f);
             foreach (Lamp2 l in lights)
             {
                 // Held on one piece of sky, then swung to the next.

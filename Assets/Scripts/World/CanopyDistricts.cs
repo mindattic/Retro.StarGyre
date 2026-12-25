@@ -131,14 +131,15 @@ namespace StarGyre
             }
             f.On(g, "Healed Rim", bark);
             var caps = new Sculpt();
-            for (int k = 0; k < 24; k++) { float a = k * 2.399f, r = 20f + 9f * Hash(k, 242), s = 0.8f + 1.4f * Hash(k, 243); caps.Lump(new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, -20.5f), new Vector3(s, s * 0.22f, s), Quaternion.identity, 0.08f, 10, 4); }
-            Put(g, "Fungus", caps, glowing);
+            var edge = new Sculpt();
+            for (int k = 0; k < 24; k++) { float a = k * 2.399f, r = 20f + 9f * Hash(k, 242), s = 0.8f + 1.4f * Hash(k, 243); Shelf(caps, edge, new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, -18.6f), Quaternion.LookRotation(Vector3.back), s * 1.5f, k); }
+            Put(g, "Shelf Fungus", caps, bracket); Put(g, "Living Edge", edge, glowing);
             Portal(g);
         }
 
         // ---------------------------------------------------------------- the Understory
 
-        Material glowing, blackWater, ash, ember, hullSkin, hullFrame;
+        Material glowing, bracket, thread, blackWater, ash, ember, hullSkin, hullFrame;
 
         static float Bed(float x, float z)
         {
@@ -159,8 +160,10 @@ namespace StarGyre
         {
             Palette();
             glowing = Shine(t => Color.Lerp(t.Accent, Color.white, 0.12f) * 1.15f);
+            bracket = Solid(t => Color.Lerp(t.Rock, new Color(0.34f, 0.27f, 0.2f), 0.55f) * 0.55f, 0.06f, Surface.Sand, 2.6f);
+            thread = Shine(t => t.Accent * 0.75f);
             blackWater = Solid(t => Color.Lerp(t.Background, t.Accent, 0.09f), 0.3f);
-            Ground("Forest Floor", new[] { bark[0], bark[3] }, (y, x) => y > -16.6f ? 1 : 0);
+            Ground("Forest Floor", new[] { bark[3] }, (y, x) => 0);
             Loft("Still Water", Period, Rows, r => new[] { new Vector2(-60f, -17.7f), new Vector2(-20f, -17.7f), new Vector2(20f, -17.7f), new Vector2(60f, -17.7f) }, new[] { blackWater }, (r, e) => 0, 1f);
             // The underside of the roof, a long way up and quite black, a little day lost in it.
             float step = Period / Rows;
@@ -173,7 +176,7 @@ namespace StarGyre
             }, new[] { leaf[0], leaf[1] }, (r, e) => Hash(e, r + 270) > 0.75f ? 1 : 0, -1f);
             for (int i = 0; i < 13; i++) Stilts(i);
             for (int i = 0; i < 7; i++) RootArch(i);
-            for (int i = 0; i < 12; i++) Lanterns(i);
+            for (int i = 0; i < 12; i++) Logs(i);
             for (int i = 0; i < 10; i++) Threads(i);
             for (int i = 0; i < 8; i++) Specks(i, 8, 0.34f, 1.1f, 0.8f);
             for (int i = 0; i < 18; i++)
@@ -206,18 +209,65 @@ namespace StarGyre
             f.On(t, "Bark", bark);
             var top = new Sculpt();
             var gill = new Sculpt();
+            var lines = new Sculpt();
             var at = new List<Vector3>();
-            for (int k = 0; k < 9; k++)
+            float Girth(float y) => thick * (1.12f - 0.045f * (y - knee + 3f) / 6.4f);
+            Vector3 Skin(float y, float a, float proud) => At(y) + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (Girth(y) * proud);
+            float front = inward + (side > 0f ? 1f : -1f) * 0.7f;
+            for (int k = 0; k < 6; k++)
             {
-                float y = knee + 1f + k * 3.1f + 1.5f * Hash(i * 9 + k, 296), a = inward + (side > 0f ? 1f : -1f) * (0.2f + 1.2f * Hash(i * 9 + k, 297)), s = 0.8f + 1.5f * Hash(i * 9 + k, 298);
-                Vector3 c = At(y) + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * thick * 1.02f;
-                top.Lump(c, new Vector3(s, s * 0.24f, s * 1.1f), Quaternion.Euler(5f, -a * Mathf.Rad2Deg, 0f), 0.08f, 12, 5);
-                gill.Lump(c + Vector3.down * s * 0.17f, new Vector3(s * 0.9f, s * 0.1f, s), Quaternion.Euler(5f, -a * Mathf.Rad2Deg, 0f), 0.05f, 12, 4);
-                at.Add(c + new Vector3(0f, -s * 0.5f, -0.6f));
+                // Brackets in tiers, a few close over one another and then bare bark.
+                float y0 = knee + 1f + k * 5f + 2f * Hash(i * 9 + k, 296), a0 = front + 1.5f * (Hash(i * 9 + k, 297) - 0.5f);
+                int tier = 2 + (int)(2.99f * Hash(i * 9 + k, 298));
+                for (int j = 0; j < tier; j++)
+                {
+                    float y = y0 + j * (0.75f + 0.3f * Hash(k, i + j)), a = a0 + 0.34f * (Hash(k * 5 + j, i + 340) - 0.5f), s = (1.1f + 1.3f * Hash(i * 9 + k, 341)) * (1f - 0.16f * j);
+                    Shelf(top, gill, Skin(y, a, 0.93f), Quaternion.Euler(0f, 90f - a * Mathf.Rad2Deg, 0f), s, i * 31 + k * 5 + j);
+                }
+                at.Add(Skin(y0 + 0.4f, a0, 1.2f) + new Vector3(0f, -0.3f, -0.6f));
             }
-            Put(t, "Shelf Fungus", top, fungus); Put(t, "Gills", gill, glowing);
+            // Threads of it running in the bark between them, dividing as they climb.
+            for (int k = 0; k < 7; k++) Creep(lines, y => a => Skin(y, a, 1.12f), knee - 2f, knee + 12f + 16f * Hash(i * 7 + k, 342), front + (k - 3f) * 0.36f, i * 7 + k);
+            Put(t, "Shelf Fungus", top, bracket); Put(t, "Living Edge", gill, glowing); Put(t, "Threads", lines, thread);
             Item it = Stand(t, (i + 0.2f + 0.5f * Hash(i, 299)) * Span / 13f);
-            Lit(it, Part(t, "Cold Light", Cards(at, 6.5f), ray, Vector3.zero, Vector3.zero, Vector3.one).GetComponent<MeshRenderer>(), 0.24f);
+            Lit(it, Part(t, "Cold Light", Cards(at, 6.5f), ray, Vector3.zero, Vector3.zero, Vector3.one).GetComponent<MeshRenderer>(), 0.18f);
+        }
+
+        /// <summary>A bracket of fungus growing out of what stands behind it, way forward from its root: a thick half round, ribbed as it grew, only its newest edge alight.</summary>
+        static void Shelf(Sculpt body, Sculpt edge, Vector3 root, Quaternion way, float size, int seed)
+        {
+            const int fan = 11;
+            float[] out01 = { 0f, 0.42f, 0.47f, 0.76f, 0.81f, 1f }, high = { 0.34f, 0.27f, 0.21f, 0.15f, 0.09f, 0f };
+            Vector3 P(int k, float r, float y)
+            {
+                float a = Mathf.Lerp(-1.65f, 1.65f, k / (float)fan), wave = 1f + 0.1f * Mathf.Sin(k * 1.9f + seed) + 0.07f * (Hash(k, seed + 350) - 0.5f);
+                return root + way * (new Vector3(Mathf.Sin(a) * 1.15f * r * wave, y - 0.1f * r * r + 0.05f * r * Mathf.Sin(k * 2.3f + seed), Mathf.Cos(a) * 0.9f * r * wave) * size);
+            }
+            for (int k = 0; k < fan; k++)
+            {
+                for (int j = 0; j + 1 < out01.Length; j++) body.Sheet(P(k, out01[j], high[j]), P(k + 1, out01[j], high[j]), P(k + 1, out01[j + 1], high[j + 1]), P(k, out01[j + 1], high[j + 1]));
+                body.Sheet(P(k, 0f, -0.22f), P(k + 1, 0f, -0.22f), P(k + 1, 0.9f, -0.09f), P(k, 0.9f, -0.09f));
+                edge.Sheet(P(k, 0.9f, -0.09f), P(k + 1, 0.9f, -0.09f), P(k + 1, 1.005f, 0f), P(k, 1.005f, 0f));
+            }
+        }
+
+        /// <summary>One glowing thread from low to high over a trunk's skin, with a branch or two.</summary>
+        static void Creep(Sculpt s, System.Func<float, System.Func<float, Vector3>> skin, float low, float high, float angle, int seed)
+        {
+            const int n = 14;
+            for (int branch = 0; branch < 3; branch++)
+            {
+                float from = branch == 0 ? 0f : 0.25f + 0.4f * Hash(seed, 360 + branch), lean = branch == 0 ? 0f : (branch == 1 ? 0.5f : -0.5f) * (0.6f + 0.6f * Hash(seed, 362 + branch));
+                var p = new Vector3[n];
+                var r = new float[n];
+                for (int k = 0; k < n; k++)
+                {
+                    float u = Mathf.Lerp(from, branch == 0 ? 1f : from + 0.35f, k / (n - 1f)), a = angle + 0.16f * Mathf.Sin(u * 11f + seed) + 0.07f * Mathf.Sin(u * 29f + seed * 2f) + lean * (u - from);
+                    p[k] = skin(Mathf.Lerp(low, high, u))(a);
+                    r[k] = (branch == 0 ? 0.085f : 0.055f) * (1f - 0.8f * k / (n - 1f));
+                }
+                s.Tube(p, r, 4);
+            }
         }
 
         /// <summary>A root as thick as a road that goes up out of the water, right over the way and down again, others wound about it.</summary>
@@ -257,30 +307,58 @@ namespace StarGyre
             Stand(t, (i + 0.5f) * Span / 7f);
         }
 
-        /// <summary>A stand of tall caps at the water's edge, lit from under their own hoods.</summary>
-        void Lanterns(int i)
+        /// <summary>A rotten log half sunk at the water's edge: brackets along its back, and their threads run out of it over the ground.</summary>
+        void Logs(int i)
         {
-            float side = i % 2 * 2f - 1f;
-            Transform t = Node("Lantern Caps", Vector3.zero);
-            var stem = new Sculpt();
-            var gill = new Sculpt();
-            var at = new List<Vector3>();
-            var pool = new List<Vector3>();
-            for (int k = 0; k < 6; k++)
+            float side = i % 2 * 2f - 1f, x = side * (20f + 7f * Hash(i, 310)), length = 11f + 7f * Hash(i, 311), thick = 1.3f + 0.7f * Hash(i, 312), yaw = 30f * (Hash(i, 313) - 0.5f), home = (i + 0.5f) * Span / 12f;
+            Transform t = Node("Rotten Log", Vector3.zero);
+            Vector3 At(float u)
             {
-                float s = 0.7f + 1.5f * Hash(i * 6 + k, 310), x = side * (17f + 12f * Hash(i * 6 + k, 311)), z = 14f * (Hash(i * 6 + k, 312) - 0.5f), tall = s * (2.4f + 1.4f * Hash(i * 6 + k, 313)), lean = 14f * (Hash(i * 6 + k, 314) - 0.5f);
-                var c = new Vector3(x, Bed(x, (i + 0.5f) * Span / 12f + z) - 0.3f, z);
-                Quaternion q = Quaternion.Euler(lean, 0f, lean * 0.7f);
-                Vector3 h = c + q * Vector3.up * tall;
-                stem.Lathe(new[] { new Vector2(s * 0.42f, 0f), new Vector2(s * 0.22f, tall * 0.4f), new Vector2(s * 0.2f, tall) }, 9, c, q);
-                stem.Lathe(new[] { new Vector2(s * 1.5f, -s * 0.5f), new Vector2(s * 1.36f, 0f), new Vector2(s * 0.9f, s * 0.5f), new Vector2(s * 0.36f, s * 0.74f), new Vector2(0f, s * 0.82f) }, 16, h, q);
-                gill.Lathe(new[] { new Vector2(s * 0.2f, -s * 0.1f), new Vector2(s * 0.8f, -s * 0.16f), new Vector2(s * 1.44f, -s * 0.48f) }, 16, h, q);
-                at.Add(h + new Vector3(0f, -s * 0.4f, -s)); pool.Add(new Vector3(x - side * 1.2f, -17.3f, z - s));
+                Vector3 c = Quaternion.Euler(0f, yaw, 0f) * new Vector3(0f, 0f, (u - 0.5f) * length);
+                return new Vector3(x + c.x, Bed(x + c.x, home + c.z) + thick * 0.35f + 0.9f * u, c.z);
             }
-            Put(t, "Caps", stem, fungus); Put(t, "Gills", gill, glowing);
-            Item it = Stand(t, (i + 0.5f) * Span / 12f);
-            Lit(it, Part(t, "Cold Light", Cards(at, 7f), ray, Vector3.zero, Vector3.zero, Vector3.one).GetComponent<MeshRenderer>(), 0.3f);
-            for (int k = 0; k < 2; k++) Lit(it, Glow(t, pool[k * 3], new Vector2(9f, 13f), new Vector3(90f, 0f, 0f)), 0.3f);
+            Faces f = Bark();
+            var p = new Vector3[7];
+            var r = new float[7];
+            for (int k = 0; k < 7; k++) { float u = k / 6f; p[k] = At(u); r[k] = thick * (1.15f - 0.35f * u); }
+            f.Limb(p, r, 12, 0.16f);
+            // Snapped limbs still on it.
+            for (int k = 0; k < 3; k++) { Vector3 c = At(0.25f + 0.25f * k); f.Limb(new[] { c, c + new Vector3(side * (1f + k * 0.4f), thick + 1.4f + Hash(i, 314 + k), 0.6f), c + new Vector3(side * (1.6f + k * 0.5f), thick + 2.6f + 1.6f * Hash(i, 314 + k), 1.5f) }, new[] { 0.5f, 0.34f, 0.16f }, 6, 0.14f); }
+            f.On(t, "Bark", bark);
+            var top = new Sculpt();
+            var gill = new Sculpt();
+            var lines = new Sculpt();
+            var at = new List<Vector3>();
+            for (int k = 0; k < 9; k++)
+            {
+                float u = 0.06f + 0.1f * k + 0.04f * Hash(i * 9 + k, 317), s = 0.8f + 0.9f * Hash(i * 9 + k, 318);
+                Vector3 c = At(u);
+                // Out of the flank that looks on the lane.
+                Shelf(top, gill, c + new Vector3(-side * thick * (0.92f - 0.3f * u), 0.2f + 0.7f * Hash(i * 9 + k, 319), 0f), Quaternion.Euler(0f, -side * 90f + 30f * (Hash(k, i) - 0.5f), 0f), s, i * 17 + k);
+                if (k % 3 == 1) at.Add(c + new Vector3(-side * (thick + 0.6f), 0.2f, -0.5f));
+            }
+            for (int k = 0; k < 11; k++)
+            {
+                Vector3 c = At(0.05f + 0.085f * k);
+                float reach = 3f + 4.5f * Hash(i * 11 + k, 324), turn = (Hash(i * 11 + k, 325) - 0.5f) * 1.6f;
+                for (int branch = 0; branch < 2; branch++)
+                {
+                    const int n = 10;
+                    var q = new Vector3[n];
+                    var w = new float[n];
+                    for (int j = 0; j < n; j++)
+                    {
+                        float u = j / (n - 1f), go = reach * u, gx = c.x - side * go * Mathf.Cos(turn), gz = c.z + go * Mathf.Sin(turn) + 0.5f * Mathf.Sin(u * 9f + k) + branch * 1.6f * u * u;
+                        // It stops where the water begins.
+                        q[j] = new Vector3(gx, Mathf.Max(Bed(gx, home + gz) + 0.16f, -17.62f), gz); w[j] = (branch == 0 ? 0.09f : 0.06f) * (1f - 0.75f * u);
+                    }
+                    lines.Tube(q, w, 4);
+                }
+            }
+            Put(t, "Shelf Fungus", top, bracket); Put(t, "Living Edge", gill, glowing); Put(t, "Threads", lines, thread);
+            Item it = Stand(t, home);
+            Lit(it, Part(t, "Cold Light", Cards(at, 5f), ray, Vector3.zero, Vector3.zero, Vector3.one).GetComponent<MeshRenderer>(), 0.2f);
+            Lit(it, Glow(t, new Vector3(x - side * 4f, -17.3f, 0f), new Vector2(9f, length), new Vector3(90f, 0f, 0f)), 0.2f);
         }
 
         /// <summary>Climbers let down from the roof to the water, well out from the way, beaded with light.</summary>
@@ -335,7 +413,11 @@ namespace StarGyre
                 for (int k = 0; k < 6; k++)
                 {
                     float x = 44f + k * 13f, h = 6f + 14f * Hash(k, 331 + s);
-                    f.Limb(new[] { new Vector3(s * (x - 16f), -26f, -22f + k), new Vector3(s * (x - 6f), h - 8f, -16f), new Vector3(s * x, h, -10f), new Vector3(s * (x + 12f), h - 4f, -6f), new Vector3(s * (x + 24f), -26f, -8f) }, new[] { 2f, 2.4f, 2.8f, 2.4f, 2f }, 8, 0.12f);
+                    const int bends = 13;
+                    var p = new Vector3[bends];
+                    var r = new float[bends];
+                    for (int j = 0; j < bends; j++) { float u = j / (bends - 1f), up = Mathf.Sin(u * Mathf.PI); p[j] = new Vector3(s * (x - 16f + 40f * u), -28f + (h + 28f) * Mathf.Pow(up, 0.8f), -22f + k + 14f * u); r[j] = 1.7f + 0.9f * up; }
+                    f.Limb(p, r, 10, 0.1f);
                 }
                 f.On(end, "Bole", tones);
             }

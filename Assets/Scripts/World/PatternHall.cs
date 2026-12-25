@@ -29,7 +29,7 @@ namespace StarGyre
             new Variant { Name = "The Field", Rows = Field, Air = FieldAir, Landmark = CutPlate, Moves = Burn, Closed = true, Gate = PunchedDoor }
         };
 
-        Material bronze, worn, dark, steel, inside, lamp, behind, cool;
+        Material bronze, worn, dark, steel, inside, lamp, behind, cool, tread, under;
         Material[] tones, core;
 
         protected override void Mix()
@@ -42,6 +42,12 @@ namespace StarGyre
             steel.SetFloat("_Smoothness", 0.72f);
             // The cut edge of a hole, with the light behind it on it.
             inside = Solid(t => Color.Lerp(t.Rock, t.Accent, 0.25f) * 0.6f, 0.34f);
+            // Floor plate, trodden by nothing, still bright: it takes the lamps and gives them back.
+            tread = Solid(t => Color.Lerp(t.Rock, new Color(0.5f, 0.5f, 0.46f), 0.35f) * 0.44f, 0.07f, Surface.Plate, 24f);
+            tread.SetFloat("_Gloss", 1f);
+            tread.SetFloat("_Relief", 0.45f);
+            tread.SetFloat("_Calm", 2f);
+            under = Shine(t => t.Accent * 0.3f);
             lamp = Shine(t => Color.Lerp(t.Accent, Color.white, 0.25f) * 1.3f);
             behind = Shine(t => Color.Lerp(Color.Lerp(t.Rock, new Color(1f, 0.7f, 0.35f), 0.4f), Color.white, 0.1f) * 0.85f);
             cool = Shine(t => t.Accent * 0.75f);
@@ -167,9 +173,10 @@ namespace StarGyre
         void Hall(bool slots)
         {
             Loft("Hall Floor", Span / 4f, 4, r => slots
-                ? new[] { new Vector2(-44f, Floor), new Vector2(-16.4f, Floor), new Vector2(-16.2f, Floor + 0.5f), new Vector2(-9f, Floor + 0.5f), new Vector2(-8.7f, Floor), new Vector2(8.7f, Floor), new Vector2(9f, Floor + 0.5f), new Vector2(16.2f, Floor + 0.5f), new Vector2(16.4f, Floor), new Vector2(44f, Floor) }
-                : new[] { new Vector2(-46f, Floor), new Vector2(-15f, Floor), new Vector2(-14.5f, Floor - 0.8f), new Vector2(14.5f, Floor - 0.8f), new Vector2(15f, Floor), new Vector2(46f, Floor) },
-                new[] { dark, worn, bronze }, (r, e) => slots ? (e == 4 ? 2 : e % 2 == 0 ? 0 : 1) : e == 2 ? 2 : 0, 1f);
+                ? new[] { new Vector2(-44f, Floor), new Vector2(-16.4f, Floor), new Vector2(-16.2f, Floor + 0.5f), new Vector2(-9f, Floor + 0.5f), new Vector2(-8.7f, Floor - 1.8f), new Vector2(8.7f, Floor - 1.8f), new Vector2(9f, Floor + 0.5f), new Vector2(16.2f, Floor + 0.5f), new Vector2(16.4f, Floor), new Vector2(44f, Floor) }
+                : new[] { new Vector2(-46f, Floor), new Vector2(-15f, Floor), new Vector2(-14.5f, Floor - 2.6f), new Vector2(14.5f, Floor - 2.6f), new Vector2(15f, Floor), new Vector2(46f, Floor) },
+                new[] { dark, worn, under }, (r, e) => slots ? (e == 4 ? 2 : e % 2 == 0 ? 0 : 1) : e == 2 ? 2 : 0, 1f);
+            Deck(slots ? 8.7f : 14.5f, slots ? Floor : Floor - 0.8f);
             Loft("Hall Roof", Span / 16f, 4, r =>
             {
                 float d = r < 1 ? 2.6f : 0f;
@@ -184,6 +191,39 @@ namespace StarGyre
                 Block(rails, lamp, new Vector3(s * 14.7f, Floor + 0.66f, period * 0.5f), new Vector3(0.16f, 0.08f, period * 0.7f));
             }
             Strew(rails, period);
+        }
+
+        /// <summary>
+        /// The floor down the middle: plates laid over a lit undercroft, pierced along both sides, with the rails of the plate
+        /// carriage let into them, a slotted rack between, and ribs where one plate is bolted to the next.
+        /// </summary>
+        void Deck(float half, float y)
+        {
+            const float period = Span / 20f, cell = period / 5f;
+            var made = new Made[3];
+            for (int kind = 0; kind < made.Length; kind++)
+            {
+                var c = new Cast();
+                int cols = Mathf.FloorToInt((half - 4.6f) / cell);
+                float outer = half - 0.5f, inner = outer - cols * cell;
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    int seed = 110 + kind * 2 + s;
+                    Punch(c[tread], c[inside], new Vector3(s > 0 ? inner : -outer, y, -period * 0.5f), Vector3.right, Vector3.forward, Vector3.up, cols, 5, cell, 0.5f, (i, j) => j == 4 ? 0 : Code(j, i, seed));
+                    c[steel].Box(new Vector3(s * (half - 0.25f), y + 0.02f, 0f), new Vector3(0.5f, 0.3f, period));
+                    // A rail in its groove, worn bright on top.
+                    c[tread].Box(new Vector3(s * (inner - 0.45f), y - 0.25f, 0f), new Vector3(0.9f, 0.5f, period)).Box(new Vector3(s * (inner + 0.9f) * 0.5f - s * 0.6f, y - 0.3f, 0f), new Vector3(Mathf.Max(0.4f, inner - 2.6f), 0.5f, period));
+                    c[steel].Box(new Vector3(s * (inner - 1.15f), y - 0.1f, 0f), new Vector3(0.34f, 0.56f, period));
+                }
+                for (int i = 0; i < 6; i++) c[bronze].Box(new Vector3(0f, y - 0.3f, period * ((i + 0.5f) / 6f - 0.5f)), new Vector3(1.6f, 0.5f, period / 9f));
+                c[steel].Box(new Vector3(0f, y + 0.04f, period * 0.5f), new Vector3(half * 2f - 1f, 0.16f, 0.5f));
+                for (int i = 0; i < 9; i++) c[dark].Box(new Vector3((i - 4f) * half * 0.22f, y + 0.16f, period * 0.5f), new Vector3(0.3f, 0.12f, 0.3f));
+                made[kind] = c.Done("deck plate");
+            }
+            for (int i = 0; i < 20; i++) Stand(made[Mathf.Min(2, (int)(3f * Hash(i, 116)))], new Vector3(0f, 0f, (i + 0.5f) * period));
+            for (int i = 0; i < 20; i++)
+                // The lamps along the edge, long in the polish.
+                Wisp(true, i, new Vector3((i % 2 * 2 - 1) * half * 0.62f, y + 0.3f, i / 2 * Span / 10f), new Vector3(90f, 0f, 0f), new Vector2(half * 0.55f, 17f), 0.13f, t => t.Accent);
         }
 
         void StacksAir()
@@ -396,9 +436,16 @@ namespace StarGyre
             var c = new Cast();
             const float cell = 3.6f;
             const int cols = 24, rows = 5;
-            Punch(c[seed % 2 == 0 ? bronze : worn], c[inside], new Vector3(-cols * cell * 0.5f, Floor, -rows * cell * 0.5f), Vector3.right, Vector3.forward, Vector3.up, cols, rows, cell, 0.9f, (i, j) => j == rows - 1 ? 0 : Code(i, j + seed, seed + 50));
+            Punch(c[seed % 2 == 0 ? tread : worn], c[inside], new Vector3(-cols * cell * 0.5f, Floor, -rows * cell * 0.5f), Vector3.right, Vector3.forward, Vector3.up, cols, rows, cell, 0.9f, (i, j) => j == rows - 1 ? 0 : Code(i, j + seed, seed + 50));
             c[steel].Box(new Vector3(0f, Floor - 0.5f, -rows * cell * 0.5f - 0.06f), new Vector3(cols * cell, 0.9f, 0.12f));
-            c[cool].Box(new Vector3(0f, Floor - 4f, 0f), new Vector3(cols * cell, 0.1f, rows * cell + 0.8f));
+            // Straps over it, bolted down, and the two rails it was run in on.
+            for (int s = -1; s <= 1; s += 2)
+            {
+                c[steel].Box(new Vector3(s * 7.2f, Floor + 0.14f, 0f), new Vector3(0.5f, 0.3f, rows * cell)).Box(new Vector3(s * 25.2f, Floor + 0.1f, 0f), new Vector3(1.1f, 0.2f, rows * cell));
+                for (int i = 0; i < 6; i++) c[dark].Box(new Vector3(s * 25.2f, Floor + 0.26f, (i - 2.5f) * 2.9f), new Vector3(0.5f, 0.16f, 0.5f));
+            }
+            for (int i = 0; i < 7; i++) c[dark].Box(new Vector3((i - 3f) * 10.8f, Floor + 0.12f, rows * cell * 0.5f - 1.8f), new Vector3(6f, 0.24f, 1.2f));
+            c[under].Box(new Vector3(0f, Floor - 4f, 0f), new Vector3(cols * cell, 0.1f, rows * cell - 0.6f));
             return c.Done("laid sheet");
         }
 
@@ -449,6 +496,8 @@ namespace StarGyre
 
         void FieldAir()
         {
+            for (int i = 0; i < 12; i++)
+                Wisp(true, i, new Vector3(-9f + 18f * Hash(i, 93), Floor + 0.4f, i * Span / 12f), new Vector3(90f, 0f, 0f), new Vector2(12f, 20f), 0.11f, t => Color.Lerp(t.Rock, t.Accent, 0.6f));
             // Light standing up out of the floor.
             for (int i = 0; i < 26; i++)
                 Wisp(true, i, new Vector3(-34f + 68f * Hash(i, 90), Floor + 9f, i * Span / 26f), default, new Vector2(3f + 2.4f * Hash(i, 91), 27f), 0.15f, t => t.Accent);
@@ -457,7 +506,12 @@ namespace StarGyre
         }
 
         MeshRenderer torch;
-        void Burn(float dt, float speed) => Lit(torch, Shown.Accent, 0.42f);
+        readonly MeshRenderer[] shafts = new MeshRenderer[7];
+        void Burn(float dt, float speed)
+        {
+            Lit(torch, Shown.Accent, 0.13f);
+            for (int i = 0; i < shafts.Length; i++) Lit(shafts[i], Color.Lerp(Shown.Accent, Color.white, 0.15f), 0.16f + 0.03f * Mathf.Sin(Clock * 0.7f + i * 1.9f));
+        }
 
         /// <summary>The Cut Plate: a sheet as tall as the hall stood on its edge, its orders filled in, and one ragged opening burnt through it by hand.</summary>
         Transform CutPlate()
@@ -469,19 +523,48 @@ namespace StarGyre
             float Cut(int k) { float a = k % around * Tunnel.TwoPi / around; return 9.5f + 2.4f * Mathf.Sin(a * 2f + 0.8f) + 1.1f * Mathf.Sin(a * 3f + 2f) + 1.1f * Hash(k % around / 2, 95) + (k % around == 7 ? 2.6f : 0f); }
             Vector3 P(int k, float f, float z) { float a = k * Tunnel.TwoPi / around; return new Vector3(Mathf.Cos(a) * f * 0.86f, 3f + Mathf.Sin(a) * f * 1.25f, z); }
             Vector3 Square(int k) { float a = k * Tunnel.TwoPi / around, x = Mathf.Cos(a), y = Mathf.Sin(a), f = Mathf.Min(23f / Mathf.Max(0.02f, Mathf.Abs(x)), 31f / Mathf.Max(0.02f, Mathf.Abs(y))); return new Vector3(x * f, 3f + y * f, 0f); }
-            var face = new MeshKit();
+            var face = new MeshKit[tones.Length];
             var lip = new MeshKit();
             var hot = new MeshKit();
             for (int k = 0; k < around; k++)
             {
-                face.Quad(P(k, Cut(k) + 0.5f, 0f), P(k + 1, Cut(k + 1) + 0.5f, 0f), Square(k + 1), Square(k), Vector3.back);
+                // The face of the plate in panels, the light of the opening spilling out over it and dying away.
+                for (int j = 0; j < 7; j++)
+                {
+                    float a = Mathf.Pow(j / 7f, 1.3f), b = Mathf.Pow((j + 1f) / 7f, 1.3f);
+                    int m = Mathf.Clamp((int)(tones.Length * (0.3f + 0.42f * Mathf.Exp(-3.2f * a) + 0.07f * (Hash(k / 4, j / 2 + 98) - 0.5f))), 0, tones.Length - 1);
+                    Vector3 In(int n, float u) => Vector3.Lerp(P(n, Cut(n) + 0.5f, 0f), Square(n), u);
+                    (face[m] ??= new MeshKit()).Quad(In(k, a), In(k + 1, a), In(k + 1, b), In(k, b), Vector3.back);
+                }
                 lip.Quad(P(k, Cut(k), -0.5f), P(k + 1, Cut(k + 1), -0.5f), P(k + 1, Cut(k + 1) + 0.7f, 0f), P(k, Cut(k) + 0.7f, 0f), Vector3.back);
                 hot.Quad(P(k, Cut(k), -0.5f), P(k + 1, Cut(k + 1), -0.5f), P(k + 1, Cut(k + 1), 3f), P(k, Cut(k), 3f), P(k, 0f, 0f) - P(k, 5f, 0f));
             }
-            Relief(end, face.Build("cut plate"), tones, sun, 0.42f);
+            for (int i = 0; i < face.Length; i++) if (face[i] != null) MeshKit.Child(end, "Face", face[i].Build("cut plate"), tones[i], Vector3.zero, Vector3.zero);
             Relief(end, lip.Build("cut lip"), new[] { core[1] }, Vector3.back);
-            Relief(end, hot.Build("cut edge"), new[] { core[2] }, Vector3.back);
-            for (int i = 0; i < 4; i++) Part(end, "Light", MeshKit.Prism(30, 1f, 0.02f), core[i], new Vector3(0f, 3f, 8f - i * 0.5f), Vector3.zero, new Vector3(18f - 4f * i, 24f - 5f * i, 1f));
+            Relief(end, hot.Build("cut edge"), new[] { core[1] }, Vector3.back);
+            // Through it, the next plate and the next, every one of them cut too, and a lamp a long way behind the last.
+            for (int j = 0; j < 5; j++)
+            {
+                float a = 1.3f * Mathf.Pow(0.7f, j), b = 1.12f * Mathf.Pow(0.7f, j + 1), z = 4f + 1.5f * j;
+                var plate = new MeshKit();
+                var rim = new MeshKit();
+                for (int k = 0; k < around; k++)
+                {
+                    // Not one of them by the same hand twice.
+                    float C(int n, int l, float f) => l == 0 ? Cut(n) * f : Cut(n) * f * (0.9f + 0.2f * Hash(n % around / 3, 120 + l));
+                    plate.Quad(P(k, C(k, j, a), z), P(k + 1, C(k + 1, j, a), z), P(k + 1, C(k + 1, j + 1, b), z), P(k, C(k, j + 1, b), z), Vector3.back);
+                    rim.Quad(P(k, C(k, j + 1, b) * 1.05f, z - 0.1f), P(k + 1, C(k + 1, j + 1, b) * 1.05f, z - 0.1f), P(k + 1, C(k + 1, j + 1, b), z - 0.1f), P(k, C(k, j + 1, b), z - 0.1f), Vector3.back);
+                }
+                MeshKit.Child(end, "Next Plate", plate.Build("next plate"), tones[Mathf.Min(tones.Length - 1, 1 + j)], Vector3.zero, Vector3.zero);
+                MeshKit.Child(end, "Next Edge", rim.Build("next edge"), core[Mathf.Min(2, j / 2)], Vector3.zero, Vector3.zero);
+            }
+            for (int i = 0; i < 2; i++) Part(end, "Light", MeshKit.Prism(30, 1f, 0.02f), core[1 + i], new Vector3(0f, 3f, 13f - i * 0.5f), Vector3.zero, new Vector3(3.6f - 1.8f * i, 5f - 2.6f * i, 1f));
+            // What gets out, in long bars down across the hall.
+            for (int i = 0; i < shafts.Length; i++)
+            {
+                float turn = -60f + 20f * i + 7f * Hash(i, 125), a = (turn - 90f) * Mathf.Deg2Rad;
+                shafts[i] = Flare(end, new Vector3(Mathf.Cos(a) * 15f, 3f + Mathf.Sin(a) * 15f, -5f - 0.2f * i), new Vector3(3.4f + 2.4f * Hash(i, 126), 44f, 1f), turn);
+            }
             var iron = new Sculpt();
             // The old holes, each with a slug driven in; the frame that holds it up; the piles round its foot.
             for (int i = 0; i < 18; i++)

@@ -23,7 +23,9 @@ namespace StarGyre
         Battle war;
         District wrecks, mirrors;
         readonly List<MeshRenderer> salvo = new List<MeshRenderer>();
-        MeshRenderer burst, star, glare;
+        MeshRenderer burst, star, glare, lens;
+        MaterialPropertyBlock shown;
+        static readonly int ShowId = Shader.PropertyToID("_Show");
 
         protected override District[] Course() => new[]
         {
@@ -69,15 +71,20 @@ namespace StarGyre
                 {
                     float beat = Mathf.Repeat(Clock * 0.55f + i * 0.37f, 1f), k = Mathf.Exp(-beat * 9f) * s;
                     salvo[i].enabled = k > 0.02f;
-                    Look.Fade(salvo[i], (i % 2 == 0 ? Hask : Flame) * (1.5f * k), Color.black, 0.999f);
+                    Look.Fade(salvo[i], (i % 2 == 0 ? Hask : Flame) * (1.1f * Thinned * k), Color.black, 0.999f);
                 }
-                Look.Fade(burst, Flame * ((0.55f + 0.18f * Mathf.PerlinNoise(Clock * 5f, 1f)) * s), Color.black, 0.999f);
+                Look.Fade(burst, Flame * (Thinned * (0.4f + 0.14f * Mathf.PerlinNoise(Clock * 5f, 1f)) * s), Color.black, 0.999f);
             }
             if (Marked == mirrors)
             {
                 s = Sight(mirrors);
-                Look.Fade(star, new Color(0.9f, 1f, 1f) * (0.95f * s), Color.black, 0.999f);
-                Look.Fade(glare, new Color(0.6f, 0.95f, 1f) * ((0.4f + 0.04f * Mathf.Sin(Clock * 0.7f)) * s), Color.black, 0.999f);
+                if (lens != null)
+                {
+                    (shown ??= new MaterialPropertyBlock()).SetFloat(ShowId, s);
+                    lens.SetPropertyBlock(shown);
+                }
+                Look.Fade(star, new Color(0.9f, 1f, 1f) * (1.1f * Thinned * s), Color.black, 0.999f);
+                Look.Fade(glare, new Color(0.6f, 0.95f, 1f) * ((0.3f + 0.03f * Mathf.Sin(Clock * 0.7f)) * Thinned * s), Color.black, 0.999f);
             }
         }
 
@@ -298,35 +305,92 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the fused ring and the Mirror Field
 
+        /// <summary>Glass one sees through, in the Mirror Field's colours; null where the shader cannot run. It counts as no obstacle, so
+        /// whatever is made of it has edges that do. body: how much it hides, faced square on.</summary>
+        static Material SeeThrough(float body, float cracks, float size, bool far = false)
+        {
+            Shader s = Resources.Load<Shader>("Shaders/Glass");
+            if (s == null || !s.isSupported) return null;
+            var m = new Material(s) { name = "glass" };
+            m.SetColor("_Tint", new Color(0.075f, 0.19f, 0.185f));
+            m.SetColor("_High", new Color(0.1f, 0.2f, 0.24f));
+            m.SetColor("_Line", new Color(0.42f, 0.8f, 0.8f));
+            m.SetColor("_Sun", new Color(3.2f, 3.6f, 3.4f));
+            m.SetFloat("_Body", body);
+            m.SetFloat("_Cracks", cracks);
+            m.SetFloat("_Size", size);
+            m.SetFloat("_Far", far ? 1f : 0f);
+            return m;
+        }
+
         void FusedRing()
         {
-            Material[] glass = { Solid(t => t.Rock * 0.22f, 0.2f, Surface.Ice, 7f), Solid(t => t.Rock * 0.42f, 0.25f, Surface.Ice, 7f), Solid(t => t.Rock * 0.75f, 0.3f, Surface.Ice, 7f), Solid(t => t.Accent * 0.75f, 0.55f) };
+            Material[] glass = { Solid(t => new Color(0.035f, 0.075f, 0.08f), 0.1f, Surface.Ice, 9f), Solid(t => new Color(0.05f, 0.12f, 0.12f), 0.15f, Surface.Ice, 6f), Solid(t => new Color(0.02f, 0.045f, 0.05f), 0.1f) };
+            Material skin = SeeThrough(0.05f, 0.25f, 5f), vein = Shine(t => t.Accent * 0.95f), bright = Solid(t => t.Accent * 0.42f, 0.35f);
             Transform g = Node("Fused Ring", Vector3.zero);
-            // Glass that ran and set round the hole a reactor burnt: smooth within, its outer edge drawn out in long points.
-            Mesh[] made = Bore((a, u) => 14.6f + 3.4f * Mathf.Pow(Mathf.Abs(u - 0.5f) * 2f, 2f), a => 23f + 20f * Mathf.Pow(Mathf.Abs(Mathf.Sin(a * 6.5f + 0.7f * Mathf.Sin(a * 2f))), 7f) + 2f * Mathf.Sin(a * 3f),
-                -5f, 5f, 104, 0f, glass.Length, (a, r, face) => face == 0 ? 3 : r < 19f ? 2 : r < 23f ? 1 : 0);
+            // Bottle glass that ran and set round the hole a reactor burnt: black in its depth, folded where it flowed, drawn out in long points.
+            float Hole(float a, float u) => 14.9f + 3.6f * Mathf.Pow(Mathf.Abs(u - 0.5f) * 2f, 2f) + 0.3f * Mathf.Sin(a * 9f + u * 5f) + 0.2f * Mathf.Sin(a * 17f - u * 7f);
+            float Edge(float a) => 23f + 21f * Mathf.Pow(Mathf.Abs(Mathf.Sin(a * 6.5f + 0.7f * Mathf.Sin(a * 2f))), 7f) * (0.45f + 0.55f * Mathf.Abs(Mathf.Sin(a * 2.3f + 1f))) + 2f * Mathf.Sin(a * 3f);
+            Mesh[] made = Bore(Hole, Edge, -5f, 5f, 128, 0.5f, glass.Length, (a, r, face) => face == 0 ? 2 : r < 22f ? 1 : 0);
             for (int i = 0; i < made.Length; i++) if (made[i] != null) { Smooth(made[i]); MeshKit.Child(g, "Glass", made[i], glass[i], Vector3.zero, Vector3.zero); }
+            if (skin != null)
+            {
+                // The gloss of it lies over that as a skin of its own, a hand's breadth off.
+                Mesh gloss = Bore((a, u) => Hole(a, u) - 0.22f, a => Edge(a) + 0.2f, -5.8f, 5.8f, 128, 0f, 1, (a, r, face) => 0)[0];
+                Smooth(-2f, gloss);
+                MeshKit.Child(g, "Gloss", gloss, skin, Vector3.zero, Vector3.zero);
+            }
+            // Threads of light still caught in the folds, broken here and there, and the lip it cooled along.
+            Sculpt threads = new Sculpt(), lip = new Sculpt();
+            const int round = 128;
+            for (int i = 0; i < round; i++)
+            {
+                float a = i * Tunnel.TwoPi / round, b = (i + 1) * Tunnel.TwoPi / round;
+                for (int k = 0; k < 3; k++)
+                {
+                    if (Mathf.Sin(a * (2f + k) + k * 2.1f) + 0.5f * Mathf.Sin(a * 7f + k) < 0.15f) continue;
+                    float ua = 0.3f + 0.2f * k + 0.05f * Mathf.Sin(a * 3f + k), ub = 0.3f + 0.2f * k + 0.05f * Mathf.Sin(b * 3f + k);
+                    threads.Beam(Around(a, Hole(a, ua) - 0.04f, -5f + 10f * ua), Around(b, Hole(b, ub) - 0.04f, -5f + 10f * ub), 0.07f);
+                }
+                lip.Beam(Around(a, Hole(a, 0f) + 0.1f, -5.2f), Around(b, Hole(b, 0f) + 0.1f, -5.2f), 0.2f);
+            }
+            MeshKit.Child(g, "Threads", threads.Done("glass threads"), vein, Vector3.zero, Vector3.zero);
+            MeshKit.Child(g, "Lip", lip.Done("glass lip"), bright, Vector3.zero, Vector3.zero);
             Portal(g);
+        }
+
+        /// <summary>A splinter of a broken sheet: a few long sides and sharp corners, ground thinner along its edges.</summary>
+        static void Shard(Sculpt sheet, Sculpt rim, Sculpt back, Vector3 at, Quaternion q, float size, int seed)
+        {
+            int n = 5 + (int)(3f * Hash(seed, 1028));
+            var p = new Vector3[n];
+            float slim = 0.45f + 0.5f * Hash(seed, 1029), thick = 0.035f * size + 0.07f;
+            for (int k = 0; k < n; k++)
+            {
+                float a = (k + 0.75f * (Hash(k, seed) - 0.5f)) * Tunnel.TwoPi / n, r = size * (k % 2 == 0 ? 0.95f + 0.75f * Hash(k, seed + 1) : 0.5f + 0.4f * Hash(k, seed + 1));
+                p[k] = new Vector3(Mathf.Cos(a) * r * slim, Mathf.Sin(a) * r, 0f);
+            }
+            Vector3 P(int k, float inset, float z) => at + q * new Vector3(p[k % n].x * inset, p[k % n].y * inset, z);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Vector3 way = q * new Vector3(0f, 0f, side), mid = at + way * thick;
+                for (int k = 0; k < n; k++)
+                {
+                    sheet.Face(mid, P(k, 0.9f, side * thick), P(k + 1, 0.9f, side * thick), mid, way);
+                    sheet.Face(P(k, 0.9f, side * thick), P(k + 1, 0.9f, side * thick), P(k + 1, 1f, 0f), P(k, 1f, 0f), way * 0.3f + P(k, 1f, 0f) - at);
+                }
+            }
+            for (int k = 0; k < n; k++)
+            {
+                rim.Beam(P(k, 1f, 0f), P(k + 1, 1f, 0f), 0.05f + 0.008f * size);
+                if (back != null) back.Sheet(at, P(k, 0.88f, 0f), P(k + 1, 0.88f, 0f), at);
+            }
         }
 
         void MirrorField()
         {
-            // Bright faces, dark backs: the field flashes as it goes by.
-            Material face = Solid(t => Color.Lerp(t.Rock, Color.white, 0.35f) * 0.85f, 0.32f, Surface.Ice, 11f), shade = Solid(t => t.Rock * 0.45f, 0.16f, Surface.Ice, 11f), back = Solid(t => t.Background * 1.5f, 0.05f, Surface.Plate, 9f), edge = Shine(t => t.Accent * 1.15f);
-            void Shard(Func<Material, Sculpt> of, Material front, Vector3 at, Quaternion q, float size, int seed)
-            {
-                const int n = 6;
-                var p = new Vector3[n];
-                for (int k = 0; k < n; k++) { float a = (k + 0.7f * (Hash(k, seed) - 0.5f)) * Tunnel.TwoPi / n, r = size * (0.5f + 0.75f * Hash(k, seed + 1)); p[k] = new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r * 1.35f, 0f); }
-                Vector3 thick = q * new Vector3(0f, 0f, 0.05f * size + 0.1f);
-                for (int k = 0; k < n; k++) p[k] = at + q * p[k];
-                for (int k = 1; k + 2 < n; k += 2)
-                {
-                    of(front).Face(p[0], p[k], p[k + 1], p[k + 2], q * Vector3.back);
-                    of(back).Face(p[0] + thick, p[k] + thick, p[k + 1] + thick, p[k + 2] + thick, q * Vector3.forward);
-                }
-                for (int k = 0; k < n; k++) { int m = (k + 1) % n; of(k == 1 ? edge : shade).Face(p[k], p[m], p[m] + thick, p[k] + thick, (p[k] + p[m]) * 0.5f - at); }
-            }
+            // Clear sheets, and some silvered behind: those show only what is round them. The edges catch the sun.
+            Material sheet = SeeThrough(0.13f, 0.6f, 2.6f) ?? Solid(t => t.Rock * 0.3f, 0.12f, Surface.Ice, 11f), silver = Solid(t => t.Background * 0.45f, 0.03f), edge = Solid(t => Color.Lerp(t.Rock, t.Accent, 0.7f) * 0.7f, 0.45f);
             // Long scarps of sheet upon sheet, leaning over one another like slates.
             var scarps = new Transform[3];
             for (int n = 0; n < scarps.Length; n++)
@@ -334,16 +398,16 @@ namespace StarGyre
                 int salt = 1030 + n * 12;
                 scarps[n] = Model("Mirror Scarp", of =>
                 {
-                    for (int i = 0; i < 20; i++)
+                    for (int i = 0; i < 24; i++)
                     {
-                        float z = -18f + 1.9f * i, y = 9f * (Hash(i, salt) - 0.5f) + 5f * Mathf.Sin(i * 0.5f + salt);
-                        Shard(of, i % 3 == 1 ? shade : face, new Vector3(9f + 2.4f * Hash(i, salt + 1), y, z), Quaternion.Euler(16f * (Hash(i, salt + 2) - 0.5f), 62f + 14f * Hash(i, salt + 3), 90f * Hash(i, salt + 4)), 5f + 3.4f * Hash(i, salt + 5), salt + 6 + i % 4);
+                        float z = -18f + 1.6f * i, y = 11f * (Hash(i, salt) - 0.5f) + 5f * Mathf.Sin(i * 0.5f + salt), big = 2.2f + 5.4f * Mathf.Pow(Hash(i, salt + 5), 1.4f);
+                        Shard(of(sheet), of(edge), i % 3 == 1 ? of(silver) : null, new Vector3(9f + 3.4f * Hash(i, salt + 1), y, z), Quaternion.Euler(34f * (Hash(i, salt + 2) - 0.5f), 48f + 34f * Hash(i, salt + 3), 180f * Hash(i, salt + 4)), big, salt * 7 + i);
                     }
                 });
             }
             for (int i = 0; i < 9; i++) Flank(Pick(scarps, i), i * 2.4f + 0.2f, i % 3 == 0 ? 13.8f : 17f + 9f * Hash(i, 1070), (i + 0.5f) * Span / 9f, 0.95f + 0.45f * Hash(i, 1071));
-            var loose = new Transform[4];
-            for (int n = 0; n < loose.Length; n++) { int seed = 1074 + n * 3; loose[n] = Model("Loose Mirror", of => Shard(of, face, Vector3.zero, Quaternion.identity, 3f, seed)); }
+            var loose = new Transform[6];
+            for (int n = 0; n < loose.Length; n++) { int seed = 1074 + n * 3; bool backed = n % 3 == 2; loose[n] = Model("Loose Mirror", of => Shard(of(sheet), of(edge), backed ? of(silver) : null, Vector3.zero, Quaternion.identity, 3f, seed)); }
             for (int i = 0; i < 34; i++)
                 Adrift(Pick(loose, i), i * 2.4f + 0.9f, 13.6f + 17f * Hash(i, 1090) * Hash(i, 1091), (i + Hash(i, 1092)) * Span / 34f, 0.35f + 0.9f * Hash(i, 1093) * Hash(i, 1094), new Vector3(Hash(i, 1095), Hash(i, 1096), Hash(i, 1097)) * 360f, (new Vector3(Hash(i, 1098), Hash(i, 1099), Hash(i, 1100)) - Vector3.one * 0.5f) * 44f);
             Specks(80, Shine(t => t.Accent * 0.95f), new Vector3(0.09f, 0.05f, 0.01f), new Vector3(150f, 90f, 0f), 30f, 1f, 1102);
@@ -353,25 +417,33 @@ namespace StarGyre
         Transform Lens()
         {
             Transform end = Node("Shattered Lens", Vector3.zero);
-            Material[] tones = Tones(6, t => t.Background * 1.1f, t => Color.Lerp(t.Rock, t.Accent, 0.6f) * 1.05f, 1.2f);
-            var s = new Sculpt();
-            for (int ring = 0; ring < 3; ring++)
+            Material[] tones = Tones(4, t => Color.Lerp(t.Fog, t.Accent, 0.12f), t => Color.Lerp(t.Rock, t.Accent, 0.7f) * 0.95f, 1.2f);
+            Material clear = SeeThrough(0.1f, 0.35f, 6f, true);
+            Sculpt sheet = new Sculpt(), lines = new Sculpt();
+            for (int ring = 0; ring < 4; ring++)
             {
-                int many = 11 + 5 * ring;
+                int many = 15 + 7 * ring;
                 for (int i = 0; i < many; i++)
                 {
-                    // The outer courses have lost more of it, and what is left has slipped.
-                    if (Hash(i, 1110 + ring) < 0.12f + 0.2f * ring) continue;
-                    float a0 = (i + 0.05f) * Tunnel.TwoPi / many, a1 = (i + 0.93f) * Tunnel.TwoPi / many, r0 = 15f + 10.5f * ring, r1 = r0 + 9f + 4f * Hash(i, 1113 + ring), slip = 1.6f * ring * Hash(i, 1116 + ring), z = 3f + 5f * (Hash(i, 1119 + ring) - 0.5f);
-                    float tilt = 5f * (Hash(i, 1122 + ring) - 0.5f);
-                    Vector3 P(float a, float r, float d) => new Vector3(Mathf.Cos(a) * (r + slip), Mathf.Sin(a) * (r + slip) * 0.94f, z + d);
-                    s.Face(P(a0, r0, tilt), P(a1, r0, -tilt), P(a1, r1 - 2f * Hash(i, 1125), -tilt * 0.4f), P((a0 + a1) * 0.5f, r1 + 2f, tilt), Vector3.back);
-                    s.Face(P(a0, r0, tilt), P((a0 + a1) * 0.5f, r1 + 2f, tilt), P(a0, r1 - 1.5f, tilt * 1.4f), P(a0, (r0 + r1) * 0.5f, tilt), Vector3.back);
+                    // The outer courses have lost more of it, and what is left has slipped and tipped.
+                    if (Hash(i, 1110 + ring) < 0.08f + 0.15f * ring) continue;
+                    float half = Mathf.PI / many * (0.9f + 0.08f * Hash(i, 1112)), mid = (i + 0.5f * (ring % 2)) * Tunnel.TwoPi / many, r0 = 13f + 7.6f * ring, r1 = r0 + 7f, slip = 1.3f * ring * Hash(i, 1116 + ring);
+                    Vector3 centre = Around(mid, (r0 + r1) * 0.5f + slip, 4f + 4f * (Hash(i, 1119 + ring) - 0.5f));
+                    Quaternion tip = Quaternion.Euler((14f + 10f * ring) * (Hash(i, 1122 + ring) - 0.5f), (14f + 10f * ring) * (Hash(i, 1126 + ring) - 0.5f), 5f * ring * (Hash(i, 1130 + ring) - 0.5f));
+                    Vector3 flat = Around(mid, (r0 + r1) * 0.5f, 0f);
+                    Vector3 P(float a, float r) => centre + tip * (Around(mid + a * half, r, 0f) - flat);
+                    // Whole ones are curved wedges; the rest broke across.
+                    bool whole = Hash(i, 1134 + ring) > 0.18f + 0.2f * ring;
+                    float cutA = whole ? r1 : Mathf.Lerp(r0, r1, 0.3f + 0.6f * Hash(i, 1138)), cutB = whole ? r1 : Mathf.Lerp(r0, r1, 0.3f + 0.6f * Hash(i, 1139));
+                    Vector3[] p = { P(-1f, r0), P(0f, r0), P(1f, r0), P(1f, cutB), P(0f, whole ? r1 : (cutA + cutB) * 0.5f + 1.4f), P(-1f, cutA) };
+                    sheet.Face(p[0], p[1], p[4], p[5], Vector3.back).Face(p[1], p[2], p[3], p[4], Vector3.back);
+                    for (int k = 0; k < 6; k++) lines.Beam(p[k], p[(k + 1) % 6], 0.2f);
                 }
             }
-            Relief(end, s.Done("lens"), tones, new Vector3(0.25f, 0.45f, -0.5f), 0.12f);
-            glare = Lit(end, new Vector3(0f, 0f, 9f), 128f, 116f, Color.white, 1f);
-            star = Lit(end, new Vector3(0f, 0f, 8f), 30f, 30f, Color.white, 1f);
+            Relief(end, lines.Done("lens edges"), tones, new Vector3(0.25f, 0.45f, -0.5f), 0.08f);
+            if (clear != null) lens = MeshKit.Child(end, "Glass", sheet.Done("lens"), clear, Vector3.zero, Vector3.zero).GetComponent<MeshRenderer>();
+            glare = Lit(end, new Vector3(0f, 0f, 11f), 128f, 116f, Color.white, 1f);
+            star = Lit(end, new Vector3(0f, 0f, 10f), 30f, 30f, Color.white, 1f);
             return end;
         }
     }

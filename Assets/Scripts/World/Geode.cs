@@ -20,7 +20,7 @@ namespace StarGyre
         });
 
         const float Period = Span * 0.5f, Tip = 14.6f, NoteEvery = 5.2f, NoteSpeed = 64f;
-        const int Bands = 5, Glasses = 4;
+        const int Bands = 5, Glasses = 4, Stones = 7;
 
         protected override int PartOf(int stage) => 0;
         protected override Variant[] Variants() => new[]
@@ -30,7 +30,7 @@ namespace StarGyre
             new Variant { Name = "The Agate", Rows = Agate, Air = AgateAir, Landmark = Hollow, Moves = Answer, Closed = true }
         };
 
-        readonly Material[] band = new Material[Bands], polish = new Material[Bands], glass = new Material[Glasses];
+        readonly Material[] band = new Material[Bands], polish = new Material[Stones], glass = new Material[Glasses];
         Material rind, floor;
         Material[] tones, core;
         sealed class Voice { public Item It; public readonly List<MeshRenderer> R = new List<MeshRenderer>(); public readonly List<int> Kind = new List<int>(); }
@@ -39,20 +39,43 @@ namespace StarGyre
 
         // Violet comes from the fog's own colour, so that a stage's palette still rules it; it stays well under the crystal that kills.
         static Color Violet(Theme t) { Color.RGBToHSV(t.Fog, out float h, out float s, out _); return Color.HSVToRGB(h, Mathf.Clamp01(s * 0.72f), 0.62f); }
+        static Color Agate(Theme t, int i)
+        {
+            Color violet = Violet(t);
+            Color.RGBToHSV(violet, out float h, out float s, out _);
+            Color rose = Color.HSVToRGB(Mathf.Repeat(h + 0.17f, 1f), s * 0.78f, 0.62f), milk = Color.Lerp(Color.HSVToRGB(Mathf.Repeat(h + 0.12f, 1f), 0.2f, 0.7f), t.Rock, 0.12f);
+            switch (i)
+            {
+                case 0: return violet * 0.24f;
+                case 1: return violet * 0.46f;
+                case 2: return Color.Lerp(violet, rose, 0.5f) * 0.6f;
+                case 3: return rose * 0.66f;
+                case 4: return Color.Lerp(rose, milk, 0.55f) * 0.66f;
+                case 5: return milk * 0.66f;
+                default: return Color.Lerp(milk, t.Accent, 0.5f) * 0.74f;
+            }
+        }
         static Color Glass(Theme t, int i) => i == 3 ? Color.Lerp(Violet(t), t.Accent, 0.55f) * 0.5f : Color.Lerp(Violet(t) * (0.26f + 0.13f * i), t.Rock, 0.12f);
 
         protected override void Mix()
         {
             rind = Solid(t => Color.Lerp(t.Rock, t.Background, 0.35f) * 0.6f, 0.05f, Surface.Rock, 14f);
             floor = Solid(t => Color.Lerp(t.Rock, Violet(t), 0.3f) * 0.42f, 0.07f, Surface.Stone, 12f);
+            // The same stone where it is whole and polished. Light goes into it and comes back coloured, so its colour is mostly its own
+            // light, with clouds and flaws hung in it and a wet shine on top.
+            for (int i = 0; i < Stones; i++)
+            {
+                int n = i;
+                polish[i] = Veined(Solid(t => Agate(t, n), 0.3f, Surface.Ice, 44f), t => Agate(t, n) * 0.3f);
+                polish[i].SetFloat("_Relief", 0.12f);
+                polish[i].SetFloat("_Gloss", 1f);
+                polish[i].SetFloat("_Calm", 3f);
+            }
             for (int i = 0; i < Bands; i++)
             {
                 float u = i / (Bands - 1f);
                 band[i] = Solid(t => Color.Lerp(Color.Lerp(t.Rock, Violet(t), 0.4f) * 0.34f, Color.Lerp(Violet(t), Color.white, 0.35f) * 0.44f, u), 0.12f + 0.08f * u, Surface.Stone, 26f);
                 band[i].SetFloat("_Calm", 3f);
-                // The same stone where it is whole: smooth, deep and glossy, with nothing printed on it.
-                polish[i] = Solid(t => Color.Lerp(Color.Lerp(t.Rock, Violet(t), 0.55f) * 0.42f, Color.Lerp(Violet(t), Color.Lerp(t.Accent, Color.white, 0.5f), 0.5f) * 0.74f, u * u), 0.1f + 0.12f * u);
-                polish[i].SetFloat("_Smoothness", 0.86f);
             }
             for (int i = 0; i < Glasses; i++)
             {
@@ -339,7 +362,7 @@ namespace StarGyre
         // ---------------------------------------------------------------- the agate
 
         static readonly int[] Order = { 0, 3, 1, 4, 2, 0, 4, 1, 3, 0, 2, 4, 0, 1, 3, 2, 4, 0, 3, 1, 0, 4, 2, 1, 3, 0, 4, 1, 2, 0, 3, 4, 1, 0, 2, 3 };
-        const int Veins = 60;
+        const int Veins = 90;
 
         static float Layer(float a, float z)
         {
@@ -351,8 +374,16 @@ namespace StarGyre
         /// <summary>How far out to set something on the wall so that it neither floats nor crowds the lane.</summary>
         static float Seat(float a, float z) => Mathf.Max(Layer(a, Mathf.Repeat(z, Period)), 17f) + 0.4f;
 
-        /// <summary>Which stone a band is of: broad ones of one colour, with threads of the others drawn between them.</summary>
-        static int Vein(int e) => Hash(e, 260) > 0.42f ? (int)(Hash(e / 4, 261) * 2.99f) : Hash(e, 262) > 0.45f ? 4 : 3;
+        /// <summary>
+        /// Which stone a band is of. They were laid down one on another, so each run goes by degrees from the deep violet through rose
+        /// to milk and back, some runs quicker than others, with a clear bright thread drawn between them here and there.
+        /// </summary>
+        static int Vein(int e)
+        {
+            if (e % 13 == 6 || Hash(e, 262) > 0.93f) return Stones - 1;
+            float at = 5.4f * (1f + Mathf.Sin(e * Tunnel.TwoPi * 7f / Veins + 1.9f * Mathf.Sin(e * Tunnel.TwoPi * 2f / Veins))) * 0.5f;
+            return Mathf.Clamp((int)(at + 0.8f * (Hash(e, 261) - 0.5f) + 0.5f), 0, Stones - 2);
+        }
 
         void Agate()
         {
@@ -364,7 +395,7 @@ namespace StarGyre
                 for (int k = 0; k <= Veins; k++)
                 {
                     // Bands of every width, all bending together as one flow along the walls.
-                    float at = (k % Veins + 0.42f * Mathf.Sin(k % Veins * 2.1f)) * Tunnel.TwoPi / Veins, a = at + 0.34f * Mathf.Sin(u + at) + 0.2f * Mathf.Sin(u * 2f + at * 2f) + 0.05f * Mathf.Sin(u * 5f - at * 3f), f = Mathf.Max(Layer(a, z), Tip + 0.2f);
+                    float at = (k % Veins + 0.42f * Mathf.Sin(k % Veins * 2.1f)) * Tunnel.TwoPi / Veins, a = at + 0.34f * Mathf.Sin(u + at) + 0.2f * Mathf.Sin(u * 2f + at * 2f) + 0.03f * Mathf.Sin(u * 5f - at * 3f), f = Mathf.Max(Layer(a, z), Tip + 0.2f);
                     p[k] = new Vector2(Mathf.Cos(a) * f, Mathf.Sin(a) * f);
                 }
                 return p;
@@ -392,7 +423,7 @@ namespace StarGyre
             for (int i = 0; i < 11; i++)
             {
                 float a = i * 2.4f, off = 0.5f * Mathf.Sqrt(i) * 1.9f, r = (2.1f - 0.09f * i) * (0.75f + 0.45f * Hash(i, kind + 270));
-                c[polish[(i + kind) % Bands]].Lump(new Vector3(Mathf.Cos(a) * off, -0.4f - 0.16f * off, Mathf.Sin(a) * off * 1.3f), new Vector3(r, r * 0.8f, r), Quaternion.identity, 0.02f, 14, 9);
+                c[polish[(2 * i + kind) % Stones]].Lump(new Vector3(Mathf.Cos(a) * off, -0.4f - 0.16f * off, Mathf.Sin(a) * off * 1.3f), new Vector3(r, r * 0.8f, r), Quaternion.identity, 0.02f, 14, 9);
             }
             return c.Done("agate bunch", polish);
         }
@@ -404,7 +435,7 @@ namespace StarGyre
             for (int i = 0; i < 4; i++)
             {
                 float r = 2.6f + 0.75f * i;
-                c[polish[new[] { 4, 1, 3, 0 }[i]]].Lathe(new[] { new Vector2(r - 0.6f, 0.2f - 0.5f * i), new Vector2(r - 0.3f, 0.75f - 0.5f * i), new Vector2(r + 0.35f, 0.55f - 0.5f * i), new Vector2(r + 0.8f, -0.3f - 0.5f * i) }, 18, Vector3.zero, Quaternion.identity);
+                c[polish[new[] { 5, 2, 3, 0 }[i]]].Lathe(new[] { new Vector2(r - 0.6f, 0.2f - 0.5f * i), new Vector2(r - 0.3f, 0.75f - 0.5f * i), new Vector2(r + 0.35f, 0.55f - 0.5f * i), new Vector2(r + 0.8f, -0.3f - 0.5f * i) }, 18, Vector3.zero, Quaternion.identity);
             }
             for (int i = 0; i < 26; i++)
             {

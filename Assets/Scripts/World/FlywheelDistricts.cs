@@ -50,7 +50,7 @@ namespace StarGyre
         readonly List<Spill> spills = new List<Spill>();
         Transform beam, beamRod, beamWheel, damWheel;
         MeshRenderer beamLight, beamFloor, damMist, damSky;
-        Material pane, concrete, wetWall, white, cloud, bank;
+        Material pane, concrete, wetWall, rapids, cloud, bank;
 
         void LightOwn(Item it, MeshRenderer r, float strength) => now.Lights.Add(new Soft { It = it, R = r, Strength = strength, Own = true });
         void Mass(Transform on, Mesh[] tones, params Material[] mats) { for (int i = 0; i < tones.Length; i++) if (tones[i] != null) MeshKit.Child(on, "Mass", tones[i], mats[i], Vector3.zero, Vector3.zero); }
@@ -102,6 +102,15 @@ namespace StarGyre
             Look.Fade(beamLight, day * (0.26f * hall), Color.black, 0.999f);
             Look.Fade(beamFloor, day * (0.22f * hall), Color.black, 0.999f);
             Look.Fade(damSky, cold * (0.2f * dam), Color.black, 0.999f);
+            if (rapids != null)
+            {
+                Theme race = now.Run[2].Seen;
+                rapids.SetColor("_Deep", Color.Lerp(race.Background, race.Accent, 0.06f) * 0.9f);
+                rapids.SetColor("_Sky", Color.Lerp(race.Fog, race.Accent, 0.35f));
+                rapids.SetColor("_Foam", Color.Lerp(race.Fog, Color.Lerp(race.Accent, Color.white, 0.55f), 0.62f) * 0.8f);
+                rapids.SetFloat("_Bank", 20f);
+                rapids.SetFloat("_Level", River);
+            }
             Color mist = Color.Lerp(now.Run[2].Seen.Fog, cold, 0.4f);
             Look.Fade(damMist, mist * (0.6f * dam), Color.black, 0.999f);
         }
@@ -380,19 +389,29 @@ namespace StarGyre
             Palette();
             concrete = Finish.On(Solid(t => t.Rock * 0.44f, 0.1f, Surface.Stone, 16f), Finish.Kind.Concrete, 0.35f);
             wetWall = Finish.On(Solid(t => Color.Lerp(t.Rock, t.Background, 0.5f) * 0.4f, 0.08f, Surface.Stone, 12f), Finish.Kind.Concrete, 0.85f);
-            white = Solid(t => Color.Lerp(t.Fog, t.Accent, 0.42f) * 0.7f, 0.42f);
             bank = Solid(t => Color.Lerp(t.Rock, t.Background, 0.25f) * 0.4f, 0.08f, Surface.Rock, 16f);
-            Material deep = Solid(t => Color.Lerp(t.Background, t.Accent, 0.16f), 0.34f);
+            Material deep = Solid(t => Color.Lerp(t.Background, t.Accent, 0.07f), 0.2f);
             float step = Period / Rows;
             const int n = 27;
-            // White water, running at you: it goes by faster than the banks.
-            Length[] water = Loft("White Water", Period, Rows, r =>
+            // White water, running at you: it goes by faster than the banks. The foam is drawn on a skin just over the dark of it.
+            Shader torn = Resources.Load<Shader>("Shaders/Rapids");
+            rapids = torn != null && torn.isSupported ? new Material(torn) { name = "rapids" } : null;
+            for (int layer = 0; layer < (rapids != null ? 2 : 1); layer++)
             {
-                var p = new Vector2[n];
-                for (int i = 0; i < n; i++) { float x = (i - 13f) * 1.7f, u = r * step / Period * Tunnel.TwoPi; p[i] = new Vector2(x, River + 0.75f * Mathf.Sin(u * 6f + x * 0.4f) * Mathf.Sin(x * 0.33f + u * 2f) + 0.4f * Mathf.Sin(u * 13f - x * 0.9f)); }
-                return p;
-            }, new[] { deep, white }, (r, e) => { float x = (e - 12.5f) * 1.7f, u = r * step / Period * Tunnel.TwoPi; return Mathf.Sin(u * 6f + x * 0.4f + 0.7f) * Mathf.Sin(x * 0.33f + u * 2f) > 0.42f || Mathf.Abs(x) > 19f ? 1 : 0; }, 1f, 11f);
-            Modelled.Smooth(System.Array.ConvertAll(water, l => l.Mesh));
+                float low = layer == 0 ? -0.4f : 0f;
+                Length[] water = Loft("White Water", Period, Rows, r =>
+                {
+                    var p = new Vector2[n];
+                    for (int i = 0; i < n; i++)
+                    {
+                        // Long swells laid over along the way it runs, and short ones thrown back from the banks.
+                        float x = (i - 13f) * 1.7f, u = r * step / Period * Tunnel.TwoPi;
+                        p[i] = new Vector2(x, River + low + 0.5f * Mathf.Sin(x * 0.5f + 1.6f * Mathf.Sin(u * 2f)) + 0.36f * Mathf.Sin(u * 4f + x * 0.22f) + 0.22f * Mathf.Sin(u * 9f - Mathf.Abs(x) * 0.6f));
+                    }
+                    return p;
+                }, new[] { layer == 0 ? deep : rapids }, (r, e) => 0, 1f, 11f);
+                Modelled.Smooth(System.Array.ConvertAll(water, l => l.Mesh));
+            }
             for (int s = -1; s <= 1; s += 2)
             {
                 float side = s;

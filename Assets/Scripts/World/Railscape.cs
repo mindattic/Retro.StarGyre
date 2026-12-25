@@ -283,7 +283,7 @@ namespace StarGyre
             }
             surrounds.SetTheme(t);
             battle.Show(t.Scenery == Scenery.Battle);
-            ocean.Show(t.Scenery == Scenery.Ocean || t.Scenery == Scenery.Rig);
+            ocean.Show((t.Scenery == Scenery.Ocean || t.Scenery == Scenery.Rig) && !Biomes.Owned(t.Stage));
             // The rig sector rides the sea already in place: a second Skim skips the levelling-out and the planet.
             if (t.Scenery == Scenery.Rig) { ocean.SetPhase(OceanPhase.Skim); ocean.SetPhase(OceanPhase.Skim); }
             gut.Show(t.Scenery == Scenery.Gut);
@@ -291,10 +291,10 @@ namespace StarGyre
             graveyard.Show(t.Scenery == Scenery.Graveyard && !Biomes.Owned(t.Stage));
             nebula.Show(t.Scenery == Scenery.Nebula);
             ice.Show(t.Scenery == Scenery.Ice);
-            lava.Show(t.Scenery == Scenery.Lava);
+            lava.Show(t.Scenery == Scenery.Lava && !Biomes.Owned(t.Stage));
             jungle.Show(t.Scenery == Scenery.Jungle && !Biomes.Owned(t.Stage));
             facility.Show(t.Scenery == Scenery.Facility);
-            labyrinth.Show(t.Scenery == Scenery.Labyrinth);
+            labyrinth.Show(t.Scenery == Scenery.Labyrinth && !Biomes.Owned(t.Stage));
             if (scenic != null) scenic.Show(false);
             scenic = Active && Biomes.Owned(t.Stage) ? PlaceOf(t.Stage) : ScenicFor(t.Scenery);
             if (scenic != null) scenic.Show(true);
@@ -495,16 +495,16 @@ namespace StarGyre
             if (!Active) { surrounds.Tick(dt, speed); return; }
 
             if (theme.Scenery == Scenery.Battle) battle.Tick(dt, speed);
-            if (theme.Scenery == Scenery.Ocean || theme.Scenery == Scenery.Rig) ocean.Tick(dt, speed);
+            if ((theme.Scenery == Scenery.Ocean || theme.Scenery == Scenery.Rig) && !Biomes.Owned(theme.Stage)) ocean.Tick(dt, speed);
             if (theme.Scenery == Scenery.Gut) gut.Tick(dt, speed);
             if (theme.Scenery == Scenery.Rig) rig.Tick(dt, speed);
             if (theme.Scenery == Scenery.Graveyard && !Biomes.Owned(theme.Stage)) graveyard.Tick(dt, speed);
             if (theme.Scenery == Scenery.Nebula) nebula.Tick(dt, speed);
             if (theme.Scenery == Scenery.Ice) ice.Tick(dt, speed);
-            if (theme.Scenery == Scenery.Lava) lava.Tick(dt, speed);
+            if (theme.Scenery == Scenery.Lava && !Biomes.Owned(theme.Stage)) lava.Tick(dt, speed);
             if (theme.Scenery == Scenery.Jungle && !Biomes.Owned(theme.Stage)) jungle.Tick(dt, speed);
             if (theme.Scenery == Scenery.Facility) facility.Tick(dt, speed);
-            if (theme.Scenery == Scenery.Labyrinth) labyrinth.Tick(dt, speed);
+            if (theme.Scenery == Scenery.Labyrinth && !Biomes.Owned(theme.Stage)) labyrinth.Tick(dt, speed);
             if (scenic != null) scenic.Tick(dt, speed);
             if (OverrideWeight > 0f)
             {

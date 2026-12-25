@@ -52,12 +52,19 @@ namespace StarGyre
         void Mass(Transform on, Mesh[] tones, params Material[] mats) { for (int i = 0; i < tones.Length; i++) if (tones[i] != null) MeshKit.Child(on, "Mass", tones[i], mats[i], Vector3.zero, Vector3.zero); }
         static Vector3 Pole(float r, float a, float z) => new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, z);
 
+        Material surface;
+
         void Beyond(float beat)
         {
             float loft = Sight(now.Run[1]), roof = Sight(now.Run[2]), speak = Mathf.Exp(-beat * 2.2f);
             Color warm = Flame(now.Run[1].Seen), star = now.Run[2].Seen.Accent;
             Look.Fade(caseLight, warm * ((0.16f + 0.14f * speak) * loft), Color.black, 0.999f);
             Look.Fade(caseGlow, warm * ((0.3f + 0.5f * speak) * loft), Color.black, 0.999f);
+            surface.SetColor("_Lane", Color.Lerp(star, new Color(0.7f, 0.14f, 0.02f), 0.82f) * 0.55f);
+            surface.SetColor("_Grain", Color.Lerp(star, new Color(1f, 0.46f, 0.1f), 0.6f) * 0.8f);
+            surface.SetColor("_Hot", Color.Lerp(star, Color.white, 0.4f) * 0.95f);
+            surface.SetColor("_Blaze", Color.Lerp(star, new Color(1f, 0.8f, 0.5f), 0.5f) * 1.6f);
+            surface.SetFloat("_Shown", roof);
             Look.Fade(corona, star * ((0.75f + 0.05f * Mathf.Sin(Clock * 1.3f)) * roof), Color.black, 0.999f);
             Look.Fade(coronaWide, star * (0.24f * roof), Color.black, 0.999f);
             Look.Fade(starGround, star * (0.36f * roof), Color.black, 0.999f);
@@ -449,26 +456,37 @@ namespace StarGyre
             Transform end = Node("The Captive Star", Vector3.zero);
             const float size = 25f;
             var heart = new Vector3(0f, 13f, 0f);
-            const int tones = 7;
-            var face = new Material[tones];
-            var kits = new MeshKit[tones];
-            for (int i = 0; i < tones; i++)
-            {
-                float u = i / (tones - 1f);
-                kits[i] = new MeshKit();
-                face[i] = Distant(t => Color.Lerp(Color.Lerp(t.Accent, new Color(0.7f, 0.12f, 0.02f), 0.75f) * 0.7f, Color.Lerp(t.Accent, new Color(1f, 0.93f, 0.72f), 0.75f) * 1.25f, u));
-            }
-            const int rings = 17, around = 84;
-            for (int r = 0; r < rings; r++)
-                for (int a = 0; a < around; a++)
+            Shader fire = Resources.Load<Shader>("Shaders/StarSurface");
+            Color Plain(Theme t) => Color.Lerp(t.Accent, new Color(1f, 0.93f, 0.72f), 0.6f) * 1.1f;
+            surface = fire != null && fire.isSupported ? SkyDome.Landmark(new Material(fire) { name = "StarSurface" }) : Distant(Plain);
+            surface.SetFloat("_Ball", size);
+            surface.SetFloat("_Size", 1.9f);
+            surface.SetFloat("_Period", 400f);
+            surface.SetFloat("_Haze", 0f);
+            surface.SetVector("_SpotA", new Vector4(-9f, 7f, 4.2f, 0f));
+            surface.SetVector("_SpotB", new Vector4(-14f, 3.5f, 2.2f, 0f));
+            surface.SetVector("_SpotC", new Vector4(12f, -9f, 3.1f, 0f));
+            // A disc to the eye, but each point knows where on the ball it is, so the grains crowd together toward the limb.
+            const int rings = 20, around = 96;
+            var skin = new Vector3[(rings + 1) * (around + 1)];
+            var uv = new Vector2[skin.Length];
+            var idx = new int[rings * around * 6];
+            for (int r = 0, i = 0, k = 0; r <= rings; r++)
+                for (int a = 0; a <= around; a++, i++)
                 {
-                    // Cells drawn in toward the limb, as on a ball, each a little hotter or cooler than its neighbours.
-                    float t0 = r / (float)rings * Mathf.PI * 0.5f, t1 = (r + 1f) / rings * Mathf.PI * 0.5f, off = (r % 2) * 0.5f, a0 = (a + off) * Tunnel.TwoPi / around, a1 = (a + 1f + off) * Tunnel.TwoPi / around;
-                    int cell = a / (r < 4 ? 14 : r < 9 ? 4 : 2);
-                    float mu = Mathf.Cos((t0 + t1) * 0.5f), lit = 0.16f + 0.72f * Mathf.Pow(mu, 0.55f) + 0.22f * (Hash(cell, r + 200) - 0.5f);
-                    kits[Mathf.Clamp((int)(lit * tones), 0, tones - 1)].Quad(heart + Pole(size * Mathf.Sin(t0), a0, 2f), heart + Pole(size * Mathf.Sin(t1), a0, 2f), heart + Pole(size * Mathf.Sin(t1), a1, 2f), heart + Pole(size * Mathf.Sin(t0), a1, 2f), Vector3.back);
+                    float turn = a * Tunnel.TwoPi / around, off = r / (float)rings * Mathf.PI * 0.5f;
+                    skin[i] = heart + Pole(size * Mathf.Sin(off), turn, 2f);
+                    uv[i] = (Vector2)Pole(size * off, turn, 0f);
+                    if (r == rings || a == around) continue;
+                    int m = i + around + 1;
+                    idx[k++] = i; idx[k++] = i + 1; idx[k++] = m;
+                    idx[k++] = i + 1; idx[k++] = m + 1; idx[k++] = m;
                 }
-            for (int i = 0; i < tones; i++) MeshKit.Child(end, "Star", kits[i].Build("star face"), face[i], Vector3.zero, Vector3.zero);
+            var face = new Mesh { name = "star face", vertices = skin, uv = uv, triangles = idx };
+            face.RecalculateNormals();
+            if (face.normals[0].z > 0f) { System.Array.Reverse(idx); face.triangles = idx; face.RecalculateNormals(); }
+            face.RecalculateBounds();
+            MeshKit.Child(end, "Star", face, surface, Vector3.zero, Vector3.zero);
             // Loops of it standing off the limb.
             var loops = new Sculpt();
             for (int k = 0; k < 7; k++)
@@ -479,7 +497,7 @@ namespace StarGyre
                 for (int j = 0; j < 9; j++) { float u = j / 8f * 2f - 1f; p[j] = heart + Pole(size - 0.6f + h * (1f - u * u), a + u * w, 2.4f); r[j] = 0.24f + 0.2f * (1f - Mathf.Abs(u)); }
                 loops.Tube(p, r, 5);
             }
-            Put(end, "Loops", loops, face[3]);
+            Put(end, "Loops", loops, Distant(t => Color.Lerp(t.Accent, new Color(1f, 0.55f, 0.2f), 0.6f) * 1.1f));
             // The cage: four hoops, each a girder ring, on trunnions between the towers.
             Material[] steel = Tones(t => t.Background * 0.8f, t => Color.Lerp(t.Rock, t.Accent, 0.6f) * 0.7f);
             for (int i = 0; i < hoops.Length; i++)

@@ -215,7 +215,7 @@ namespace StarGyre
                 return late < 0.4f ? (Mathf.Repeat(late * 14f, 1f) < 0.55f ? 0.9f : 0.2f) : 1f - 0.94f * Ease(9f, 10.4f, Clock % 11f);
             });
             foreach (Reach a in arms) Pose(a, true);
-            Lit(work, Shown.Accent, 0.34f);
+            Lit(work, Shown.Accent, 0.24f);
         }
 
         void Pose(Reach a, bool busy)
@@ -508,8 +508,8 @@ namespace StarGyre
         {
             // Only the row you are under is on; the rest wait.
             Rows(2, z => 0.08f + 0.92f * Ease(76f, 40f, z));
-            Lit(day, Color.Lerp(Shown.Accent, Color.white, 0.4f), 0.5f);
-            Lit(spill, Shown.Accent, 0.24f);
+            Lit(day, Color.Lerp(Shown.Accent, Color.white, 0.2f), 0.17f);
+            Lit(spill, Shown.Accent, 0.1f);
         }
         MeshRenderer day, spill;
 
@@ -519,7 +519,7 @@ namespace StarGyre
             Transform end = Node("The Doors", Vector3.zero);
             var sun = new Vector3(0f, 0.6f, -0.6f);
             const float gap = 5.5f, top = 32f, foot = -25f;
-            for (int i = 0; i < 4; i++) { float w = gap * (1.06f - 0.2f * i); var k = new MeshKit(); k.Quad(new Vector3(-w, foot, 6f - i * 0.3f), new Vector3(w, foot, 6f - i * 0.3f), new Vector3(w, top, 6f - i * 0.3f), new Vector3(-w, top, 6f - i * 0.3f), Vector3.back); MeshKit.Child(end, "Beyond", k.Build("beyond"), light[i], Vector3.zero, Vector3.zero); }
+            for (int i = 0; i < 4; i++) { float w = gap * (1.06f - 0.2f * i); var k = new MeshKit(); k.Quad(new Vector3(-w, foot, 6f - i * 0.3f), new Vector3(w, foot, 6f - i * 0.3f), new Vector3(w, top, 6f - i * 0.3f), new Vector3(-w, top, 6f - i * 0.3f), Vector3.back); MeshKit.Child(end, "Beyond", k.Build("beyond"), i == 0 ? tones[6] : light[i - 1], Vector3.zero, Vector3.zero); }
             var leaf = new Sculpt();
             var edge = new Sculpt();
             for (int s = -1; s <= 1; s += 2)
@@ -536,7 +536,7 @@ namespace StarGyre
             }
             leaf.Box(new Vector3(0f, top + 2f, -1f), new Vector3(92f, 6f, 9f)).Box(new Vector3(0f, foot - 2f, -1f), new Vector3(92f, 5f, 9f));
             Relief(end, leaf.Done("hall doors"), tones, sun, 0.16f);
-            Relief(end, edge.Done("door edge"), new[] { light[3] }, Vector3.back);
+            Relief(end, edge.Done("door edge"), new[] { light[2] }, Vector3.back);
             var spillOn = new MeshKit();
             spillOn.Quad(new Vector3(-gap, Floor + 0.2f, -2f), new Vector3(gap, Floor + 0.2f, -2f), new Vector3(gap * 2.4f, Floor - 1f, -30f), new Vector3(-gap * 2.4f, Floor - 1f, -30f), Vector3.up);
             MeshKit.Child(end, "Spill", spillOn.Build("spill"), light[0], Vector3.zero, Vector3.zero);
