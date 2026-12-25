@@ -1790,7 +1790,7 @@ namespace StarGyre
             d.localPosition = new Vector3(-at.x, -at.y, at.z - 1.2f);
             // Light will not hold quite still.
             flicker = Mathf.PerlinNoise(Time.time * 9f, 3f) * 0.5f + (Random.value < 0.05f ? 0.2f : 0.75f);
-            light.SetColor("_BaseColor", new Color(Ghost.r, Ghost.g, Ghost.b, 1f) * (0.42f * shown * flicker));
+            light.SetColor("_BaseColor", new Color(Ghost.r, Ghost.g, Ghost.b, 1f) * (0.2f * shown * flicker));
         }
 
         // ---------------------------------------------------------------- hurt, and the end

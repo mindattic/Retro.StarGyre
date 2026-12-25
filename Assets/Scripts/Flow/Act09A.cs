@@ -119,7 +119,7 @@ namespace StarGyre
             l.Add(Show(g => SignalRoof.Create(g), 12f));
             StageKit.Breather(l, "Slack water in the wreck - free points", 1.7f);
             l.Add(new BannerStep("", "The rest of it is still coming down", 1.8f));
-            l.Add(Do(0.1f, g => Fallen(g, 2.1f, "G,4,10 G,-4,10", "B,R,2 W,-5,0", "G,0,-60", "W,-4,30 W,4,30", "G,-5,0 B,L,3", "G,4,80 G,-4,80", "B,L,-3 B,R,4", "G,0,35")));
+            l.Add(Do(0.1f, g => Fallen(g, 2.1f, "G,5,10 G,-5,10", "B,R,2 W,-5,0", "G,0,-60", "W,-4,30 W,4,30", "G,-5,0 B,L,3", "G,5,80 G,-5,80", "B,L,-3 B,R,4", "G,0,35")));
             l.Add(new WaveStep(new WaveSpec { Pattern = "6S6S6S6S6S6S6S", Streams = 4, SpinTurns = 1.7f, TwoRings = true, EnterTime = 2.5f, FormationSpin = 0.4f, DiveEvery = 1.7f, FireEvery = 2f, ShotSpeed = 18f, TimeLimit = 20f }));
             StageKit.BossFight(l, 84, "Something black is stripping the wreck");
             return l;
@@ -159,6 +159,9 @@ namespace StarGyre
     /// <summary>What the stages of Lastlight and its machines are lettered and lit with.</summary>
     static class Lastlight
     {
+        /// <summary>The city is behind you: what dressed it goes too.</summary>
+        public static bool Behind => Railscape.I != null && Railscape.I.CurrentTheme.Scenery == Scenery.None;
+
         public static readonly Color Red = new Color(1f, 0.1f, 0.06f), Green = new Color(0.08f, 1f, 0.3f), Amber = new Color(1f, 0.58f, 0.14f), Teal = new Color(0.16f, 0.9f, 0.72f);
 
         // Five by seven dots to a letter, each row five bits, top row first.
@@ -308,6 +311,7 @@ namespace StarGyre
 
         protected override void Step(float dt)
         {
+            if (Lastlight.Behind) { Destroy(gameObject); return; }
             for (int i = 0; i < Shafts; i++)
             {
                 shaftZ[i] -= Rail * dt;
@@ -566,6 +570,7 @@ namespace StarGyre
 
         protected override void Step(float dt)
         {
+            if (Lastlight.Behind) { Destroy(gameObject); return; }
             for (int i = 0; i < at.Length; i++)
             {
                 bool tug = i >= Berths + Cranes;
@@ -1149,6 +1154,7 @@ namespace StarGyre
 
         protected override void Step(float dt)
         {
+            if (Lastlight.Behind) { Destroy(gameObject); return; }
             for (int i = 0; i < Count; i++)
             {
                 at[i] -= Rail * dt;
