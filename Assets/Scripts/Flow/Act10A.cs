@@ -22,7 +22,7 @@ namespace StarGyre
             {
                 case 91: return AmberMile();
                 case 92: return YesterdaysCanyon();
-                // 93  PRISM HALLS, boss KALEIDOSCOPE (hand-made already, in Levels; a case here would replace it)
+                // 93  PRISM HALLS, boss THE HEXARCH (hand-made already, in Levels; a case here would replace it)
                 case 94: return ElevenYearsOfCalls();
                 case 95: return BridgeThatWasnt();
                 default: return null;
@@ -35,7 +35,8 @@ namespace StarGyre
         {
             BossCatalog.Add<Preserved>(91, "bubbles of slow time that hold every shot, then let them all go at once");
             BossCatalog.Add<KestrelEarlier>(92, "flies and fires exactly what you did ten seconds ago");
-            BossCatalog.Add<Recorder>(94, "plays an attack, stops, and plays it backwards from the far side");
+            BossCatalog.Add<Hexarch>(93, "squares its six wings to a hexagon, then does everything six times round, and swaps the gaps for the fire");
+            BossCatalog.Add<Backlash>(94, "plays an attack, stops, swings end for end and plays it back in reverse");
             BossCatalog.Add<Gatekeeper>(95, "winds the distance in and out, so what was far is suddenly near");
         }
 
@@ -78,7 +79,7 @@ namespace StarGyre
                 .Add(5.2f, g => Slab(g, Me(g) + Pi / 3f, -0.75f, 4.2f, 3, 12f, 30f))
                 .Add(5.4f, g => Slab(g, Me(g) + Pi, 1.15f, 4f, 1, 38f, 60f)));
             l.Add(new WaveStep(new WaveSpec { Pattern = "JJBJJWJJBJJWJJBJJWJJ", Streams = 4, SpinTurns = 1.5f, TwoRings = true, FormationSpin = 0.35f, DiveEvery = 1.6f, FireEvery = 2.1f, ShotSpeed = 17f, FireWhileEntering = true, TimeLimit = 22f }));
-            StageKit.BossFight(l, 91, "Large insectoid ahead, held in stopped time");
+            StageKit.BossFight(l, 91, "Old warship ahead, held in stopped time");
             return l;
         }
 
@@ -145,7 +146,7 @@ namespace StarGyre
                     .Add(3.2f, g => Shelf(g, 36f, 1.7f, Me(g) + 1.2f, 60f))
                     .Add(3.2f, g => Shelf(g, 36f, -1.7f, Me(g) - 1.2f, 60f))
                     .Add(3.2f, g => Shelf(g, 36f, Pi * 0.5f, Me(g), 52f, Me(g) + Pi, 52f)),
-                new WaveStep(new WaveSpec { Pattern = "DWGDWDWGDWDWGDWD", Streams = 3, SpinTurns = -1.7f, FormationSpin = -0.45f, DiveEvery = 1.7f, FireEvery = 2.3f, ShotSpeed = 16f, TimeLimit = 18f })));
+                new WaveStep(new WaveSpec { Pattern = "DWGDWDWGDWDWGDWD", Also = "Charger Lancer", Streams = 3, SpinTurns = -1.7f, FormationSpin = -0.45f, DiveEvery = 1.7f, FireEvery = 2.3f, ShotSpeed = 16f, TimeLimit = 18f })));
             // The moment: nothing else in the sky.
             l.Add(new WaitStep(0.6f));
             l.Add(new HazardStep().Add(0.2f, g => Oncoming.Fly(g.HazardRoot)));
@@ -158,7 +159,7 @@ namespace StarGyre
                 .Add(2.3f, g => Shelf(g, 40f, Pi, Me(g), 88f))
                 .Add(2.6f, g => Shelf(g, 42f, Pi * 0.5f, Pi * 0.25f, 60f, -Pi * 0.75f, 60f))
                 .Add(2.2f, g => Shelf(g, 42f, Pi, Me(g) + 0.6f, 82f)));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "GWWBGWWGWWBGWWGWWBG", Streams = 3, SpinTurns = 1.9f, TwoRings = true, FormationSpin = 0.5f, DiveEvery = 1.4f, FireEvery = 1.8f, ShotSpeed = 18f, FireWhileEntering = true, TimeLimit = 22f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "GWWBGWWGWWBGWWGWWBG", Also = "Carrier ShieldBearer Lancer", Streams = 3, SpinTurns = 1.9f, TwoRings = true, FormationSpin = 0.5f, DiveEvery = 1.4f, FireEvery = 1.8f, ShotSpeed = 18f, FireWhileEntering = true, TimeLimit = 22f }));
             StageKit.BossFight(l, 92, "Contact ahead. It flies like you.");
             return l;
         }
@@ -193,7 +194,7 @@ namespace StarGyre
             l.Add(new BannerStep("", "Eleven years of calls, in order", 2f));
             l.Add(Years(look));
             l.Add(new WaveStep(new WaveSpec { Pattern = "5985598559855985598", Streams = 3, SpinTurns = 1.8f, TwoRings = true, FormationSpin = 0.4f, DiveEvery = 1.5f, FireEvery = 1.9f, ShotSpeed = 18f, FireWhileEntering = true, TimeLimit = 22f }));
-            StageKit.BossFight(l, 94, "Machine ahead. It repeats every attack in reverse.");
+            StageKit.BossFight(l, 94, "Double-ended warship ahead. It repeats every attack in reverse.");
             return l;
         }
 
@@ -299,7 +300,7 @@ namespace StarGyre
                 .Add(1.9f, g => Decks(g, light, 38f, Me(g), -0.5f, false, 4))
                 .Add(1.9f, g => Decks(g, light, 38f, Me(g) + 1f, 0.6f, true, 3))
                 .Add(2.6f, g => Quarters(g, light, Me(g) + Pi / 6f, 6, 3f, 6f)));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "0G00G00G00G00G0", Streams = 4, SpinTurns = 1.6f, TwoRings = true, FormationSpin = 0.4f, DiveEvery = 1.4f, FireEvery = 1.8f, ShotSpeed = 18f, FireWhileEntering = true, TimeLimit = 22f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "0G00G00G00G00G0", Also = "Tether ShieldBearer Homer", Streams = 4, SpinTurns = 1.6f, TwoRings = true, FormationSpin = 0.4f, DiveEvery = 1.4f, FireEvery = 1.8f, ShotSpeed = 18f, FireWhileEntering = true, TimeLimit = 22f }));
             StageKit.BossFight(l, 95, "One of the builders is still on watch");
             return l;
         }
