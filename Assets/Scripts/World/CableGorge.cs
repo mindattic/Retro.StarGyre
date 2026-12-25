@@ -22,7 +22,7 @@ namespace StarGyre
 
         const float Period = Span * 0.5f, Swing = 0.9f, Inner = 14.6f;
         const float Fine = 2.6f, Lay4 = 20f;       // how closely the near cables are cut, and their twist: one turn in so many radii
-        const int Signal = 3, Trail = 7;
+        const int Signal = 3, Trail = 18;
 
         /// <summary>One cable: where it hangs, how thick, and how it sags along a period. side is -1, +1, or 0 for one that hangs free.</summary>
         sealed class Cable
@@ -42,7 +42,7 @@ namespace StarGyre
         sealed class Waver { public Length L; public Vector3[] Still; public float Side; }
         /// <summary>Something fixed to the near cables: where it is when they are still.</summary>
         sealed class Rider { public Item It; public Vector3 Home; public float Side; }
-        sealed class Pulse { public Cable On; public Length L; public Transform[] Sleeve; public MeshRenderer[] R; public MeshRenderer Halo; public float Z; }
+        sealed class Pulse { public Cable On; public Length L; public Transform[] Light; public MeshRenderer[] R; public MeshRenderer Halo; public float Z; }
         sealed class Cradle { public Item It; public Transform T; public Quaternion Rest; public float Seed, Loose; }
         sealed class Mote { public Item It; public float Size, Seed; }
         sealed class Soft { public Item It; public MeshRenderer R; public float Strength; }
@@ -444,16 +444,14 @@ namespace StarGyre
             cradles.Add(new Cradle { It = Aim(Stream(t, new Vector3(0f, 0f, Back + (i + 0.2f) * Span / 5f))), T = hang, Rest = rest, Seed = i * 1.7f, Loose = broken ? 3f : 1f });
         }
 
-        /// <summary>A pulse on the signal cable: a train of lit sleeves, brightest in front.</summary>
+        /// <summary>A pulse on the signal cable: light running along it, brightest in front and dying away behind.</summary>
         void Send(Cable on, Length l, float z)
         {
-            var p = new Pulse { On = on, L = l, Z = Back + z, Sleeve = new Transform[Trail], R = new MeshRenderer[Trail] };
+            var p = new Pulse { On = on, L = l, Z = Back + z, Light = new Transform[Trail], R = new MeshRenderer[Trail] };
             for (int k = 0; k < Trail; k++)
             {
-                float r = on.R * (1.07f - 0.02f * k), half = 1.25f - 0.12f * k;
-                Mesh m = new Sculpt().Tube(new[] { new Vector3(0f, 0f, -half), new Vector3(0f, 0f, -half * 0.6f), new Vector3(0f, 0f, half * 0.6f), new Vector3(0f, 0f, half) }, new[] { r * 0.86f, r, r, r * 0.86f }, 12).Done("pulse");
-                p.Sleeve[k] = Part(transform, "Pulse", m, blue, Vector3.zero, Vector3.zero, Vector3.one);
-                p.R[k] = p.Sleeve[k].GetComponent<MeshRenderer>();
+                p.Light[k] = Part(transform, "Pulse", Look.HaloCard, ray, Vector3.zero, Vector3.zero, Vector3.one * (on.R * (k == 0 ? 2.2f : 3.6f - 1.4f * k / Trail)));
+                p.R[k] = p.Light[k].GetComponent<MeshRenderer>();
             }
             p.Halo = Part(transform, "Pulse Glow", Look.HaloCard, ray, Vector3.zero, Vector3.zero, Vector3.one * 24f).GetComponent<MeshRenderer>();
             pulses.Add(p);
@@ -633,16 +631,16 @@ namespace StarGyre
                 arrived = Mathf.Max(arrived, Ease(98f, 120f, p.Z) * Ease(126f, 121f, p.Z));
                 for (int k = 0; k < Trail; k++)
                 {
-                    float z = p.Z - 2.9f * k;
-                    Vector3 at = Place(p, z);
-                    p.Sleeve[k].localPosition = at;
-                    p.Sleeve[k].localRotation = Quaternion.LookRotation(Place(p, z + 1f) - Place(p, z - 1f));
-                    p.R[k].enabled = z > Back && z < 104f;
-                    float bright = (k == 0 ? 2.6f : 1.7f * Mathf.Pow(0.72f, k)) * Mathf.Lerp(1f, 0.35f, Ease(50f, 104f, z));
-                    Glow(p.R[k], Color.Lerp(signal, Color.white, k == 0 ? 0.45f : 0f), bright);
+                    // Set on the side of the cable that faces the lane, close enough together to run into one streak.
+                    float z = p.Z - 1.3f * k - 0.05f * k * k;
+                    Vector3 at = Place(p, z), inward = Rail.Bend(z) - at;
+                    inward.z = 0f;
+                    p.Light[k].localPosition = at + inward.normalized * (p.On.R * 0.95f);
+                    p.R[k].enabled = z > Back;
+                    Glow(p.R[k], Color.Lerp(signal, Color.white, k == 0 ? 0.6f : 0.25f * Mathf.Pow(0.6f, k)), (k == 0 ? 1.1f : 0.5f * Mathf.Pow(0.84f, k)) * Seen(z));
                 }
-                p.Halo.transform.localPosition = p.Sleeve[1].localPosition + new Vector3(-p.On.Side * 1.5f, 0f, -3f);
-                Glow(p.Halo, signal, 0.55f * Seen(p.Z));
+                p.Halo.transform.localPosition = p.Light[1].localPosition + new Vector3(0f, 0f, -3f);
+                Glow(p.Halo, signal, 0.4f * Seen(p.Z));
             }
             foreach (Cradle c in cradles)
             {

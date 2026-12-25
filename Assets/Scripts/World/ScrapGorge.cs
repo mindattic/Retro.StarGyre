@@ -6,7 +6,7 @@ namespace StarGyre
 {
     /// <summary>
     /// A gorge whose walls are ships (RSG-T227, stage 66): crushed, baled, stacked and sorted by what they will fetch, so the
-    /// way runs past stretches of one thing at a time. Strapped bales, engine bells, bare ribs, flattened hulls, and one
+    /// way runs past stretches of one thing at a time. The flanks of whole ships, strapped bales, engine bells, bare ribs, flattened hulls, and one
     /// stretch that is all airlock doors, where a door cycles as you pass. Whole hulls lie across the rims between the
     /// gantry cranes; the cranes carry slabs on magnets that swing with the weight. Torches throw sparks down the walls and
     /// chutes spill. At the end stands the Carcass, a capital ship on its stern, being cut down from the top.
@@ -16,7 +16,7 @@ namespace StarGyre
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Register() => Biomes.Add<ScrapGorge>(Scenery.ScrapGorge, new Biome
         {
-            FogStart = 34f, FogEnd = 165f, Natural = Kin.Plate, Beams = Kin.Truss, Room = 12f,
+            FogStart = 24f, FogEnd = 140f, Natural = Kin.Plate, Beams = Kin.Truss, Room = 12f,
             Round = new Surrounds.Place { Banks = 30, Thick = 0.26f, Size = 28f, Tint = 0.3f, From = 200f, To = 340f }
         });
 
@@ -24,9 +24,9 @@ namespace StarGyre
         const float Bay = Span / Bays, Period = Span * 0.5f, Bed = -21f, Rim = 21f;
 
         // The sorting: what each stretch of a wall is made of.
-        enum Sort { Bales, Doors, Bells, Ribs, Hulls }
-        static readonly Sort[] Right = { Sort.Bales, Sort.Doors, Sort.Doors, Sort.Bells, Sort.Hulls, Sort.Bales, Sort.Ribs, Sort.Bales, Sort.Bells, Sort.Hulls };
-        static readonly Sort[] Left = { Sort.Bells, Sort.Ribs, Sort.Bales, Sort.Hulls, Sort.Bales, Sort.Ribs, Sort.Bells, Sort.Bales, Sort.Hulls, Sort.Bales };
+        enum Sort { Bales, Doors, Bells, Ribs, Hulls, Flank }
+        static readonly Sort[] Right = { Sort.Flank, Sort.Doors, Sort.Doors, Sort.Bells, Sort.Hulls, Sort.Flank, Sort.Flank, Sort.Bales, Sort.Ribs, Sort.Hulls };
+        static readonly Sort[] Left = { Sort.Bells, Sort.Ribs, Sort.Flank, Sort.Flank, Sort.Bales, Sort.Hulls, Sort.Bells, Sort.Bales, Sort.Flank, Sort.Ribs };
 
         sealed class Door { public Item It; public Transform Fore, Aft; public Vector3 ForeAt, AftAt; public MeshRenderer Light; }
         sealed class Loose { public Item It; public Transform T; public Vector3 At; public float Gone = -1f; public MeshRenderer Dust; }
@@ -175,7 +175,7 @@ namespace StarGyre
                     c.Of(hollow).Face(P(i, k, 0.86f), P(i, k + 1, 0.86f), P(i + 1, k + 1, 0.86f), P(i + 1, k, 0.86f), o);
                     c.Of(iron).Beam(P(i, k, 0.96f), P(i, k + 1, 0.96f), 0.45f);
                     if (h < missing) { if (k % 2 == 0) c.Of(iron).Beam((a + b) * 0.5f, (d + e) * 0.5f, 0.28f); continue; }
-                    c.Of(h > 0.72f ? patch : skin).Face(a, b, e, d, o);
+                    c.Of(h > 0.86f ? patch : skin).Face(a, b, e, d, o);
                 }
             }
             // Open at the ends: decks showing where it was sawn through.
@@ -218,22 +218,22 @@ namespace StarGyre
                         new Vector2(side * 18.6f, Bed - 1f), new Vector2(side * (18.4f + 1.5f * J(1)), -8f), new Vector2(side * (18.8f + 1.5f * J(2)), 6f), new Vector2(side * (20f + 1.5f * J(3)), Rim - 1f + 1.4f * J(4)),
                         new Vector2(side * (29f + 2f * J(5)), Rim + 1f + 4f * J(6)), new Vector2(side * (42f + 5f * J(7)), 26f + 13f * J(8) * J(8)), new Vector2(side * (62f + 6f * J(9)), 22f + 20f * J(10)), new Vector2(side * 96f, 12f + 12f * J(11))
                     };
-                }, new[] { soot, rust[0], rust[1], paint[1] }, (r, e) => e < 3 ? 0 : (int)(Hash(r * 3 + e, s + 40) * 3.99f), side);
+                }, new[] { soot, rust[0] }, (r, e) => e < 4 || Hash(r / 5 * 3 + e, s + 40) < 0.5f ? 0 : 1, side);
             }
             Loft("Bed", Period, n, r =>
             {
                 var p = new Vector2[11];
                 for (int i = 0; i < 11; i++) { float k = i / 5f - 1f; p[i] = new Vector2(k * 19.5f, Bed + 3f * k * k * k * k + 1.3f * Hash(r * 11 + i, 60)); }
                 return p;
-            }, new[] { soot, rust[0], iron }, (r, e) => (int)(Hash(r * 7 + e, 61) * 2.99f), 1f);
+            }, new[] { soot, rust[0], iron }, (r, e) => e < 2 || e > 7 ? 1 : Hash(r / 4 * 7 + e / 3, 61) < 0.75f ? 0 : 2, 1f);
             // Loose plate lying in drifts, and the bones of small craft among it.
             Transform drift = Node("Drift", Vector3.zero);
             var c = new Shears(1f);
-            for (int i = 0; i < 54; i++)
+            for (int i = 0; i < 14; i++)
             {
-                float x = Mathf.Lerp(-16f, 16f, Hash(i, 62)), z = Hash(i, 63) * 55f, big = 1.2f + 2.6f * Hash(i, 64);
-                Material m = i % 5 == 0 ? paint[i / 5 % 4] : i % 3 == 0 ? iron : rust[i % 2 + 1];
-                c.Of(m).Box(new Vector3(x, Bed + 1f + 2.6f * Mathf.Pow(Mathf.Abs(x) / 17f, 4f), z), new Vector3(big, 0.16f, big * (0.5f + Hash(i, 65))), Quaternion.Euler(50f * (Hash(i, 66) - 0.5f), 360f * Hash(i, 67), 50f * (Hash(i, 68) - 0.5f)));
+                float x = Mathf.Lerp(-16f, 16f, Hash(i, 62)), z = (i + Hash(i, 63)) * 55f / 14f, big = 3f + 4f * Hash(i, 64);
+                Material m = i % 7 == 3 ? paint[i / 7 % 4] : i % 3 == 0 ? iron : rust[0];
+                c.Of(m).Box(new Vector3(x, Bed + 0.7f + 2.6f * Mathf.Pow(Mathf.Abs(x) / 17f, 4f), z), new Vector3(big, 0.2f, big * (0.6f + 0.6f * Hash(i, 65))), Quaternion.Euler(16f * (Hash(i, 66) - 0.5f), 360f * Hash(i, 67), 16f * (Hash(i, 68) - 0.5f)));
             }
             for (int i = 0; i < 5; i++)
                 for (int k = 0; k < 4; k++)
@@ -264,6 +264,7 @@ namespace StarGyre
                     case Sort.Doors: Doors(c, t, seed); break;
                     case Sort.Bells: Bells(c, seed); break;
                     case Sort.Ribs: Ribs(c, seed); break;
+                    case Sort.Flank: Flank(c, seed, build); break;
                     default: Flattened(c, still, seed); break;
                 }
                 Common(c, seed);
@@ -287,10 +288,10 @@ namespace StarGyre
         {
             for (int k = -1; k <= 1; k += 2) c.Box(iron, 19.6f, Rim + 1.4f, k * 5.5f, 1.1f, 5f, 1.1f).Bar(iron, 19.6f, Rim + 3f, k * 5.5f, 23.5f, Rim - 0.5f, k * 5.5f, 0.6f);
             c.Box(rust[1], 19.6f, Rim + 4.1f, 0f, 1.5f, 0.35f, 22.3f).Box(iron, 19.6f, Rim + 4.7f, 0f, 0.4f, 0.9f, 22.3f).Box(rust[1], 19.6f, Rim + 5.3f, 0f, 0.9f, 0.4f, 22.3f);
-            for (int k = 0; k < 5; k++)
-                Crush(c, k % 2 == 0 ? rust[0] : iron, 14.8f + 1.5f * Hash(k, seed), Bed + 1.6f, -9f + 4.5f * k, new Vector3(5f, 4.4f, 5.2f), seed + 50 + k, 0.35f);
-            for (int k = 0; k < 9; k++)
-                c.Box(k % 4 == 0 ? paint[(seed + k) % 4] : rust[k % 3], 14.6f + 2f * Hash(k, seed + 1), Bed + 3f + 2.4f * Hash(k, seed + 2), -10f + 2.4f * k, 2.6f, 0.15f, 2.2f, -30f + 50f * Hash(k, seed + 3), 40f * Hash(k, seed + 4), 60f * (Hash(k, seed + 5) - 0.5f));
+            for (int k = 0; k < 3; k++)
+                Crush(c, k == 1 ? iron : rust[0], 14.8f + 1.5f * Hash(k, seed), Bed + 1.4f, -7.4f + 7.4f * k, new Vector3(5f, 4.4f, 8.4f), seed + 50 + k, 0.24f);
+            for (int k = 0; k < 2; k++)
+                c.Box(k == 0 ? iron : rust[0], 15.8f + 1.4f * Hash(k, seed + 1), Bed + 3.4f + Hash(k, seed + 2), -6f + 11f * k, 4.2f, 0.2f, 5f, -30f + 50f * Hash(k, seed + 3), 40f * Hash(k, seed + 4), 60f * (Hash(k, seed + 5) - 0.5f));
             // A lamp on a bracket at the near end, and stripes under it.
             c.Bar(iron, 18f, 12.6f, -10.4f, 14.9f, 13.4f, -10.4f, 0.28f).Box(iron, 14.9f, 13f, -10.4f, 0.9f, 0.5f, 0.9f).Box(warm, 14.9f, 12.68f, -10.4f, 0.65f, 0.16f, 0.65f);
             c.Box(iron, 16.6f, -4f, -10.6f, 1.2f, 34f, 0.9f).Box(hazard, 15.95f, -9f, -10.6f, 0.14f, 6f, 0.8f);
@@ -300,22 +301,22 @@ namespace StarGyre
         void Bales(Shears c, Transform root, int seed, int build)
         {
             Material main = paint[(build * 2 + (c.S > 0f ? 0 : 1)) % 4];
-            for (int r = 0; r < 7; r++)
+            for (int r = 0; r < 5; r++)
             {
-                float y = Bed + 3f + 6f * r, shift = r % 2 * 2.6f - 1.3f;
-                for (int k = 0; k < 3; k++)
+                float y = Bed + 4.2f + 8.4f * r, shift = r % 2 * 2.4f - 1.2f;
+                for (int k = 0; k < 2; k++)
                 {
-                    int id = r * 3 + k;
-                    float h = Hash(id, seed), z = (k - 1) * 7.2f + shift, face = 14.7f + 1.5f * Hash(id, seed + 1) + 0.09f * Mathf.Max(0f, y);
-                    Material m = h < 0.52f ? main : h < 0.72f ? rust[1] : h < 0.9f ? rust[2] : rust[0];
-                    if (r == 4 && k == 1)
+                    int id = r * 2 + k;
+                    float h = Hash(id, seed), z = (k - 0.5f) * 10.6f + shift, face = 14.7f + 1.5f * Hash(id, seed + 1) + 0.09f * Mathf.Max(0f, y);
+                    Material m = h < 0.7f ? main : h < 0.88f ? rust[0] : rust[1];
+                    if (r == 3 && k == 1)
                     {
                         // This one is badly stacked, and drops as you come up to it.
                         Transform loose = Mover(root, "Loose", new Vector3(0f, y, z));
                         var one = new Shears(c.S);
                         Bale(one, main, 14.4f, 0f, 0f, seed + 90);
                         one.On(loose);
-                        Part(root, "Dust", Look.CloudCard(seed), cloud, c.At(15f, y - 3f, z), Vector3.zero, new Vector3(3.4f, 1.6f, 1f));
+                        Part(root, "Dust", Look.CloudCard(seed), cloud, c.At(15f, y - 4.2f, z), Vector3.zero, new Vector3(4.6f, 2f, 1f));
                         continue;
                     }
                     Bale(c, m, face, y, z, seed + id * 3);
@@ -325,11 +326,8 @@ namespace StarGyre
 
         void Bale(Shears c, Material m, float x, float y, float z, int seed)
         {
-            Crush(c, m, x, y, z, new Vector3(6f, 5.7f, 6.9f), seed, 0.17f);
-            for (int k = -1; k <= 1; k += 2) c.Box(iron, x + 0.16f, y, z + k * 1.7f, 0.2f, 5.5f, 0.42f).Box(iron, x + 0.05f, y + 0.9f * k, z + k * 1.7f, 0.3f, 0.55f, 0.75f);
-            // Edges that would not fold: a strut, a corner of plate, a length of pipe.
-            c.Box(rust[seed % 3], x + 0.5f, y + 3f * (Hash(seed, 3) - 0.5f), z + 4f * (Hash(seed, 4) - 0.5f), 0.9f, 0.14f, 2.6f, 60f * (Hash(seed, 5) - 0.5f), 20f, 50f * (Hash(seed, 6) - 0.5f));
-            c.Bar(iron, x + 0.35f, y - 2f + 4f * Hash(seed, 7), z - 2.8f, x + 0.45f, y - 2f + 4f * Hash(seed, 8), z + 2.6f, 0.26f);
+            Crush(c, m, x, y, z, new Vector3(6.4f, 8.1f, 10.3f), seed, 0.13f);
+            for (int k = -1; k <= 1; k += 2) c.Box(iron, x + 0.16f, y, z + k * 2.6f, 0.24f, 7.9f, 0.6f).Box(iron, x + 0.05f, y + 1.3f * k, z + k * 2.6f, 0.34f, 0.8f, 1.1f);
         }
 
         /// <summary>Airlock doors, hundreds of them, stood up in their frames edge to edge.</summary>
@@ -344,7 +342,7 @@ namespace StarGyre
                     bool opens = r == 3 && k == 1;
                     if (opens) x = 14.9f;
                     AirlockFrame(c, x, y, z, id + seed);
-                    Material leaf = Hash(id, seed + 2) < 0.4f ? rust[id % 3] : paint[(int)(Hash(id, seed + 3) * 3.99f)];
+                    Material leaf = Hash(id, seed + 2) < 0.3f ? rust[0] : Hash(id, seed + 2) < 0.9f ? paint[seed / 37 % 2 + 1] : paint[3];
                     if (!opens) { Leaf(c, leaf, x + 0.55f, y, z, -1f, id); Leaf(c, leaf, x + 0.55f, y, z, 1f, id); continue; }
                     for (int s = -1; s <= 1; s += 2)
                     {
@@ -363,13 +361,11 @@ namespace StarGyre
         void AirlockFrame(Shears c, float x, float y, float z, int id)
         {
             const float hy = 3.3f, hz = 2.55f, cut = 1.05f;
-            Material m = Hash(id, 21) < 0.5f ? rust[1] : rust[2];
             var edge = new[] { new Vector2(-hz + cut, -hy), new Vector2(hz - cut, -hy), new Vector2(hz, -hy + cut), new Vector2(hz, hy - cut), new Vector2(hz - cut, hy), new Vector2(-hz + cut, hy), new Vector2(-hz, hy - cut), new Vector2(-hz, -hy + cut) };
             for (int i = 0; i < 8; i++)
             {
-                Vector2 a = edge[i], b = edge[(i + 1) % 8], at = (a + b) * 0.5f;
-                c.Bar(m, x + 0.4f, y + a.y, z + a.x, x + 0.4f, y + b.y, z + b.x, 0.62f);
-                if (i % 2 == 0) c.Box(iron, x + 0.06f, y + at.y, z + at.x, 0.2f, 0.4f, 0.4f);
+                Vector2 a = edge[i], b = edge[(i + 1) % 8];
+                c.Bar(rust[1], x + 0.4f, y + a.y, z + a.x, x + 0.4f, y + b.y, z + b.x, 0.62f);
             }
             c.Box(hollow, x + 3.2f, y, z, 0.3f, high(hy), 5.4f);
             if (Hash(id, 22) < 0.4f) c.Box(hazard, x + 0.1f, y - hy + 0.12f, z, 0.24f, 0.5f, 2.6f);
@@ -378,15 +374,14 @@ namespace StarGyre
             float high(float h) => h * 2f + 0.4f;
         }
 
-        /// <summary>Half of a door: a braced panel with its corners cut, a handle, and the locking teeth down its inner edge.</summary>
+        /// <summary>Half of a door: a braced panel with its corners cut, the seal down its inner edge, and on some a brace or a handle.</summary>
         void Leaf(Shears c, Material m, float x, float y, float z, float s, int id)
         {
             float mid = z + s * 1.12f;
             c.Box(m, x + 0.15f, y, mid, 0.3f, 4.5f, 2.16f);
             for (int k = -1; k <= 1; k += 2) c.Box(m, x + 0.15f, y + k * 2.55f, z + s * 0.76f, 0.3f, 0.7f, 1.44f);
             c.Box(iron, x - 0.04f, y, z + s * 0.12f, 0.16f, 5.6f, 0.16f);
-            c.Bar(iron, x - 0.05f, y - 2f, mid - 0.8f, x - 0.05f, y - 0.5f, mid + 0.8f, 0.2f).Bar(iron, x - 0.05f, y + 2f, mid - 0.8f, x - 0.05f, y + 0.5f, mid + 0.8f, 0.2f);
-            for (int k = 0; k < 3; k++) c.Box(iron, x - 0.05f, y - 1.6f + 1.6f * k, z + s * 0.4f, 0.2f, 0.34f, 0.5f);
+            if (Hash(id, 25) < 0.3f) c.Bar(iron, x - 0.05f, y - 2f, mid - 0.8f, x - 0.05f, y - 0.5f, mid + 0.8f, 0.2f).Bar(iron, x - 0.05f, y + 2f, mid - 0.8f, x - 0.05f, y + 0.5f, mid + 0.8f, 0.2f);
             if (Hash(id, 24) < 0.5f) c.Box(iron, x - 0.12f, y + 0.1f, mid + s * 0.2f, 0.18f, 0.2f, 1f, 0f, 0f, 35f);
         }
 
@@ -394,14 +389,14 @@ namespace StarGyre
         void Bells(Shears c, int seed)
         {
             Quaternion face = Quaternion.FromToRotation(Vector3.up, new Vector3(-c.S, 0f, 0f));
-            for (int r = 0; r < 7; r++)
-                for (int k = 0; k < 3; k++)
+            for (int r = 0; r < 5; r++)
+                for (int k = 0; k < 2; k++)
                 {
                     int id = r * 3 + k;
-                    float big = 2.7f + 0.75f * Hash(id, seed), y = Bed + 3.6f + 5.9f * r, z = (k - 1) * 7f + (r % 2 == 0 ? -1.7f : 1.7f), mouth = 14.9f + 1.3f * Hash(id, seed + 1) + 0.07f * Mathf.Max(0f, y);
-                    Quaternion q = Quaternion.Euler(0f, 24f * (Hash(id, seed + 2) - 0.5f), 16f * (Hash(id, seed + 3) - 0.5f)) * face;
+                    float big = 3.6f + 0.5f * Hash(id, seed), y = Bed + 4.8f + 8.6f * r, z = (k - 0.5f) * 10.4f + (r % 2 == 0 ? -1.2f : 1.2f), mouth = 14.9f + 1.3f * Hash(id, seed + 1) + 0.07f * Mathf.Max(0f, y);
+                    Quaternion q = Quaternion.Euler(0f, 16f * (Hash(id, seed + 2) - 0.5f), 12f * (Hash(id, seed + 3) - 0.5f)) * face;
                     Vector3 foot = c.At(mouth + 5.2f, y, z);
-                    Material m = Hash(id, seed + 4) < 0.3f ? paint[1] : Hash(id, seed + 4) < 0.6f ? rust[2] : rust[1];
+                    Material m = Hash(id, seed + 4) < 0.2f ? paint[1] : rust[1];
                     c.Of(m).Lathe(new[] { new Vector2(big * 0.34f, 0.4f), new Vector2(big * 0.56f, 1.7f), new Vector2(big * 0.8f, 3.3f), new Vector2(big * 0.94f, 4.7f) }, 14, foot, q);
                     c.Of(iron).Lathe(new[] { new Vector2(big * 0.94f, 4.7f), new Vector2(big * 1.06f, 4.75f), new Vector2(big * 1.04f, 4.95f), new Vector2(big * 0.93f, 4.9f) }, 14, foot, q);
                     c.Of(iron).Lathe(new[] { new Vector2(big * 0.67f, 2.3f), new Vector2(big * 0.62f, 2.35f), new Vector2(big * 0.68f, 2.6f) }, 14, foot, q);
@@ -410,8 +405,8 @@ namespace StarGyre
                     for (int j = 0; j < 3; j++) { float a = j * 2.09f + id; c.Of(rust[0]).Beam(foot + q * new Vector3(Mathf.Cos(a) * big * 0.3f, 1f, Mathf.Sin(a) * big * 0.3f), foot + q * new Vector3(0f, 1.1f, 0f), 0.24f); }
                 }
             // Racking that keeps them there.
-            for (int k = 0; k < 4; k++) c.Box(iron, 17.2f, 0f, -10.4f + 7f * k, 1.4f, 40f, 0.5f);
-            for (int r = 0; r < 7; r++) c.Box(iron, 17.2f, Bed + 0.7f + 5.9f * r, 0f, 1.6f, 0.4f, 21f);
+            for (int k = 0; k < 3; k++) c.Box(iron, 17.2f, 0f, -10.4f + 10.4f * k, 1.4f, 40f, 0.5f);
+            for (int r = 0; r < 5; r++) c.Box(iron, 17.2f, Bed + 0.5f + 8.6f * r, 0f, 1.6f, 0.4f, 21f);
         }
 
         /// <summary>Frames stripped of their plates, leaning in ranks with what the cutters left still hanging on them.</summary>
@@ -443,11 +438,11 @@ namespace StarGyre
                 if (k % 3 != 0) c.Bar(rust[0], a.x + 0.5f, a.y, a.z - 0.8f, b.x + 0.5f, b.y, b.z + 0.8f, 0.42f);
                 for (int g = 0; g < 5; g++)
                 {
-                    if (Hash(k * 5 + g, seed + 1) > 0.42f) continue;
+                    if (Hash(k * 5 + g, seed + 1) > 0.3f) continue;
                     // A plate the torch missed, its lower edge curled.
                     Vector3 p0 = P(g, t), p1 = P(g + 1, t), q0 = P(g, t + 0.14f), q1 = P(g + 1, t + 0.14f);
                     float curl = 0.6f * Hash(g, k);
-                    c.Of(paint[(int)(Hash(g + k, seed + 2) * 3.99f)]).Sheet(c.At(p0.x + 0.7f, p0.y, p0.z), c.At(p1.x + 0.4f + curl, p1.y + 0.8f, p1.z), c.At(q1.x + 0.8f, q1.y, q1.z), c.At(q0.x + 0.8f, q0.y - 0.5f, q0.z));
+                    c.Of(paint[seed / 37 % 4]).Sheet(c.At(p0.x + 0.7f, p0.y, p0.z), c.At(p1.x + 0.4f + curl, p1.y + 0.8f, p1.z), c.At(q1.x + 0.8f, q1.y, q1.z), c.At(q0.x + 0.8f, q0.y - 0.5f, q0.z));
                 }
             }
             // Behind them, more of the same lying on its side.
@@ -457,19 +452,31 @@ namespace StarGyre
         /// <summary>Whole small ships pressed flat and piled like boards.</summary>
         void Flattened(Shears c, Transform still, int seed)
         {
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < 5; i++)
             {
-                float y = Bed + 5f + 6.7f * i, wide = 4.6f + 1.2f * Hash(i, seed), z = 3f * (Hash(i, seed + 1) - 0.5f);
+                float y = Bed + 5f + 8.6f * i, wide = 6.4f + 1.2f * Hash(i, seed), z = 3f * (Hash(i, seed + 1) - 0.5f);
                 float out_ = 14.9f + wide * 1.02f + 0.07f * Mathf.Max(0f, y);
                 int kind = i;
                 var at = Matrix4x4.TRS(c.At(out_, y, z), Quaternion.Euler(4f * (Hash(i, seed + 2) - 0.5f), 0f, c.S * 10f * (Hash(i, seed + 3) - 0.35f)), Vector3.one);
-                Hulk(c, at, 10.2f, t => wide * (kind % 2 == 0 ? Mathf.Lerp(0.45f, 1f, Ease(-1f, -0.2f, t)) : Mathf.Lerp(1f, 0.5f, Ease(0.1f, 1f, t))), 0.5f, 6, paint[(i + seed) % 4], rust[i % 3], seed + i * 7, 0.2f);
-                // A fin folded over the one below, and an intake torn out of its side.
+                Hulk(c, at, 10.2f, t => wide * (kind % 2 == 0 ? Mathf.Lerp(0.45f, 1f, Ease(-1f, -0.2f, t)) : Mathf.Lerp(1f, 0.5f, Ease(0.1f, 1f, t))), 0.55f, 5, i % 2 == 0 ? paint[(i / 2 + seed) % 4] : rust[1], rust[0], seed + i * 7, 0.08f);
+                // A fin folded over the one below.
                 c.Box(rust[(i + 1) % 3], out_ - wide * 0.5f, y + 2.6f, z + 3f, wide * 0.8f, 0.22f, 4.6f, 14f, 12f, 8f);
                 c.Bar(iron, out_ - wide * 0.6f, y + 1.6f, z - 7f, out_ - wide * 0.3f, y + 2.6f, z + 7f, 0.34f);
-                for (int k = 0; k < 3; k++) c.Box(iron, out_ - wide * 0.93f, y, z - 6f + 5f * k, 0.4f, 1.3f, 1.8f);
             }
             for (int k = 0; k < 2; k++) Kitbash.Of("CraizanStar_Base2").Fit(8f).Coat(rust[1 + k]).Put(still, c.At(20.6f, -2f + 13f * k, 4f - 8f * k), new Vector3(0f, 90f, 90f));
+        }
+
+        /// <summary>The flank of one great ship laid along the wall from floor to rim: broad plates, belts of armour, and her ports.</summary>
+        void Flank(Shears c, int seed, int build)
+        {
+            const float tall = 19f, flat = 0.4f, mid = 23.4f;
+            var at = Matrix4x4.TRS(c.At(mid, -1f, 0f), Quaternion.Euler(0f, 0f, 90f), Vector3.one);
+            Hulk(c, at, 11.1f, t => tall, flat, 4, build == 0 ? rust[1] : paint[c.S > 0f ? 2 : 1], rust[0], seed, 0.05f);
+            // How far out her side is at a height, so that what is fixed to it lies on it.
+            float Side(float y) => mid - tall * flat * Mathf.Sqrt(Mathf.Max(0f, 1f - (y + 1f) * (y + 1f) / (tall * tall)));
+            foreach (float y in new[] { -7f, 6f }) c.Box(iron, Side(y) + 0.1f, y, 0f, 0.7f, 1.1f, 22f, y > 0f ? 12f : -12f);
+            for (int k = 0; k < 6; k++) c.Box(hollow, Side(2f) + 0.15f, 2f, -9.2f + 3.6f * k, 0.5f, 0.9f, 1.5f, 6f);
+            if (build == 0) c.Box(soot, Side(-2f) + 0.2f, -2f, 3f, 0.6f, 4.4f, 6.4f);
         }
 
         // ---------------------------------------------------------------- over the rims
@@ -666,6 +673,14 @@ namespace StarGyre
 
         void Smog()
         {
+            // Haze between the layers: down the faces of the walls, and under the hulls that lie across the rims.
+            for (int i = 0; i < 20; i++)
+            {
+                bool rim = i % 5 == 4;
+                float side = i % 2 * 2f - 1f, x = rim ? 12f * (Hash(i, 100) * 2f - 1f) : side * (17f + 3f * Hash(i, 100)), y = rim ? 25f + 3f * Hash(i, 101) : Mathf.Lerp(-15f, 15f, Hash(i, 101));
+                Transform t = Part(transform, "Haze", Look.CloudCard(i), cloud, Vector3.zero, new Vector3(0f, 0f, 40f * (Hash(i, 102) - 0.5f)), new Vector3(rim ? 20f : 12f, rim ? 6f : 10f, 1f));
+                smog.Add(new Soft { It = Stream(t, new Vector3(x, y, Back + (i + 0.5f) * Span / 20f)), R = t.GetComponent<MeshRenderer>(), Strength = 0.24f });
+            }
             for (int i = 0; i < 18; i++)
             {
                 // Lying in the bottom and hanging under the rims, never across the middle.
