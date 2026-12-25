@@ -367,7 +367,7 @@ namespace StarGyre
                     {
                         float u = k / (float)n;
                         p[k] = new Vector3(x + 0.4f * Mathf.Sin(u * 7f + wind), Mathf.Lerp(KelpLow, top, u), z + 0.4f * Mathf.Cos(u * 7f + wind));
-                        r[k] = 0.2f * Mathf.Pow(Mathf.Sin(u * Mathf.PI), 0.4f);      // to a point at both ends
+                        r[k] = 0.2f * Mathf.Pow(Mathf.Max(0f, Mathf.Sin(u * Mathf.PI)), 0.4f);      // to a point at both ends
                     }
                     r[0] = r[n] = 0f;
                     s.Tube(p, r, 4);

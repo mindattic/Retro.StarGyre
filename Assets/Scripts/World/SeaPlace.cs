@@ -25,6 +25,7 @@ namespace StarGyre
                 c.a = r.Strength * k;
                 Look.Fade(r.R, c, Color.black, 0.999f);
             }
+            foreach (Glint g in glints) if (g.Of.On.activeSelf) Shimmer(g);
             Stir(dt);
         }
         /// <summary>What a stage moves besides.</summary>
@@ -38,6 +39,73 @@ namespace StarGyre
             if (shine == null) { shine = Look.Halo(Color.white, 1f); murk = Look.Cloud(Color.white, false); }
             Transform t = Part(transform, light ? "Light" : "Murk", light ? Look.HaloCard : Look.CloudCard(card), light ? shine : murk, Vector3.zero, euler, new Vector3(size.x, size.y, 1f));
             rays.Add(new Ray { It = Stream(t, new Vector3(at.x, at.y, Back + at.z), default, mul), R = t.GetComponent<MeshRenderer>(), Of = Making, Mix = mix, Strength = strength, Pace = pace, Late = card * 2.4f });
+        }
+
+        // ---------------------------------------------------------------- light on water
+
+        sealed class Glint { public Length Of; public int[] Knot; public Vector2[] Lit, Bent; public int Wide, Rows; public float Cell, Tile, Along; public Vector2 Flow; }
+        readonly List<Glint> glints = new List<Glint>();
+        static Texture2D ripples;
+
+        /// <summary>The light a swell throws together: a fine net of it, soft, over broad pale and dark. It joins up with itself every way.</summary>
+        static Texture2D Ripples()
+        {
+            if (ripples != null) return ripples;
+            const int n = 256;
+            var c = new Color[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float px = x * Tunnel.TwoPi / n - 250f, py = y * Tunnel.TwoPi / n - 250f, ix = px, iy = py, sum = 1f;
+                    for (int k = 1; k <= 4; k++)
+                    {
+                        float t = 23f * (1f - 3.5f / k), was = ix;
+                        ix = px + Mathf.Cos(t - ix) + Mathf.Sin(t + iy);
+                        iy = py + Mathf.Sin(t - iy) + Mathf.Cos(t + was);
+                        float a = px / (Mathf.Sin(ix + t) * 200f), b = py / (Mathf.Cos(iy + t) * 200f);
+                        sum += 1f / Mathf.Sqrt(a * a + b * b);
+                    }
+                    float net = Mathf.Clamp01(Mathf.Pow(Mathf.Abs(1.17f - Mathf.Pow(sum / 4f, 1.4f)), 6f));
+                    float broad = 0.5f + 0.25f * Mathf.Sin(px + 1.3f * Mathf.Sin(py)) + 0.25f * Mathf.Sin(py * 2f + Mathf.Sin(px));
+                    c[y * n + x] = Color.Lerp(new Color(0.3f, 0.56f, 0.6f), Color.white, 0.12f + 0.26f * broad + 0.62f * net);
+                }
+            ripples = new Texture2D(n, n, TextureFormat.RGBA32, true, true) { name = "ripples", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 8 };
+            ripples.SetPixels(c);
+            ripples.Apply();
+            return ripples;
+        }
+
+        /// <summary>
+        /// A sheet of water with a net of light that sways over it: wide cells across, rows in half a Span, height from the cell and the
+        /// way round. tile is how wide one net is, along how many lie in half a Span, flow how fast it slides across and along.
+        /// </summary>
+        protected Length Glinting(string name, Func<Theme, Color> mix, int wide, float cell, int rows, Func<int, float, float> height, float side, float drift, float tile, float along, Vector2 flow)
+        {
+            Material skin = Shine(mix);
+            skin.SetTexture("_BaseMap", Ripples());
+            Length made = Loft(name, Half, rows, r =>
+            {
+                var p = new Vector2[wide + 1];
+                for (int i = 0; i <= wide; i++) p[i] = new Vector2((i - wide * 0.5f) * cell, height(i, Round(r * Half / rows)));
+                return p;
+            }, new[] { skin }, (r, e) => 0, side, drift)[0];
+            Vector3[] rest = made.Rest;
+            var g = new Glint { Of = made, Knot = new int[rest.Length], Lit = new Vector2[rest.Length], Bent = new Vector2[(rows * 4 + 1) * (wide + 1)], Wide = wide, Rows = rows, Cell = cell, Tile = tile, Along = along, Flow = flow };
+            for (int i = 0; i < rest.Length; i++) g.Knot[i] = Mathf.RoundToInt((rest[i].z - Back) * rows / Half) * (wide + 1) + Mathf.RoundToInt(rest[i].x / cell + wide * 0.5f);
+            glints.Add(g);
+            Shimmer(g);
+            return made;
+        }
+        void Shimmer(Glint g)
+        {
+            for (int k = 0; k < g.Bent.Length; k++)
+            {
+                int i = k % (g.Wide + 1), r = k / (g.Wide + 1);
+                float u = Round((float)r * Half / g.Rows);
+                g.Bent[k] = new Vector2(i * g.Cell / g.Tile + 0.06f * Mathf.Sin(u * 4f + i * 0.8f + Clock * 0.9f) + Clock * g.Flow.x, r * g.Along / g.Rows + 0.06f * Mathf.Sin(u * 5f - i * 1.1f + Clock * 0.7f) + Clock * g.Flow.y);
+            }
+            for (int i = 0; i < g.Lit.Length; i++) g.Lit[i] = g.Bent[g.Knot[i]];
+            g.Of.Mesh.uv = g.Lit;
         }
 
         // ---------------------------------------------------------------- colour

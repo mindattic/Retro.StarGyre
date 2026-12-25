@@ -406,7 +406,7 @@ namespace StarGyre
             sea.R.enabled = p != OceanPhase.Descent;
             // RSG-T75: a phase set straight after Show (the rig's Skim, the expulsion's Under) starts on its own look,
             // not two seconds of blending out of the descent's black sky.
-            if (clock == 0f) { Target(out bg, out fog, out fogStart, out fogEnd); ApplyLook(); }
+            if (clock == 0f && gameObject.activeSelf) { Target(out bg, out fog, out fogStart, out fogEnd); ApplyLook(); }
         }
 
         /// <summary>The look the current phase is heading for.</summary>

@@ -140,7 +140,7 @@ namespace StarGyre
         }
 
         /// <summary>A house: its walls, and a hipped roof over them with eaves, a chimney at one end.</summary>
-        static void Roofed(Sculpt walls, Sculpt roof, Vector3 foot, Vector3 size, Quaternion q, float pitch)
+        internal static void Roofed(Sculpt walls, Sculpt roof, Vector3 foot, Vector3 size, Quaternion q, float pitch)
         {
             Vector3 P(float x, float y, float z) => foot + q * new Vector3(x, y, z);
             walls.Box(P(0f, size.y * 0.5f, 0f), size, q);

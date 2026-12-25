@@ -58,59 +58,6 @@ namespace StarGyre
             return Flat + 2.4f * Mathf.Abs(Mathf.Sin(x * 0.13f + 0.5f * Mathf.Sin(u) + 0.25f * Mathf.Sin(u * 3f))) - 1.2f + 0.5f * Mathf.Sin(u * 5f + x * 0.3f) + 17f * Mathf.Pow(far, 1.4f);
         }
 
-        const int Swells = 26, Wide = 22;
-        const float Cell = 8.4f;
-        Length above;
-        int[] knot;
-        Vector2[] lit;
-        readonly Vector2[] bent = new Vector2[(Swells * 4 + 1) * (Wide + 1)];
-        static Texture2D ripples;
-
-        /// <summary>The light a swell throws together: a fine net of it, soft, over broad pale and dark. It joins up with itself every way.</summary>
-        static Texture2D Ripples()
-        {
-            if (ripples != null) return ripples;
-            const int n = 256;
-            var c = new Color[n * n];
-            for (int y = 0; y < n; y++)
-                for (int x = 0; x < n; x++)
-                {
-                    float px = x * Tunnel.TwoPi / n - 250f, py = y * Tunnel.TwoPi / n - 250f, ix = px, iy = py, sum = 1f;
-                    for (int k = 1; k <= 4; k++)
-                    {
-                        float t = 23f * (1f - 3.5f / k), was = ix;
-                        ix = px + Mathf.Cos(t - ix) + Mathf.Sin(t + iy);
-                        iy = py + Mathf.Sin(t - iy) + Mathf.Cos(t + was);
-                        float a = px / (Mathf.Sin(ix + t) * 200f), b = py / (Mathf.Cos(iy + t) * 200f);
-                        sum += 1f / Mathf.Sqrt(a * a + b * b);
-                    }
-                    float net = Mathf.Clamp01(Mathf.Pow(Mathf.Abs(1.17f - Mathf.Pow(sum / 4f, 1.4f)), 6f));
-                    float broad = 0.5f + 0.25f * Mathf.Sin(px + 1.3f * Mathf.Sin(py)) + 0.25f * Mathf.Sin(py * 2f + Mathf.Sin(px));
-                    c[y * n + x] = Color.Lerp(new Color(0.3f, 0.56f, 0.6f), Color.white, 0.12f + 0.26f * broad + 0.62f * net);
-                }
-            ripples = new Texture2D(n, n, TextureFormat.RGBA32, true, true) { name = "ripples", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 8 };
-            ripples.SetPixels(c);
-            ripples.Apply();
-            return ripples;
-        }
-
-        /// <summary>The net of light sways and slides over the surface.</summary>
-        protected override void Stir(float dt)
-        {
-            if (above != null && above.On.activeSelf) Shimmer();
-        }
-        void Shimmer()
-        {
-            for (int k = 0; k < bent.Length; k++)
-            {
-                int i = k % (Wide + 1), r = k / (Wide + 1);
-                float u = Round((float)r * Half / Swells);
-                bent[k] = new Vector2(i * Cell / 38f + 0.06f * Mathf.Sin(u * 4f + i * 0.8f + Clock * 0.9f) + Clock * 0.011f, r * 3f / Swells + 0.06f * Mathf.Sin(u * 5f - i * 1.1f + Clock * 0.7f));
-            }
-            for (int i = 0; i < lit.Length; i++) lit[i] = bent[knot[i]];
-            above.Mesh.uv = lit;
-        }
-
         void Crest()
         {
             Material[] sand = Run(4, 0.62f, 1.05f, Surface.Sand, 13f, t => Color.Lerp(t.Rock, new Color(0.62f, 0.6f, 0.48f), 0.7f), 0.14f), paint = Paints(Shallow, 0.92f, 0.3f);
@@ -119,20 +66,7 @@ namespace StarGyre
             Sweep("Reef Flat", Half, 26, z => { var p = new Vector2[31]; for (int i = 0; i < 31; i++) { float x = (i - 15) * 6.1f; p[i] = new Vector2(x, Spur(x, z)); } return p; }, sand, (r, e) => bed[e], 1f);
 
             // The surface, a long way up, running over with light.
-            Material skin = Shine(t => Color.Lerp(t.Fog, new Color(0.8f, 1f, 0.94f), 0.5f));
-            skin.SetTexture("_BaseMap", Ripples());
-            above = Loft("Surface", Half, Swells, r =>
-            {
-                float u = Round(r * Half / Swells);
-                var p = new Vector2[Wide + 1];
-                for (int i = 0; i <= Wide; i++) p[i] = new Vector2((i - Wide * 0.5f) * Cell, 31f + 1.1f * Mathf.Sin(u * 3f + i * 0.9f) + 0.7f * Mathf.Sin(u * 7f - i * 1.7f));
-                return p;
-            }, new[] { skin }, (r, e) => 0, -1f, 7f)[0];
-            Vector3[] rest = above.Rest;
-            knot = new int[rest.Length];
-            for (int i = 0; i < rest.Length; i++) knot[i] = Mathf.RoundToInt((rest[i].z - Back) * Swells / Half) * (Wide + 1) + Mathf.RoundToInt(rest[i].x / Cell + Wide * 0.5f);
-            lit = new Vector2[rest.Length];
-            Shimmer();
+            Glinting("Surface", t => Color.Lerp(t.Fog, new Color(0.8f, 1f, 0.94f), 0.5f), 22, 8.4f, 26, (i, u) => 31f + 1.1f * Mathf.Sin(u * 3f + i * 0.9f) + 0.7f * Mathf.Sin(u * 7f - i * 1.7f), -1f, 7f, 38f, 3f, new Vector2(0.011f, 0f));
 
             var garden = new Mesh[5][];
             for (int k = 0; k < garden.Length; k++)
