@@ -94,6 +94,7 @@ namespace StarGyre
         const float FlameRate = 110f, SparkRate = 22f;      // particles a second, each engine
         ParticleSystem flame, sparks;
         ParticleSystem hitGlow, hitSparks;       // a shot landing (RSG-T100)
+        ParticleSystem wake;                     // what a plasma ball leaves behind it (RSG-T247)
         ParticleSystem fire, smoke;              // things blowing up and burning (RSG-T177)
         float flameDue, sparkDue;
         bool fed, feeding;
@@ -108,6 +109,7 @@ namespace StarGyre
             flame = MakeParticles("Thruster Flame", 400, new Color(1f, 0.95f, 0.8f), new Color(1f, 0.6f, 0.15f), new Color(0.9f, 0.12f, 0.03f), 0.5f, 1.2f);
             sparks = MakeParticles("Thruster Sparks", 120, Color.white, new Color(1f, 0.75f, 0.3f), new Color(1f, 0.3f, 0.05f), 1f, 2.4f);
             hitGlow = MakeParticles("Hit Glow", 900, Color.white, Color.white, Color.white, 0.9f, 1.5f);
+            wake = MakeParticles("Plasma Wake", 900, new Color(0.7f, 0.9f, 1f), new Color(0.2f, 0.5f, 1f), new Color(0.12f, 0.08f, 0.7f), 0.5f, 1.3f);
             hitSparks = MakeParticles("Hit Sparks", 1600, Color.white, Color.white, Color.white, 1f, 2.6f);
             fire = MakeParticles("Fire", 1400, new Color(1f, 0.95f, 0.75f), new Color(1f, 0.5f, 0.1f), new Color(0.5f, 0.05f, 0.01f), 0.85f, 1.5f);
             smoke = MakeParticles("Smoke", 700, new Color(0.3f, 0.2f, 0.15f), new Color(0.1f, 0.095f, 0.1f), new Color(0.06f, 0.06f, 0.07f), 0.55f, 1f);
@@ -302,6 +304,21 @@ namespace StarGyre
             }
         }
 
+        /// <summary>The streamer of light a plasma ball draws out over this stretch of its way: thick and bright at the ball, gone in a moment.</summary>
+        public void PlasmaWake(Vector3 from, Vector3 to)
+        {
+            int n = Mathf.Clamp(Mathf.CeilToInt((to - from).magnitude / 0.55f), 1, 12);
+            var e = new ParticleSystem.EmitParams { startColor = Color.white };
+            for (int i = 0; i < n; i++)
+            {
+                e.position = Vector3.Lerp(from, to, (i + Random.value) / n) + Random.insideUnitSphere * 0.1f;
+                e.velocity = Random.insideUnitSphere * 0.7f;
+                e.startSize = Random.Range(0.6f, 1f);
+                e.startLifetime = Random.Range(0.045f, 0.085f);
+                wake.Emit(e, 1);
+            }
+        }
+
         /// <summary>A mote of energy crackling off a plasma ball in flight (RSG-T100).</summary>
         public void PlasmaMote(Vector3 at)
         {
@@ -351,6 +368,7 @@ namespace StarGyre
             flame.Clear();
             sparks.Clear();
             hitGlow.Clear();
+            wake.Clear();
             hitSparks.Clear();
             fire.Clear();
             smoke.Clear();

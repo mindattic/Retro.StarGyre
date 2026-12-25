@@ -40,7 +40,7 @@ namespace StarGyre
         float velocity;
         float fireTimer;
         // How far off the nose each gun's line of fire is. Whatever is fitted, the guns fire in turn, left and right (RSG-T178).
-        const float LaserLine = 0.055f, PlasmaLine = 0.095f;
+        const float LaserLine = 0.09f, PlasmaLine = 0.1f;
         int gun = 1;
         const float DeniedTime = 0.35f;
         // How far the nose tips into the tunnel (RSG-T178). A shot runs in at 85 degrees; the ship points along it, held a
@@ -169,26 +169,28 @@ namespace StarGyre
                 }
             }
 
-            fireTimer -= dt;
+            // What is left over of the beat carries on into the next shot, so the two guns keep an even left, right, left (RSG-T247).
+            fireTimer = Mathf.Max(fireTimer - dt, -dt);
             if (Controllable && !Rolling && input.FireHeld && fireTimer <= 0f)
             {
                 gun = 1 - gun;
+                float late = Mathf.Max(0f, -fireTimer);
                 float side = gun == 0 ? -1f : 1f;
                 body.Recoil(gun, Power >= 3 ? 1f : 0.45f);
                 if (Power >= 3)
                 {
                     // Plasma (RSG-T68, RSG-T96): big balls, one line then the other. Each hits for three, so it does over one
                     // and a half times the twin's damage.
-                    fireTimer = t.fireInterval * 0.9f;
-                    game.Shots.FirePlasma(Angle + side * PlasmaLine, 3);
-                    Effects.I.Muzzle(body.Muzzle(gun), PlasmaFlash, 0.85f);
+                    fireTimer += t.fireInterval * 0.9f;
+                    game.Shots.FirePlasma(Angle + side * PlasmaLine, 3, late);
+                    Vfx.I.Wake(body.Muzzle(gun), PlasmaFlash, 1.9f);
                     AudioHub.I.Play(Sfx.Shot, 0.4f, gun == 1 ? 0.74f : 0.66f);
                 }
                 else
                 {
-                    // The twin laser is both guns running at once: twice the single laser's rate.
-                    fireTimer = Power == 1 ? t.fireInterval : t.fireInterval * 0.5f;
-                    game.Shots.FirePlayer(Angle + side * LaserLine, 1);
+                    // The twin laser is both guns running at once: staggered evenly, at well over the single laser's rate.
+                    fireTimer += Power == 1 ? t.fireInterval : t.fireInterval * 0.6f;
+                    game.Shots.FirePlayer(Angle + side * LaserLine, 1, late);
                     Effects.I.Muzzle(body.Muzzle(gun), Look.PlayerShot, 0.55f);
                     AudioHub.I.Play(Sfx.Shot, Power == 1 ? 0.35f : 0.26f, gun == 1 ? 1.03f : 0.97f);
                 }
