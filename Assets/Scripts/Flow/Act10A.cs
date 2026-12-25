@@ -65,7 +65,7 @@ namespace StarGyre
                 new HazardStep()
                     .Add(1.4f, g => Slab(g, Me(g) + 1f, -0.7f, 4.4f))
                     .Add(5.6f, g => Slab(g, Me(g) - 1f, 0.7f, 4.4f)),
-                new WaveStep(new WaveSpec { Pattern = "JJWJBJWJJWJBJWJJW", Streams = 3, SpinTurns = -1.3f, FormationSpin = -0.3f, DiveEvery = 2.2f, FireEvery = 2.6f, ShotSpeed = 14f, TimeLimit = 17f })));
+                new WaveStep(new WaveSpec { Pattern = "JJWJBJWJJWJBJWJJW", Also = "NetCaster", Streams = 3, SpinTurns = -1.3f, FormationSpin = -0.3f, DiveEvery = 2.2f, FireEvery = 2.6f, ShotSpeed = 14f, TimeLimit = 17f })));
             // The moment.
             l.Add(new BannerStep("", "Warship to starboard. Still exploding.", 2.2f));
             l.Add(new HazardStep()
@@ -78,7 +78,7 @@ namespace StarGyre
                 .Add(0.2f, g => Slab(g, Me(g) + Pi * 0.5f, 0.85f, 4f, 2, 15f, 42f))
                 .Add(5.2f, g => Slab(g, Me(g) + Pi / 3f, -0.75f, 4.2f, 3, 12f, 30f))
                 .Add(5.4f, g => Slab(g, Me(g) + Pi, 1.15f, 4f, 1, 38f, 60f)));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "JJBJJWJJBJJWJJBJJWJJ", Streams = 4, SpinTurns = 1.5f, TwoRings = true, FormationSpin = 0.35f, DiveEvery = 1.6f, FireEvery = 2.1f, ShotSpeed = 17f, FireWhileEntering = true, TimeLimit = 22f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "JJBJJWJJBJJWJJBJJWJJ", Also = "PackLeader RepairTender", Streams = 4, SpinTurns = 1.5f, TwoRings = true, FormationSpin = 0.35f, DiveEvery = 1.6f, FireEvery = 2.1f, ShotSpeed = 17f, FireWhileEntering = true, TimeLimit = 22f }));
             StageKit.BossFight(l, 91, "Old warship ahead, held in stopped time");
             return l;
         }
@@ -133,7 +133,7 @@ namespace StarGyre
             rock.Body *= 0.5f;
             Hazard Shelf(Game g, float speed, float away, params float[] angleHalf) => Remembered.Shelf(g, rock, speed, away, angleHalf);
 
-            l.Add(new WaveStep(new WaveSpec { Pattern = "DDDGDDDGDDDGDDDG", Streams = 2, SpinTurns = 1.4f, EnterTime = 2.4f, FormationSpin = 0.4f, DiveEvery = 1.9f, FireEvery = 3f, TimeLimit = 16f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "DDDGDDDGDDDGDDDG", Also = "Ambusher Ambusher Sniper", Streams = 2, SpinTurns = 1.4f, EnterTime = 2.4f, FormationSpin = 0.4f, DiveEvery = 1.9f, FireEvery = 3f, TimeLimit = 16f }));
             l.Add(new BannerStep("", "Solid rock has hard edges", 1.9f));
             // Left, then right, then breathe in.
             l.Add(new HazardStep()
@@ -181,19 +181,19 @@ namespace StarGyre
             l.Theme.Rock = new Color(0.38f, 0.36f, 0.4f);
             var look = new ObstacleLook { Skin = Skin.Slab, Body = new Color(0.2f, 0.026f, 0.045f), Trim = new Color(1f, 0.32f, 0.26f), Edge = CallRed, Calm = new Color(1f, 0.85f, 0.8f), Alarm = new Color(1f, 0.3f, 0.08f) };
 
-            l.Add(new WaveStep(new WaveSpec { Pattern = "5585558555855585", Streams = 3, SpinTurns = 1f, FormationSpin = 0.25f, DiveEvery = 2.3f, FireEvery = 2.6f, ShotSpeed = 15f, TimeLimit = 16f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "5585558555855585", Also = "Splitter", Streams = 3, SpinTurns = 1f, FormationSpin = 0.25f, DiveEvery = 2.3f, FireEvery = 2.6f, ShotSpeed = 15f, TimeLimit = 16f }));
             l.Add(new BannerStep("", "Each ring has a break. Go through it.", 1.9f));
             l.Add(Strings(new HazardStep(), look, 5, 0.9f, 32f, 38f, 0.45f, 0.5f, 0f));
             l.Add(Strings(new HazardStep(), look, 11, 0.52f, 32f, 36f, 0.9f, 0.55f, 0.25f));
             // Two strings at once: the second follows on with its breaks going the other way.
             l.Add(new TogetherStep(
                 Strings(Strings(new HazardStep(), look, 7, 0.55f, 32f, 38f, 0.9f, 0.6f, 0.2f), look, 7, 0.55f, 32f, 38f, -0.9f, 0.6f, 0.2f, 2.6f),
-                new WaveStep(new WaveSpec { Pattern = "559855985598559", Streams = 2, SpinTurns = -1.4f, FormationSpin = -0.35f, DiveEvery = 2.4f, FireEvery = 2.7f, ShotSpeed = 15f, TimeLimit = 18f })));
+                new WaveStep(new WaveSpec { Pattern = "559855985598559", Also = "Spinner", Streams = 2, SpinTurns = -1.4f, FormationSpin = -0.35f, DiveEvery = 2.4f, FireEvery = 2.7f, ShotSpeed = 15f, TimeLimit = 18f })));
             StageKit.Breather(l, "Carrier clear", 1.5f, 14);
             // The moment: thirty-one of her calls, from the first year to the eleventh.
             l.Add(new BannerStep("", "Eleven years of calls, in order", 2f));
             l.Add(Years(look));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "5985598559855985598", Streams = 3, SpinTurns = 1.8f, TwoRings = true, FormationSpin = 0.4f, DiveEvery = 1.5f, FireEvery = 1.9f, ShotSpeed = 18f, FireWhileEntering = true, TimeLimit = 22f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "5985598559855985598", Also = "Phalanx RepairTender", Streams = 3, SpinTurns = 1.8f, TwoRings = true, FormationSpin = 0.4f, DiveEvery = 1.5f, FireEvery = 1.9f, ShotSpeed = 18f, FireWhileEntering = true, TimeLimit = 22f }));
             StageKit.BossFight(l, 94, "Double-ended warship ahead. It repeats every attack in reverse.");
             return l;
         }
@@ -289,7 +289,7 @@ namespace StarGyre
                     .Add(2.2f, g => Decks(g, light, 34f, Me(g) + 1f, -0.4f, true, 3))
                     .Add(2.2f, g => Decks(g, light, 34f, Me(g), 0f, true, 4))
                     .Add(2.2f, g => Decks(g, light, 34f, Me(g) + Pi * 0.5f, 0.4f, false, 4)),
-                new WaveStep(new WaveSpec { Pattern = "0D0G0D0G0D0G0D0G", Streams = 3, SpinTurns = -1.5f, FormationSpin = -0.4f, DiveEvery = 1.9f, FireEvery = 2.4f, ShotSpeed = 17f, TimeLimit = 18f })));
+                new WaveStep(new WaveSpec { Pattern = "0D0G0D0G0D0G0D0G", Also = "Mortar Splitter", Streams = 3, SpinTurns = -1.5f, FormationSpin = -0.4f, DiveEvery = 1.9f, FireEvery = 2.4f, ShotSpeed = 17f, TimeLimit = 18f })));
             // The moment: nothing to dodge, nothing to shoot.
             l.Add(new WaitStep(0.8f));
             l.Add(new HazardStep().Add(0.2f, g => WatchPosts.Stand(g.HazardRoot)));

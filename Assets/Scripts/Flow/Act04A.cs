@@ -46,14 +46,14 @@ namespace StarGyre
                 .Add(2.0f, g => Loom.Create(g, "R", Me(g), 28f))                       // and this one isn't
                 .Add(2.0f, g => Loom.Create(g, "C.R.", Me(g), 28f))
                 .Add(2.2f, g => Loom.Create(g, "RC.RC.", Me(g), 28f)));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "9559559559", Streams = 2, SpinTurns = -1.6f, EnterTime = 3.2f, DiveEvery = 2.3f, FireEvery = 2.7f, ShotSpeed = 14f, TimeLimit = 20f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "9559559559", Also = "Swarm", Streams = 2, SpinTurns = -1.6f, EnterTime = 3.2f, DiveEvery = 2.3f, FireEvery = 2.7f, ShotSpeed = 14f, TimeLimit = 20f }));
             l.Add(new SceneStep(g => AnchoredFleet.Reveal(g), 1.6f));
             l.Add(new HazardStep()                                                         // their mooring cables, right across the lane
                 .Add(0.4f, g => MooringCable(g, 0.12f, -0.5f)).Add(1.9f, g => MooringCable(g, -0.16f, 0.42f)));
             l.Add(new TogetherStep(
                 new HazardStep()
                     .Add(0.6f, g => Loom.Create(g, "CRC.C.", Me(g), 29f)).Add(2.4f, g => Loom.Create(g, "RCCRC.", Me(g), 29f)).Add(2.4f, g => Loom.Create(g, "CCRCRC", Me(g) + 0.5f, 29f, 0.3f)),
-                new WaveStep(new WaveSpec { Pattern = "99559955", Streams = 2, SpinTurns = 1.4f, HoldZ = 13f, EnterTime = 3.2f, DiveEvery = 3.2f, FireEvery = 99f, TimeLimit = 13f })));
+                new WaveStep(new WaveSpec { Pattern = "99559955", Also = "Sniper", Streams = 2, SpinTurns = 1.4f, HoldZ = 13f, EnterTime = 3.2f, DiveEvery = 3.2f, FireEvery = 99f, TimeLimit = 13f })));
             StageKit.Breather(l, "Dust thinning - free points", 1.3f);
             l.Add(new BannerStep("", "Closing in - find the one that is only cloud", 2f));
             l.Add(new HazardStep()                                                         // a wall of them, and one is only cloud
@@ -98,13 +98,13 @@ namespace StarGyre
             l.Theme.Fog = new Color(0.2f, 0.13f, 0.29f);
             l.Theme.Rock = new Color(0.52f, 0.45f, 0.58f);
             l.Steps.Insert(0, new SceneStep(g => { TurningStones.Reset(); StoneField.Raise(g); }));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "SSSSSSSSSSSS", Streams = 3, SpinTurns = 1.5f, DiveEvery = 2.1f, FireEvery = 99f, TimeLimit = 19f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "SSSSSSSSSSSS", Also = "Ambusher Ambusher", Streams = 3, SpinTurns = 1.5f, DiveEvery = 2.1f, FireEvery = 99f, TimeLimit = 19f }));
             l.Add(new BannerStep("", "Stones turning - pass where one is edge-on", 2.6f));
             l.Add(new HazardStep()
                 .Add(0.2f, g => TurningStones.Create(g, Up, true, false, 30f))
                 .Add(2.8f, g => TurningStones.Create(g, Up, false, true, 30f))
                 .Add(2.7f, g => TurningStones.Create(g, 0f, true, false, 31f)));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "6SS6SS6SS6SS", Streams = 2, SpinTurns = -1.4f, TwoRings = true, DiveEvery = 1.9f, FireEvery = 2.3f, ShotSpeed = 16f, TimeLimit = 22f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "6SS6SS6SS6SS", Also = "Phalanx", Streams = 2, SpinTurns = -1.4f, TwoRings = true, DiveEvery = 1.9f, FireEvery = 2.3f, ShotSpeed = 16f, TimeLimit = 22f }));
             l.Add(new SceneStep(g => TurningStones.Notice(g, 5.4f, 4.2f)));                   // the moment: they all stop
             l.Add(new HazardStep()
                 .Add(0.1f, g => TurningStones.Create(g, Up, false, true, 32f))
@@ -131,12 +131,12 @@ namespace StarGyre
             l.Theme.Background = Haze.Ink;
             l.Theme.Fog = Haze.Ink;
             l.Steps.Insert(0, new SceneStep(g => { Haze.Over(g, Haze.Ink, 24f, 150f, 0.85f); FlakeDrift.Loose(g); }));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "JJJJJJJJJJJJ", Streams = 3, SpinTurns = 1.9f, EnterTime = 2.3f, DiveEvery = 1.8f, FireEvery = 99f, TimeLimit = 18f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "JJJJJJJJJJJJ", Also = "NetCaster", Streams = 3, SpinTurns = 1.9f, EnterTime = 2.3f, DiveEvery = 1.8f, FireEvery = 99f, TimeLimit = 18f }));
             l.Add(new BannerStep("", "Metal flakes - solid where they bunch", 2.4f));
             l.Add(new HazardStep()
                 .Add(0.2f, g => Flock(g, 36f, 2.6f).Bunch(Me(g), 0.5f, 0f, 0f, 2.2f))
                 .Add(3.6f, g => Flock(g, 36f, 4.2f).Bunch(Me(g) + 2f, 0.55f, 1.1f, 0f, 3.9f)));     // it wheels
-            l.Add(new WaveStep(new WaveSpec { Pattern = "8JJ8JJ8JJ8JJ", Streams = 4, SpinTurns = -1.7f, TwoRings = true, EnterTime = 2.4f, DiveEvery = 1.7f, FireEvery = 2.2f, ShotSpeed = 17f, TimeLimit = 21f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "8JJ8JJ8JJ8JJ", Also = "PackLeader", Streams = 4, SpinTurns = -1.7f, TwoRings = true, EnterTime = 2.4f, DiveEvery = 1.7f, FireEvery = 2.2f, ShotSpeed = 17f, TimeLimit = 21f }));
             l.Add(new SceneStep(g => CanopyFlake.Settle(g), 3.6f));                          // the moment
             l.Add(new HazardStep()                                                         // and all the rest come after it
                 .Add(0f, g => Flock(g, 38f, 6.4f)
@@ -162,13 +162,13 @@ namespace StarGyre
             l.Theme.Fog = new Color(0.08f, 0.15f, 0.14f);
             l.Theme.Rock = new Color(0.24f, 0.24f, 0.29f);
             l.Steps.Insert(0, new SceneStep(g => { FungalHoods.Reset(); FungalTowers.Grow(g); }));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "EEEEEEEEEEEEEE", Streams = 2, SpinTurns = 1.2f, FormationSpin = 0.4f, DiveEvery = 1.9f, FireEvery = 99f, TimeLimit = 19f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "EEEEEEEEEEEEEE", Also = "Splitter", Streams = 2, SpinTurns = 1.2f, FormationSpin = 0.4f, DiveEvery = 1.9f, FireEvery = 99f, TimeLimit = 19f }));
             l.Add(new BannerStep("", "Fungal hoods - pass where one sags open", 2.6f));
             l.Add(new HazardStep()
                 .Add(0.2f, g => FungalHoods.Create(g, Me(g), 30f, "oOoOO"))
                 .Add(2.5f, g => FungalHoods.Create(g, Me(g), 30f, "OoOOo"))
                 .Add(2.5f, g => FungalHoods.Create(g, Me(g) + 0.6f, 30f, "OOoOO")));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "OEEEOEEEOEEE", Streams = 3, SpinTurns = -1.3f, TwoRings = true, DiveEvery = 2f, FireEvery = 2.4f, ShotSpeed = 15f, TimeLimit = 22f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "OEEEOEEEOEEE", Also = "Spinner", Streams = 3, SpinTurns = -1.3f, TwoRings = true, DiveEvery = 2f, FireEvery = 2.4f, ShotSpeed = 15f, TimeLimit = 22f }));
             l.Add(new BannerStep("", "The opening moves - stay with it", 1.8f));
             l.Add(new HazardStep().Add(0.1f, g => FungalHoods.Create(g, Me(g), 30f, "oOOOO").Stay(6.5f, 5.2f)));      // the breath goes round, and you with it
             l.Add(new SceneStep(g => FungalHoods.PuffAll(g, 3.4f)));                             // the moment

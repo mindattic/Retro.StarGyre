@@ -53,7 +53,7 @@ namespace StarGyre
             Hazard Ribs(Game g, params float[] at) => SnappedRibs.Create(g.HazardRoot, 34f, at);
             float line = 0f;        // where the first canal of a file was; the rest are turned from it
 
-            l.Add(new WaveStep(new WaveSpec { Pattern = "LLPLLPLLPLLPLL", Streams = 2, SpinTurns = 1f, EnterTime = 2.9f, FormationSpin = 0.25f, DiveEvery = 2.2f, FireEvery = 2.8f, ShotSpeed = 15f, TimeLimit = 16f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "LLPLLPLLPLLPLL", Also = "BomberWing", Streams = 2, SpinTurns = 1f, EnterTime = 2.9f, FormationSpin = 0.25f, DiveEvery = 2.2f, FireEvery = 2.8f, ShotSpeed = 15f, TimeLimit = 16f }));
             l.Add(new BannerStep("", "Pass through the marrow canal", 1.9f));
             l.Add(new HazardStep()
                 .Add(0.2f, g => Bone(g, line = Me(g) + 0.9f, 38f))
@@ -66,7 +66,7 @@ namespace StarGyre
                     .Add(2.6f, g => Ribs(g, Me(g) + 0.3f, Me(g) - 1.7f))
                     .Add(2.4f, g => Ribs(g, Me(g), Me(g) + 2.1f, Me(g) + 4.2f))
                     .Add(2.6f, g => Bone(g, Me(g) - 1f, 34f)),
-                new WaveStep(new WaveSpec { Pattern = "PLLPLLPLLPLLPLLP", Streams = 3, SpinTurns = -1.4f, FormationSpin = -0.35f, DiveEvery = 1.9f, FireEvery = 2.4f, ShotSpeed = 16f, TimeLimit = 17f })));
+                new WaveStep(new WaveSpec { Pattern = "PLLPLLPLLPLLPLLP", Also = "Decoy RepairTender", Streams = 3, SpinTurns = -1.4f, FormationSpin = -0.35f, DiveEvery = 1.9f, FireEvery = 2.4f, ShotSpeed = 16f, TimeLimit = 17f })));
             // A longer file, each hole turned hard against the last, one way and then back.
             l.Add(new HazardStep()
                 .Add(0.2f, g => Bone(g, line = Me(g) - 1f, 33f, -0.2f))
@@ -85,7 +85,7 @@ namespace StarGyre
                 .Add(1.6f, g => Bone(g, line -= 0.9f, 30f, -0.3f))
                 .Add(1.5f, g => Bone(g, line -= 1.25f, 29f, -0.3f))
                 .Add(1.5f, g => Bone(g, line -= 1.25f, 29f, -0.3f)));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "PLBPLLPBLPLLBPLLPB", Streams = 4, SpinTurns = 1.7f, TwoRings = true, FormationSpin = 0.4f, DiveEvery = 1.5f, FireEvery = 2f, ShotSpeed = 18f, FireWhileEntering = true, TimeLimit = 22f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "PLBPLLPBLPLLBPLLPB", Also = "Jammer PackLeader", Streams = 4, SpinTurns = 1.7f, TwoRings = true, FormationSpin = 0.4f, DiveEvery = 1.5f, FireEvery = 2f, ShotSpeed = 18f, FireWhileEntering = true, TimeLimit = 22f }));
             StageKit.BossFight(l, 96, "Movement among the remains");
             return l;
         }

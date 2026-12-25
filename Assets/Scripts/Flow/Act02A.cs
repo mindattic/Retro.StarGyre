@@ -142,7 +142,7 @@ namespace StarGyre
             string Over(Game g, bool two) { int b = Bay(g); char[] c = { '.', '.', '.' }; c[b] = 'x'; if (two) c[b == 1 ? (Random.value < 0.5f ? 0 : 2) : 1] = 'x'; return new string(c); }
 
             l.Add(Do(0f, g => { WarLine.Send(g, (0, -47f, 8f, 92f, 170f), (1, 49f, 13f, 98f, 215f), (0, -52f, -9f, 80f, 330f), (1, 46f, -6f, 84f, 370f), (0, -44f, 20f, 88f, 500f), (1, 54f, 21f, 96f, 530f)); return null; }));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "2D22D22D22", Streams = 2, SpinTurns = 1.2f, EnterTime = 2.9f, DiveEvery = 2.5f, FireEvery = 99f, TimeLimit = 14f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "2D22D22D22", Also = "Mortar", Streams = 2, SpinTurns = 1.2f, EnterTime = 2.9f, DiveEvery = 2.5f, FireEvery = 99f, TimeLimit = 14f }));
             l.Add(new BannerStep("", "Light along a span - it is about to fall", 2.1f));
             l.Add(new HazardStep()
                 .Add(0.1f, g => Bridge(g, "...", 30f))
@@ -357,7 +357,7 @@ namespace StarGyre
             l.Add(new HazardStep().Add(0.1f, g => Chains(g, 0.7f)).Add(3.8f, g => Chains(g, 1.9f)).Add(3.6f, g => Chains(g, -2.4f)));
             l.Add(new TogetherStep(
                 new HazardStep().Add(1.2f, g => Chains(g, 1.8f)).Add(4.2f, g => Chains(g, -1.9f)).Add(4.2f, g => Chains(g, 2.2f, 2)),
-                new WaveStep(new WaveSpec { Pattern = "SQSSQSSQSSQS", Streams = 3, SpinTurns = -1.2f, EnterTime = 2.9f, FormationSpin = 0.24f, DiveEvery = 2.5f, FireEvery = 3f, ShotSpeed = 14.5f, TimeLimit = 17f })));
+                new WaveStep(new WaveSpec { Pattern = "SQSSQSSQSSQS", Also = "Ambusher Ambusher", Streams = 3, SpinTurns = -1.2f, EnterTime = 2.9f, FormationSpin = 0.24f, DiveEvery = 2.5f, FireEvery = 3f, ShotSpeed = 14.5f, TimeLimit = 17f })));
             l.Add(new BannerStep("", "Anchors dragging", 1.4f));
             l.Add(new HazardStep().Add(0.1f, g => Anchor(g, 29f, 0f, 1f)).Add(2.3f, g => Anchor(g, 30f, 0f, -1f)).Add(2.3f, g => Anchor(g, 31f, 0.06f, 1f)));
             // The moment: two prison hulks lie alongside, and the ports light one by one as the people in them see you.
@@ -419,7 +419,7 @@ namespace StarGyre
             Hazard Salvo(Game g, float speed, params float[] round) => Flak.Salvo(g.HazardRoot, speed, Array.ConvertAll(round, a => g.Player.Angle + a));
 
             l.Add(Do(0f, g => { FlakBelt.Of(g); return null; }));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "JJJJJJJJJJJJ", Streams = 3, SpinTurns = 1.7f, EnterTime = 2.4f, SpawnGap = 0.12f, DiveEvery = 2.1f, FireEvery = 99f, TimeLimit = 14f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "JJJJJJJJJJJJ", Also = "Strafer", Streams = 3, SpinTurns = 1.7f, EnterTime = 2.4f, SpawnGap = 0.12f, DiveEvery = 2.1f, FireEvery = 99f, TimeLimit = 14f }));
             l.Add(new BannerStep("", "Shells burst ahead of you - fly between the fragments", 2.4f));
             l.Add(new HazardStep().Add(0.1f, g => Shell(g, 3, 30f)).Add(2.6f, g => Shell(g, 4, 31f)).Add(2.6f, g => Shell(g, 5, 32f)));
             l.Add(new TogetherStep(

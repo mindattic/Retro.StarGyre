@@ -54,13 +54,13 @@ namespace StarGyre
             steel.Body *= 0.6f; stone.Body *= 0.62f;        // textured, they come out twice as bright as flat ones
             Hazard Say(Game g, float seconds, float every, float delay) => Echo.Create(g.HazardRoot, seconds, every, delay, stone);
 
-            l.Add(new WaveStep(new WaveSpec { Pattern = "555555555555", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.3f, FireEvery = 99f, TimeLimit = 14f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "555555555555", Also = "WallCrawler", Streams = 2, SpinTurns = 1.5f, DiveEvery = 2.3f, FireEvery = 99f, TimeLimit = 14f }));
             l.Add(new BannerStep("", "Echoes break the wall - rock falls where you were", 2.2f));
             l.Add(Do(0.1f, g => Say(g, 6.5f, 0.95f, 3f)));
             // The same, with something to shoot: each place you stop to aim is a place to leave.
             l.Add(new TogetherStep(
                 Do(0.6f, g => Say(g, 12f, 0.8f, 3f)),
-                new WaveStep(new WaveSpec { Pattern = "5W5W5W5W5W5W", Streams = 3, SpinTurns = -1.4f, FormationSpin = 0.35f, DiveEvery = 2.1f, FireEvery = 2.6f, ShotSpeed = 16f, TimeLimit = 16f })));
+                new WaveStep(new WaveSpec { Pattern = "5W5W5W5W5W5W", Also = "BomberWing", Streams = 3, SpinTurns = -1.4f, FormationSpin = 0.35f, DiveEvery = 2.1f, FireEvery = 2.6f, ShotSpeed = 16f, TimeLimit = 16f })));
             // Gates send you back across your own trail.
             l.Add(new BannerStep("", "Don't cross your own track", 1.6f));
             l.Add(new TogetherStep(
@@ -176,7 +176,7 @@ namespace StarGyre
             // How far down the cables hang, across the curtain.
             Func<float, float> floor = x => -1.5f, half = x => 0.12f, arch = x => -1.35f + 1.3f * (1f - Mathf.Abs(x));
 
-            l.Add(new WaveStep(new WaveSpec { Pattern = "OOOOOOOOOO", Streams = 2, SpinTurns = 1.2f, EnterTime = 3.1f, DiveEvery = 2.6f, FireEvery = 99f, TimeLimit = 14f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "OOOOOOOOOO", Also = "Mortar", Streams = 2, SpinTurns = 1.2f, EnterTime = 3.1f, DiveEvery = 2.6f, FireEvery = 99f, TimeLimit = 14f }));
             l.Add(new BannerStep("", "Single threads drag at you - a roll breaks them", 2.2f));
             l.Add(new HazardStep()
                 .Add(0.1f, g => Loose(g, 28f, -0.75f, -0.3f, 0.1f, 0.5f))
@@ -190,7 +190,7 @@ namespace StarGyre
             l.Add(new TogetherStep(
                 new HazardStep()
                     .Add(1f, g => Loose(g, 27f, -0.6f, 0f, 0.6f)).Add(3f, g => Cords(g, 28f, 0.05f, 1.3f, floor)).Add(3f, g => Loose(g, 27f, -0.8f, -0.25f, 0.3f)).Add(3f, g => Cords(g, 28f, -1.3f, -0.05f, floor)),
-                new WaveStep(new WaveSpec { Pattern = "OLOOLOOLOOLO", Streams = 3, SpinTurns = -1.3f, EnterTime = 3f, FormationSpin = 0.25f, DiveEvery = 2.3f, FireEvery = 2.8f, ShotSpeed = 15f, TimeLimit = 17f })));
+                new WaveStep(new WaveSpec { Pattern = "OLOOLOOLOOLO", Also = "Burrower", Streams = 3, SpinTurns = -1.3f, EnterTime = 3f, FormationSpin = 0.25f, DiveEvery = 2.3f, FireEvery = 2.8f, ShotSpeed = 15f, TimeLimit = 17f })));
             // The moment: the lights along the wall go out, one after the next. Something is walking there.
             l.Add(new BannerStep("", "The lights are going out - something is walking", 1.8f));
             l.Add(Do(0.1f, g => WalkingDark.Create(g.HazardRoot, bone)));
@@ -207,7 +207,7 @@ namespace StarGyre
                 .Add(1.7f, g => Cords(g, 32f, -1.4f, 1.4f, half, Sway(0.1f))).Add(0f, g => Loose(g, 32f, 0.55f))
                 .Add(1.7f, g => Cords(g, 32f, -1.3f, -0.1f, floor, Drop(0.8f)))
                 .Add(1.6f, g => Cords(g, 33f, 0.1f, 1.3f, floor, Drop(0.8f))));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "LOOOALOOOALOOO", Streams = 4, SpinTurns = 1.5f, TwoRings = true, EnterTime = 2.9f, FormationSpin = 0.3f, DiveEvery = 1.9f, FireEvery = 2.3f, ShotSpeed = 16.5f, TimeLimit = 19f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "LOOOALOOOALOOO", Also = "RepairTender Lancer", Streams = 4, SpinTurns = 1.5f, TwoRings = true, EnterTime = 2.9f, FormationSpin = 0.3f, DiveEvery = 1.9f, FireEvery = 2.3f, ShotSpeed = 16.5f, TimeLimit = 19f }));
             StageKit.BossFight(l, 37, "Large predator ahead - it is building a web");
             return l;
         }
@@ -275,7 +275,7 @@ namespace StarGyre
             basalt.Body *= 0.7f;
             Hazard Drive(Game g, int[] order, float beat, float speed, bool ranks = false, int second = 0) => ColumnRow.Create(g.HazardRoot, basalt, order, beat, speed, ranks, second);
 
-            l.Add(new WaveStep(new WaveSpec { Pattern = "1111111111111", Streams = 2, SpinTurns = 1.6f, DiveEvery = 2.2f, FireEvery = 99f, TimeLimit = 14f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "1111111111111", Also = "WallCrawler Burrower", Streams = 2, SpinTurns = 1.6f, DiveEvery = 2.2f, FireEvery = 99f, TimeLimit = 14f }));
             l.Add(new BannerStep("", "Columns strike in sequence - three long, two short", 1.6f));
             l.Add(new HazardStep().Add(0.1f, g => Drive(g, Signal, 0.5f, 32f)).Add(4.6f, g => Drive(g, Signal, 0.45f, 33f)));
             l.Add(new BannerStep("", "Low on the left, high at the top - the last long comes across", 1.8f));
@@ -318,7 +318,7 @@ namespace StarGyre
                 .Add(2.6f, g => Say(g, "SS.SS.SS.", 24f)));
             l.Add(new TogetherStep(
                 new HazardStep().Add(1.5f, g => Say(g, "SS.S.S.S", 24f)).Add(4f, g => Say(g, "S.SSS.SS", 24f, 0.25f)).Add(4f, g => Say(g, "SS.SSS.S", 25f, -0.25f)),
-                new WaveStep(new WaveSpec { Pattern = "959959959959", Streams = 3, SpinTurns = -1.1f, EnterTime = 3.2f, FormationSpin = 0.2f, DiveEvery = 2.5f, FireEvery = 2.9f, ShotSpeed = 14.5f, TimeLimit = 18f })));
+                new WaveStep(new WaveSpec { Pattern = "959959959959", Also = "Sniper Sniper", Streams = 3, SpinTurns = -1.1f, EnterTime = 3.2f, FormationSpin = 0.2f, DiveEvery = 2.5f, FireEvery = 2.9f, ShotSpeed = 14.5f, TimeLimit = 18f })));
             // The moment: the dust clears, and there is Outer Relay.
             l.Add(new BannerStep("", "The dust is clearing", 1.8f));
             l.Add(new TogetherStep(
@@ -334,7 +334,7 @@ namespace StarGyre
                     .Add(2.5f, g => Say(g, "SSSS.SSSSS", 26f))
                     .Add(2.5f, g => Say(g, "S.SSSSS.SS", 27f, 0.45f))
                     .Add(2.4f, g => Say(g, "SSS.SSSSSS", 27f, -0.45f))));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "09959995999599", Streams = 4, SpinTurns = 1.3f, TwoRings = true, EnterTime = 3f, FormationSpin = 0.25f, DiveEvery = 2f, FireEvery = 2.4f, ShotSpeed = 16f, TimeLimit = 20f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "09959995999599", Also = "Jammer Lancer", Streams = 4, SpinTurns = 1.3f, TwoRings = true, EnterTime = 3f, FormationSpin = 0.25f, DiveEvery = 2f, FireEvery = 2.4f, ShotSpeed = 16f, TimeLimit = 20f }));
             StageKit.BossFight(l, 40, "That is not Outer Relay");
             return l;
         }

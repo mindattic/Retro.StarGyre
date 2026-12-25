@@ -51,7 +51,7 @@ namespace StarGyre
             Hazard Traffic(Game g, params (float after, string lanes)[] rows) => PatrolLanes.Create(g, rows);
 
             l.Add(Show(g => { Haze.Over(g, l.Theme.Fog, 20f, 150f, 0.85f); Silt.Create(g, new Color(0.75f, 0.6f, 0.95f), new Color(0.1f, 0.07f, 0.17f), 22f); }));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "333333333333", Streams = 3, SpinTurns = 1.6f, EnterTime = 2.4f, FormationSpin = 0.32f, DiveEvery = 1.9f, FireEvery = 2.5f, ShotSpeed = 18f, TimeLimit = 14f, From = EntryFrom.Behind }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "333333333333", Also = "Strafer", Streams = 3, SpinTurns = 1.6f, EnterTime = 2.4f, FormationSpin = 0.32f, DiveEvery = 1.9f, FireEvery = 2.5f, ShotSpeed = 18f, TimeLimit = 14f, From = EntryFrom.Behind }));
             l.Add(new BannerStep("", "Turn markers ahead - the arrows point to open space", 2.2f));
             l.Add(Do(0.1f, g => Turns(g, (0f, 'R', 6f), (2.1f, 'L', -8f), (2f, 'P', 12f), (1.9f, 'R', -10f))));
             l.Add(new BannerStep("", "Patrol craft in the lanes - pass them or shoot them", 1.9f));
@@ -83,8 +83,8 @@ namespace StarGyre
             Hazard Surges(Game g, params (float after, float high, float hold)[] list) => StreetWater.Create(g, list);
 
             l.Add(new OceanCueStep(OceanPhase.Skim));
-            l.Add(Show(g => { Haze.Over(g, l.Theme.Fog, 40f, 175f, 0.6f); LowQuarter.Create(g); Silt.Create(g, new Color(0.5f, 0.7f, 0.8f), new Color(0.08f, 0.14f, 0.19f), 17f); }));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "APPAPPAPPAPP", Streams = 3, SpinTurns = 1.4f, EnterTime = 2.6f, FormationSpin = 0.28f, DiveEvery = 2f, FireEvery = 2.6f, ShotSpeed = 17f, TimeLimit = 14f }));
+            l.Add(Show(g => { Haze.Over(g, l.Theme.Fog, 40f, 175f, 0.6f); if (!Biomes.Owned(87)) LowQuarter.Create(g); Silt.Create(g, new Color(0.5f, 0.7f, 0.8f), new Color(0.08f, 0.14f, 0.19f), 17f); }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "APPAPPAPPAPP", Also = "Swarm", Streams = 3, SpinTurns = 1.4f, EnterTime = 2.6f, FormationSpin = 0.28f, DiveEvery = 2f, FireEvery = 2.6f, ShotSpeed = 17f, TimeLimit = 14f }));
             l.Add(new BannerStep("", "Surge coming down the street - climb above it", 2.2f));
             l.Add(Do(0.1f, g => Surges(g, (0f, -3.6f, 2.2f), (1.6f, -0.6f, 2.4f))));
             l.Add(new BannerStep("", "Towers down across the street", 1.8f));
