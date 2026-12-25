@@ -22,12 +22,14 @@ namespace StarGyre
     public static class Place
     {
         static Theme T => Railscape.I != null ? Railscape.I.CurrentTheme : new Theme();
+        static Biome B => Railscape.I != null ? Biomes.Of(Railscape.I.CurrentTheme) : null;
 
         /// <summary>What lies about here by itself: what falls, drifts and piles up.</summary>
         public static Kin Natural
         {
             get
             {
+                if (B != null) return B.Natural;
                 switch (T.Scenery)
                 {
                     case Scenery.None: case Scenery.Battle: case Scenery.Graveyard: case Scenery.BlackHole: case Scenery.Storm: case Scenery.Antennas: return Kin.Hull;
@@ -47,6 +49,7 @@ namespace StarGyre
         {
             get
             {
+                if (B != null) return B.Beams;
                 switch (T.Scenery)
                 {
                     case Scenery.City: return Kin.Tower;
@@ -62,6 +65,7 @@ namespace StarGyre
         {
             get
             {
+                if (B != null) return B.Open;
                 Scenery s = T.Scenery;
                 return s == Scenery.None || s == Scenery.Battle || s == Scenery.Graveyard || s == Scenery.BlackHole || s == Scenery.Asteroids || s == Scenery.RingPlane
                     || s == Scenery.Antennas || s == Scenery.Storm || s == Scenery.Nebula || s == Scenery.Prisms;

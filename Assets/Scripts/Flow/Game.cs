@@ -124,6 +124,16 @@ namespace StarGyre
             ToTitle();
         }
 
+        /// <summary>A stage's place with nothing in it, for looking at it (-placeView, RSG-T223). Kept out of the save.</summary>
+        public void StartPlace(LevelDef place, int sector)
+        {
+            NewRun();
+            bossOnly = true;
+            LevelIndex = sector;
+            Level = place;
+            ApplyTheme(place.Theme);
+        }
+
         bool bossOnly;
 
         void NewRun()
@@ -186,7 +196,7 @@ namespace StarGyre
         void ApplyTheme(Theme t)
         {
             Juice.I.SetTheme(t);
-            Entries.SetPlace(t.Scenery);
+            Entries.SetPlace(t);
             if (backdrop != null) backdrop.SetTheme(t);
             AudioHub.I.PlayMusic(t.Music);
         }

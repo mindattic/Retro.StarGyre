@@ -26,7 +26,9 @@ namespace StarGyre
         public static Theme ThemeOf(Campaign.Stage s)
         {
             if (!Enum.TryParse(s.scenery, out Scenery scenery)) Debug.LogError($"[StarGyre] stage {s.number}: no scenery is called {s.scenery}");
-            bool open = OpenSky(scenery);
+            scenery = Biomes.Shown(scenery, s.number);
+            Biome biome = Biomes.Of(scenery, s.number);
+            bool open = biome?.Stars ?? OpenSky(scenery);
             Color accent = s.palette.Accent;
             return new Theme
             {
@@ -34,9 +36,9 @@ namespace StarGyre
                 Tunnel = Color.Lerp(s.palette.Rock, accent, 0.5f), Stars = Color.Lerp(Color.white, accent, 0.25f),
                 Dust = Color.Lerp(s.palette.Rock, Color.white, 0.35f),
                 StarSpeed = open ? 50f : 0f, TunnelSpeed = 0f, OrbitGuide = false,
-                Scenery = scenery, Music = ActMusic[Mathf.Clamp(s.act, 1, ActMusic.Length) - 1],
+                Stage = s.number, Scenery = scenery, Music = ActMusic[Mathf.Clamp(s.act, 1, ActMusic.Length) - 1],
                 RailSpeed = s.speed, RailBend = Mathf.Lerp(0.2f, 1.2f, s.twist), RailSwoop = 0.7f * s.twist * s.twist,
-                FogStart = open ? 45f : 32f, FogEnd = open ? 175f : 155f
+                FogStart = biome?.FogStart ?? (open ? 45f : 32f), FogEnd = biome?.FogEnd ?? (open ? 175f : 155f)
             };
         }
 

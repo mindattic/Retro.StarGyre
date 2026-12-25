@@ -9,6 +9,7 @@ namespace StarGyre
     /// that orbits toward targets, fires, and rolls out of walls; optional invincibility, periodic screenshots and
     /// a timed quit.
     ///   -autoplay N      start at stage N (1 to 100), or the next one built, with the autopilot
+    ///   -placeView N     stage N's place with nothing in it: see <see cref="PlaceViewer"/>
     ///   -god             the player can't die; every death it is spared is logged with what would have done it
     ///   -bossOf N        fight stage N's boss (1 to 100) and nothing else, in its stage's colours, then quit (RSG-T111)
     ///   -bossCheck       log the stages with no boss, and any boss class or signature used twice; alone, then quit
@@ -44,8 +45,8 @@ namespace StarGyre
         public static void Install(GameObject root)
         {
             string[] args = System.Environment.GetCommandLineArgs();
-            bool any = false;
-            foreach (string a in args) if (a == "-autoplay" || a == "-shots" || a == "--tour" || a == "-bossOf" || a == "-bossCheck") any = true;
+            bool any = false, place = false;
+            foreach (string a in args) if (a == "-autoplay" || a == "-shots" || a == "--tour" || a == "-bossOf" || a == "-bossCheck" || a == "-placeView") any = true;
             if (!any) return;
             var t = root.AddComponent<SelfTest>();
             me = t;
@@ -56,6 +57,7 @@ namespace StarGyre
                 {
                     case "-autoplay": Active = true; int.TryParse(next, out t.level); t.level = Mathf.Clamp(t.level, 1, Levels.Count); break;
                     case "-god": God = true; break;
+                    case "-placeView": God = place = true; break;
                     case "-bossOf": Active = true; int.TryParse(next, out t.bossOf); t.level = Mathf.Max(t.level, 1); break;
                     case "-bossCheck": t.bossCheck = true; break;
                     case "-walls": WallsOnly = true; break;
@@ -77,6 +79,7 @@ namespace StarGyre
                     case "-timeScale": float.TryParse(next, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out t.timeScale); break;
                 }
             }
+            if (place) t.shotDir = null;        // the viewer takes its own pictures
             if (!string.IsNullOrEmpty(t.shotDir)) Directory.CreateDirectory(t.shotDir);
             Debug.Log($"[StarGyre] self-test: level {t.level} god {God} tour {Tour} shots {t.shotDir} quitAfter {t.quitAfter}");
         }

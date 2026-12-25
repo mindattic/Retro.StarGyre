@@ -149,6 +149,7 @@ namespace StarGyre
         /// </summary>
         public static bool Touches(ShipModel ship, float dt)
         {
+            Touched = null;
             ship.Outline(hullAt);
             Transform on = null;
             bool hit = false;
@@ -156,15 +157,15 @@ namespace StarGyre
             Vector3 comes = Vector3.forward * (Fixture.WorldPace * dt);
             for (int i = 0; i < 4 && !hit; i++) if (i != 1) hit = Hit(hullAt[i], hullAt[i] + comes, true, out _, out _, out on);
             if (!hit) return false;
-            if (SelfTest.Active && (on.name != said || Time.time > saidUntil))
-            {
-                Hazard h = on.GetComponentInParent<Hazard>();
-                Debug.Log($"[StarGyre] touches {(h != null ? h.GetType().Name + "/" : "")}{(on.parent != null ? on.parent.name + "/" : "")}{on.name}");
-            }
+            Hazard h = on.GetComponentInParent<Hazard>();
+            Touched = $"{(h != null ? h.GetType().Name + "/" : "")}{(on.parent != null ? on.parent.name + "/" : "")}{on.name}";
+            if (SelfTest.Active && (on.name != said || Time.time > saidUntil)) Debug.Log("[StarGyre] touches " + Touched);
             said = on.name;
             saidUntil = Time.time + 0.4f;
             return true;
         }
+        /// <summary>What the ship was in at the last look, or null.</summary>
+        public static string Touched { get; private set; }
         static string said;
         static float saidUntil;
 

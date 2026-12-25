@@ -13,7 +13,7 @@ namespace StarGyre
     {
         // ---------------------------------------------------------------- what each scenery gets
 
-        sealed class Place
+        public sealed class Place
         {
             public Surface? Ground; public float Y = -30f, Rough = 5f, Rise = 34f, Reach = 34f, Tile = 24f, Tone = 0.6f;
             public bool Roof;                       // the same land again overhead: caves and halls
@@ -22,9 +22,11 @@ namespace StarGyre
             public float From = 0f, To = 360f;      // where round the rail the banks lie, in degrees; 270 is straight down
         }
 
-        static Place For(Scenery s)
+        static Place For(Theme t)
         {
-            switch (s)
+            Biome biome = Biomes.Of(t);
+            if (biome != null) return biome.Round;
+            switch (t.Scenery)
             {
                 case Scenery.None: return new Place { Banks = 22, Thick = 0.16f, Size = 52f, Tint = 0.5f };
                 case Scenery.Battle: return new Place { Banks = 30, Thick = 0.26f, Size = 46f, Tint = 0.3f };
@@ -61,7 +63,7 @@ namespace StarGyre
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor"), EmissionColor = Shader.PropertyToID("_EmissionColor"), LightColor = Shader.PropertyToID("_LightColor");
 
         sealed class Land { public readonly List<Transform> Pieces = new List<Transform>(); public GameObject Root; public Material M; }
-        readonly Dictionary<Scenery, Land> lands = new Dictionary<Scenery, Land>();
+        readonly Dictionary<(Scenery, Place), Land> lands = new Dictionary<(Scenery, Place), Land>();
         Land land;
         Place place;
         Railscape rail;
@@ -75,12 +77,13 @@ namespace StarGyre
 
         public void SetTheme(Theme t)
         {
-            place = For(t.Scenery);
+            place = For(t);
             if (land != null) land.Root.SetActive(false);
             land = null;
             if (place.Ground.HasValue)
             {
-                if (!lands.TryGetValue(t.Scenery, out land)) lands[t.Scenery] = land = Raise(place);
+                var key = (t.Scenery, Biomes.Of(t)?.Round);      // a biome may lie in different land in different stages
+                if (!lands.TryGetValue(key, out land)) lands[key] = land = Raise(place);
                 land.Root.SetActive(true);
                 Color c = Color.Lerp(t.Rock, t.Fog, 0.25f) * place.Tone;
                 c.a = 1f;

@@ -13,6 +13,8 @@ namespace StarGyre
         public float StarSpeed = 55f;
         public float TunnelSpeed = 22f;
         public int Music;
+        /// <summary>The campaign stage this is the look of, or 0: a biome that several stages share dresses by it (RSG-T223).</summary>
+        public int Stage;
 
         // Rail sectors (RSG-T52). The defaults are sectors 1-3's open space: no scenery, the orbit guide shown.
         public Scenery Scenery = Scenery.None;

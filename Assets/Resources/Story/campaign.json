@@ -685,7 +685,7 @@
    "act": 1,
    "existing": 0,
    "place": "A gorge of red rock so crooked that no two ships have mapped it the same way.",
-   "scenery": "Canyon",
+   "scenery": "SlotCanyon",
    "palette": {
     "sky": "#0B0708",
     "fog": "#1E1210",
@@ -992,7 +992,7 @@
    "act": 2,
    "existing": 0,
    "place": "A trench kilometres deep between the two fronts, lined on both sides with gun ports.",
-   "scenery": "Canyon",
+   "scenery": "WarTrench",
    "palette": {
     "sky": "#0B0A12",
     "fog": "#1C1A28",
@@ -2774,7 +2774,7 @@
    "act": 4,
    "existing": 0,
    "place": "A canyon that returns every sound altered, a little lower each time.",
-   "scenery": "Canyon",
+   "scenery": "SlotCanyon",
    "palette": {
     "sky": "#0E0616",
     "fog": "#24103A",
@@ -3003,7 +3003,7 @@
    "act": 4,
    "existing": 0,
    "place": "A canyon of hexagonal basalt columns, all different heights, with a hard wind blowing across the tops.",
-   "scenery": "Canyon",
+   "scenery": "Basalt",
    "palette": {
     "sky": "#0E0A1A",
     "fog": "#221A3C",
@@ -3456,7 +3456,7 @@
    "act": 5,
    "existing": 0,
    "place": "A red canyon cut by a river of lava, doubling back on itself nine times, with natural arches at every bend.",
-   "scenery": "Canyon",
+   "scenery": "StoneRiver",
    "palette": {
     "sky": "#1A0A08",
     "fog": "#48201A",
@@ -3602,7 +3602,7 @@
    "act": 5,
    "existing": 0,
    "place": "A shaft of black glass sinking through the burning world, stepped like a tower turned inside out, with lava pouring down it.",
-   "scenery": "Lava",
+   "scenery": "Basalt",
    "palette": {
     "sky": "#0C0406",
     "fog": "#30100E",
@@ -3758,7 +3758,7 @@
    "act": 5,
    "existing": 0,
    "place": "The top of the jungle, where branches as broad as runways join tree to tree and the last survivors wait on them.",
-   "scenery": "Bridges",
+   "scenery": "Canopy",
    "palette": {
     "sky": "#07140A",
     "fog": "#1C4022",
@@ -3836,7 +3836,7 @@
    "act": 5,
    "existing": 0,
    "place": "A weather tower on the last world, where the lane has pulled all four so close that their storms have merged.",
-   "scenery": "Asteroids",
+   "scenery": "StormSea",
    "palette": {
     "sky": "#1A1420",
     "fog": "#4A3848",
@@ -3914,7 +3914,7 @@
    "act": 6,
    "existing": 0,
    "place": "White salt cliffs in dead still space, and for the first time no voice from Outer Relay.",
-   "scenery": "Canyon",
+   "scenery": "SaltCliffs",
    "palette": {
     "sky": "#14161C",
     "fog": "#3A3E48",
@@ -4138,7 +4138,7 @@
    "act": 6,
    "existing": 0,
    "place": "The laboratory's lowest level, frosted over, with every containment door standing open.",
-   "scenery": "Facility",
+   "scenery": "ColdStore",
    "palette": {
     "sky": "#0A1218",
     "fog": "#1E3440",
@@ -4523,7 +4523,7 @@
    "act": 6,
    "existing": 0,
    "place": "A nave a mile long, hung with transmitters, all of them playing the sound that the Called follow.",
-   "scenery": "Antennas",
+   "scenery": "TransmitterNave",
    "palette": {
     "sky": "#120A14",
     "fog": "#34203C",
@@ -4601,7 +4601,7 @@
    "act": 6,
    "existing": 0,
    "place": "A great round chamber at the bottom of the halls, open to the lane, with ten thousand voices sounding through it.",
-   "scenery": "Cathedral",
+   "scenery": "TransmitterNave",
    "palette": {
     "sky": "#1C1408",
     "fog": "#5A4422",
@@ -4996,7 +4996,7 @@
    "act": 7,
    "existing": 0,
    "place": "The freight road beneath the Cordon line, low and lit orange, with forty bridges stacked on top of it.",
-   "scenery": "Bridges",
+   "scenery": "Underpass",
    "palette": {
     "sky": "#0A0A10",
     "fog": "#20202C",
@@ -5074,7 +5074,7 @@
    "act": 7,
    "existing": 0,
    "place": "A gorge filled to the brim with broken hulls, cut up and sorted by what they will fetch.",
-   "scenery": "Canyon",
+   "scenery": "ScrapGorge",
    "palette": {
     "sky": "#100A08",
     "fog": "#2E1C14",
@@ -5152,7 +5152,7 @@
    "act": 7,
    "existing": 0,
    "place": "The foundry where the Cordon melts captured ships into armour plate, day and night.",
-   "scenery": "Clockwork",
+   "scenery": "Foundry",
    "palette": {
     "sky": "#140E06",
     "fog": "#3A2A12",
@@ -5230,7 +5230,7 @@
    "act": 7,
    "existing": 0,
    "place": "Nine miles of baffles and gun slits before the Citadel, built so that nothing comes through twice.",
-   "scenery": "Labyrinth",
+   "scenery": "WarTrench",
    "palette": {
     "sky": "#0C0E10",
     "fog": "#22282C",
@@ -5308,7 +5308,7 @@
    "act": 7,
    "existing": 0,
    "place": "The steel trench that leads to the Citadel, cut for warships at full burn, with nowhere to turn round.",
-   "scenery": "Canyon",
+   "scenery": "WarTrench",
    "palette": {
     "sky": "#08080A",
     "fog": "#1A1C20",
@@ -5537,7 +5537,7 @@
    "act": 8,
    "existing": 0,
    "place": "A gorge between two walls of hanging cable, every strand as thick as a warship and under load.",
-   "scenery": "Canyon",
+   "scenery": "CableGorge",
    "palette": {
     "sky": "#0E0A06",
     "fog": "#2C2214",
@@ -5615,7 +5615,7 @@
    "act": 8,
    "existing": 0,
    "place": "A hall round one tall spindle, where two iron masses have circled since before there were people.",
-   "scenery": "Clockwork",
+   "scenery": "Flywheel",
    "palette": {
     "sky": "#120C08",
     "fog": "#34240E",
@@ -5771,7 +5771,7 @@
    "act": 8,
    "existing": 0,
    "place": "Steel spheres as large as moons, rolling round and round in a groove as wide as a sea.",
-   "scenery": "Spindle",
+   "scenery": "BearingRace",
    "palette": {
     "sky": "#0A0C10",
     "fog": "#1E242C",
@@ -5917,7 +5917,7 @@
    "act": 8,
    "existing": 0,
    "place": "A wheel as wide as a sea, spinning, and the only way on is through its spokes.",
-   "scenery": "Bridges",
+   "scenery": "Flywheel",
    "palette": {
     "sky": "#0C0A0A",
     "fog": "#2C2422",
@@ -6385,7 +6385,7 @@
    "act": 9,
    "existing": 0,
    "place": "The lower levels, a hundred bridges deep, where it never stops raining and the light comes from below.",
-   "scenery": "Bridges",
+   "scenery": "Underpass",
    "palette": {
     "sky": "#080A16",
     "fog": "#1C2440",
@@ -6843,7 +6843,7 @@
    "act": 9,
    "existing": 0,
    "place": "Dead calm at the centre of the storm, bright and silent, with whole streets hanging in the air.",
-   "scenery": "Asteroids",
+   "scenery": "StormSea",
    "palette": {
     "sky": "#101428",
     "fog": "#30406A",
@@ -7603,7 +7603,7 @@
    "act": 10,
    "existing": 0,
    "place": "The transmitters round the star itself, where the order is repeated, all of them aimed at the last ring.",
-   "scenery": "Antennas",
+   "scenery": "CaptiveStar",
    "palette": {
     "sky": "#06040A",
     "fog": "#1A1024",

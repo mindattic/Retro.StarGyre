@@ -22,9 +22,11 @@ namespace StarGyre
 
         static int turn;
 
-        public static void SetPlace(Scenery s)
+        public static void SetPlace(Theme t)
         {
-            switch (s)
+            Biome biome = Biomes.Of(t);
+            if (biome != null) { Room = biome.Room; return; }
+            switch (t.Scenery)
             {
                 case Scenery.None: case Scenery.Battle: case Scenery.Nebula: case Scenery.Asteroids: case Scenery.Graveyard: case Scenery.RingPlane:
                 case Scenery.BlackHole: case Scenery.Ocean: case Scenery.Rig: case Scenery.Dunes: case Scenery.Storm: case Scenery.Prisms:

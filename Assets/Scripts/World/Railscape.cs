@@ -10,10 +10,13 @@ namespace StarGyre
     /// psychedelic cloud the endless worm lives in (RSG-T65); Ice, Lava, Jungle, Facility and Labyrinth
     /// the planet and station sectors (RSG-T70..T74); Clockwork, City, Storm, Prisms and BlackHole the far frontier's
     /// (RSG-T91), which share the <see cref="Scenic"/> base and are built the first time they are flown. The last ten are
-    /// the campaign's (RSG-T120); until each is made, Railscape.StandIn shows another in its place.
+    /// the campaign's (RSG-T120). From WarTrench on they are biomes, each in its own file, which registers it with
+    /// <see cref="Biomes"/> (RSG-T223); a stage keeps the scenery it had until its biome does.
     /// </summary>
     public enum Scenery { None, Battle, Ocean, Cavern, Gut, Rig, Graveyard, Nebula, Ice, Lava, Jungle, Facility, Labyrinth, Clockwork, City, Storm, Prisms, BlackHole, Canyon, Asteroids, AsteroidCanyon,
-                           Bridges, Antennas, RingPlane, Reef, Bones, Cathedral, Dunes, Tollway, Spindle, Amber }
+                           Bridges, Antennas, RingPlane, Reef, Bones, Cathedral, Dunes, Tollway, Spindle, Amber,
+                           WarTrench, SlotCanyon, Canopy, Underpass, SaltCliffs, StoneRiver, ScrapGorge, CableGorge, Basalt, ColdStore, TransmitterNave, CaptiveStar,
+                           Flywheel, BearingRace, StormSea, Foundry }
 
     /// <summary>
     /// The ride on a rail (RSG-T52): instead of concentric rings, space itself streams past - drifting dust, rocks
@@ -69,7 +72,8 @@ namespace StarGyre
         public bool StarsVisible => theme.Scenery == Scenery.None || theme.Scenery == Scenery.Battle || theme.Scenery == Scenery.Graveyard
                                     || theme.Scenery == Scenery.BlackHole || theme.Scenery == Scenery.Asteroids || theme.Scenery == Scenery.AsteroidCanyon
                                     || theme.Scenery == Scenery.Antennas || theme.Scenery == Scenery.RingPlane
-                                    || (theme.Scenery == Scenery.Ocean && ocean.StarsVisible);
+                                    || (theme.Scenery == Scenery.Ocean && ocean.StarsVisible)
+                                    || (Biomes.Of(theme)?.Stars ?? false);
 
         /// <summary>Multiplies the rail's speed; negative flies backwards (the expulsion, RSG-T60).</summary>
         public float SpeedScale { get; set; } = 1f;
@@ -330,7 +334,11 @@ namespace StarGyre
                 case Scenery.Reef: s = go.AddComponent<Reef>(); break;
                 case Scenery.Bones: s = go.AddComponent<Bones>(); break;
                 case Scenery.RingPlane: s = go.AddComponent<RingPlane>(); break;
-                default: Destroy(go); return null;
+                default:
+                    s = Biomes.Make(kind, go);
+                    if (s != null) break;
+                    Destroy(go);
+                    return null;
             }
             s.Init(this);
             scenics[kind] = s;
