@@ -290,8 +290,8 @@ namespace StarGyre
             foreach (Row r in Rows)
             {
                 float t = (r.S - Flown + Middle) / speed;
-                if (r.Done || t < 0.05f) continue;
-                return t < Early ? Lane(r, t, angle) : float.NaN;
+                if (r.Done || t < -0.5f * Deep / speed) continue;      // not on to the next until this one is behind it
+                return t < Early ? Lane(r, Mathf.Max(0f, t), angle) : float.NaN;
             }
             return float.NaN;
         }

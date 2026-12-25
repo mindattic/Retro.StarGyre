@@ -392,7 +392,9 @@ namespace StarGyre
             {
                 t += dt;
                 float u = Mathf.Clamp01(t / flight);
-                transform.position = Vector3.Lerp(from, to, u) + Vector3.up * arc * 4f * u * (1f - u);
+                // Lobbed high and early, so that it comes the last of the way straight down its own slice.
+                float left = 1f - u, across = 1f - left * left;
+                transform.position = new Vector3(Mathf.Lerp(from.x, to.x, across), Mathf.Lerp(from.y, to.y, across) + arc * 6.75f * u * left * left, Mathf.Lerp(from.z, to.z, u));
                 model.Rotate(tumble * dt, Space.Self);
                 // The mark blinks faster as it comes down.
                 bool on = Mathf.Repeat(t * Mathf.Lerp(4f, 14f, u), 1f) < 0.55f;
@@ -412,6 +414,12 @@ namespace StarGyre
             if (burnLeft > 0.25f && ship.Alive && !ship.Invulnerable && Mathf.Abs(Tunnel.Delta(angle, ship.Angle)) < FireHalf)
                 game.PlayerHit();
             if (burnLeft <= 0f) Remove();
+        }
+
+        public override bool Threatens(float at, float within)
+        {
+            float off = Mathf.Abs(Tunnel.Delta(angle, at));
+            return landed ? burnLeft > 0f && off < FireHalf + 0.06f : flight - t < within && off < (kind == Kind.Drum ? FireHalf : BallHalf) + 0.1f;
         }
 
         void Land(Game game)

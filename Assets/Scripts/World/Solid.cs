@@ -183,6 +183,7 @@ namespace StarGyre
                 if (n.Body.Bent) { p -= rail.Bend(a.z); q -= rail.Bend(b.z); }      // the shader moves it aside; move the shot back instead
                 Vector3 d = n.B.center - (n.Body.Bent ? (p + q) * 0.5f : mid), e = n.B.extents + half;
                 if (Mathf.Abs(d.x) > e.x || Mathf.Abs(d.y) > e.y || Mathf.Abs(d.z) > e.z) continue;
+                if (!n.Body.R.enabled || !n.Body.T.gameObject.activeInHierarchy) continue;     // put away since the list was made
                 Transform t = n.Body.T;
                 Vector3 lp = t.InverseTransformPoint(p), lq = t.InverseTransformPoint(q);
                 float k = best;

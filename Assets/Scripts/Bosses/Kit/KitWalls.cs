@@ -57,7 +57,8 @@ namespace StarGyre
 
         public override bool Threatens(float angle, float within)
         {
-            float from = Mathf.Max(Age, LiveFrom), to = Mathf.Min(Age + within, LiveTo);
+            // A solid one is still in the way for a moment after it lets go, while the last of it flies past.
+            float from = Mathf.Max(Age, LiveFrom), to = Mathf.Min(Age + within, LiveTo + (IsSolid ? Leave * 0.5f : 0f));
             if (from > to) return false;
             var p = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
             int steps = Mathf.Clamp(Mathf.CeilToInt((to - from) / 0.08f), 1, 24);

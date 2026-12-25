@@ -1271,7 +1271,7 @@ namespace StarGyre
     /// </summary>
     public sealed class Sleepers : Hazard
     {
-        const float Fuse = 0.7f, Blow = 0.28f, Slice = 0.27f, Rest = 1.27f, Throw = 0.9f;
+        const float Fuse = 0.8f, Blow = 0.28f, Slice = 0.27f, Rest = 1.34f, Throw = 0.9f;
         static readonly Color Asleep = new Color(0.15f, 0.55f, 1f), Awake = new Color(1f, 0.16f, 0.06f), Shell = new Color(0.62f, 0.68f, 0.78f), Horn = new Color(0.62f, 0.3f, 0.2f);
         sealed class One { public float Angle, Age, Gone, Woke = -1f; public Vector3 From; public Transform T; public Transform Flame; public MeshRenderer Ball, Eye, Halo; public MeshRenderer[] Horns; }
         static Material halo, fire;
@@ -1344,7 +1344,9 @@ namespace StarGyre
                 if (m.Woke >= 0f) out01 = Mathf.Lerp(Rest, 1.04f, Tunnel.EaseInOut(m.Woke / (Fuse * 0.6f)));
                 if (finished && m.Woke < 0f) out01 += m.Gone += dt * 2.2f;
                 Vector3 to = Tunnel.Ring(m.Angle) * out01;
-                m.T.position = Vector3.Lerp(m.From, to, Tunnel.EaseOut(k)) + Vector3.back * (3f * Mathf.Sin(k * Mathf.PI));
+                // Thrown wide first, then on down to its place outside the ring: never across it.
+                Vector3 way = Vector3.Lerp(m.From, to, Tunnel.EaseOut(Mathf.Clamp01(k * 1.8f)));
+                m.T.position = new Vector3(way.x, way.y, Mathf.Lerp(m.From.z, to.z, k * k));
                 bool gone = m.Woke >= Fuse;
                 m.T.localScale = gone ? Vector3.zero : Vector3.one * (Mathf.Clamp01(m.Age * 5f) * (m.Woke >= 0f ? 1f + 0.16f * Mathf.Sin(m.Woke * 40f) : 1f));
                 m.T.localRotation = Quaternion.Euler(0f, 0f, m.Angle * 60f + Mathf.Min(m.Age, 1f) * 200f);

@@ -48,7 +48,7 @@ namespace StarGyre
     {
         static readonly Color Iron = new Color(0.25f, 0.24f, 0.31f), Plate = new Color(0.17f, 0.17f, 0.23f), Dark = new Color(0.09f, 0.08f, 0.11f), Spine_ = new Color(0.42f, 0.4f, 0.48f), Slit = new Color(1f, 0.5f, 0.1f), Hub = new Color(0.1f, 0.95f, 0.45f), Tip = new Color(1f, 0.2f, 0.1f);
         const float Wheel = 4.9f, Groove = 0.93f, AtRing = 0.6f;
-        const float Fence = 0.95f;          // half the room it leaves you, radians
+        const float Fence = 1f;             // half the room it leaves you, radians
 
         sealed class Spine { public Transform T; public Vector3 At; public MeshRenderer Tip; public float Drawn = 1f; public bool Gone; }
         readonly List<Spine> spines = new List<Spine>();
@@ -1296,14 +1296,15 @@ namespace StarGyre
             return Mathf.Abs(r - Back) < 0.03f + hull && off < Room + Bar;
         }
 
-        public override float LaneAt(float angle) => openedAt >= 0f || Age > LiveTo ? float.NaN : AngleAt(Age + 0.08f);
+        public override float LaneAt(float angle) => (openedAt >= 0f ? Age - openedAt : Age - LiveTo) > 0.3f ? float.NaN : AngleAt(openedAt >= 0f ? openedAt : Age + 0.08f);      // and until its bars are behind you
 
         protected override void Draw(float dt)
         {
             float k = Warned01, z = Left01 > 0f && openedAt < 0f ? -14f * Left01 * Left01 : 17f * (1f - k * k), gone = openedAt >= 0f ? Age - openedAt : 0f;
             float a = AngleAt(openedAt >= 0f ? openedAt : Age);
             model.localRotation = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg);
-            model.localPosition = new Vector3(0f, -22f * gone * gone, z - 5f * gone);
+            // Let go, it is left astern: its sides run straight back past the ship, its grille falls in toward the middle.
+            model.localPosition = new Vector3(0f, 0f, z - 10f * gone - 60f * gone * gone);
             model.localScale = Vector3.one * Tunnel.ConeRadius(Mathf.Max(0f, z));
             if (gone > 0f) { door.localPosition = new Vector3(-0.9f * gone, 0f, -0.6f * gone); door.localRotation = Quaternion.Euler(0f, 160f * gone, 90f * gone); }
             markA.enabled = markB.enabled = Age < WarnTime && Blink;

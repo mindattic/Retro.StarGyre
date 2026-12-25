@@ -432,7 +432,7 @@ namespace StarGyre
             for (int k = 2; k >= 0; k--)
             {
                 float reach = core + skirt * (0.42f + 0.29f * k), lip = 0.06f * k;
-                MeshKit.Child(on, "Layer", MeshKit.Arc(0.76f + lip, 1.25f - lip, -reach, reach * 2f, 26, 0.02f), Skins.Grown(Surface.Ice, amber * (0.42f - 0.12f * k), 0.9f, 0.4f, amber * (0.5f - 0.15f * k)), new Vector3(0f, 0f, 0.08f + 0.03f * k), Vector3.zero);
+                for (int s = -1; s <= 1; s += 2) MeshKit.Child(on, "Haze", Haze(0.72f + lip, 1.29f - lip, s * core * 0.96f, s * reach), Soft(amber), new Vector3(0f, 0f, 0.08f + 0.03f * k), Vector3.zero);
             }
             var tails = new Sculpt();
             for (int s = -1; s <= 1; s += 2)
@@ -442,7 +442,7 @@ namespace StarGyre
                     Vector3 P(float a, float q) => new Vector3(Mathf.Cos(a) * q, Mathf.Sin(a) * q, 0.12f);
                     tails.Sheet(P(from, r - 0.023f), P(from, r + 0.023f), P(to, r), P(to, r));
                 }
-            Forms.Put(on, "Tails", tails, Skins.Grown(Surface.Ice, amber * 0.18f, 0.9f, 0.4f, amber * 0.2f));
+            Forms.Put(on, "Tails", tails, Look.Glow(amber, 0.3f));
             var grit = new Sculpt();
             for (int i = 0; i < 26; i++)
             {
@@ -471,6 +471,42 @@ namespace StarGyre
                 if (Fleet.Make(hold, (seed + i) % 2 == 0 ? "GalaxyRaptor" : "LightFox", seed * 3 + i, Livery.Grey, 0.42f, 0f) == null)
                     MeshKit.Child(hold, "Fighter", MeshKit.Ship(), Skins.Grown(Surface.Plate, new Color(0.26f, 0.25f, 0.28f), 0.4f, 0.1f), Vector3.zero, new Vector3(90f, 0f, 0f), 0.13f);
             }
+        }
+
+        static Material soft;
+
+        /// <summary>The slow part is haze you can see through; only what has set hard is solid.</summary>
+        static Material Soft(Color amber)
+        {
+            if (soft != null) return soft;
+            soft = Look.Particle(1f);
+            soft.SetFloat("_Blend", 0f);
+            soft.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            soft.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            Color c = amber * 0.75f; c.a = 0.42f;
+            soft.SetColor("_BaseColor", c);
+            return soft;
+        }
+
+        /// <summary>A flat slice of haze: thick at the first angle, nothing at the second or at its inner and outer edges.</summary>
+        static Mesh Haze(float inner, float outer, float from, float to)
+        {
+            const int Segs = 16, Rows = 3;
+            var v = new List<Vector3>(); var uv = new List<Vector2>(); var c = new List<Color>(); var t = new List<int>();
+            for (int i = 0; i <= Segs; i++)
+                for (int j = 0; j <= Rows; j++)
+                {
+                    float k = i / (float)Segs, a = Mathf.Lerp(from, to, k), r = Mathf.Lerp(inner, outer, j / (float)Rows);
+                    v.Add(new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, 0f));
+                    uv.Add(new Vector2(0.5f, 0.5f));
+                    c.Add(new Color(1f, 1f, 1f, j == 0 || j == Rows ? 0f : 1f - k * k));
+                    if (i == Segs || j == Rows) continue;
+                    int n = i * (Rows + 1) + j, m = n + Rows + 1;
+                    t.AddRange(new[] { n, m, m + 1, n, m + 1, n + 1, n, m + 1, m, n, n + 1, m + 1 });
+                }
+            var mesh = new Mesh { name = "slow haze" };
+            mesh.SetVertices(v); mesh.SetUVs(0, uv); mesh.SetColors(c); mesh.SetTriangles(t, 0); mesh.RecalculateBounds();
+            return mesh;
         }
 
         protected override void OnDestroy() => Hulks.Release(gameObject);

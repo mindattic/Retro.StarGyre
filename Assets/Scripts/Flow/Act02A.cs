@@ -1520,6 +1520,9 @@ namespace StarGyre
         protected override bool Covers(Vector2 p, float hull, float at)
             => (p - new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * Off).magnitude < Wide + hull;
 
+        /// <summary>It is as long as it is wide, so its nose is among you well before its widest part.</summary>
+        public override bool Threatens(float angle, float within) => base.Threatens(angle, within + Mathf.Min(1.2f, 10f * (WarnTime - wait) / fromZ));
+
         protected override void Draw(float dt)
         {
             bool flying = Age >= wait;

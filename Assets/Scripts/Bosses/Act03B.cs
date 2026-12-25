@@ -1097,7 +1097,7 @@ namespace StarGyre
     public sealed class CormorantRearmed : KitBoss
     {
         static readonly Color Gun = new Color(0.22f, 0.235f, 0.26f), Rust = new Color(0.25f, 0.14f, 0.1f), Navy = new Color(0.115f, 0.145f, 0.19f), Bone = new Color(0.33f, 0.315f, 0.28f), Dark = new Color(0.13f, 0.13f, 0.155f), Amber = new Color(1f, 0.55f, 0.16f), Drive = new Color(0.35f, 0.7f, 1f), Torch = new Color(0.42f, 0.56f, 0.68f), Lost = new Color(0.15f, 1f, 0.85f);
-        const float Quarter = 27f, Size = 1.5f, Dive = 0.95f, Reach = 0.62f;
+        const float Quarter = 27f, Size = 1.5f, Dive = 0.95f, Line = 1f, Chosen = 0.3f, Reach = 0.62f;
         static readonly Vector3 Engine = new Vector3(0f, -0.02f, 0.98f);
         readonly Transform[] vanes = new Transform[6], tips = new Transform[6], props = new Transform[6], pistons = new Transform[6], petals = new Transform[8], tines = new Transform[6], turrets = new Transform[2];
         readonly Heft[] fold = new Heft[6], fan = new Heft[6], recoil = new Heft[2];
@@ -1346,11 +1346,19 @@ namespace StarGyre
             cutting = 0f;
             for (int i = Halved ? 2 : 1; i > 0; i--) yield return Swoop(i == 1);
             open.Show(4.2f);
-            yield return Wait(4.3f);
+            yield return Fall(Z + 6f, 0.9f);
+            yield return Wait(3.4f);
             // It comes about and faces you again.
             wantYaw = Quarter; wantSpread = 0.45f;
             AudioHub.I.Play(Sfx.Roll, 0.6f, 0.7f);
-            yield return Wait(0.9f);
+            yield return Fall(Z, 1f);
+        }
+
+        IEnumerator Fall(float to, float seconds)
+        {
+            float from = CurrentZ;
+            for (float t = 0f; t < seconds; t += Time.deltaTime) { CurrentZ = Mathf.Lerp(from, to, Tunnel.EaseInOut(t / seconds)); yield return null; }
+            CurrentZ = to;
         }
 
         /// <summary>Vanes in, back off, and down your slice; then over you from astern to where it was, braking hard the last time.</summary>
@@ -1360,21 +1368,22 @@ namespace StarGyre
             Warn();
             AudioHub.I.Play(Sfx.PowerUp, 0.7f, 0.5f);
             pitch.Kick(-90f);       // it rears before it goes
-            float aim = G.Player.Angle;
-            for (float t = 0f; t < 0.8f; t += Time.deltaTime)
+            float aim = G.Player.Angle, start = CurrentZ;
+            bool sent = false;
+            for (float t = 0f; t < Line; t += Time.deltaTime)
             {
-                // It lines up on you for as long as it is drawing back, and no longer.
-                float k = Tunnel.EaseInOut(t / 0.8f);
-                aim = G.Player.Angle;
+                // It lines up on you while it draws back; then it has chosen.
+                float k = Tunnel.EaseInOut(t / Line);
+                if (!sent) aim = G.Player.Angle;
+                if (!sent && t > Line - Chosen) { sent = true; G.AddHazard(DiveLane.Create(G.HazardRoot, aim, Dive, Chosen, Z + 9f)); }
                 BodyAngle = aim; BodyOut = 0.75f * k;
-                CurrentZ = Z + 9f * k;
+                CurrentZ = Mathf.Lerp(start, Z + 9f, k);
                 wantBank = Mathf.DeltaAngle(0f, aim * Mathf.Rad2Deg + 90f);
                 yield return null;
             }
-            G.AddHazard(DiveLane.Create(G.HazardRoot, aim, Dive, Z + 9f));
             AudioHub.I.Play(Sfx.WallPass, 1f, 0.55f);
             float z = CurrentZ;
-            for (float t = 0f; CurrentZ > -14f; t += Time.deltaTime)
+            for (float t = 0f; CurrentZ > -38f; t += Time.deltaTime)      // its tail is a long way behind its bow
             {
                 CurrentZ = z * (1f - t / Dive);
                 BodyOut = Mathf.Lerp(0.75f, 1f, t / Dive * 2f);
@@ -1384,23 +1393,24 @@ namespace StarGyre
             Juice.I.Kick(3f);
             // Behind the camera it pulls up, and comes back over your head going away.
             ship.gameObject.SetActive(false);
-            yield return Wait(0.45f);
+            yield return Wait(0.1f);
             yaw = wantYaw = 180f; wantBank = 0f; roll = default;
             BodyAngle = Mathf.PI * 0.5f;
             CurrentZ = -17f; BodyOut = 2.1f;
             ship.gameObject.SetActive(true);
             AudioHub.I.Play(Sfx.WallPass, 0.9f, 0.75f);
-            const float back = 1.25f;
+            const float back = 1.9f;
             for (float t = 0f; t < back; t += Time.deltaTime)
             {
                 float k = t / back;
-                CurrentZ = Mathf.Lerp(-17f, last ? Z : Z + 6f, Tunnel.EaseOut(k));
-                BodyOut = Mathf.Lerp(2.1f, 0f, Tunnel.EaseInOut(k));
-                if (last && k > 0.45f && wantSpread < 1f) { wantSpread = 1f; pitch.Kick(70f); }
+                // High over you until the last of its vanes is past the ring; only then down into the lane, and braking.
+                CurrentZ = Mathf.Lerp(-17f, Z + 15f, Tunnel.EaseOut(k * 1.25f));
+                BodyOut = Mathf.Lerp(2.1f, 0f, Tunnel.EaseInOut((k - 0.5f) * 2f));
+                if (last && k > 0.62f && wantSpread < 1f) { wantSpread = 1f; pitch.Kick(70f); }
                 yield return null;
             }
             BodyOut = 0f;
-            if (last) { CurrentZ = Z; Juice.I.Shake(0.25f); AudioHub.I.Play(Sfx.Boom, 0.7f, 0.6f); yield break; }
+            if (last) { Juice.I.Shake(0.25f); AudioHub.I.Play(Sfx.Boom, 0.7f, 0.6f); yield break; }
             wantYaw = Quarter;
             yield return Wait(0.8f);
         }
@@ -1548,21 +1558,21 @@ namespace StarGyre
     }
 
     /// <summary>
-    /// The Cormorant's dive down one slice. The hull itself kills; for a little way either side of it runs the grapple, which takes
-    /// hold instead, drags you half round the ring at the end of its cable and throws you clear.
+    /// The Cormorant's dive down one slice. The hull and the grapples beside it kill; just outside them the grapples take
+    /// hold of you instead, drag you half round the ring at the end of a cable and throw you clear.
     /// </summary>
     public sealed class DiveLane : Hazard
     {
-        const float Hull = 0.4f, Reach = 0.82f, Haul = 0.95f;
-        float at, due, age, fromZ, held = -1f, way;
+        const float Hull = 0.8f, Reach = 0.98f, Haul = 0.95f, Before = 0.45f, After = 0.95f;      // how long its length takes to pass
+        float at, due, dive, age, fromZ, held = -1f, way;
         Transform cable, hook;
 
-        public static DiveLane Create(Transform parent, float angle, float due, float fromZ)
+        public static DiveLane Create(Transform parent, float angle, float dive, float wait, float fromZ)
         {
             var go = new GameObject("Dive");
             go.transform.SetParent(parent, false);
             var d = go.AddComponent<DiveLane>();
-            d.at = angle; d.due = due; d.fromZ = fromZ;
+            d.at = angle; d.dive = dive; d.due = wait + dive; d.fromZ = fromZ;
             Material steel = Smith.Plate(new Color(0.24f, 0.23f, 0.22f), 0.7f);
             // The grapples run beside the hull on their cables.
             d.hook = Smith.Node(go.transform, "Grapple");
@@ -1587,7 +1597,7 @@ namespace StarGyre
             float was = age;
             age += dt;
             PlayerShip ship = game.Player;
-            float z = fromZ * (1f - age / due), k = Tunnel.ConeRadius(Mathf.Max(0f, z)) / Tunnel.RingRadius;
+            float z = fromZ * Mathf.Min(1f, (due - age) / dive), k = Tunnel.ConeRadius(Mathf.Max(0f, z)) / Tunnel.RingRadius;
             hook.gameObject.SetActive(z > -14f && held < 0f);
             hook.localPosition = new Vector3(0f, 0f, z);
             hook.localScale = new Vector3(k, k, 1f);
@@ -1616,17 +1626,17 @@ namespace StarGyre
                 {
                     ship.Drift(way * Mathf.PI / Haul, dt);
                     Vector3 to = Yard.At(ship.Angle + way * 0.7f, 12f, -15f);
-                    cable.position = ship.Position;
+                    cable.position = Vector3.MoveTowards(ship.Position, to, 2.2f);      // made fast astern of it, clear of the hull
                     cable.rotation = Quaternion.LookRotation(to - ship.Position);
-                    cable.localScale = new Vector3(1f, 1f, (to - ship.Position).magnitude);
+                    cable.localScale = new Vector3(1f, 1f, (to - cable.position).magnitude);
                     if (Random.value < dt * 25f) Effects.I.Sparks(ship.Position, Yard.Gold, 2);
                 }
                 else if (held - dt < Haul) { AudioHub.I.Play(Sfx.Flick, 0.9f, 0.6f); Juice.I.Shake(0.3f); }
             }
-            if (age > due + 0.6f && (held < 0f || held > Haul + 0.1f)) Remove();
+            if (age > due + After && (held < 0f || held > Haul + 0.1f)) Remove();
         }
 
-        public override bool Threatens(float angle, float within) => age < due + 0.12f && due - age < within && Mathf.Abs(Tunnel.Delta(at, angle)) < Reach + 0.12f;
+        public override bool Threatens(float angle, float within) => age < due + After && due - Before - age < within && Mathf.Abs(Tunnel.Delta(at, angle)) < Reach + 0.2f;      // its arm hangs out on one side
         public override bool ShotHits(float angle, float prevZ, float z, Vector3 a, Vector3 b, int damage, Game game) => false;
     }
 }

@@ -1335,7 +1335,7 @@ namespace StarGyre
             float half = shroud != null && !shroud.Dead ? shroud.Half : 0.45f, draw = Mathf.Max(0f, -wrap.X) * 1.7f;
             for (int k = 0; k < Arms; k++)
             {
-                float rest = 1.2f + k / (Arms - 1f) * (Tunnel.TwoPi - 2.4f), shut = half + 0.03f + k / (Arms - 1f) * (Tunnel.TwoPi - 2f * half - 0.06f), a = slit + Mathf.Lerp(rest, shut, Mathf.Clamp01(w * 1.3f));
+                float rest = 1.2f + k / (Arms - 1f) * (Tunnel.TwoPi - 2.4f), shut = half + 0.15f + k / (Arms - 1f) * (Tunnel.TwoPi - 2f * half - 0.3f), a = slit + Mathf.Lerp(rest, shut, Mathf.Clamp01(w * 1.3f));
                 int mine = -1;
                 if (lashing) for (int i = 0; i < lash.Count; i++) if (k == Mathf.RoundToInt(i * Arms / (float)lash.Count) % Arms) mine = i;
                 float hit = 0f, pull = 0f, la = 0f;
@@ -1354,7 +1354,7 @@ namespace StarGyre
                     {
                         // Shut: past you on every side, bellied out like the inside of a bell.
                         float z = Mathf.Lerp(14.6f, -8.5f, Tunnel.EaseOut(u) * 0.35f + u * 0.65f), r = 1.6f + 6.25f * Mathf.Sin(Mathf.Clamp01(u * 1.9f) * Mathf.PI * 0.5f) + 0.12f * Mathf.Sin(t * 2f + u * 7f + k);
-                        r += 1.3f * Mathf.Clamp01((-3f - z) / 5f);
+                        r += 1.3f * Mathf.Clamp01((-3f - z) / 5f) + 5f * u * (1f - w);      // it shuts from outside the ring, and opens outward
                         Vector3 q = Brine.At(a, r, z - CurrentZ);
                         p = Vector3.Lerp(p, q, Tunnel.EaseInOut(w * 1.6f - 0.6f * (1f - u) * (1f - w)));
                     }
@@ -1554,7 +1554,7 @@ namespace StarGyre
         public float Out(out float pull)
         {
             const float strike = 0.22f;
-            pull = Tunnel.EaseInOut(Age / (WarnTime - strike)) * (Age > WarnTime ? 0f : 1f);
+            pull = Tunnel.EaseInOut(Age / (WarnTime - strike));      // and it goes back the way it came
             return Age < WarnTime - strike ? 0f : Left01 > 0f ? 1f - Left01 : Mathf.Clamp01((Age - WarnTime + strike) / strike);
         }
 

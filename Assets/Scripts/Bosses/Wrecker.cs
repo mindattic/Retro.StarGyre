@@ -49,9 +49,12 @@ namespace StarGyre
             public Vector3 FallVel, FallSpin;
             public Vector3 ToolFall;          // a torn-off tool's own place: Boss.Tick would snap it back to the rim (RSG-T75)
             public Quaternion ToolTurn;
+            public bool Hot;                  // coming down, or down, somewhere between Lane and End
+            public float End;
         }
 
         readonly Arm[] arms = new Arm[ArmCount];
+        Reaching reaching;
         Arm claw;
         Transform chassis, cab, visor;
         Transform[] beacons, fingers;
@@ -317,11 +320,43 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- tool attacks
 
+        /// <summary>Where its tools are coming down, for the autopilot and for safe respawns; the tools themselves do the hitting.</summary>
+        sealed class Reaching : Hazard
+        {
+            public Wrecker Of;
+            public override void Tick(float dt, Game game) { if (Of == null || Of.State != St.Fight) Remove(); }
+            public override bool Threatens(float angle, float within)
+            {
+                const float wide = 0.3f;
+                if (Of == null) return false;
+                foreach (Arm a in Of.arms)
+                {
+                    if (!a.Hot) continue;
+                    float d = Tunnel.Delta(a.Lane, angle), end = Tunnel.Delta(a.Lane, a.End);
+                    if (d > Mathf.Min(0f, end) - wide && d < Mathf.Max(0f, end) + wide) return true;
+                }
+                return false;
+            }
+            public override bool ShotHits(float angle, float prevZ, float z, Vector3 a, Vector3 b, int damage, Game game) => false;
+        }
+
+        void Aim(Arm a, float end)
+        {
+            a.Hot = true; a.End = Tunnel.Wrap(end);
+            if (reaching != null && !reaching.Dead) return;
+            var go = new GameObject("Tools");
+            go.transform.SetParent(G.HazardRoot, false);
+            reaching = go.AddComponent<Reaching>();
+            reaching.Of = this;
+            G.AddHazard(reaching);
+        }
+
         IEnumerator Drill(Arm a)
         {
             a.Busy = true;
             a.Lane = PlayerAngle;
             a.Telegraph = a.ShowMarker = true;
+            Aim(a, a.Lane);
             AudioHub.I.Play(Sfx.Warning, 0.3f, 1.7f);
             yield return MoveExtend(a, 0.35f, Tele);
             a.Telegraph = false;
@@ -338,7 +373,7 @@ namespace StarGyre
             }
             a.ShowMarker = false;
             yield return MoveExtend(a, 0f, 0.45f);
-            a.Busy = false;
+            a.Busy = a.Hot = false;
         }
 
         IEnumerator Hammer(Arm a)
@@ -346,6 +381,7 @@ namespace StarGyre
             a.Busy = true;
             a.Lane = PlayerAngle;
             a.Telegraph = a.ShowMarker = true;
+            Aim(a, a.Lane);
             AudioHub.I.Play(Sfx.Warning, 0.35f, 0.9f);
             yield return MoveExtend(a, 0.15f, Tele + 0.1f);   // wound back
             a.Telegraph = false;
@@ -357,7 +393,7 @@ namespace StarGyre
             yield return Wait(0.3f);
             a.ShowMarker = false;
             yield return MoveExtend(a, 0f, 0.5f);
-            a.Busy = false;
+            a.Busy = a.Hot = false;
         }
 
         IEnumerator Ball(Arm a)
@@ -371,6 +407,7 @@ namespace StarGyre
             a.Lane = start;
             a.Marker2Angle = Tunnel.Wrap(start + dir * sweep);
             a.Telegraph = a.ShowMarker = a.ShowMarker2 = true;
+            Aim(a, a.Marker2Angle);
             AudioHub.I.Play(Sfx.Warning, 0.4f, 0.6f);
             yield return MoveExtend(a, 0.4f, Tele + 0.25f);
             a.Telegraph = false;
@@ -388,7 +425,7 @@ namespace StarGyre
             }
             a.ShowMarker = a.ShowMarker2 = false;
             yield return MoveExtend(a, 0f, 0.5f);
-            a.Busy = false;
+            a.Busy = a.Hot = false;
         }
 
         IEnumerator Saw(Arm a)
@@ -399,8 +436,9 @@ namespace StarGyre
             float speed = -dir * (0.95f + 0.08f * cycle), tele = Tele + 0.15f, dur = 1.6f;
             a.Lane = start;
             a.Telegraph = true;
+            Aim(a, start + speed * dur);
             StartCoroutine(SweepBeam(start, speed, tele, dur, 0.1f));
-            yield return MoveExtend(a, 0.55f, tele);
+            yield return MoveExtend(a, 0.5f, tele);
             a.Telegraph = false;
             // The blade rides the torch beam round.
             float t = 0f;
@@ -411,7 +449,7 @@ namespace StarGyre
                 yield return null;
             }
             yield return MoveExtend(a, 0f, 0.4f);
-            a.Busy = false;
+            a.Busy = a.Hot = false;
         }
 
         IEnumerator Magnet(Arm a)
@@ -420,7 +458,7 @@ namespace StarGyre
             a.Lane = Tunnel.Wrap(PlayerAngle + (Random.value < 0.5f ? 1.3f : -1.3f));
             a.Telegraph = true;
             AudioHub.I.Play(Sfx.Warning, 0.3f, 0.5f);
-            yield return MoveExtend(a, 0.7f, 0.6f);
+            yield return MoveExtend(a, 0.5f, 0.6f);        // it pulls from well in front of the ring
             a.Telegraph = false;
             // It drags you round toward it (slower than you can fly, so you can fight it), sparks streaming in.
             float t = 0f, pull = 1.5f + 0.1f * cycle, spark = 0f;
@@ -437,7 +475,7 @@ namespace StarGyre
                 yield return null;
             }
             yield return MoveExtend(a, 0f, 0.4f);
-            a.Busy = false;
+            a.Busy = a.Hot = false;
         }
 
         IEnumerator Rivet(Arm a)
@@ -450,7 +488,7 @@ namespace StarGyre
             Transform tool = a.Tool;
             yield return AimedBurst(() => tool.position, 4 + cycle / 2, Mathf.Max(0.09f, 0.14f - 0.01f * cycle), 17f + cycle, () => seized || !a.P.Alive);   // a seized robot's tools are dead weight (RSG-T75)
             yield return MoveExtend(a, 0f, 0.4f);
-            a.Busy = false;
+            a.Busy = a.Hot = false;
         }
 
         IEnumerator Attack(Arm a)
@@ -513,9 +551,10 @@ namespace StarGyre
             }
             // ...locks on (fast blink)...
             locked = true;
+            Aim(a, a.Lane);
             AudioHub.I.Play(Sfx.Warning, 0.5f, 1.8f);
-            yield return Wait(Mathf.Max(0.22f, 0.36f - 0.03f * cycle));
-            if (seized) { a.Busy = false; yield break; }
+            yield return Wait(Mathf.Max(0.36f, 0.5f - 0.03f * cycle));
+            if (seized) { a.Busy = a.Hot = false; yield break; }
             // ...and grabs.
             yield return MoveExtend(a, 1f, Mathf.Max(0.12f, 0.2f - 0.015f * cycle));
             clawOpenTarget = 0f;
@@ -529,7 +568,7 @@ namespace StarGyre
             a.ShowMarker = false;
             yield return Wait(0.35f);
             yield return MoveExtend(a, 0f, 0.55f);
-            a.Busy = false;
+            a.Busy = a.Hot = false;
         }
 
         protected override void OnPartDestroyed(Part p)
@@ -543,7 +582,7 @@ namespace StarGyre
             clawOpenTarget = 1f;
             foreach (Arm a in arms)
             {
-                a.Telegraph = a.ShowMarker = a.ShowMarker2 = false;
+                a.Telegraph = a.ShowMarker = a.ShowMarker2 = a.Hot = false;
                 if (a.P.Alive) { a.P.Hp = 0; a.P.Alive = false; a.P.Targetable = false; }
             }
             CoreOpen = true;
@@ -598,7 +637,7 @@ namespace StarGyre
             G.Shots.ClearEnemyShots();
             foreach (Arm a in arms)
             {
-                a.Busy = false;
+                a.Busy = a.Hot = false;
                 a.Telegraph = a.ShowMarker = a.ShowMarker2 = false;
                 a.Marker.gameObject.SetActive(false);
                 a.Marker2.gameObject.SetActive(false);

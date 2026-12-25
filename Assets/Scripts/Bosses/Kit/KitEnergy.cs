@@ -89,7 +89,8 @@ namespace StarGyre
         const int Surges = 4;
         float angle, half, wide;
         Transform tube;
-        MeshRenderer mark;
+        MeshRenderer mark, body;
+        Transform thread;
         readonly Transform[] surge = new Transform[Surges];
         static Mesh tubeMesh;
 
@@ -105,6 +106,9 @@ namespace StarGyre
             line.localRotation = Quaternion.LookRotation(way);
             line.localScale = new Vector3(1f, 1f, way.magnitude);
             d.tube = MeshKit.Child(line, "Tube", tubeMesh, solid ? Look.Lit(color * 0.7f, 0.5f) : Look.Glow(color, 1.5f), Vector3.zero, Vector3.zero).transform;
+            d.body = d.tube.GetComponent<MeshRenderer>();
+            // The warning is a thread of light, not the thing itself: only what has come down is solid.
+            d.thread = MeshKit.Child(line, "Thread", tubeMesh, Look.Glow(color, 1.5f), Vector3.zero, Vector3.zero).transform;
             for (int i = 0; i < Surges; i++) d.surge[i] = MeshKit.Child(d.tube, "Surge", MeshKit.Prism(10, 1f, 1f), Look.Glow(Color.Lerp(color, Color.white, 0.45f), solid ? 1.1f : 2.2f), Vector3.zero, Vector3.zero).transform;
             d.mark = Mark(d.transform, angle, half);
             d.Draw(0f);
@@ -138,8 +142,10 @@ namespace StarGyre
 
         protected override void Draw(float dt)
         {
-            float w = Age < WarnTime ? (Blink ? 0.06f : 0.02f) : Live ? Mathf.Lerp(0.5f, 1f, (Age - WarnTime) / 0.06f) * (1f + 0.03f * Mathf.Sin(Age * 40f)) : 1f - Left01;
-            tube.localScale = new Vector3(wide * w, wide * w, 1f);
+            float w = Age < WarnTime ? (Blink ? 0.06f : 0.02f) : Live ? Mathf.Lerp(0.5f, 1f, (Age - WarnTime) / 0.06f) * (1f + 0.03f * Mathf.Sin(Age * 40f)) : 1f - Mathf.Clamp01(Left01 * (IsSolid ? 2f : 1f));
+            tube.localScale = thread.localScale = new Vector3(wide * w, wide * w, 1f);
+            body.enabled = Age >= WarnTime;
+            thread.gameObject.SetActive(!body.enabled);
             for (int i = 0; i < Surges; i++)
             {
                 float k = Mathf.Repeat(Age * 1.8f + i / (float)Surges, 1f), r = Mathf.Lerp(0.25f, 1f, k) * 1.06f;

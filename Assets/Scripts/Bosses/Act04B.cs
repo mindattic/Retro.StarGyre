@@ -1069,7 +1069,7 @@ namespace StarGyre
     }
 
     /// <summary>The look of a barrel's blast: torn air, twisting as it comes, with broken rock carried in it. The kit's column
-    /// still does the work, and still shows its own thin thread for the warning.</summary>
+    /// still does the work, and still shows its own thin thread of light for the warning.</summary>
     sealed class AirBlast : MonoBehaviour
     {
         static Mesh gust;
@@ -1090,13 +1090,13 @@ namespace StarGyre
             b.inner = MeshKit.Child(b.tube, "Gust", gust, Look.Halo(Color.white, 1.3f), Vector3.zero, Vector3.zero).transform;
             for (int i = 0; i < b.chips.Length; i++)
                 b.chips[i] = MeshKit.Child(b.tube, "Chip", MeshKit.Octa(0.09f, 0.14f, 0.07f), Skins.Of(Surface.Rock, new Color(0.3f, 0.26f, 0.36f), 1f, 0.1f), Vector3.zero, Vector3.zero).transform;
-            b.Update();
+            b.LateUpdate();
         }
 
-        void Update()
+        void LateUpdate()
         {
             bool blowing = tube.localScale.x > 0.25f;
-            thread.enabled = !blowing;
+            thread.enabled = false;      // the rock it carries is what is solid in it
             outer.gameObject.SetActive(blowing);
             inner.gameObject.SetActive(blowing);
             outer.localRotation = Quaternion.Euler(0f, 0f, Time.time * 420f);
@@ -1106,9 +1106,9 @@ namespace StarGyre
             for (int i = 0; i < chips.Length; i++)
             {
                 chips[i].gameObject.SetActive(blowing);
-                float k = Mathf.Repeat(Time.time * (1.5f + Forms.Hash(i, 3)) + Forms.Hash(i, 1), 1f), a = i * 2.4f + Time.time * 9f, r = Mathf.Lerp(0.22f, 0.95f, k) * (0.4f + 0.6f * Forms.Hash(i, 2));
+                float k = Mathf.Repeat(Time.time * (1.5f + Forms.Hash(i, 3)) + Forms.Hash(i, 1), 1f), a = i * 2.4f + Time.time * 9f, r = Mathf.Lerp(0.2f, 0.72f, k) * (0.4f + 0.6f * Forms.Hash(i, 2));
                 chips[i].localPosition = new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, k);
-                chips[i].localScale = new Vector3(1f / wide, 1f / wide, 1f / Mathf.Max(0.01f, along)) * (1.2f + 1.6f * Forms.Hash(i, 4));
+                chips[i].localScale = new Vector3(1f / wide, 1f / wide, 1f / Mathf.Max(0.01f, along)) * (1f + 1.1f * Forms.Hash(i, 4));
             }
         }
 
@@ -1416,7 +1416,7 @@ namespace StarGyre
             const int n = 15;
             for (int i = 0; i < n; i++)
             {
-                float a = ((i + 0.5f) / n * 2f - 1f) * (Half - 0.06f), h = Forms.Hash(i, 3), g = Forms.Hash(i, 8);
+                float a = ((i + 0.5f) / n * 2f - 1f) * (Half - 0.17f), h = Forms.Hash(i, 3), g = Forms.Hash(i, 8);
                 mass.Lump(Around.At(a, 1.0f + 0.05f * (h - 0.5f), 0.02f), new Vector3(0.24f, 0.15f, 0.17f), Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg), 0.2f, 6, 4);
                 for (int k = 0; k < 3; k++)          // blades of it, in toward the middle, out, and at you
                 {
