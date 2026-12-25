@@ -632,7 +632,7 @@ namespace StarGyre
         IEnumerator Tide(int count, float every, float step, Color color)
         {
             float way = Either(1f), a = Me;
-            Drag(way * 1.2f, every * count + 0.6f, Violet);
+            GyreDrag.Dress(Drag(way * 1.2f, every * count + 0.6f, Violet), way, Violet);
             yield return Wait(0.5f);
             for (int i = 0; i < count; i++)
             {
@@ -673,7 +673,7 @@ namespace StarGyre
                 for (int i = 0; i < 2 && lost == at; i++)
                 {
                     float notch = Me + Either(0.9f);
-                    BladeWall(0.42f, 13f, new Color(0.3f, 0.25f, 0.4f), 0f, notch, notch + Mathf.PI);
+                    GyreField.Dress(BladeWall(0.42f, 13f, new Color(0.3f, 0.25f, 0.4f), 0f, notch, notch + Mathf.PI), notch, 0.42f, Violet);
                     yield return Wait(1.7f);
                 }
                 if (lost == at) yield return Broadside(20, 0.34f, 0.08f);
@@ -846,5 +846,199 @@ namespace StarGyre
         }
 
         protected override void OnStrike() { if (Hold <= 0f) return; AudioHub.I.Play(Sfx.BigBoom, 0.6f, 1.3f); Juice.I.Shake(0.35f); }
+    }
+
+    /// <summary>
+    /// What the Stargyre's thrown wall looks like (RSG-T241): the gyre's own field, gathered in the two sectors that are shut. Light streams
+    /// inward through a bank of dust, pieces of the ring that fell hang in it, and a torn bright front runs along every side of it. The wall
+    /// itself still moves and still decides what it hits; its first image is only put out. Everything is in ring radii, as the wall is.
+    /// </summary>
+    sealed class GyreField : MonoBehaviour
+    {
+        const float Inner = 0.2f, Outer = 1.34f;        // the wall's own
+        const int Streams = 54, Points = 6, Along = 30, Wrecks = 15;
+        static Material dust;
+
+        struct Streak { public float Turn, Start, Pace, Long, Wide, Bright; }
+        sealed class Piece { public Transform T; public Vector3 At, Spin; public float Phase; }
+
+        readonly float[] from = new float[2];
+        readonly Streak[] streaks = new Streak[Streams * 2];
+        readonly List<Piece> pieces = new List<Piece>();
+        readonly List<Vector3> v = new List<Vector3>();
+        readonly List<Vector2> uv = new List<Vector2>();
+        readonly List<Color> tint = new List<Color>();
+        readonly List<int> tri = new List<int>();
+        Mesh light;
+        MeshRenderer glow;
+        float sweep, age;
+        Color color;
+
+        public static void Dress(ThrownWall wall, float notch, float notchHalf, Color c)
+        {
+            foreach (MeshRenderer r in wall.GetComponentsInChildren<MeshRenderer>()) r.enabled = false;
+            GyreField f = wall.gameObject.AddComponent<GyreField>();
+            f.sweep = Mathf.PI - notchHalf * 2f;
+            f.color = c;
+            for (int s = 0; s < 2; s++) { f.from[s] = notch + s * Mathf.PI + notchHalf; f.Fill(s); }
+            f.light = new Mesh { name = "gyre field" };
+            f.light.MarkDynamic();
+            f.glow = MeshKit.Child(f.transform, "Light", f.light, Signals.Soft, new Vector3(0f, 0f, -0.04f), Vector3.zero).GetComponent<MeshRenderer>();
+            f.Lay();
+        }
+
+        static Vector3 At(float a, float r) => new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, 0f);
+
+        /// <summary>One sector's dust, wreckage and the courses its light will run.</summary>
+        void Fill(int s)
+        {
+            if (dust == null) { dust = Look.Smoke(); dust.name = "gyre dust"; dust.SetFloat("_Cull", 0f); }
+            const int wide = 28, deep = 7;
+            var dv = new List<Vector3>(); var du = new List<Vector2>(); var dc = new List<Color>(); var dt = new List<int>();
+            for (int i = 0; i <= wide; i++)
+                for (int j = 0; j <= deep; j++)
+                {
+                    float a = from[s] + sweep * i / wide, r = Mathf.Lerp(Inner, Outer, j / (float)deep), thick = Mathf.PerlinNoise(Mathf.Cos(a) * r * 3f + 9f, Mathf.Sin(a) * r * 3f + 9f);
+                    dv.Add(At(a, r)); du.Add(new Vector2(0.25f + Mathf.Cos(a) * r * 0.1f, 0.25f + Mathf.Sin(a) * r * 0.1f));
+                    dc.Add(Color.Lerp(new Color(0.05f, 0.03f, 0.1f, 0.95f), new Color(0.2f, 0.12f, 0.33f, 0.95f), thick));
+                    if (i == wide || j == deep) continue;
+                    int n = i * (deep + 1) + j;
+                    dt.AddRange(new[] { n, n + 1, n + deep + 2, n, n + deep + 2, n + deep + 1 });
+                }
+            var bank = new Mesh { name = "gyre dust" };
+            bank.SetVertices(dv); bank.SetUVs(0, du); bank.SetColors(dc); bank.SetTriangles(dt, 0); bank.RecalculateNormals(); bank.RecalculateBounds();
+            MeshKit.Child(transform, "Dust", bank, dust, new Vector3(0f, 0f, 0.09f), Vector3.zero);
+
+            for (int i = 0; i < Streams; i++)
+                streaks[s * Streams + i] = new Streak { Turn = (i + Random.value) / Streams * 1.2f - 0.2f, Start = Random.value, Pace = Random.Range(0.55f, 1.05f), Long = Random.Range(0.12f, 0.3f), Wide = Random.Range(0.012f, 0.034f), Bright = Random.Range(0.35f, 1f) };
+
+            // Wreckage of the ring, thickest where you fly: nobody should take this for something to roll through.
+            Material plate = Skins.Grown(Surface.Plate, new Color(0.2f, 0.18f, 0.25f), 0.3f, 0.05f), bronze = Skins.Grown(Surface.Plate, new Color(0.36f, 0.235f, 0.12f), 0.3f, 0.06f);
+            string[] parts = { "SpaceExcalibur_Armor_02", "CraizanStar_Armor1", "Hangars_BeamShort", "SpaceSphinx_ShieldCell", "Bridge_TurretRotator" };
+            for (int i = 0; i < Wrecks; i++)
+            {
+                float size = 0.12f + 0.03f * (i * 3 % 5), r = i % 5 == 0 ? Random.Range(0.45f, 0.72f) : Random.Range(0.84f, 1.2f), edge = Mathf.Asin(Mathf.Min(0.9f, (size * 0.5f + 0.03f) / r));
+                float a = from[s] + Mathf.Lerp(edge, sweep - edge, (i + 0.5f) / Wrecks);
+                Transform t = Kitbash.Of(parts[i % parts.Length]).Fit(size).Coat(i % 3 == 0 ? bronze : plate).Put(transform, At(a, r), Random.insideUnitSphere * 180f);
+                pieces.Add(new Piece { T = t, At = At(a, r), Spin = Random.insideUnitSphere * 70f, Phase = Random.value * 9f });
+            }
+        }
+
+        void Point(Vector3 at, float across, float bright) { v.Add(at); uv.Add(new Vector2(across, 0.5f)); tint.Add(new Color(1f, 1f, 1f, Mathf.Clamp01(bright))); }
+        void Join(int points)
+        {
+            for (int i = 0, n = v.Count - points * 2; i < points - 1; i++, n += 2) { tri.Add(n); tri.Add(n + 1); tri.Add(n + 2); tri.Add(n + 1); tri.Add(n + 3); tri.Add(n + 2); }
+        }
+
+        /// <summary>A front along one side of a sector: hard at the very edge of what is shut, and torn away on the inside, the tears running inward.</summary>
+        void Front(int s, int side, float deep, float bright)
+        {
+            for (int k = 0; k <= Along; k++)
+            {
+                float u = k / (float)Along, a = from[s] + (side == 0 ? 0f : side == 1 ? sweep : sweep * u), r = side < 2 ? Mathf.Lerp(Inner, Outer, u) : side == 2 ? Inner : Outer;
+                float torn = deep * (0.35f + 1.3f * Mathf.PerlinNoise(u * 9f + age * 3.2f, s * 5f + side * 11f)) * Mathf.Min(1f, r * 2f);
+                Vector3 edge = At(a, r), into = side < 2 ? At(a + (side == 0 ? 1f : -1f) * Mathf.PI * 0.5f, torn) : At(a, side == 2 ? torn : -torn);
+                Point(edge, 0.5f, bright); Point(edge + into, 1f, bright);
+            }
+            Join(Along + 1);
+        }
+
+        void Lay()
+        {
+            v.Clear(); uv.Clear(); tint.Clear(); tri.Clear();
+            for (int s = 0; s < 2; s++)
+            {
+                for (int i = 0; i < Streams; i++)
+                {
+                    Streak q = streaks[s * Streams + i];
+                    float run = Mathf.Repeat(q.Start + age * q.Pace, 1f), head = Mathf.Lerp(Outer + q.Long, Inner, run);
+                    for (int k = 0; k < Points; k++)
+                    {
+                        // Head first; it winds a little as it falls, and is lit only while it is inside the sector.
+                        float u = k / (Points - 1f), r = head + q.Long * u, turn = q.Turn + 0.2f * (Outer - r) / (Outer - Inner), a = from[s] + sweep * Mathf.Clamp01(turn), w = q.Wide * (1f - 0.8f * u) * Mathf.Min(1f, 0.4f + r);
+                        float seen = Mathf.Clamp01(turn * 40f) * Mathf.Clamp01((1f - turn) * 40f) * Mathf.Clamp01((Outer - r) * 9f) * Mathf.Clamp01((r - Inner) * 9f) * (1f - u) * q.Bright;
+                        Vector3 at = At(a, Mathf.Clamp(r, Inner, Outer)), across = At(a + Mathf.PI * 0.5f, Mathf.Min(w * 0.5f, r * sweep * Mathf.Min(Mathf.Clamp01(turn), 1f - Mathf.Clamp01(turn))));
+                        Point(at - across, 0f, seen); Point(at + across, 1f, seen);
+                    }
+                    Join(Points);
+                }
+                for (int side = 0; side < 4; side++)
+                {
+                    float full = side < 2 ? 1f : 0.7f;
+                    Front(s, side, side < 2 ? 0.2f : 0.1f, 0.6f * full);
+                    Front(s, side, 0.035f, full);
+                }
+            }
+            light.Clear();
+            light.SetVertices(v); light.SetUVs(0, uv); light.SetColors(tint); light.SetTriangles(tri, 0);
+            light.bounds = new Bounds(Vector3.zero, Vector3.one * 3f);
+            Signals.Tint(glow, Color.Lerp(color, Color.white, 0.22f) * (2.3f + 0.35f * Mathf.Sin(age * 21f)));
+        }
+
+        void LateUpdate()
+        {
+            if (Time.deltaTime <= 0f) return;
+            age += Time.deltaTime;
+            foreach (Piece p in pieces)
+            {
+                p.T.localPosition = p.At + new Vector3(0f, 0f, 0.02f * Mathf.Sin(age * 1.7f + p.Phase));
+                p.T.localRotation = Quaternion.Euler(p.Spin * Time.deltaTime) * p.T.localRotation;
+            }
+            Lay();
+        }
+    }
+
+    /// <summary>
+    /// What the Stargyre's drag looks like (RSG-T241): burning shreds of the ring's plasma torn off outside the lane and drawn in toward it, each
+    /// flying the way you are pulled with its tail behind it. They stand where the drag's own marks stand and are as bright as those are.
+    /// </summary>
+    sealed class GyreDrag : MonoBehaviour
+    {
+        const int Points = 10;
+        static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+        MeshRenderer[] marks, heads;
+        SoftLine[] tails;
+        readonly Vector3[] path = new Vector3[Points];
+        MaterialPropertyBlock block;
+        Color color;
+        float way;
+
+        public static void Dress(Pull pull, float way, Color c)
+        {
+            GyreDrag d = pull.gameObject.AddComponent<GyreDrag>();
+            d.way = Mathf.Sign(way); d.color = c;
+            d.block = new MaterialPropertyBlock();
+            d.marks = pull.GetComponentsInChildren<MeshRenderer>();
+            d.heads = new MeshRenderer[d.marks.Length]; d.tails = new SoftLine[d.marks.Length];
+            for (int i = 0; i < d.marks.Length; i++)
+            {
+                d.marks[i].enabled = false;
+                d.tails[i] = new SoftLine(d.transform, "Shred", c, Points, true);
+                d.heads[i] = Signals.Light(d.transform, "Head", Look.HaloCard, Vector3.zero, 0.95f);
+            }
+            d.LateUpdate();
+        }
+
+        void LateUpdate()
+        {
+            for (int i = 0; i < marks.Length; i++)
+            {
+                marks[i].GetPropertyBlock(block);
+                float on = block.GetColor(BaseColor).b / (color.b * 1.8f);
+                Vector3 at = marks[i].transform.localPosition;
+                float a = Tunnel.AngleOf(at), r = ((Vector2)at).magnitude, longer = 0.23f + 0.05f * Mathf.Sin(i * 2.4f);
+                for (int k = 0; k < Points; k++)
+                {
+                    // Behind the head it lies further out and frays: it is falling inward as it goes round.
+                    float u = k / (Points - 1f), far = r + 1.15f * u * u + 0.1f * u * Mathf.Sin(Time.time * 9f + i * 1.9f - u * 7f);
+                    path[k] = transform.TransformPoint(Forge.Polar(a - way * longer * u, far));
+                }
+                tails[i].Lay(path, Points, 0.75f, 0.2f, true, on * 1.7f);
+                heads[i].transform.localPosition = at;
+                Signals.Tint(heads[i], Color.Lerp(color, Color.white, 0.3f) * (on * 1.9f));
+            }
+        }
+
+        void OnDestroy() { if (tails != null) foreach (SoftLine t in tails) t.Drop(); }
     }
 }
