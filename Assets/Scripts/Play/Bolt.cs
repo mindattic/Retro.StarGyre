@@ -9,13 +9,13 @@ namespace StarGyre
     public sealed class Bolt : Hazard
     {
         const float Half = 0.2f, FlashTime = 0.28f;
-        const int Joints = 9;
+        const int Joints = 9, Forks = 5, Crawl = 6, All = Joints + Forks + Crawl;
         float angle, warn, t;
         bool struck;
         Color color;
         MeshRenderer mark;
-        readonly Transform[] links = new Transform[Joints];
-        readonly MeshRenderer[] linkR = new MeshRenderer[Joints];
+        readonly Transform[] links = new Transform[All];
+        readonly MeshRenderer[] linkR = new MeshRenderer[All];
         readonly Vector3[] at = new Vector3[Joints + 1];
         static Mesh markMesh;
         float reroll;
@@ -31,7 +31,7 @@ namespace StarGyre
             if (markMesh == null) markMesh = MeshKit.Arc(0.86f, 1.14f, -Half, Half * 2f, 10, 0.02f);
             b.mark = MeshKit.Child(go.transform, "Mark", markMesh, Look.Glow(Look.Danger, 1.6f), new Vector3(0f, 0f, 0.4f), new Vector3(0f, 0f, b.angle * Mathf.Rad2Deg), Tunnel.RingRadius).GetComponent<MeshRenderer>();
             Mesh box = MeshKit.Box(Vector3.one);
-            for (int i = 0; i < Joints; i++)
+            for (int i = 0; i < All; i++)
             {
                 b.links[i] = MeshKit.Make("Link", box, Look.Glow(color, 5f), go.transform).transform;
                 b.linkR[i] = b.links[i].GetComponent<MeshRenderer>();
@@ -51,12 +51,30 @@ namespace StarGyre
             }
             for (int i = 0; i < Joints; i++)
             {
-                linkR[i].enabled = on;
-                Vector3 d = at[i + 1] - at[i];
-                links[i].position = (at[i] + at[i + 1]) * 0.5f;
-                links[i].rotation = Quaternion.LookRotation(d);
-                links[i].localScale = new Vector3(width, width, d.magnitude * 1.04f);
+                Link(i, at[i], at[i + 1], width, on);
             }
+            // Forks leave the bolt on its way down, and thin arcs crawl along the slice it strikes, from edge to edge (RSG-T263).
+            for (int i = 0; i < Forks; i++)
+            {
+                Vector3 from = at[3 + i], along = at[4 + i] - from;
+                Link(Joints + i, from, from + along * Random.Range(0.4f, 0.8f) + (Vector3)(Random.insideUnitCircle.normalized * Random.Range(1.2f, 2.6f)), width * 0.35f, on && struck);
+            }
+            Vector3 last = Tunnel.Point(angle - Half, 0f, 1f);
+            for (int i = 0; i < Crawl; i++)
+            {
+                Vector3 to = Tunnel.Point(angle - Half + Half * 2f * (i + 1f) / Crawl, 0f, i == Crawl - 1 ? 1f : Random.Range(0.93f, 1.07f));
+                Link(Joints + Forks + i, last, to, width * 0.45f, on && struck);
+                last = to;
+            }
+        }
+
+        void Link(int i, Vector3 from, Vector3 to, float width, bool on)
+        {
+            linkR[i].enabled = on;
+            Vector3 d = to - from;
+            links[i].position = (from + to) * 0.5f;
+            if (d.sqrMagnitude > 1e-6f) links[i].rotation = Quaternion.LookRotation(d);
+            links[i].localScale = new Vector3(width, width, d.magnitude * 1.04f);
         }
 
         public override void Tick(float dt, Game game)
@@ -78,9 +96,9 @@ namespace StarGyre
                 Juice.I.Shake(0.35f);
                 Juice.I.Flash(color, 0.22f);
                 Effects.I.Burst(Tunnel.Ring(angle), color, 1.6f, 16, false);
-                mark.sharedMaterial = Look.Glow(Color.white, 4f);
-                mark.SetPropertyBlock(null);
             }
+            // The slice only glows, and cools as the bolt goes out: the arcs show where it kills.
+            Look.Fade(mark, color * Mathf.Lerp(0.7f, 0.1f, (t - warn) / FlashTime), Color.black, Mathf.Lerp(0.45f, 0f, (t - warn) / FlashTime));
             if (reroll <= 0f) { reroll = 0.04f; Draw(0.5f * (1f - (t - warn) / FlashTime) + 0.12f, true); }
             PlayerShip ship = game.Player;
             if (!ship.Rolling && Mathf.Abs(Tunnel.Delta(angle, ship.Angle)) < Half) game.PlayerHit();
