@@ -184,31 +184,52 @@ namespace StarGyre
             Transform n = Node("The Shepherd", Vector3.zero);
             Material[] tone = Tones(7, (t, u) => Color.Lerp(t.Background, Color.Lerp(t.Rock, new Color(0.95f, 0.93f, 0.88f), 0.45f), 0.04f + 0.86f * u));
             Material[] band = Tones(4, (t, u) => Color.Lerp(t.Fog, new Color(0.85f, 0.92f, 1f), 0.1f + 0.45f * u));
-            Mesh ball = new Sculpt().Lump(Vector3.zero, Vector3.one, Quaternion.identity, 0f, 60, 38).Done("Shepherd");
-            Vector3[] v = ball.vertices;
-            var pit = new Vector4[34];
+            Material dust = Ramp(t => Color.Lerp(t.Background, t.Fog, 0.3f) * 0.85f, t => Color.Lerp(t.Background, t.Fog, 0.85f), t => Color.Lerp(t.Fog, t.Rock, 0.75f), t => Color.Lerp(t.Rock, new Color(0.8f, 0.8f, 0.78f), 0.5f), t => new Color(0.84f, 0.83f, 0.8f));
+            var pit = new Vector3[70];
+            var wide = new float[pit.Length];
             for (int i = 0; i < pit.Length; i++)
             {
-                float h = 1f - 2f * Hash(i, 760), a = Hash(i, 761) * Mathf.PI, r = Mathf.Sqrt(1f - h * h);
-                pit[i] = new Vector4(Mathf.Cos(a) * r, h, -Mathf.Sin(a) * r, 0.05f + 0.24f * Mathf.Pow(Hash(i, 762), 3f));
+                float a = Hash(i, 761) * Tunnel.TwoPi, r = Mathf.Sqrt(Hash(i, 760)) * 0.97f;
+                pit[i] = new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, -Mathf.Sqrt(1f - r * r));
+                wide[i] = 0.05f + 0.2f * Mathf.Pow(Hash(i, 762), 4f);
             }
-            pit[0] = new Vector4(0.34f, -0.1f, -0.93f, 0.42f);
-            for (int i = 0; i < v.Length; i++)
+            pit[0] = new Vector3(0.34f, -0.1f, -0.93f).normalized;      // the great one
+            wide[0] = 0.42f;
+            // How far the ground lies out from a true ball: bowls with their rims thrown up, and the moon a little out of round.
+            Mesh ball = Modelling.Sheet("Shepherd", 180, 76, (i, j) =>
             {
-                Vector3 d = v[i].normalized;
-                float lift = 0f;
-                foreach (Vector4 p in pit)
+                float a = i * Tunnel.TwoPi / 180f, b = j * 1.72f / 76f, lift = 0.022f * Modelling.Noise(new Vector3(Mathf.Cos(a) * Mathf.Sin(b), Mathf.Sin(a) * Mathf.Sin(b), -Mathf.Cos(b)) * 2.1f, 27f);
+                var d = new Vector3(Mathf.Cos(a) * Mathf.Sin(b), Mathf.Sin(a) * Mathf.Sin(b), -Mathf.Cos(b));
+                for (int k = 0; k < pit.Length; k++)
                 {
-                    float at = Vector3.Distance(d, new Vector3(p.x, p.y, p.z).normalized) / p.w;
-                    lift += at < 1f ? p.w * 0.3f * (at * at - 0.7f) : p.w * 0.09f * Mathf.Exp(-(at - 1f) * 7f);
+                    float u = Vector3.Distance(d, pit[k]) / wide[k];
+                    if (u < 1f) lift += wide[k] * 0.16f * (u * u - 0.75f); else if (u < 1.8f) lift += wide[k] * 0.04f * (1.8f - u) / 0.8f;
                 }
-                v[i] = d * (1f + lift + 0.012f * Mathf.Sin(d.x * 13f + d.y * 9f));
-            }
-            ball.vertices = v;
+                return d * (1f + lift);
+            }, Vector3.back);
             Transform m = Joint(n, new Vector3(-24f, 25f, 10f));
             m.localRotation = Quaternion.Euler(0f, 0f, 14f);
             m.localScale = new Vector3(25f, 22.5f, 22f);
-            Modelled.Relief(m, "Shepherd", ball, tone, new Vector3(-0.8f, 0.5f, -0.45f), 0.06f);
+            Vector3 sun = new Vector3(-0.8f, 0.5f, -0.45f).normalized;
+            Modelling.Shade(m, ball, dust, (v, _) =>
+            {
+                Vector3 p = v.normalized, lean = p;
+                float day = Vector3.Dot(p, sun), pale = 0f;
+                if (day < -0.3f) return 0.05f;
+                for (int k = 0; k < pit.Length; k++)
+                {
+                    Vector3 away = p - pit[k];
+                    float u = away.magnitude / wide[k];
+                    if (u > 1.7f) continue;
+                    away /= Mathf.Max(1e-4f, wide[k] * u);
+                    // Down into the bowl, up its side, over the rim and out.
+                    if (u < 1f) { lean -= away * (0.66f * u * u * Mathf.SmoothStep(1f, 0f, (u - 0.8f) / 0.2f)); pale -= 0.05f * (1f - u); }
+                    else lean += away * (0.36f * Mathf.Sin((u - 1f) / 0.7f * Mathf.PI));
+                }
+                lean += new Vector3(Modelling.Noise(p * 7f, 91f), Modelling.Noise(p * 7f, 118f), 0f) * 0.17f;
+                float ground = 0.8f + 0.2f * Modelling.Noise(p * 1.8f, 12f) + 0.14f * Modelling.Noise(p * 5f, 35f) + 0.08f * Modelling.Noise(p * 13f, 71f) + pale;
+                return 0.05f + ground * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-0.1f, 0.95f, Vector3.Dot(lean.normalized, sun))) * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-0.2f, 0.4f, day));
+            });
             // The ring's own edge, and what the moon has pulled up out of it in long bright combs.
             for (int k = 0; k < 4; k++)
             {

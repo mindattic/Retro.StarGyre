@@ -137,7 +137,7 @@ namespace StarGyre
                 float x = (Hash(i, 14) * 2f - 1f) * 28f, from = Hash(i, 15) * 60f, run = 26f + 20f * Hash(i, 16);
                 const int parts = 14;
                 float Mid(float u) => x + 1.1f * Mathf.Sin(u * 5f + i) * u;
-                float Wide(float u) => 1.7f * Mathf.Pow(Mathf.Sin(u * Mathf.PI), 0.7f) * (0.6f + Hash(i, 17)) * (1f + 0.3f * Mathf.Sin(u * 11f + i * 2f));
+                float Wide(float u) => 1.7f * Mathf.Pow(Mathf.Max(0f, Mathf.Sin(u * Mathf.PI)), 0.7f) * (0.6f + Hash(i, 17)) * (1f + 0.3f * Mathf.Sin(u * 11f + i * 2f));
                 for (int k = 0; k < parts; k++) Tongue(film, Mid(k / (float)parts), Wide(k / (float)parts), Mid((k + 1f) / parts), Wide((k + 1f) / parts), from + k * run / parts, run / parts);
             }
             for (int i = 0; i < 10; i++)

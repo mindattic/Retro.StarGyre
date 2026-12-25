@@ -181,14 +181,15 @@ namespace StarGyre
         void Drowned()
         {
             Stock();
-            Material deep = Solid(t => Color.Lerp(t.Rock, t.Fog, 0.62f) * 0.42f, 0.3f, Surface.Ice, 60f), blue = Solid(t => Color.Lerp(t.Rock, t.Fog, 0.3f) * 0.42f, 0.3f, Surface.Ice, 60f), pale = Solid(t => Color.Lerp(t.Rock, Color.white, 0.25f) * 0.42f, 0.3f, Surface.Ice, 60f);
-            Material[] ice = { deep, blue, pale };
+            Material floor = Solid(t => Color.Lerp(t.Rock, t.Fog, 0.42f) * 0.4f, 0.3f, Surface.Ice, 60f), blue = Solid(t => Color.Lerp(t.Rock, t.Fog, 0.3f) * 0.42f, 0.3f, Surface.Ice, 60f), pale = Solid(t => Color.Lerp(t.Rock, Color.white, 0.25f) * 0.42f, 0.3f, Surface.Ice, 60f);
+            Material[] ice = { floor, blue };
             const int rows = 60, n = 17;
             for (int s = -1; s <= 1; s += 2)
             {
                 float side = s;
                 // One wave on another as it came down the hall and set: thick at the foot, curling at each crest, thin toward the roof.
-                Smooth(Loft("Frozen Flood", Swell, rows, r =>
+                var cut = new Vector2[rows][];
+                for (int r = 0; r < rows; r++)
                 {
                     float z = r * Swell / rows, u = z / Swell * Tunnel.TwoPi, bare = Bare(z, side);
                     var o = new Vector2[n];
@@ -202,8 +203,11 @@ namespace StarGyre
                         if (m < 14.6f) p *= 14.6f / m;
                         o[i] = new Vector2(side * p.x, p.y);
                     }
-                    return o;
-                }, ice, (r, e) => e < 4 ? (e % 2 == 0 ? 0 : 1) : e == 5 || e == 9 || e == 13 ? 2 : e % 4 == 3 ? 0 : 1, side));
+                    cut[r] = o;
+                }
+                // The floor is one sheet of ice and the wall another. What breaks them up is where they have cracked.
+                Smooth(Loft("Frozen Flood", Swell, rows, r => cut[r], ice, (r, e) => e < 4 ? 0 : 1, side));
+                Cracks(cut, s);
             }
             Vault();
             var rack = new[] { Rack(3), Rack(4) };
@@ -239,6 +243,75 @@ namespace StarGyre
             }
             Material cloud = Look.Cloud(Color.white, false);
             for (int i = 0; i < 12; i++) lying.Add(Stream("Lying Vapour", Look.CloudCard(i), cloud, new Vector3(13f * Mathf.Sin(i * 2.1f), Floor + 2.6f, Back + (i + 0.5f) * Span / 12f), Vector3.zero, new Vector3(10f + 4f * Hash(i, 62), 2.4f, 1f)));
+        }
+
+        /// <summary>
+        /// The cracks in one side of the flood: down into the dark at the middle, a pale broken edge along one lip. Each wanders up from
+        /// the foot of the wall or over the floor, forking as it goes. cut is the ice's own outline, row by row.
+        /// </summary>
+        void Cracks(Vector2[][] cut, int side)
+        {
+            Material hollow = Solid(t => Color.Lerp(t.Background, t.Fog, 0.45f), 0.12f), edge = Solid(t => Color.Lerp(t.Rock, Color.white, 0.35f) * 0.5f, 0.28f);
+            MeshKit gap = new MeshKit(), lip = new MeshKit();
+            int rows = cut.Length, last = cut[0].Length - 1, salt = 800 + 40 * (side + 1);
+            float step = Swell / rows;
+            Vector3 On(Vector2 at)
+            {
+                // at is (row, how far up the outline); the rows go round.
+                int r = Mathf.FloorToInt(at.x), i = Mathf.Clamp((int)at.y, 0, last - 1);
+                Vector2[] a = cut[(r % rows + rows) % rows], b = cut[((r + 1) % rows + rows) % rows];
+                Vector2 p = Vector2.Lerp(Vector2.Lerp(a[i], a[i + 1], at.y - i), Vector2.Lerp(b[i], b[i + 1], at.y - i), at.x - r);
+                return new Vector3(p.x, p.y, at.x * step);
+            }
+            Vector3 Out(Vector2 at)
+            {
+                Vector3 p = On(at), n = Vector3.Cross(On(at + new Vector2(0.4f, 0f)) - p, On(at + new Vector2(0f, at.y > 1f ? -0.4f : 0.4f)) - p).normalized;
+                return Vector3.Dot(n, new Vector3(p.x, p.y, 0f)) > 0f ? -n : n;
+            }
+            void Split(Vector2 from, Vector2 to, float w0, float w1)
+            {
+                int bits = Mathf.Max(1, Mathf.CeilToInt((to - from).magnitude * 4f));
+                for (int k = 0; k < bits; k++)
+                {
+                    Vector2 a = Vector2.Lerp(from, to, k / (float)bits), b = Vector2.Lerp(from, to, (k + 1f) / bits);
+                    Vector3 p = On(a), q = On(b), n = Out((a + b) * 0.5f), across = Vector3.Cross(q - p, n).normalized;
+                    float wa = Mathf.Lerp(w0, w1, k / (float)bits), wb = Mathf.Lerp(w0, w1, (k + 1f) / bits);
+                    // The light comes from above and lies along the lower lip.
+                    if (across.y > 0f) across = -across;
+                    p += n * 0.14f; q += n * 0.14f;
+                    gap.Quad(p - across * wa, p + across * wa, q + across * wb, q - across * wb, n);
+                    p += n * 0.03f; q += n * 0.03f;
+                    lip.Quad(p + across * wa * 0.8f, p + across * (wa * 1.25f + 0.05f), q + across * (wb * 1.25f + 0.05f), q + across * wb * 0.8f, n);
+                }
+            }
+            void Run(Vector2 at, Vector2 way, float wide, int many, int seed, bool forks)
+            {
+                for (int k = 0; k < many; k++)
+                {
+                    // It holds its line and then breaks away from it.
+                    Vector2 to = at + way + new Vector2((Hash(seed + k, 801) - 0.5f) * 3.4f, (Hash(seed + k, 802) - 0.5f) * 0.7f);
+                    to.y = Mathf.Clamp(to.y, 0f, last - 0.2f);
+                    float a = Mathf.Lerp(wide, 0.02f, k / (float)many), b = Mathf.Lerp(wide, 0.02f, (k + 1f) / many);
+                    Split(at, to, a, b);
+                    if (forks && Hash(seed + k, 803) > 0.45f) Run(to, new Vector2((Hash(seed + k, 804) > 0.5f ? 1f : -1f) * 1.7f, way.y * 0.55f), b * 0.7f, 4, seed + 31 * k + 7, false);
+                    if (to.y <= 0f || to.y >= last - 0.3f) return;
+                    at = to;
+                }
+            }
+            for (int i = 0; i < 9; i++)
+            {
+                float r = (i + 0.7f * Hash(i, salt)) * rows / 9f;
+                Run(new Vector2(r, 4f), new Vector2((Hash(i, salt + 1) - 0.5f) * 2f, 0.95f), 0.2f + 0.2f * Hash(i, salt + 2), 9 + (int)(5f * Hash(i, salt + 3)), salt + 50 * i, true);
+                Run(new Vector2(r + 2.5f, 4f), new Vector2((Hash(i, salt + 4) - 0.5f) * 3f, -0.8f), 0.16f + 0.14f * Hash(i, salt + 5), 6, salt + 50 * i + 25, i % 2 == 0);
+            }
+            // Along the foot, where the wall's ice has drawn away from the floor's.
+            for (int r = 0; r < rows; r++) Split(new Vector2(r, Foot(r)), new Vector2(r + 1f, Foot(r + 1)), Gape(r), Gape(r + 1));
+            float Foot(int r) => 3.95f + 0.16f * Mathf.Sin(r * Tunnel.TwoPi / rows * 5f) + 0.1f * Mathf.Sin(r * Tunnel.TwoPi / rows * 13f + side);
+            float Gape(int r) => 0.24f + 0.15f * Mathf.Sin(r * Tunnel.TwoPi / rows * 4f + side) + 0.07f * Mathf.Sin(r * Tunnel.TwoPi / rows * 11f);
+            Transform on = Node("Ice Cracks", Vector3.zero);
+            MeshKit.Child(on, "Crack", gap.Build("ice cracks"), hollow, Vector3.zero, Vector3.zero);
+            MeshKit.Child(on, "Lip", lip.Build("ice lips"), edge, Vector3.zero, Vector3.zero);
+            Strew(on, Swell);
         }
 
         /// <summary>Water that was still coming down when it set: a post of ice from roof to floor, in lobes.</summary>
