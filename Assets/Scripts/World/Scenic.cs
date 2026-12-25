@@ -141,15 +141,46 @@ namespace StarGyre
         /// <summary>A gear wheel in XY.</summary>
         protected static Mesh Gear(int teeth, float depth)
         {
-            var poly = new List<Vector2>();
-            for (int i = 0; i < teeth; i++)
-                for (int k = 0; k < 4; k++)
+            return MeshKit.Keep($"cog{teeth}{depth}", () =>
+            {
+                var s = new Sculpt();
+                float h = depth * 0.5f, mid = -h * 0.4f, web = -h * 0.15f, rear = h * 0.5f;
+                Vector3 At(float angle, float r, float z) => new Vector3(Mathf.Cos(angle) * r, Mathf.Sin(angle) * r, z);
+                for (int i = 0; i < teeth * 4; i++)
                 {
-                    float a = (i + (k == 0 ? 0f : k == 1 ? 0.18f : k == 2 ? 0.45f : 0.63f)) * Tunnel.TwoPi / teeth;
-                    float r = k == 1 || k == 2 ? 1f : 0.82f;
-                    poly.Add(new Vector2(Mathf.Cos(a) * r, Mathf.Sin(a) * r));
+                    int k = i % 4, j = (i + 1) % 4;
+                    float a = (i / 4 + (k == 0 ? 0f : k == 1 ? 0.18f : k == 2 ? 0.45f : 0.63f)) * Tunnel.TwoPi / teeth;
+                    float b = ((i + 1) / 4 + (j == 0 ? 0f : j == 1 ? 0.18f : j == 2 ? 0.45f : 0.63f)) * Tunnel.TwoPi / teeth;
+                    float ra = k == 1 || k == 2 ? 1f : 0.82f, rb = j == 1 || j == 2 ? 1f : 0.82f;
+                    Vector3 out_ = At((a + b) * 0.5f, 1f, 0f);
+                    s.Face(At(a, ra, mid), At(b, rb, mid), At(b, rb, h), At(a, ra, h), out_);                                  // flank
+                    s.Face(At(a, ra, mid), At(b, rb, mid), At(b, rb * 0.95f, -h), At(a, ra * 0.95f, -h), out_ + Vector3.back);  // bevel
+                    s.Face(At(a, ra * 0.95f, -h), At(b, rb * 0.95f, -h), At(b, 0.66f, -h), At(a, 0.66f, -h), Vector3.back);     // rim
+                    s.Face(At(a, 0.66f, -h), At(b, 0.66f, -h), At(b, 0.62f, web), At(a, 0.62f, web), Vector3.back - out_);
+                    s.Face(At(a, 0.62f, web), At(b, 0.62f, web), At(b, 0.62f, h), At(a, 0.62f, h), -out_);
+                    s.Face(At(a, ra, h), At(b, rb, h), At(b, 0.62f, h), At(a, 0.62f, h), Vector3.forward);
                 }
-            return MeshKit.Extrude("gear", poly, depth, 0.2f);
+                const int Around = 36;     // six spokes, two segments wide, with a window between each
+                for (int i = 0; i < Around; i++)
+                {
+                    float a = i * Tunnel.TwoPi / Around, b = (i + 1) * Tunnel.TwoPi / Around;
+                    Vector3 out_ = At((a + b) * 0.5f, 1f, 0f), side = At((a + b) * 0.5f + Mathf.PI * 0.5f, 1f, 0f);
+                    void Plate(float r0, float r1)
+                    {
+                        s.Face(At(a, r0, web), At(b, r0, web), At(b, r1, web), At(a, r1, web), Vector3.back);
+                        s.Face(At(a, r0, rear), At(b, r0, rear), At(b, r1, rear), At(a, r1, rear), Vector3.forward);
+                    }
+                    Plate(0f, 0.3f);
+                    if (i % 6 < 2)
+                    {
+                        Plate(0.3f, 0.64f);
+                        if (i % 6 == 0) s.Face(At(a, 0.3f, web), At(a, 0.64f, web), At(a, 0.64f, rear), At(a, 0.3f, rear), -side);
+                        else s.Face(At(b, 0.3f, web), At(b, 0.64f, web), At(b, 0.64f, rear), At(b, 0.3f, rear), side);
+                    }
+                    else s.Face(At(a, 0.3f, web), At(b, 0.3f, web), At(b, 0.3f, rear), At(a, 0.3f, rear), out_);
+                }
+                return s.Done("cog");
+            });
         }
     }
 
@@ -162,7 +193,7 @@ namespace StarGyre
         protected override void Build()
         {
             Mesh[] gears = { Gear(12, 0.16f), Gear(18, 0.12f), Gear(26, 0.1f) };
-            Material[] metal = { Skins.Of(Surface.Plate, Brass * 1.3f, 4f, 0.1f), Skins.Of(Surface.Plate, DarkBrass * 1.4f, 3f, 0.08f), Skins.Of(Surface.Plate, new Color(0.5f, 0.28f, 0.16f), 5f, 0.08f) };
+            Material[] metal = { Skins.Of(Surface.Plate, new Color(0.5f, 0.39f, 0.23f), 13f, 0.07f), Skins.Of(Surface.Plate, DarkBrass * 1.4f, 9f, 0.06f), Skins.Of(Surface.Plate, new Color(0.38f, 0.25f, 0.18f), 16f, 0.06f) };
             for (int i = 0; i < 26; i++)
             {
                 // Meshed in pairs: neighbours turn opposite ways.
@@ -315,7 +346,7 @@ namespace StarGyre
 
         protected override void Build()
         {
-            Material[] mats = { Look.Cloud(Tone(0.17f, 0.2f, 0.31f), false), Look.Cloud(Tone(0.1f, 0.12f, 0.2f), false), Look.Cloud(Tone(0.26f, 0.29f, 0.44f), false) };
+            Material[] mats = { Look.Cloud(Tone(0.28f, 0.33f, 0.48f), false), Look.Cloud(Tone(0.16f, 0.2f, 0.32f), false), Look.Cloud(Tone(0.44f, 0.49f, 0.68f), false) };
             for (int i = 0; i < 92; i++)
             {
                 float a = i * 2.399f, size = Random.Range(3.5f, 8f), r = 13.5f + size + Random.Range(0f, 9f);
@@ -327,7 +358,7 @@ namespace StarGyre
                 rain.Add(Stream("Rain", MeshKit.Box(Vector3.one), drop, Around(AnyAngle, Random.Range(10f, 15f), AnyZ), Vector3.zero, new Vector3(0.05f, 0.05f, Random.Range(3f, 6f)), default, Random.Range(2.2f, 3f)));
             eye = Node("Eye", Vector3.zero);
             // The eye is cloud (RSG-T248): three long arms winding in on a pale light, each card drawn out along its arm.
-            Material pale = Look.Cloud(new Color(0.1f, 0.17f, 0.3f, 0.55f), true), dim = Look.Cloud(new Color(0.045f, 0.075f, 0.16f, 0.6f), true);
+            Material pale = Look.Cloud(new Color(0.18f, 0.28f, 0.46f, 0.55f), true), dim = Look.Cloud(new Color(0.08f, 0.13f, 0.26f, 0.6f), true);
             for (int arm = 0; arm < 3; arm++)
                 for (int k = 0; k < 20; k++)
                 {
@@ -368,20 +399,101 @@ namespace StarGyre
             {
                 Transform ring = Node("Pattern", Vector3.zero);
                 float r = Random.Range(15f, 21f), size = Random.Range(2f, 4.2f), lean = Random.Range(-40f, 40f), h = s / 22f;
-                Mesh mesh = s % 3 == 0 ? MeshKit.Prism(3, 1f, 0.5f) : s % 3 == 1 ? MeshKit.Octa(0.6f, 1.6f, 0.6f) : MeshKit.Pyramid(4, 0.8f, 2f);
+                Mesh mesh = Crystal(s % 3);
                 for (int i = 0; i < Fold; i++)
                     for (int m = -1; m <= 1; m += 2)     // each sixth is mirrored down its middle
                     {
                         float a = i * Tunnel.TwoPi / Fold + m * (0.12f + 0.05f * (s % 4));
-                        Transform p = Part(ring, "Glass", mesh, Look.Lit(Color.HSVToRGB(h, 0.7f, 0.7f), 0.55f), Around(a, r, 0f), new Vector3(0f, 0f, a * Mathf.Rad2Deg + 90f + m * lean), Vector3.one * size);
+                        Transform p = Part(ring, "Glass", mesh, Gem(), Around(a, r, 0f), new Vector3(0f, 0f, a * Mathf.Rad2Deg + 90f + m * lean), Vector3.one * size);
                         glass.Add(p.GetComponent<MeshRenderer>());
                         hue.Add(h);
                     }
                 Stream(ring, new Vector3(0f, 0f, Back + (s + 0.5f) * Span / 22f), new Vector3(0f, 0f, s % 2 == 0 ? 16f : -16f));
             }
+            for (int i = 0; i < glass.Count; i++) Tint(i, 0.7f);
             Mesh frame = MeshKit.Arc(0.97f, 1f, 0f, Tunnel.TwoPi, Fold, 0.03f);
             for (int i = 0; i < 7; i++)
-                Stream("Frame", frame, Look.Glow(Color.HSVToRGB(i / 7f, 0.55f, 1f), 0.3f), new Vector3(0f, 0f, Back + (i + 0.5f) * Span / 7f), Vector3.zero, Vector3.one * 24f, new Vector3(0f, 0f, i % 2 == 0 ? 22f : -22f));
+                Stream("Frame", frame, Look.Glow(Jewel(i / 7f), 0.3f), new Vector3(0f, 0f, Back + (i + 0.5f) * Span / 7f), Vector3.zero, Vector3.one * 24f, new Vector3(0f, 0f, i % 2 == 0 ? 22f : -22f));
+        }
+
+        /// <summary>Six-sided crystals with straight sides and a short slanted point, one or two smaller ones off the same foot.</summary>
+        static Mesh Crystal(int kind) => MeshKit.Keep("prism-crystal" + kind, () =>
+        {
+            var k = new MeshKit();
+            var tone = new List<Vector2>();
+            // A facet takes one texel of the ramp: 0 to 5 the faces, 6 the bright edges, 7 the foot.
+            void Face(Vector3 a, Vector3 b, Vector3 c, Vector3 inside, int shade)
+            {
+                k.TriFrom(a, b, c, inside);
+                for (int n = 0; n < 3; n++) tone.Add(new Vector2((shade + 0.5f) / 8f, 0.5f));
+            }
+            void Point(float r, float length, float x, float lean, float foot)
+            {
+                Quaternion q = Quaternion.Euler(0f, 0f, lean);
+                Vector3 root = new Vector3(x, foot, lean * 0.004f);
+                Vector3 At(Vector3 p) => root + q * p;
+                float tip = r * 1.3f, shoulder = length - tip;
+                var ring = new Vector3[12];     // a hexagon with its corners cut: the narrow cuts are the edges that catch light
+                for (int i = 0; i < 12; i++)
+                {
+                    int c = i / 2;
+                    float a = c * Tunnel.TwoPi / 6f, b = (c + (i % 2 == 0 ? -1 : 1)) * Tunnel.TwoPi / 6f;
+                    ring[i] = Vector3.Lerp(new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)), new Vector3(Mathf.Cos(b), 0f, Mathf.Sin(b)), 0.09f) * r;
+                }
+                Vector3 apex = At(new Vector3(r * 0.22f, length, -r * 0.15f)), core = At(new Vector3(0f, length * 0.5f, 0f));
+                for (int i = 0; i < 12; i++)
+                {
+                    int j = (i + 1) % 12, c = i / 2;
+                    bool edge = i % 2 == 0;
+                    Vector3 a0 = At(ring[i]), b0 = At(ring[j]);
+                    Vector3 a1 = At(ring[i] + Vector3.up * shoulder), b1 = At(ring[j] + Vector3.up * shoulder);
+                    Vector3 a2 = At(ring[i] * 0.92f + Vector3.up * (shoulder + r * 0.14f)), b2 = At(ring[j] * 0.92f + Vector3.up * (shoulder + r * 0.14f));
+                    int side = edge ? 6 : c * 5 % 6;
+                    Face(a0, b0, b1, core, side); Face(a0, b1, a1, core, side);
+                    Face(a1, b1, b2, core, 6); Face(a1, b2, a2, core, 6);
+                    Face(a2, b2, apex, core, edge ? 6 : (c * 5 + 3) % 6);
+                    Face(At(Vector3.zero), a0, b0, core, 7);
+                }
+            }
+            float w = kind == 0 ? 0.3f : kind == 1 ? 0.25f : 0.35f;
+            Point(w, 2.8f, 0f, 0f, -1.4f);
+            if (kind != 2) Point(w * 0.62f, kind == 0 ? 1.8f : 2.05f, w * 0.95f, -11f, -1.37f);
+            if (kind != 0) Point(w * 0.48f, kind == 1 ? 1.15f : 1.6f, -w * 0.95f, kind == 1 ? 17f : 9f, -1.34f);
+            Mesh mesh = k.Build("crystal");
+            mesh.SetUVs(0, tone);
+            return mesh;
+        });
+
+        static Material gem;
+
+        /// <summary>Unlit glass whose ramp gives each facet its own tone; the colour comes from the renderer.</summary>
+        static Material Gem()
+        {
+            if (gem != null) return gem;
+            float[] tones = { 0.2f, 0.46f, 0.3f, 0.6f, 0.25f, 0.38f, 1f, 0.14f };
+            var ramp = new Texture2D(tones.Length, 1, TextureFormat.RGBA32, false, true) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            for (int i = 0; i < tones.Length; i++) ramp.SetPixel(i, 0, new Color(tones[i], tones[i], tones[i], 1f));
+            ramp.Apply();
+            gem = new Material(Look.Glow(Color.white, 1f)) { name = "prism-gem" };
+            gem.SetTexture("_BaseMap", ramp);
+            return gem;
+        }
+
+        // Cold blue, violet, smoky rose, pale teal.
+        static readonly Color[] Jewels = { new Color(0.42f, 0.66f, 1f), new Color(0.66f, 0.48f, 1f), new Color(0.86f, 0.56f, 0.68f), new Color(0.54f, 0.9f, 0.9f) };
+
+        static Color Jewel(float at)
+        {
+            float f = Mathf.Repeat(at, 1f) * Jewels.Length;
+            int i = (int)f % Jewels.Length;
+            return Color.Lerp(Jewels[i], Jewels[(i + 1) % Jewels.Length], f - (int)f);
+        }
+
+        void Tint(int i, float value)
+        {
+            Color c = Jewel(hue[i] + Clock * 0.06f) * value;
+            c.a = 1f;
+            Look.Fade(glass[i], c, c * 0.45f, 0.999f);
         }
 
         int turn;
@@ -389,12 +501,11 @@ namespace StarGyre
         {
             // The colours wheel round: a slice of the glass each frame, so the cost stays flat.
             // It fades back while the Kaleidoscope is up, which is made of the same glass and has to stand out.
-            float value = Game.I != null && Game.I.Boss != null ? 0.12f : 0.42f;
+            float value = Game.I != null && Game.I.Boss != null ? 0.26f : 0.7f;
             for (int k = 0; k < 40; k++)
             {
                 turn = (turn + 1) % glass.Count;
-                Color c = Color.HSVToRGB(Mathf.Repeat(hue[turn] + Clock * 0.06f, 1f), 0.7f, value);
-                Look.Fade(glass[turn], c, c * 0.45f, 0.999f);
+                Tint(turn, value);
             }
         }
     }
@@ -409,7 +520,7 @@ namespace StarGyre
             for (int i = 0; i < 46; i++)
             {
                 float size = Random.Range(0.8f, 3.6f);
-                Stream("Wreckage", i % 3 == 0 ? MeshKit.Box(new Vector3(1.6f, 0.4f, 0.9f)) : MeshKit.Ico(1f, 1, 0.35f, i % 6), Look.Lit(i % 3 == 0 ? new Color(0.25f, 0.24f, 0.3f) : new Color(0.24f, 0.18f, 0.26f), 0.1f),
+                Stream("Wreckage", i % 3 == 0 ? MeshKit.Box(new Vector3(1.6f, 0.4f, 0.9f)) : MeshKit.Ico(1f, 2, 0.24f, i % 6), i % 3 == 0 ? Skins.Of(Surface.Plate, new Color(0.34f, 0.33f, 0.4f), 3f, 0.08f) : Skins.Of(Surface.Rock, new Color(0.46f, 0.37f, 0.46f), 3.5f, 0.08f),
                     Around(AnyAngle, Random.Range(15f, 34f), AnyZ), Random.insideUnitSphere * 180f, Vector3.one * size, Random.insideUnitSphere * 70f, Random.Range(0.8f, 1.3f));
             }
             Mesh box = MeshKit.Box(Vector3.one);

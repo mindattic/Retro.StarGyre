@@ -162,6 +162,37 @@ namespace StarGyre
             return t;
         }
 
+        /// <summary>Leaves or petals round a centre, facing -z: each thick, creased down the middle, rising by lift and falling back by droop.</summary>
+        static Mesh Rosette(int count, float length, float width, float lift, float droop) => MeshKit.Keep($"rosette{count}{length}{width}{lift}{droop}", () =>
+        {
+            const int Steps = 4;
+            var s = new Sculpt();
+            for (int n = 0; n < count; n++)
+            {
+                Quaternion turn = Quaternion.Euler(0f, 0f, n * 360f / count + (n % 2) * 9f);
+                float reach = length * (n % 2 == 0 ? 1f : 0.86f);
+                // 0 and 1 are the two edges, 2 the crease on the face, 3 the midrib behind.
+                Vector3 At(int step, int side)
+                {
+                    float t = step / (float)Steps, w = width * Mathf.Sin(Mathf.PI * (0.12f + 0.88f * t));
+                    float x = 0.15f + reach * t, z = -(lift * t - droop * t * t);
+                    float thick = 0.13f * (1f - t);
+                    return turn * (side < 2 ? new Vector3(x, side == 0 ? -w : w, z - w * 0.3f) : new Vector3(x, 0f, side == 2 ? z - thick * 0.4f : z + thick));
+                }
+                for (int k = 0; k < Steps; k++)
+                    for (int e = 0; e < 2; e++)
+                    {
+                        s.Face(At(k, e), At(k + 1, e), At(k + 1, 2), At(k, 2), Vector3.back);
+                        s.Face(At(k, e), At(k + 1, e), At(k + 1, 3), At(k, 3), Vector3.forward);
+                    }
+            }
+            return s.Done("rosette");
+        });
+
+        static Mesh Stem() => MeshKit.Keep("bloom-stem", () => new Sculpt().Tube(
+            new[] { new Vector3(0f, 0f, 0f), new Vector3(0.35f, 2.2f, 0.1f), new Vector3(0.3f, 4.4f, -0.1f), new Vector3(0f, 6.1f, 0f) },
+            new[] { 0.34f, 0.24f, 0.19f, 0.14f }, 6).Done("stem"));
+
         Thing BuildFlora(int i)
         {
             // A clump on the floor: two ferns, a tall stalk and a big glowing bloom that slowly breathes.
@@ -169,17 +200,18 @@ namespace StarGyre
             Transform root = new GameObject("Flora" + i).transform;
             root.SetParent(transform, false);
             t.T = root;
-            Material fern = Look.Lit(i % 2 == 0 ? LeafBright : Leaf);
-            MeshKit.Child(root, "Fern", MeshKit.Star(7, 3.2f, 0.9f, 0.2f), fern, new Vector3(-1.5f, 0.6f, 0f), new Vector3(80f, 0f, 0f));
-            MeshKit.Child(root, "Fern", MeshKit.Star(6, 2.6f, 0.8f, 0.2f), fern, new Vector3(2f, 0.5f, 1.5f), new Vector3(70f, 30f, 0f));
-            MeshKit.Child(root, "Stalk", MeshKit.Box(new Vector3(0.3f, 6f, 0.3f)), Look.Lit(Vine), new Vector3(0f, 3f, 0f), Vector3.zero);
+            Material fern = Skins.Of(Surface.Hide, i % 2 == 0 ? LeafBright : Leaf, 2.2f, 0.06f);
+            MeshKit.Child(root, "Fern", Rosette(9, 3.4f, 0.42f, 1.5f, 1.7f), fern, new Vector3(-1.5f, 0.6f, 0f), new Vector3(80f, 0f, 0f));
+            MeshKit.Child(root, "Fern", Rosette(7, 2.8f, 0.4f, 1.2f, 1.3f), fern, new Vector3(2f, 0.5f, 1.5f), new Vector3(70f, 30f, 0f));
+            MeshKit.Child(root, "Stalk", Stem(), Skins.Of(Surface.Hide, Vine, 1.6f, 0.06f), Vector3.zero, Vector3.zero);
             t.Anim = new GameObject("Bloom").transform;
             t.Anim.SetParent(root, false);
             t.Anim.localPosition = new Vector3(0f, 6.2f, 0f);
             t.Anim.localRotation = Quaternion.Euler(-60f, 0f, 0f);
-            Color petal = i % 3 == 0 ? BloomGold : Bloom;
-            MeshKit.Child(t.Anim, "Petals", MeshKit.Star(5, 1.8f, 0.6f, 0.2f), Look.Glow(petal, 1.5f), Vector3.zero, Vector3.zero);
-            MeshKit.Child(t.Anim, "Heart", MeshKit.Ico(0.45f, 0), Look.Glow(BloomGold, 2.8f), new Vector3(0f, 0f, -0.25f), Vector3.zero);
+            Color petal = i % 3 == 0 ? new Color(0.74f, 0.5f, 0.16f) : new Color(0.62f, 0.16f, 0.36f);
+            MeshKit.Child(t.Anim, "Petals", Rosette(6, 2f, 0.62f, 1.1f, 0.25f), Skins.Of(Surface.Hide, petal, 1.3f, 0.3f), Vector3.zero, Vector3.zero);
+            MeshKit.Child(t.Anim, "Inner Petals", Rosette(5, 1.25f, 0.4f, 1.05f, 0f), Skins.Of(Surface.Hide, petal * 1.35f, 1f, 0.45f), new Vector3(0f, 0f, -0.14f), new Vector3(0f, 0f, 31f));
+            MeshKit.Child(t.Anim, "Heart", MeshKit.Ico(0.3f, 1, 0.2f), Look.Glow(BloomGold, 1.6f), new Vector3(0f, 0f, -0.35f), Vector3.zero);
             root.gameObject.SetActive(false);
             return t;
         }

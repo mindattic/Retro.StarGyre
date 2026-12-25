@@ -104,8 +104,16 @@ namespace StarGyre
             }
             if (door)
             {
-                w.Put(Works.Dark, MeshKit.Prism(10, 0.2f, 0.36f), Vector3.zero, Quaternion.identity, Vector3.one);
-                w.Put(Works.Body, MeshKit.Prism(10, 0.14f, 0.14f), new Vector3(0f, 0f, -0.24f), Quaternion.identity, Vector3.one);
+                Quaternion toCamera = Quaternion.Euler(-90f, 0f, 0f);
+                Mesh drum = MeshKit.Keep("door-drum", () => new Sculpt().Lathe(new[] { new Vector2(0.2f, -0.18f), new Vector2(0.2f, 0.13f), new Vector2(0.175f, 0.19f), new Vector2(0f, 0.19f) }, 16, Vector3.zero, Quaternion.identity).Done("door-drum"));
+                Mesh cap = MeshKit.Keep("door-cap", () => new Sculpt().Lathe(new[] { new Vector2(0.15f, 0.17f), new Vector2(0.15f, 0.23f), new Vector2(0.115f, 0.27f), new Vector2(0.07f, 0.255f), new Vector2(0.055f, 0.32f), new Vector2(0f, 0.34f) }, 16, Vector3.zero, Quaternion.identity).Done("door-cap"));
+                w.Put(Works.Dark, drum, Vector3.zero, toCamera, Vector3.one);
+                w.Put(Works.Body, cap, Vector3.zero, toCamera, Vector3.one);
+                for (int k = 0; k < 8; k++)
+                {
+                    float a = k * Tunnel.TwoPi / 8f;
+                    w.Put(Works.Body, MeshKit.Prism(6, 0.016f, 0.05f), new Vector3(Mathf.Cos(a) * 0.172f, Mathf.Sin(a) * 0.172f, -0.2f), Quaternion.identity, Vector3.one);
+                }
                 w.Put(Works.Hot, MeshKit.Octa(0.05f, 0.05f, 0.04f), new Vector3(0f, 0f, -0.35f), Quaternion.identity, Vector3.one);
             }
             w.Done("Bars", pivot);
