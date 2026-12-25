@@ -304,11 +304,11 @@ Kept, tightened. Towering fungal organism.
 
 ### 1 OUTER RELAY: RELAY WARDEN
 
-Kept: hijacked defence platform, four turret pods. No text changes.
+**Done (RSG-T204).** Kept: hijacked defence platform, four turret pods. No text changes.
 
 ### 10 FURNACE GATE: GATE ENGINE
 
-Kept, tightened. Battle station that seals the way back.
+**Done (RSG-T204).** Kept, tightened. Battle station that seals the way back.
 
 - **Name:** GATE ENGINE (unchanged)
 - **Subtitle:** The station that seals the way back
@@ -370,7 +370,7 @@ Redesigned. Four-armed containment mech.
 
 ### 70 IRON CITADEL: CITADEL CORE
 
-Kept, tightened. Command battle station of the Cordon.
+**Done (RSG-T204).** Kept, tightened. Command battle station of the Cordon.
 
 - **Name:** CITADEL CORE (unchanged)
 - **Subtitle:** Heart of the blockade (unchanged)

@@ -4,15 +4,15 @@ All 47 bosses of the campaign as they stood on 24 December 2026, put through the
 the owner's rule in [BOSS_KIT.md](BOSS_KIT.md): does a stranger know what it is, is it built of many parts, does it move like the real thing. Worst first.
 "Keep" may still want the small thing named. The ticket is the one that will do it.
 
-24 to rebuild, 23 to keep. Judged from stills in sequence, not from play.
+21 to rebuild, 26 to keep. Judged from stills in sequence, not from play.
 
 | # | Stage | Boss | Verdict | Why | Ticket |
 |---|---|---|---|---|---|
 | 1 | 3 | HOLLOW MAW | Rebuild | a green ball with a lit ball in it and loose cones round it; no jaw to speak of, no body | RSG-T205 |
-| 2 | 1 | RELAY WARDEN (also 11) | Rebuild | a flat disc with a glowing ball; the "turret pods" are plain orange lumps on sticks | RSG-T204 |
-| 3 | 10 | GATE ENGINE | Rebuild | a flat ring and a white ball; the teeth are yellow dashes, nothing turns on anything | RSG-T204 |
+| 2 | 1 | RELAY WARDEN (also 11) | Keep | rebuilt as a hijacked two-decked carrier: four jointed gun booms on a geared ring, six shutters over the reactor between her decks | RSG-T204 |
+| 3 | 10 | GATE ENGINE | Keep | rebuilt as a dreadnought in a turning ring of twelve hinged armour segments, a gimballed great cannon, three shield ships | RSG-T204 |
 | 4 | 88 | THUNDERHEAD | Keep | rebuilt as a storm drake with beating sail wings, a tracking head and five charged spines | RSG-T206 |
-| 5 | 70 | CITADEL CORE | Rebuild | a small white ball on four grey bars with specks floating round it; tiny in the ring | RSG-T204 |
+| 5 | 70 | CITADEL CORE | Keep | rebuilt as the Cordon's command ship: a crown of eight petals over the reactor, four batteries on jointed arms, cells that open | RSG-T204 |
 | 6 | 82 | LAWBRINGER | Keep | rebuilt as a black police dreadnought: long guns on jointed booms, turning beacon towers, armour that drops off its reactor | RSG-T239 |
 | 7 | 93 | THE HEXARCH | Keep | rebuilt as a six-winged alien warship: jointed arms on a slewing ring, fans of mirror blades that turn edge-on, an iris over its lens | RSG-T244 |
 | 8 | 41 | RIMECLAW | Keep | rebuilt as an ice crustacean with six jointed claws that break at the wrist and a heart behind plates that freeze shut | RSG-T240 |
