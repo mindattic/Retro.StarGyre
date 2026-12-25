@@ -81,13 +81,13 @@ namespace StarGyre
 
         public static Mesh Tube(float r, float length) => Foundry.Lathe($"yard ram {r} {length}", 10, new Vector2(-0.15f, 0f), new Vector2(-0.15f, r * 1.35f), new Vector2(0.18f, r * 1.35f), new Vector2(0.18f, r), new Vector2(length - 0.2f, r), new Vector2(length - 0.2f, r * 1.22f), new Vector2(length, r * 1.22f), new Vector2(length, 0f));
 
-        /// <summary>A hydraulic ram between two bodies. Fit it after the joints it spans are made.</summary>
-        public static void Ram(Skeleton bones, Transform a, Vector3 from, Transform b, Vector3 to, float thick, Material tube, Material rod)
+        /// <summary>A hydraulic ram between two bodies. Fit it after the joints it spans are made; more stroke for one that opens far.</summary>
+        public static void Ram(Skeleton bones, Transform a, Vector3 from, Transform b, Vector3 to, float thick, Material tube, Material rod, float stroke = 1f)
         {
             Transform barrel = Node(a, "Ram", from), end = Node(b, "Ram end", to);
             float length = (end.position - barrel.position).magnitude;
-            MeshKit.Child(barrel, "Tube", Tube(thick, length * 0.6f), tube, Vector3.zero, Vector3.zero);
-            MeshKit.Child(end, "Rod", Tube(thick * 0.55f, length * 0.72f), rod, Vector3.zero, Vector3.zero);
+            MeshKit.Child(barrel, "Tube", Tube(thick, length * 0.6f * stroke), tube, Vector3.zero, Vector3.zero);
+            MeshKit.Child(end, "Rod", Tube(thick * 0.55f, length * 0.72f * stroke), rod, Vector3.zero, Vector3.zero);
             bones.Push(barrel, end);
         }
 
@@ -117,11 +117,7 @@ namespace StarGyre
         /// <summary>An engine's flame, blowing along -z from its nozzle.</summary>
         public static Transform Flame(Transform on, float r, float length, Color c, Vector3 at, Vector3 degrees = default)
         {
-            Transform t = Node(on, "Flame", at, degrees);
-            Mesh Cone(float k) => Foundry.Lathe($"yard flame {r * k} {length * k}", 12, new Vector2(-length * k, 0f), new Vector2(-length * k * 0.45f, r * k * 0.55f), new Vector2(-length * k * 0.12f, r * k), new Vector2(0f, r * k * 0.86f));
-            MeshKit.Child(t, "Fire", Cone(1f), Look.Glow(c, 0.8f), Vector3.zero, Vector3.zero);
-            MeshKit.Child(t, "Heart", Cone(0.6f), Look.Glow(Color.Lerp(c, Color.white, 0.55f), 1.7f), V(0f, 0f, -0.02f), Vector3.zero);
-            return t;
+            return Exhaust.Make(on, r, length, c, at, Quaternion.Euler(degrees));
         }
     }
 
@@ -655,111 +651,272 @@ namespace StarGyre
     }
 
     /// <summary>
-    /// Stage 4, SPANLAYER: a six-legged construction machine. It walls off the ring with girders, chord after chord, until all that is left
-    /// is a slot from one side of the tunnel to the other; then it lays one across your end of the slot, and only a
-    /// roll gets you to the other. Its hopper swings open each time it reaches for a beam; under it is the heart.
+    /// Stage 4, SPANLAYER: a long armoured freighter, taken into the fortification corps and rebuilt to wall lanes shut. She lies across the lane,
+    /// deck towards you. Along her port side stands a magazine of telescoping armoured beams under a hinged launching rail; four jointed crane
+    /// booms on her deck lift the beams out over the rail, swing them round and throw them down the tunnel to lock right across the ring,
+    /// chord after chord, until all that is left is a slot from one side to the other; then she lays one across your end of the slot, and only
+    /// a roll gets you to the other. She turns to keep her magazine to where she works, and the rail stands open whenever a boom reaches in.
+    /// Her power core lies in the open hold, under two hatches that the magazine takes with it.
     /// </summary>
     public sealed class Spanlayer : KitBoss
     {
-        static readonly Color Steel = new Color(0.66f, 0.68f, 0.74f), Plate = new Color(0.6f, 0.42f, 0.17f), Dark = new Color(0.2f, 0.2f, 0.25f), Beam = new Color(0.85f, 0.5f, 0.14f), Work = new Color(0.7f, 0.86f, 1f), Hot = new Color(1f, 0.16f, 0.06f);
-        const float Side = Mathf.PI * 0.5f;
+        static readonly Color Sand = new Color(0.95f, 0.74f, 0.42f), Iron = new Color(0.4f, 0.4f, 0.44f), Beam = new Color(0.95f, 0.45f, 0.08f), Work = new Color(0.7f, 0.86f, 1f), Hot = new Color(1f, 0.16f, 0.06f), Drive = new Color(1f, 0.5f, 0.14f);
+        const float Side = Mathf.PI * 0.5f, Bone = 4.4f, Carry = 1.45f;     // Carry: seconds from the rack to the throw
+        static readonly Vector3 Rack = new Vector3(0f, 4.75f, 0.45f), Spares = new Vector3(0f, -4.5f, -0.5f);
 
-        readonly Transform[] thighs = new Transform[6], shins = new Transform[6];
-        readonly List<Transform> loose = new List<Transform>();
-        Transform lid, beam, workLamp, body, cover, wounds;
+        /// <summary>One beam on its way from the magazine to the ring.</summary>
+        sealed class Load
+        {
+            public Transform T;
+            public bool Busy;
+            public float At, Lie;       // 0 to 1 through the carry; which side of the tunnel it is for
+            public int Hand;            // -1 or 1: that side's two booms have it; 0: both front ones
+            public Vector3 Low;         // where it was picked up
+        }
+
+        readonly Skeleton.Limb[] arms = new Skeleton.Limb[4];       // left front, right front, left rear, right rear
+        readonly Skeleton.Hinge[,] jaws = new Skeleton.Hinge[4, 2];
+        readonly Skeleton.Beat[] throws = { new Skeleton.Beat(0.6f, 0.13f, 0.2f, 0.6f), new Skeleton.Beat(0.6f, 0.13f, 0.2f, 0.6f) };
+        readonly Transform[] scraps = new Transform[2], flames = new Transform[4], hatches = new Transform[2];
+        readonly List<Transform> loose = new List<Transform>(), stock = new List<Transform>();
+        readonly Load[] loads = { new Load(), new Load() };
+        Skeleton.Float frame;
+        Skeleton.Hinge lid;
+        Skeleton.Turret guard;
+        Transform body, ship, magazine, ready, wounds, backlight;
+        Material sand, mid, dark, hazard;
         Timed hopper;
         Part box;
-        float walk, open, carry, beamTurn, pace;
+        float fed = 1f;
+        int hand;
 
-        protected override float Uptime => 0.4f;
+        protected override float Uptime => 0.25f;
+
+        // ---------------------------------------------------------------- the body
+
+        static readonly Vector3 Back = new Vector3(0f, 180f, 0f);       // parts have their noses at +z, and you are at -z
+        static Kitbash.Job Pale(string part) => Drydock.Part(part, Sand);
+        static Kitbash.Job Steel(string part) => Drydock.Part(part, Iron);
+        static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
 
         protected override void Build()
         {
-            Body.Radius = R * 0.55f;
-            // The last span it laid, which it stands on, torn off at both ends.
-            Forge.Weld(Hull, "Span", Plate, 0f, s =>
+            Body.Radius = R * 0.6f;
+            sand = Drydock.Paint(new Color(0.62f, 0.45f, 0.22f));
+            mid = Drydock.Paint(new Color(0.2f, 0.195f, 0.2f), 0.05f);
+            dark = Drydock.Paint(new Color(0.08f, 0.078f, 0.085f), 0.04f);
+            hazard = Skins.Of(Surface.Hazard, new Color(0.55f, 0.36f, 0.07f), 1.4f, 0.08f);
+            backlight = Around.Backlight(NewNode("Light"), new Color(0.9f, 0.55f, 0.25f), 0.26f, R * 4f);
+
+            body = Drydock.Node(Hull, "Ship", V(0f, -0.9f, 0f));
+            // Bow to one side, deck to you and tipped up a little, so her starboard flank shows under it.
+            ship = Drydock.Node(body, "Freighter", V(0f, -1.4f, 1.4f));
+            ship.localRotation = Quaternion.LookRotation(Vector3.right, V(0f, 0.5f, -0.87f));
+            BuildHull();
+            BuildGuard();
+            BuildMagazine();
+            frame = Bones.Hang(body, 0.55f, 0.75f);
+            frame.Breath = 0.14f; frame.Roll = 0.7f;
+            for (int i = 0; i < 4; i++) BuildArm(i);
+            foreach (Load l in loads)
             {
-                s.Truss(new Vector2(-R * 1.3f, -R * 1.02f), new Vector2(R * 1.3f, -R * 1.02f), 0.9f, 1.3f, 1.8f, 0.3f, 12);
-                for (int k = -1; k <= 1; k += 2) for (int i = 0; i < 3; i++) s.Beam(new Vector3(k * R * 1.28f, -R * (0.94f + 0.08f * i), 0.4f), new Vector3(k * R * (1.42f + 0.05f * i), -R * (0.9f + 0.17f * i), 0.2f), 0.18f);
-            });
-            Forge.Weld(Hull, "Fresh Welds", Hot, 1.5f, s => { for (int i = 0; i < 5; i++) s.Box(new Vector3((i - 2) * R * 0.44f, -R * 0.925f, -0.16f), new Vector3(0.5f, 0.07f, 0.08f)); });
-            body = new GameObject("Carapace").transform;
-            body.SetParent(Hull, false);
-            Forge.Weld(body, "Frame", Dark, 0f, s =>
-            {
-                s.Box(new Vector3(0f, 0f, 0.2f), new Vector3(R * 1.02f, R * 0.26f, 2.4f)).Box(new Vector3(0f, -R * 0.17f, 0f), new Vector3(R * 0.66f, R * 0.16f, 2.2f));
-                for (int k = -1; k <= 1; k += 2) for (int i = 0; i < 3; i++) s.Rod(new Vector3(k * R * 0.2f, R * (0.05f - 0.07f * i), -1.2f), new Vector3(k * R * 0.5f, R * (0.1f - 0.09f * i), -0.9f), 0.13f);
-            });
-            // A low carapace, each plate lapping the next, swept back to a point at either side.
-            for (int k = -1; k <= 1; k += 2)
-                for (int i = 0; i < 3; i++)
-                {
-                    Transform p = Forge.Weld(body, "Plating", i % 2 == 0 ? Steel : Plate, 0f, s => s.Box(Vector3.zero, new Vector3(R * 0.25f, R * (0.36f - 0.07f * i), 0.5f), Quaternion.Euler(8f, k * (14f + 12f * i), -k * (5f + 8f * i))));
-                    p.localPosition = new Vector3(k * R * (0.27f + 0.17f * i), R * (0.05f - 0.03f * i), -1.35f + 0.3f * i);
-                    if (i == 1) loose.Add(p);
-                }
-            Forge.Weld(body, "Brow", Steel, 0f, s => s.Box(new Vector3(0f, R * 0.18f, -1.3f), new Vector3(R * 0.42f, R * 0.12f, 0.8f), Quaternion.Euler(25f, 0f, 0f)).Box(new Vector3(0f, -R * 0.33f, -1.1f), new Vector3(R * 0.4f, R * 0.08f, 0.9f), Quaternion.Euler(-20f, 0f, 0f)));
-            wounds = Forge.Weld(body, "Wounds", Look.Danger, 1.8f, s => { for (int k = -1; k <= 1; k += 2) for (int i = 0; i < 4; i++) s.Box(new Vector3(k * R * (0.36f + 0.05f * i), R * (0.07f - 0.05f * (i % 3)), -1.02f), new Vector3(R * 0.09f, 0.08f, 0.1f), Forge.Turn(i * 47f)); });
-            wounds.gameObject.SetActive(false);
-            workLamp = Forge.Weld(body, "Work Light", Work, 2.6f, s => s.Box(new Vector3(0f, -R * 0.25f, -1.5f), new Vector3(R * 0.34f, R * 0.07f, 0.3f)));
-            Band(body, R * 0.17f, R * 0.22f, 0.9f, Steel, 0f, -1.6f);
-            cover = Drum(body, 8, R * 0.18f, 0.4f, Plate, -2.4f);        // over the core, till the hopper goes
-            Forge.Weld(cover, "Bolts", Dark, 0f, s => { s.Box(new Vector3(0f, 0f, -0.25f), new Vector3(R * 0.3f, R * 0.05f, 0.2f)).Box(new Vector3(0f, 0f, -0.25f), new Vector3(R * 0.05f, R * 0.3f, 0.2f)); });
-            for (int i = 0; i < 6; i++)
-            {
-                thighs[i] = Leg(body, R * 0.62f, 1.05f, false);
-                shins[i] = Leg(thighs[i], R * 0.98f, 0.8f, true);
-                shins[i].localPosition = new Vector3(R * 0.62f, 0f, 0f);
+                l.T = Drydock.Node(body, "Carried Beam", Rack);
+                LaidBeam.Make(l.T, Beam, out _);
+                l.T.gameObject.SetActive(false);
             }
-            beam = new GameObject("Beam").transform;
-            beam.SetParent(NewNode("Carried").transform, false);
-            Forge.Weld(beam, "Girder", Steel, 0f, s => s.Truss(new Vector2(0f, -R * 0.85f), new Vector2(0f, R * 0.85f), 0f, 0.7f, 0.6f, 0.18f, 9));
-            Forge.Weld(beam, "Hot Edge", Beam, 1.6f, s => { for (int k = -1; k <= 1; k += 2) s.Box(new Vector3(k * 0.4f, 0f, -0.35f), new Vector3(0.08f, R * 1.7f, 0.08f)); });
-
-            // A weak point's own node is turned to face the centre: its +Y is inward, so the hopper is built downward.
-            box = WeakPoint("Hopper", Side, 0.75f, 60, Hot, 0.5f, -0.4f);
-            for (int s = -1; s <= 1; s += 2) Slab(box.T, new Vector3(0.35f, R * 0.44f, 2.2f), new Vector3(R * 0.3f * s, 0f, 0f), Steel, 9f * s);
-            Slab(box.T, new Vector3(R * 0.56f, R * 0.4f, 0.3f), new Vector3(0f, 0f, 1f), Plate);
-            Forge.Weld(box.T, "Stock", Steel, 0f, s => { for (int i = 0; i < 4; i++) { Vector2 at = new Vector2((i - 1.5f) * R * 0.13f, R * 0.2f), to = at + new Vector2((i - 1.5f) * 0.4f, -R * (0.62f + 0.07f * (i % 2))); s.Truss(at, to, 0.5f, 0.5f, 0.4f, 0.13f, 6); } });
-            Lamp(box.T, MeshKit.Box(new Vector3(R * 0.46f, R * 0.3f, 0.5f)), new Vector3(0f, R * 0.03f, -0.3f));
-            Forge.Weld(box.T, "Grate", Dark, 0f, s =>
+            for (int i = 0; i < 2; i++)
             {
-                for (int i = 0; i < 5; i++) s.Box(new Vector3((i - 2f) * R * 0.1f, R * 0.03f, -0.62f), new Vector3(0.2f, R * 0.32f, 0.16f));
-                for (int k = -1; k <= 1; k += 2) s.Box(new Vector3(0f, R * (0.03f + 0.16f * k), -0.6f), new Vector3(R * 0.52f, 0.3f, 0.3f));
-            });
-            lid = new GameObject("Lid").transform;
-            lid.SetParent(box.T, false);
-            lid.localPosition = new Vector3(0f, R * 0.2f, -1f);
-            Forge.Weld(lid, "Hatch", Plate, 0f, s =>
-            {
-                s.Box(new Vector3(0f, -R * 0.2f, 0f), new Vector3(R * 0.58f, R * 0.4f, 0.25f));
-                for (int i = 0; i < 3; i++) s.Box(new Vector3(0f, -R * (0.08f + 0.11f * i), -0.2f), new Vector3(R * (0.52f - 0.06f * i), R * 0.05f, 0.2f));
-            });
-            Forge.Weld(lid, "Hot Edge", Beam, 1.5f, s => { for (int k = -1; k <= 1; k += 2) s.Box(new Vector3(k * R * 0.2f, -R * 0.36f, -0.16f), new Vector3(R * 0.1f, 0.13f, 0.1f), Forge.Turn(35f)); });
+                scraps[i] = Drydock.Node(arms[i].Grip, "Offcut", V(0f, 0f, 1.2f), V(20f, 70f, 0f));
+                Steel("Hangars_BeamShort").Fill(0.8f, 1.9f, 0.9f).Put(scraps[i]);
+                scraps[i].localScale = Vector3.zero;
+            }
+        }
 
-            Heart("Power Core", 55, Hot, R * 0.16f, -1.7f);
+        // In the ship's own space z runs to the bow, y stands up out of the deck and x is to starboard, away from the magazine.
+
+        void BuildHull()
+        {
+            Transform stock = Fleet.Make(ship, "VoidWhale", 8, Livery.Grey, 17f, 1.4f);
+            Transform hull = Drydock.Node(ship, "Fittings", Vector3.zero);
+            if (stock != null) { foreach (MeshRenderer r in stock.GetComponentsInChildren<MeshRenderer>()) Look.Fade(r, new Color(2.1f, 1.7f, 1.15f), Color.white * 1.4f, 0.999f); }
+            else
+            {
+                // The same lines without the pack: a hull fore and aft of an open hold, joined by two side girders and a catwalk.
+                for (int k = -1; k <= 1; k += 2)
+                {
+                    Pale("VoidWhale_Main_Body").Fill(4.2f, 1.3f, 5.8f).Put(hull, V(0f, 0f, k * 5.4f), V(0f, k < 0 ? 180f : 0f, 0f));
+                    Steel("VoidWhale_Main_Side").Fill(0.8f, 1.2f, 6f).Mirror(k < 0).Put(hull, V(k * 1.8f, 0f, 0f));
+                }
+                Steel("Hangars_Base").Fill(1.1f, 0.5f, 6f).Put(hull, V(0f, -0.2f, 0f));
+                Pale("VoidWhale_Parts_Bridge").Fill(2f, 1.2f, 2f).Put(hull, V(0f, 1f, -4f));
+            }
+            // Two engine nacelles far too big for her, slung outboard on struts, and the two she was built with.
+            for (int k = -1; k <= 1; k += 2)
+            {
+                bool left = k < 0;
+                Steel("VoidWhale_Parts_Thruster").Fill(2f, 2f, 4.6f).Mirror(left).Put(hull, V(k * 3.1f, -0.2f, -6.6f));
+                Pale("StriderOx_Cover").Fill(1.7f, 0.6f, 2.6f).Put(hull, V(k * 3.1f, 0.85f, -6.3f));
+                Steel("Storage_Arm").Fill(0.7f, 0.7f, 2.2f).Put(hull, V(k * 2f, 0f, -5.7f), V(0f, 90f, 0f));
+                flames[(k + 1) / 2] = Drydock.Flame(ship, 0.8f, 4.2f, Drive, V(k * 3.1f, -0.2f, -8.8f));
+                flames[2 + (k + 1) / 2] = Drydock.Flame(ship, 0.42f, 2.6f, Drive, V(k * 0.9f, 0f, -8.4f));
+                MeshKit.Child(hull, "Stripes", MeshKit.Box(V(0.22f, 0.06f, 4.6f)), hazard, V(k * 1.75f, 0.64f, 0f), Vector3.zero);
+                // Coaming down each side of the hold.
+                Drydock.Hull(hull, "Coaming", mid, V(k * 1.15f, 0.75f, 0f), Vector3.zero, Drydock.Rib(-2.5f, 0.3f, 0.4f, 0.08f), Drydock.Rib(-2.2f, 0.4f, 0.8f, 0.1f), Drydock.Rib(2.2f, 0.4f, 0.8f, 0.1f), Drydock.Rib(2.5f, 0.3f, 0.4f, 0.08f));
+                // The towers the front booms stand on, footed on the deck and stayed fore and aft.
+                float z = k * 4.9f;
+                Drydock.Hull(hull, "Tower Foot", sand, V(0f, 0.75f, z), V(-90f, 0f, 0f), Drydock.Rib(-0.3f, 2.6f, 2.4f, 0.5f), Drydock.Rib(0.4f, 1.9f, 1.8f, 0.4f));
+                Steel("Bridge_TurretRotator").Fill(1.7f, 1.5f, 1.7f).Put(hull, V(0f, 1.6f, z));
+                for (int n = -1; n <= 1; n += 2) MeshKit.Child(hull, "Stay", Foundry.Rod("spanlayer stay" + n, 6, 0.13f, 0.1f, V(n * 1.6f, 0.55f, 0f), V(n * 0.7f, 2f, 0f)), dark, V(0f, 0f, z), Vector3.zero);
+                // Brackets out to port for the rear pair.
+                Steel("StriderOx_Support").Fill(1.2f, 1f, 2.2f).Put(hull, V(-2.6f, -0.3f, z), V(0f, 90f, 0f));
+                Pale("Bridge_TurretRotator").Fill(1.5f, 1.3f, 1.5f).Put(hull, V(-3f, 0f, z));
+            }
+            // A pusher shoe under the bow, striped, for nudging spans home.
+            Drydock.Hull(hull, "Shoe", mid, V(0f, -0.1f, 8.6f), Vector3.zero, Drydock.Rib(-0.7f, 2.2f, 1f, 0.2f), Drydock.Rib(0.2f, 3.4f, 1.5f, 0.3f), Drydock.Rib(0.55f, 3.2f, 1.3f, 0.3f));
+            for (int k = -1; k <= 1; k++) MeshKit.Child(hull, "Pad", MeshKit.Box(V(0.8f, 1f, 0.16f)), hazard, V(k * 1.05f, -0.1f, 9.2f), Vector3.zero);
+            Steel("Bridge_TurretNeck").Fill(1.6f, 1.7f, 1.6f).Put(hull, V(0f, 1.3f, -6.9f));
+            for (int n = -1; n <= 1; n++) MeshKit.Child(hull, "Strap", Foundry.Rod("spanlayer strap", 5, 0.11f, 0.11f, V(2f, 0.5f, 0f), V(3.5f, 0.55f, 0f), V(4.15f, -0.2f, 0f), V(3.5f, -1.1f, 0f), V(2.6f, -1.9f, 0f), V(1.7f, -0.6f, 0f)), dark, V(0f, 0f, n * 3.1f), Vector3.zero);
+            // Extra armour down her starboard side; two of the plates won't last.
+            wounds = Drydock.Node(ship, "Wounds", Vector3.zero);
+            for (int i = 0; i < 5; i++)
+            {
+                Transform a = Drydock.Armour(ship, 2.3f, 1.35f, 0.26f, V(2.35f, 0f, (i - 1.6f) * 2.55f), Vector3.zero, i % 2 == 0 ? sand : mid, mid, dark);
+                a.localRotation = Quaternion.LookRotation(V(-1f, 0f, 0f), Vector3.up);
+                if (i != 1 && i != 3) { a.SetParent(hull, true); continue; }
+                loose.Add(a);
+                Transform w = Drydock.Node(wounds, "Wound", a.localPosition);
+                w.localRotation = a.localRotation;
+                for (int k = 0; k < 4; k++)
+                {
+                    MeshKit.Child(w, "Frame", MeshKit.Box(V(0.14f, 1.1f, 0.2f)), dark, V((k - 1.5f) * 0.5f, 0f, 0.1f), V(0f, 0f, k * 6f - 8f));
+                    MeshKit.Child(w, "Embers", MeshKit.Box(V(0.24f, 0.8f - 0.14f * k, 0.1f)), Look.Glow(Look.Danger, 1.6f), V((k - 1.1f) * 0.5f, 0.1f * (k % 2), 0.16f), V(0f, 0f, k * 13f));
+                }
+            }
+            wounds.gameObject.SetActive(false);
+            Kitbash.Join(hull);
+            // Spare girders strapped along the same side.
+            for (int i = 0; i < 2; i++)
+            {
+                Transform b = Drydock.Node(body, "Spare Beam", Spares + V(0f, i * 0.2f, 0.4f + i * 1.15f));
+                b.localRotation = Quaternion.LookRotation(Vector3.right, Vector3.back);
+                b.localScale = V(0.85f, 0.85f, 0.85f);
+                LaidBeam.Make(b, Color.clear, out _);
+            }
+
+            // The core lies along the hold, dark under its hatches.
+            Transform core = Drydock.Node(ship, "Power Core", V(0f, 0.85f, 0f));
+            Lamp(core, Foundry.Lathe("spanlayer core", 12, new Vector2(-1.9f, 0f), new Vector2(-1.9f, 0.45f), new Vector2(-1.5f, 0.7f), new Vector2(1.5f, 0.7f), new Vector2(1.9f, 0.45f), new Vector2(1.9f, 0f)), Vector3.zero);
+            for (int i = 0; i < 4; i++) MeshKit.Child(core, "Clamp", Foundry.Lathe("spanlayer core clamp", 12, new Vector2(-0.14f, 0.6f), new Vector2(-0.14f, 0.88f), new Vector2(0.14f, 0.88f), new Vector2(0.14f, 0.6f)), dark, V(0f, 0f, (i - 1.5f) * 1f), Vector3.zero);
+            Core = new Part { Name = "Power Core", T = core, Hp = 55, Max = 55, Color = Hot, Size = 2.2f };
+            for (int i = 0; i < 2; i++)
+            {
+                hatches[i] = Drydock.Armour(ship, 2.3f, 2.3f, 0.3f, V(0f, 1.95f, (i * 2 - 1) * 1.18f), Vector3.zero, i == 0 ? sand : mid, mid, dark);
+                hatches[i].localRotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
+                Kitbash.Join(hatches[i]);
+            }
+        }
+
+        /// <summary>A twin gun on her stern castle, trained on you all through.</summary>
+        void BuildGuard()
+        {
+            Transform mount = Drydock.Node(body, "Gun Mount", V(-6.9f, -0.25f, -0.55f), Back), swivel = Drydock.Node(mount, "Swivel", Vector3.zero), barrel = Drydock.Node(swivel, "House", V(0f, 0f, 0.3f));
+            Steel("Bridge_TurretHexagonal").Fill(1.5f, 1.5f, 0.5f).Put(swivel);
+            Pale("Bridge_TurretsArm").Fill(1.1f, 0.85f, 1.4f).Put(barrel, V(0f, 0f, 0.1f));
+            for (int k = -1; k <= 1; k += 2) Steel("StriderOx_Weapon").Fill(0.34f, 0.34f, 1.9f).Pivot(0f, 0f, -0.9f).Put(barrel, V(k * 0.28f, 0f, 0.5f));
+            Kitbash.Join(barrel);
+            guard = Bones.Gun(swivel, barrel, 55f, 45f, 45f, 140f);
+        }
+
+        /// <summary>
+        /// The magazine: beams lying in hooks on two lattice posts, the next one ready on top, two charging conduits along the front of them,
+        /// and over those the launching rail, a ladder of two tracks on rams. It hangs shut like armour and swings up to point down the lane.
+        /// </summary>
+        void BuildMagazine()
+        {
+            magazine = Drydock.Node(body, "Magazine", V(0f, 4.1f, 0.9f));
+            Transform frames = Drydock.Node(magazine, "Frames", Vector3.zero);
+            Steel("Storage_ModuleMain").Fill(7.4f, 1.3f, 2f).Put(frames, V(0f, -3.5f, 1.1f), Back);
+            for (int k = -1; k <= 1; k += 2)
+            {
+                Steel("Hangars_Rectangle").Fill(0.8f, 5.4f, 0.8f).Put(frames, V(k * 3.1f, -1.5f, 1.9f));
+                Drydock.Hull(frames, "Post Cap", sand, V(k * 3.1f, 1.35f, 1.9f), Vector3.zero, Drydock.Rib(-0.55f, 0.9f, 0.4f, 0.12f), Drydock.Rib(0.55f, 1.1f, 0.6f, 0.15f));
+                Steel("Storage_Arm").Fill(0.6f, 0.7f, 4.2f).Put(frames, V(k * 3.1f, -2.1f, 0.3f), V(-52f, 0f, 0f));
+                // The hooks they lie in.
+                for (int n = 0; n < 3; n++)
+                    MeshKit.Child(frames, "Hook", Foundry.Rod("spanlayer hook", 6, 0.16f, 0.09f, V(0f, 0f, 0f), V(0f, -0.12f, -1.6f), V(0f, -0.08f, -2.75f), V(0f, 0.3f, -2.95f)), mid, V(k * 2.6f, -2.14f + n * 1.12f, 1.75f), Vector3.zero);
+                Drydock.Hull(frames, "Cheek", sand, V(k * 3.75f, -2.5f, 0.7f), Vector3.zero, Drydock.Rib(-1.5f, 0.4f, 1.1f, 0.12f), Drydock.Rib(-0.8f, 0.5f, 2f, 0.15f), Drydock.Rib(1.2f, 0.5f, 2.2f, 0.15f));
+                // What the rail turns on.
+                MeshKit.Child(frames, "Bearer", Foundry.Rod("spanlayer bearer", 6, 0.2f, 0.16f, V(k * 0.4f, 0.4f, 1.9f), V(k * 0.4f, 0.1f, 0.2f), V(0f, -0.15f, -1.35f)), mid, V(k * 2.45f, 0f, 0f), Vector3.zero);
+            }
+            Kitbash.Join(frames);
+            // The rack: a beam ready at the top, more waiting under it.
+            for (int i = 0; i < 4; i++)
+            {
+                Transform b = Drydock.Node(magazine, "Racked Beam", V(0f, -1.6f + (i / 2) * 1.12f, -0.4f + (i % 2) * 1.25f));
+                b.localRotation = Quaternion.LookRotation(Vector3.right, Vector3.back);
+                LaidBeam.Make(b, Color.clear, out _);
+                stock.Add(b);
+            }
+            ready = Drydock.Node(magazine, "Ready Beam", Vector3.zero);
+            ready.localRotation = Quaternion.LookRotation(Vector3.right, Vector3.back);
+            LaidBeam.Make(ready, Color.clear, out _);
+
+            Transform hinge = Drydock.Node(magazine, "Launching Rail", V(0f, -0.15f, -1.35f));
+            // Built along its own z, hung straight down: y is then the side towards you.
+            Transform rail = Drydock.Node(hinge, "Rail", Vector3.zero);
+            rail.localRotation = Quaternion.LookRotation(Vector3.down, Vector3.back);
+            for (int k = -1; k <= 1; k += 2)
+            {
+                Drydock.Hull(rail, "Track", mid, V(k * 2.05f, 0f, 0f), Vector3.zero, Drydock.Rib(-0.3f, 0.5f, 0.6f, 0.1f), Drydock.Rib(3.4f, 0.42f, 0.5f, 0.1f), Drydock.Rib(4.7f, 0.3f, 0.26f, 0.06f));
+                Drydock.Hull(rail, "Guide", dark, V(k * 1.72f, 0.2f, 2f), Vector3.zero, Drydock.Rib(-2f, 0.12f, 0.5f, 0.03f), Drydock.Rib(2.2f, 0.12f, 0.5f, 0.03f));
+                MeshKit.Child(rail, "Stripes", MeshKit.Box(V(0.34f, 0.06f, 0.9f)), hazard, V(k * 2.05f, 0.24f, 3.8f), Vector3.zero);
+                for (int n = 0; n < 4; n++) MeshKit.Child(rail, "Roller", Foundry.Lathe("spanlayer roller", 8, new Vector2(-0.16f, 0f), new Vector2(-0.16f, 0.2f), new Vector2(0.16f, 0.2f), new Vector2(0.16f, 0f)), dark, V(k * 1.5f, 0.12f, 0.4f + n * 1f), V(0f, 90f, 0f));
+            }
+            for (int n = 0; n < 3; n++)
+            {
+                Transform a = Drydock.Armour(rail, 3.3f, 1.12f, 0.24f, V(0f, -0.02f, 0.65f + n * 1.2f), Vector3.zero, n == 1 ? mid : sand, mid, dark);
+                a.localRotation = Quaternion.LookRotation(Vector3.down, Vector3.back);
+            }
+            Steel("Storage_Hinge").Fill(0.5f, 4.8f, 0.6f).Put(rail, Vector3.zero, V(0f, 0f, 90f));
+            Kitbash.Join(rail);
+            lid = Bones.Bend(hinge, Vector3.right, -2f, 100f, 1.5f, 0.7f);
+            for (int k = -1; k <= 1; k += 2) Drydock.Ram(Bones, magazine, V(k * 2.45f, -2.9f, -0.6f), hinge, V(k * 2.05f, -0.9f, 0f), 0.14f, dark, mid, 1.24f);
+
+            // It is felt wherever the magazine is seen; its lamps are the charging conduits along the front of the rack.
+            box = WeakPoint("Magazine", Side, 0.75f, 60, Hot, 0.5f, -0.4f);
+            Ride(box, magazine);
+            Mesh conduit = Foundry.Lathe("spanlayer conduit", 10, new Vector2(-2.3f, 0f), new Vector2(-2.3f, 0.2f), new Vector2(-2.1f, 0.27f), new Vector2(2.1f, 0.27f), new Vector2(2.3f, 0.2f), new Vector2(2.3f, 0f));
+            for (int i = 0; i < 2; i++) Lamp(box.T, conduit, V(0f, -1f - i * 1.5f, -1.05f)).localRotation = Quaternion.Euler(0f, 90f, 0f);
             Guard(hopper = new Timed(1f), box, Core);
         }
 
-        /// <summary>One joint of a leg: a girder with an armoured sleeve and a ram beside it; a shin ends in a spike.</summary>
-        static Transform Leg(Transform on, float length, float width, bool shin)
+        void BuildArm(int i)
         {
-            Transform t = new GameObject("Leg").transform;
-            t.SetParent(on, false);
-            Forge.Weld(t, "Girder", Dark, 0f, s =>
+            int k = i % 2 * 2 - 1;
+            bool front = i < 2, left = k < 0;
+            Transform upper = Drydock.Node(body, "Boom", front ? V(k * 4.9f, -0.15f, -0.65f) : V(k * 4.9f, 1.25f, 2.9f)), lower = Drydock.Node(upper, "Forearm", V(0f, 0f, Bone)), wrist = Drydock.Node(lower, "Clamp", V(0f, 0f, Bone - 0.7f));
+            Steel("MeteorMantis_Joint").Fit(1.5f).Put(upper);
+            Pale("StriderOx_Arm").Fill(0.95f, 1.25f, 4.6f).Pivot(0f, 0f, -0.93f).Mirror(left).Put(upper);
+            Drydock.Armour(upper, 0.95f, 2f, 0.18f, V(k * 0.5f, 0.1f, 2.1f), Quaternion.LookRotation(V(-k, 0f, 0f), Vector3.forward).eulerAngles, sand, mid, dark);
+            Kitbash.Join(upper, lower);
+            Steel("Cylinderical_Joint").Fill(1.05f, 1.2f, 1.05f).Put(lower, Vector3.zero, V(0f, 0f, 90f));
+            Pale("ProtonLegacy_Arm").Fill(0.8f, 1f, 3.9f).Pivot(0f, 0f, -0.93f).Mirror(left).Put(lower);
+            Steel("SpaceExcalibur_Thrusters_Big").Fill(0.3f, 0.3f, 2.5f).Put(lower, V(0f, -0.5f, 1.8f));
+            Kitbash.Join(lower, wrist);
+            Steel("Bridge_TurretNeck").Fill(1f, 0.6f, 1f).Put(wrist, V(0f, 0f, 0.05f), V(90f, 0f, 0f));
+            MeshKit.Child(wrist, "Palm", Foundry.Hull("spanlayer palm", Drydock.Rib(0.2f, 0.95f, 1.3f, 0.2f), Drydock.Rib(0.65f, 0.8f, 1.55f, 0.2f)), mid, Vector3.zero, Vector3.zero);
+            for (int s = 0; s < 2; s++)
             {
-                s.Truss(Vector2.zero, new Vector2(length * (shin ? 0.86f : 1f), 0f), 0f, width * 0.8f, width * 0.7f, width * 0.24f, 5);
-                s.Rod(new Vector3(length * 0.1f, width * 0.6f, 0f), new Vector3(length * 0.7f, width * 0.35f, 0f), width * 0.13f, 6);
-            });
-            Forge.Weld(t, "Sleeve", shin ? Plate : Steel, 0f, s =>
-            {
-                s.Box(new Vector3(length * (shin ? 0.3f : 0.55f), 0f, -width * 0.25f), new Vector3(length * 0.46f, width, width * 0.7f), Forge.Turn(shin ? -3f : 3f));
-                s.Rod(new Vector3(0f, 0f, -width * 0.7f), new Vector3(0f, 0f, width * 0.6f), width * 0.72f, 8);
-                if (shin) s.Rod(new Vector3(length * 0.8f, 0f, 0f), new Vector3(length * 1.02f, 0f, 0f), width * 0.55f, 5, 0f);
-            });
-            Forge.Weld(t, "Joint Light", Work, 1.3f, s => s.Box(new Vector3(0f, 0f, -width * 0.75f), new Vector3(width * 0.5f, width * 0.12f, 0.06f)));
-            return t;
+                Transform jaw = Drydock.Node(wrist, "Jaw", V(0f, s == 0 ? 0.72f : -0.72f, 0.5f), V(0f, 0f, s * 180f));
+                MeshKit.Child(jaw, "Hook", Foundry.Merge("spanlayer jaw", (Foundry.Rod("spanlayer jaw rod", 5, 0.2f, 0.09f, V(0f, 0f, 0f), V(0f, 0.16f, 0.6f), V(0f, 0.05f, 1.25f), V(0f, -0.35f, 1.6f)), Matrix4x4.identity), (Foundry.Hull("spanlayer jaw plate", Drydock.Rib(-0.1f, 0.6f, 0.3f, 0.08f), Drydock.Rib(0.8f, 0.5f, 0.22f, 0.08f)), Foundry.At(0f, 0.12f, 0.1f, -10f))), mid, Vector3.zero, Vector3.zero);
+                jaws[i, s] = Bones.Bend(jaw, Vector3.right, -48f, 14f, 3.5f, 0.75f);
+            }
+            Drydock.Ram(Bones, upper, V(0f, 0.68f, 1.2f), lower, V(0f, 0.6f, 1.2f), 0.16f, dark, mid);
+            arms[i] = Bones.Arm(upper, lower, wrist, 2.2f, 0.85f);
+            arms[i].Elbow = front ? V(k, 0.75f, -0.1f) : V(k * 0.6f, 1f, 0.2f);
         }
+
+        // ---------------------------------------------------------------- the fight
 
         protected override IEnumerator Round()
         {
@@ -767,102 +924,348 @@ namespace StarGyre
             int caps = Halved ? 3 : 2;
             yield return FaceTo(slot, 1f);
             // Two girders a side cover all the ring but the two ends of the slot. You are standing in one already.
-            float lifted = FightTime + step * 4f + beat * caps + 0.6f;
-            foreach (float d in new[] { 0.9f, -0.9f, 0.64f, -0.64f })
+            float lifted = FightTime + step * 3f + Carry + beat * caps + 0.6f;
+            // The booms of one side fetch the next beam while the other side's throw the last.
+            for (int i = 0; i < 4; i++)
             {
-                yield return Reach(step, side);
-                LayChord(d > 0f ? side : side + Mathf.PI, Mathf.Abs(d), Beam, 1.2f, lifted - FightTime - 1.2f);
+                float off = i < 2 ? 0.9f : 0.64f;
+                StartCoroutine(Lay(loads[i % 2], i % 2 == 0 ? side : side + Mathf.PI, off, Beam, 1.2f, () => lifted - FightTime - 1.2f, true));
+                yield return Wait(step);
             }
+            yield return Wait(Carry - step);
             for (int i = 0; i < caps; i++)
             {
                 float end = Mathf.Cos(Tunnel.Delta(slot, G.Player.Angle)) > 0f ? slot : slot + Mathf.PI;
-                yield return FaceTo(end, 0.6f);
-                yield return Reach(0.9f, end);
+                StartCoroutine(FaceTo(end, 0.6f));
                 // Off again in time to roll back before the next.
-                LayChord(end, 0.9f, Hot, 1.3f, 1.5f);
-                yield return Wait(beat - 1.5f);
+                yield return Lay(loads[0], end, 0.9f, Hot, 1.3f, () => 1.5f, false);
+                yield return Wait(beat - Carry);
             }
             // The wall is up: it reloads, and throws the wreckage at you.
             yield return FaceTo(G.Player.Angle, 0.7f);
             hopper.Show(3.4f);
-            for (int i = 0; i < (Halved ? 3 : 2); i++) { Hurl(G.Player.Angle, Beam, 0.9f, 11f); yield return Wait(1f); }
+            for (int i = 0; i < (Halved ? 3 : 2); i++) { StartCoroutine(Throw()); yield return Wait(1f); }
             yield return Wait(Halved ? 0.4f : 1.2f);
         }
 
-        /// <summary>Walk round on its six feet until its back, and the hopper, is over this angle.</summary>
+        /// <summary>It rolls until its back, and the magazine, is over this angle: jets at its wingtips start the turn and stop it.</summary>
         IEnumerator FaceTo(float angle, float seconds)
         {
             float from = Spin, turn = Tunnel.Delta(Spin, angle - Side);
-            pace = Mathf.Abs(turn) > 0.1f ? 1f : 0.3f;
+            bool puff = Mathf.Abs(turn) > 0.15f, stopped = !puff;
+            if (puff) Jets(Mathf.Sign(turn));
             for (float t = 0f; t < 1f;)
             {
                 t += Time.deltaTime / seconds;
                 Spin = Tunnel.Wrap(from + turn * Tunnel.EaseInOut(t));
+                if (!stopped && t > 0.72f) { stopped = true; Jets(-Mathf.Sign(turn)); }
                 yield return null;
             }
-            pace = 0f;
         }
 
-        /// <summary>The hopper swings open, a beam comes out and is swung round the way it will lie.</summary>
-        IEnumerator Reach(float seconds, float lie)
+        void Jets(float way)
         {
-            hopper.Show(seconds + 0.35f);
-            for (float t = 0f; t < 1f;)
-            {
-                t += Time.deltaTime / seconds;
-                carry = t;
-                beamTurn = Mathf.LerpAngle(Spin * Mathf.Rad2Deg + 90f, lie * Mathf.Rad2Deg, Tunnel.EaseInOut(t));
-                yield return null;
-            }
-            carry = 0f;
-            AudioHub.I.Play(Sfx.WallPass, 0.5f, 0.7f);
+            for (int k = -1; k <= 1; k += 2) Vfx.I.Burn(body.TransformPoint(V(k * 7.8f, -1.4f - way * k * 1.2f, 1.2f)), 1.3f, 0.1f);
+            AudioHub.I.Play(Sfx.Flick, 0.35f, 0.4f);
         }
 
-        protected override void OnPartDestroyed(Part p) { CoreOpen = true; cover.gameObject.SetActive(false); Effects.I.Debris(PartPos(p), Beam, 14, 1.6f); }     // the core is bare now
+        /// <summary>One beam: lifted out, swung round the way it will lie, drawn back and thrown.</summary>
+        IEnumerator Lay(Load l, float angle, float offset, Color color, float warn, Func<float> hold, bool bySide)
+        {
+            hopper.Show(Carry * 0.6f + 0.35f);
+            l.Lie = angle; l.At = 0f; l.Busy = true;
+            l.Hand = bySide ? (Mathf.Cos(angle - Spin) > 0f ? 1 : -1) : 0;
+            l.Low = box.Alive ? Rack : Spares;
+            bool lifted = false;
+            while (l.At < 1f)
+            {
+                l.At = Mathf.Min(1f, l.At + Time.deltaTime / Carry);
+                if (!lifted && l.At > 0.24f) { lifted = true; fed = 0f; l.T.gameObject.SetActive(true); AudioHub.I.Play(Sfx.WallPass, 0.5f, 0.7f); }
+                yield return null;
+            }
+            PoseLoad(l);
+            LaidBeam beam = LaidBeam.Create(G.HazardRoot, l.T.position, l.T.rotation, angle, offset, warn, hold(), color);
+            G.AddHazard(beam);
+            l.T.gameObject.SetActive(false);
+            l.Busy = false;
+            AudioHub.I.Play(Sfx.Boom, 0.5f, 0.75f);
+            frame.Kick(V(0f, 0f, 2f), V(0f, 0f, l.Hand * -9f));
+        }
+
+        /// <summary>A front boom draws back with a length of scrap in its clamp and flings it at where you are.</summary>
+        IEnumerator Throw()
+        {
+            hand = 1 - hand;
+            Skeleton.Beat b = throws[hand];
+            b.Go();
+            while (b.Draw > 0f || !b.Landed) yield return null;
+            Hurl(G.Player.Angle, Beam, 0.9f, 11f);
+            AudioHub.I.Play(Sfx.Flick, 0.7f, 0.5f);
+            frame.Kick(V(0f, 0f, 1.2f), V(-6f, hand == 0 ? 9f : -9f, 0f));
+        }
+
+        protected override void OnPartDestroyed(Part p)
+        {
+            // The magazine goes up: lid off, beams out over the sides, and the core bare in what is left.
+            Vector3 at = PartPos(p);
+            Effects.I.Debris(at, Beam, 14, 1.6f);
+            Vfx.I.Fireball(at, 2.4f, Beam);
+            Bones.Shed(lid.T, V(1f, 9f, 5f));
+            for (int i = 0; i < stock.Count; i++) if (i != 1) Bones.Shed(stock[i], V((i - 1.5f) * 4f, 6f + i, -3f - 2f * i));
+            foreach (Transform h in hatches) Bones.Shed(h, V(h == hatches[0] ? -4f : 4f, -3f, -7f));
+            ready.SetParent(body, false);
+            ready.localRotation = Quaternion.LookRotation(Vector3.right, Vector3.back);
+            frame.Kick(V(0f, -3f, 1f), V(18f, 0f, 12f));
+        }
+
         protected override void OnLit(Part p, bool lit) { if (lit) AudioHub.I.Play(Sfx.Flick, 0.5f, 0.5f); }
+
         protected override void OnHalved()
         {
-            workLamp.GetComponent<MeshRenderer>().sharedMaterial = Look.Glow(Look.Danger, 2.6f);
-            foreach (Transform p in loose) { Effects.I.Debris(p.position, Steel, 6, 1.4f); p.gameObject.SetActive(false); }
+            foreach (Transform p in loose) { Vfx.I.Fireball(p.position, 0.9f, Beam); Bones.Shed(p, V(Random.Range(-4f, 4f), 1f, -6f)); }
             wounds.gameObject.SetActive(true);
+            // One rear boom is shot through and hangs; the one ahead of it does that side's work alone. A nacelle goes out.
+            arms[2].Limp = true;
+            Vfx.I.Fireball(arms[2].T.position, 1.6f, Beam);
+            flames[1].gameObject.SetActive(false);
+            Vfx.I.Fireball(flames[1].position, 1.5f, Drive);
+            Bones.Jolt(1.5f);
         }
+
+        // ---------------------------------------------------------------- how it moves
 
         protected override void Pose(float dt)
         {
-            walk += dt * (pace > 0f ? 13f * pace : 1.6f);
-            float lift = pace > 0f ? 13f : 2f;
-            for (int i = 0; i < 6; i++)
-            {
-                int pair = i % 3;
-                bool right = i < 3;
-                float s = Mathf.Sin(walk + i * Mathf.PI), up = 38f - pair * 26f + s * lift;      // knees up, feet down on the span
-                thighs[i].localPosition = new Vector3(R * (right ? 0.42f : -0.42f), 0f, 0.9f - pair * 0.9f);
-                thighs[i].localRotation = Quaternion.Euler(0f, 0f, right ? up : 180f - up);
-                shins[i].localRotation = Quaternion.Euler(0f, 0f, right ? -98f - s * lift : 98f + s * lift);
-            }
-            body.localPosition = new Vector3(0f, Mathf.Sin(walk * 2f) * (pace > 0f ? 0.18f : 0.07f), 0f);
-            open = Mathf.MoveTowards(open, State == St.Fight && hopper.Open(box) ? 1f : 0f, dt * 5f);
-            lid.localRotation = Quaternion.Euler(118f * open, 0f, 0f);
-            beam.gameObject.SetActive(carry > 0.05f);
-            beam.localPosition = new Vector3(0f, 0f, Mathf.Lerp(-0.6f, -4.5f, carry));
-            beam.localRotation = Quaternion.Euler(0f, 0f, beamTurn);
+            Around.Fade(backlight, CurrentZ - Z);
+            foreach (Transform f in flames) f.localScale = V(1f, 1f, Halved ? 1.3f : 1f);
+            if (State == St.Dying) return;
+            bool open = hopper.Open(box);
+            CoreOpen = !box.Alive && open;
+            if (lid.T.gameObject.activeInHierarchy && box.Alive) lid.Aim = open ? 92f : 0f;
+            // The next beam comes up the hoist into the empty place.
+            fed = Mathf.MoveTowards(fed, 1f, dt * 1.7f);
+            Vector3 place = box.Alive ? magazine.InverseTransformPoint(body.TransformPoint(Rack)) : Spares;
+            ready.localPosition = place + V(0f, -1.12f * (1f - Tunnel.EaseInOut(fed)), 0f);
+
+            foreach (Load l in loads) if (l.Busy) PoseLoad(l);
+            for (int i = 0; i < 4; i++) PoseArm(i, dt);
+            frame.Lean = V(0f, 0f, Halved ? 4f : 0f);
+            guard.Track(Tunnel.Ring(G.Player.Angle));
+            if (Halved && Random.value < dt * 12f) Vfx.I.Burn(wounds.GetChild(Random.Range(0, wounds.childCount)).position, 1f, Random.Range(0.2f, 0.9f));
         }
 
-        /// <summary>It steps back off the span, loses its footing, and goes down with its bridge.</summary>
+        /// <summary>Where a carried beam is: up out of the rack, round and forward to the side it is for, a long draw back, and away.</summary>
+        void PoseLoad(Load l)
+        {
+            float a = l.Lie - Spin, up = Ease(l.At, 0.22f, 0.44f), round = Ease(l.At, 0.36f, 0.7f), draw = Ease(l.At, 0.68f, 0.87f), go = Mathf.Clamp01((l.At - 0.87f) / 0.13f);
+            Vector3 high = l.Low + V(0f, 1.9f, -1.6f), held = Forge.Polar(a, 5.7f, -5.2f);
+            held.y += 0.9f * Mathf.Sin(a);      // the ship hangs a little below the middle
+            l.T.localPosition = Vector3.Lerp(Vector3.Lerp(l.Low, high, up), held, round) + V(0f, 0f, 1.9f * draw - 4.4f * go * go);
+            // A beam has two ends alike: it turns the short way.
+            float lie = Mathf.Repeat(a * Mathf.Rad2Deg + 90f + 90f, 180f) - 90f, turned = lie * round * Mathf.Deg2Rad;
+            l.T.localRotation = Quaternion.LookRotation(V(Mathf.Cos(turned), Mathf.Sin(turned), 0f), Vector3.back);
+        }
+
+        static float Ease(float t, float from, float to) => Tunnel.EaseInOut((t - from) / (to - from));
+
+        void PoseArm(int i, float dt)
+        {
+            int k = i % 2 * 2 - 1;
+            bool front = i < 2;
+            Skeleton.Limb arm = arms[i];
+            Load l = null;
+            foreach (Load b in loads) if (b.Busy && (b.Hand == k || (b.Hand == 0 && front))) l = b;
+            float grip = -34f;
+            if (l != null)
+            {
+                // On the beam, a clamp either side of its middle; alone, one clamp at the middle. They come at it from behind and above.
+                bool alone = l.Hand == -1 && Halved;
+                float along = alone ? 0f : l.Hand == 0 ? k * 2.7f : front ? 2.3f : -2.3f;
+                Vector3 beam = l.At > 0.24f ? l.T.localPosition : l.Low, run = l.T.localRotation * Vector3.forward;
+                if (l.At <= 0.24f) run = Vector3.right;
+                if (l.Hand == 0 && run.x < 0f) along = -along;
+                along *= Mathf.Lerp(0.35f, 1f, Ease(l.At, 0.3f, 0.6f));     // close together in the rack, wide apart for the throw
+                arm.Hz = 4.5f; arm.Damp = 0.95f;
+                arm.Reach = beam + run * along + V(0f, l.At < 0.4f ? 0.9f : 0.15f, 0.95f);
+                grip = l.At < 0.2f ? -40f : l.At > 0.97f ? -44f : 6f;
+            }
+            else
+            {
+                // Folded along the side, elbow up.
+                Vector3 home = front ? V(k * 6.6f, -2.3f, -2.6f) : V(k * 6.9f, 3.1f, 1.2f);
+                arm.Hz = 2f; arm.Damp = 0.85f;
+                if (front)
+                {
+                    Skeleton.Beat b = throws[i];
+                    b.Tick(dt);
+                    arm.Reach = b.Mix(home, V(k * 6.9f, 5f, 0.6f), V(k * 2.7f, 1.4f, -7.6f));
+                    if (b.Busy) { arm.Hz = 3.4f; grip = b.Landed ? -44f : 0f; }
+                    scraps[i].localScale = Vector3.one * (b.Busy && !b.Landed && b.Blow < 1f && (b.Draw > 0.02f || b.Blow > 0f) ? Mathf.Clamp01(scraps[i].localScale.x + dt * 5f) : 0f);
+                }
+                else arm.Reach = home;
+            }
+            for (int s = 0; s < 2; s++) jaws[i, s].Aim = grip;
+        }
+
+        /// <summary>Its booms lock with the last beam half out. One lets go; the beam swings down through its own magazine and hull, and drags it under.</summary>
         protected override IEnumerator Die()
         {
-            pace = 0.6f;
-            yield return Glide(1.3f, BodyAngle, 0f, Z + 7f);
-            pace = 0f;
-            yield return Wait(0.45f);
-            AudioHub.I.Play(Sfx.Hit, 1f, 0.4f);
-            for (float t = 0f; t < 0.9f; t += Time.deltaTime)
+            Load l = loads[0];
+            foreach (Load b in loads) { b.Busy = false; b.T.gameObject.SetActive(false); }
+            l.T.gameObject.SetActive(true);
+            ready.gameObject.SetActive(false);
+            if (box.Alive) { lid.Aim = 90f; }
+            Vector3 low = Rack, high = Rack + V(0f, 1.5f, -2.2f);
+            frame.Breath = 0f; frame.Roll = 0f;
+            for (int i = 0; i < 2; i++) { arms[i].Hz = 3f; arms[i].Damp = 0.9f; for (int s = 0; s < 2; s++) jaws[i, s].Aim = 6f; }
+            arms[3].Limp = true;
+            float spark = 0f;
+            for (float t = 0f; t < 1.25f; t += Time.deltaTime)
             {
-                transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 16f) * 7f * t - 5f * t);
-                pace = 1.6f;
+                // It heaves at it twice; it comes half way, and sticks.
+                float heave = Tunnel.EaseInOut(t / 0.45f) * 0.7f + Tunnel.EaseInOut((t - 0.7f) / 0.25f) * 0.3f, shake = t > 0.4f ? Mathf.Sin(t * 70f) * 0.05f : 0f;
+                l.T.localPosition = Vector3.Lerp(low, high, heave) + V(shake, 0f, 0f);
+                l.T.localRotation = Quaternion.LookRotation(V(1f, 0.12f * heave, 0f), Vector3.back);
+                Vector3 run = l.T.localRotation * Vector3.forward;
+                for (int i = 0; i < 2; i++) arms[i].Reach = l.T.localPosition + run * ((i * 2 - 1) * 2.7f) + V(0f, 0.6f, 0.9f);
+                if (t > 0.4f && (spark -= Time.deltaTime) <= 0f)
+                {
+                    spark = 0.1f;
+                    Effects.I.Sparks(arms[Random.Range(0, 2)].Grip.position, Work, 5);
+                    AudioHub.I.Play(Sfx.Hit, 0.5f, Random.Range(0.4f, 0.6f));
+                    Juice.I.Shake(0.08f);
+                }
                 yield return null;
             }
-            yield return FallAway(2.4f);
+            // The left clamp tears open. The beam hangs from the right one and comes round like an axe.
+            arms[0].Limp = true;
+            Vfx.I.Fireball(arms[0].Grip.position, 1.2f, Beam);
+            Vector3 hold = l.T.localPosition + l.T.localRotation * Vector3.forward * 2.7f;
+            int struck = 0;
+            for (float t = 0f; t < 1.05f; t += Time.deltaTime)
+            {
+                float u = t / 0.75f, turn = Mathf.Lerp(7f, 118f, Mathf.Min(1f, u * u)) + (u > 1f ? 5f * Mathf.Exp(-(u - 1f) * 9f) * Mathf.Sin((u - 1f) * 30f) : 0f), a = turn * Mathf.Deg2Rad;
+                Vector3 run = V(Mathf.Cos(a), Mathf.Sin(a), 0f);
+                Vector3 pull = V(-1.6f, -1.5f, 0.6f) * Mathf.Min(1f, u * u);
+                l.T.localRotation = Quaternion.LookRotation(run, Vector3.back);
+                l.T.localPosition = hold + pull - run * 2.7f;
+                arms[1].Reach = hold + pull + V(0f, 0.4f, 0.9f);
+                if (struck == 0 && u > 0.55f)
+                {
+                    struck = 1;
+                    Blow(V(-2.6f, 3.6f, -0.5f), 1.7f);
+                    if (box.Alive) Bones.Shed(lid.T, V(-5f, 6f, 3f));
+                    for (int i = 0; i < stock.Count; i++) if (stock[i].IsChildOf(magazine)) Bones.Shed(stock[i], V(-3f - i, 4f, -4f + i));
+                }
+                if (struck == 1 && u > 0.92f)
+                {
+                    struck = 2;
+                    Blow(V(-0.9f, -0.6f, -0.6f), 2.3f);
+                    guard.Limp = true;
+                    if (!Halved) foreach (Transform p in loose) Bones.Shed(p, V(Random.Range(-5f, 5f), 2f, -6f));
+                    wounds.gameObject.SetActive(true);
+                    frame.Lean = V(12f, 0f, 16f);
+                }
+                yield return null;
+            }
+            yield return FallAway(2.2f);
+        }
+
+        void Blow(Vector3 at, float size)
+        {
+            Vector3 w = body.TransformPoint(at);
+            Vfx.I.Fireball(w, size, Beam);
+            Effects.I.Debris(w, Sand * 0.6f, 9, 1.4f);
+            Effects.I.Sparks(w, Work, 12);
+            AudioHub.I.Play(Sfx.BigBoom, 0.8f, 1.1f);
+            Juice.I.Shake(0.5f);
+            frame.Kick(V(0f, -4f, 1f), V(20f, 0f, 30f));
+        }
+    }
+
+    /// <summary>
+    /// One of the Spanlayer's beams, thrown from its booms. In flight its two ends run out of the middle length; it comes level with the ring
+    /// lying straight across it, locks, and stands. No roll goes through it. angle is the side of the ring it is on, offset how far from the
+    /// middle, in ring radii.
+    /// </summary>
+    public sealed class LaidBeam : Standing
+    {
+        const float Half = 0.07f, Reach = 1.45f, Middle = 10f, End = 9.6f;
+        float angle, offset, len;
+        Vector3 from;
+        Quaternion turn, lie;
+        Transform model;
+        Transform[] ends;
+        MeshRenderer markA, markB;
+
+        public static LaidBeam Create(Transform parent, Vector3 from, Quaternion turn, float angle, float offset, float warn, float hold, Color color)
+        {
+            LaidBeam c = New<LaidBeam>(parent, "Laid Beam", warn, hold, true);
+            c.from = from; c.turn = turn; c.angle = angle; c.offset = offset;
+            c.len = 2f * Mathf.Sqrt(Reach * Reach - offset * offset);
+            Vector3 along = Forge.Polar(angle + Mathf.PI * 0.5f, 1f);
+            if (Vector3.Dot(along, turn * Vector3.forward) < 0f) along = -along;
+            c.lie = Quaternion.LookRotation(along, Vector3.back);
+            c.model = new GameObject("Model").transform;
+            c.model.SetParent(c.transform, false);
+            Make(c.model, color, out c.ends);
+            float end = Mathf.Acos(offset);
+            c.markA = Mark(c.transform, angle + end, 0.1f);
+            c.markB = Mark(c.transform, angle - end, 0.1f);
+            c.Draw(0f);
+            return c;
+        }
+
+        /// <summary>The beam itself, along its node's +z with its lit face at +y, its ends run in. A clear colour leaves its strips dark.</summary>
+        public static void Make(Transform on, Color hot, out Transform[] ends)
+        {
+            Color steel = new Color(0.62f, 0.6f, 0.6f), ochre = new Color(1.1f, 0.66f, 0.26f);
+            Material strip = hot.a > 0f ? Look.Glow(hot, 1.9f) : Drydock.Paint(new Color(0.22f, 0.12f, 0.05f)), hazard = Skins.Of(Surface.Hazard, new Color(0.55f, 0.36f, 0.07f), 1.4f, 0.08f), dark = Drydock.Paint(new Color(0.1f, 0.1f, 0.11f));
+            var lying = new Vector3(90f, 0f, 0f);
+            Transform mid = Drydock.Node(on, "Middle", Vector3.zero);
+            Drydock.Part("Hangars_Beam", steel).Fill(0.9f, Middle, 1f).Put(mid, Vector3.zero, lying);
+            for (int k = -1; k <= 1; k += 2)
+            {
+                Drydock.Hull(mid, "Flange", dark, new Vector3(k * 0.46f, 0f, 0f), Vector3.zero, Drydock.Rib(-Middle * 0.5f, 0.18f, 1.05f, 0.06f), Drydock.Rib(Middle * 0.5f, 0.18f, 1.05f, 0.06f));
+                Drydock.Hull(mid, "Collar", hazard, new Vector3(0f, 0f, k * (Middle * 0.5f - 0.3f)), Vector3.zero, Drydock.Rib(-0.32f, 1.1f, 1.2f, 0.2f), Drydock.Rib(0.32f, 1.1f, 1.2f, 0.2f));
+                MeshKit.Child(mid, "Hot Strip", MeshKit.Box(new Vector3(0.1f, 0.06f, Middle - 1.3f)), strip, new Vector3(k * 0.42f, 0.55f, 0f), Vector3.zero);
+            }
+            for (int i = 0; i < 5; i++) Drydock.Hull(mid, "Course", dark, new Vector3(0f, 0.5f, (i - 2) * 1.7f), Vector3.zero, Drydock.Rib(-0.5f, 0.62f, 0.14f, 0.05f), Drydock.Rib(0.5f, 0.62f, 0.14f, 0.05f));
+            if (hot.a <= 0f) Kitbash.Join(mid);     // a racked one stays; a thrown one is gone in seconds
+            ends = new Transform[2];
+            for (int e = 0; e < 2; e++)
+            {
+                Transform t = ends[e] = Drydock.Node(on, "End", Vector3.zero, new Vector3(0f, 0f, 0f));
+                float k = e * 2 - 1;
+                Drydock.Part("Hangars_BeamTall", ochre).Fill(0.74f, End, 0.82f).Put(t, Vector3.zero, lying);
+                Drydock.Hull(t, "Shoe", dark, new Vector3(0f, 0f, k * (End * 0.5f - 0.4f)), new Vector3(0f, k < 0f ? 180f : 0f, 0f), Drydock.Rib(-0.5f, 0.86f, 0.94f, 0.16f), Drydock.Rib(0.2f, 1.1f, 1.15f, 0.2f), Drydock.Rib(0.45f, 0.9f, 0.9f, 0.2f));
+                MeshKit.Child(t, "Hot Strip", MeshKit.Box(new Vector3(0.2f, 0.06f, End - 1.6f)), strip, new Vector3(0f, 0.43f, 0f), Vector3.zero);
+                if (hot.a <= 0f) Kitbash.Join(t);
+            }
+        }
+
+        protected override bool Covers(Vector2 p, float hull, float at)
+        {
+            float c = Mathf.Cos(angle), s = Mathf.Sin(angle), x = p.x * c + p.y * s, y = p.y * c - p.x * s;
+            return Mathf.Abs(x - offset) < Half + hull && Mathf.Abs(y) < len * 0.5f + hull;
+        }
+
+        protected override void Draw(float dt)
+        {
+            float k = Warned01, left = Left01, run = Tunnel.EaseInOut((k - 0.3f) / 0.6f);
+            Vector3 to = Forge.Polar(angle, offset * Tunnel.RingRadius), at = Vector3.Lerp(from, to, Tunnel.EaseInOut(k * 1.25f));
+            at.z = left > 0f ? -24f * left * left : from.z * (1f - k * k);
+            model.localPosition = at;
+            model.localRotation = Quaternion.Slerp(turn, lie, Tunnel.EaseInOut(k * 1.6f));
+            for (int e = 0; e < 2; e++) ends[e].localPosition = new Vector3(0f, 0f, (e * 2 - 1) * Mathf.Lerp(0.35f, len * 0.5f * Tunnel.RingRadius - End * 0.5f, run));
+            markA.enabled = markB.enabled = Age < WarnTime && Blink;
+        }
+
+        protected override void OnStrike()
+        {
+            AudioHub.I.Play(Sfx.Boom, 0.6f, 0.5f);
+            Juice.I.Shake(0.3f);
+            for (int e = -1; e <= 1; e += 2) Effects.I.Sparks(model.TransformPoint(new Vector3(0f, 0f, e * len * 0.5f * Tunnel.RingRadius)), Color.white, 5);
         }
     }
 
