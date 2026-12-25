@@ -39,6 +39,8 @@ namespace StarGyre
         public abstract string Title { get; }
         public abstract string Subtitle { get; }
         public virtual float Z => 17f;
+        /// <summary>Its body, just as drawn, kills the ship that touches it (RSG-T212), for as long as it fights: not its wreck.</summary>
+        public bool SolidBody => State == St.Fight;
 
         /// <summary>
         /// Health against plasma, as a multiple of what it was built with (RSG-T98), set from timed fights so none is over

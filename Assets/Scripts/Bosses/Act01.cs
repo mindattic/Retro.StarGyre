@@ -611,13 +611,13 @@ namespace StarGyre
 
             Heart("Furnace", 100, Fire, 1f, 1.6f);
             door = Core.T;
-            Lamp(door, MeshKit.Arc(2.4f, 8.6f, -NotchHalf - 0.06f, NotchHalf * 2f + 0.12f, 8, 0.25f), new Vector3(0f, 0f, -0.35f));
-            // Fire bars across it, in a heavy frame.
-            for (int i = 0; i < 4; i++) MeshKit.Child(door, "Frame", MeshKit.Arc(3.2f + i * 1.75f, 3.55f + i * 1.75f, -NotchHalf - 0.1f, NotchHalf * 2f + 0.2f, 6, 0.4f), iron, new Vector3(0f, 0f, -0.6f), Vector3.zero);
+            Lamp(door, MeshKit.Arc(2.4f, 6.9f, -NotchHalf - 0.06f, NotchHalf * 2f + 0.12f, 8, 0.25f), new Vector3(0f, 0f, -0.35f));
+            // Fire bars across it, in a heavy frame, all of it inside the ring: the way through the gap goes over the top of them (RSG-T212).
+            for (int i = 0; i < 4; i++) MeshKit.Child(door, "Frame", MeshKit.Arc(3.2f + i * 1.15f, 3.55f + i * 1.15f, -NotchHalf - 0.1f, NotchHalf * 2f + 0.2f, 6, 0.4f), iron, new Vector3(0f, 0f, -0.6f), Vector3.zero);
             for (int i = 0; i < 7; i++)
             {
                 float a = Mathf.Lerp(-NotchHalf - 0.06f, NotchHalf + 0.06f, i / 6f);
-                MeshKit.Child(door, "Bar", Foundry.Lathe("plough fire bar", 6, new Vector2(3f, 0f), new Vector2(3f, 0.13f), new Vector2(8.8f, 0.2f), new Vector2(8.8f, 0f)), iron, new Vector3(0f, 0f, -0.68f), Quaternion.LookRotation(Spot(a, 1f), Vector3.back).eulerAngles);
+                MeshKit.Child(door, "Bar", Foundry.Lathe("plough fire bar", 6, new Vector2(3f, 0f), new Vector2(3f, 0.13f), new Vector2(6.9f, 0.2f), new Vector2(6.9f, 0f)), iron, new Vector3(0f, 0f, -0.68f), Quaternion.LookRotation(Spot(a, 1f), Vector3.back).eulerAngles);
             }
             Guard(fire = new ThroughNotch(), Core);
         }

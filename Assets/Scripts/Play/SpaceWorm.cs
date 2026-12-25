@@ -353,9 +353,15 @@ namespace StarGyre
             }
         }
 
+        // Half the band it fills where it crosses, open plates and the ship's wing included: what the warning marks (RSG-T212).
+        const float Band = (WormKit.Radius * 1.35f + 1.2f) / Tunnel.RingRadius;
+
+        public override bool Threatens(float angle, float within) =>
+            (phase == Phase.Hold || (phase == Phase.Enter && 1.7f - phaseT < within + 0.6f) || (phase == Phase.Exit && phaseT < 0.7f)) && Mathf.Abs(Tunnel.Delta(crossAngle, angle)) < Band;
+
         void ShowWarning(bool on)
         {
-            float half = (WormKit.Radius * 0.85f + 0.45f) / Tunnel.RingRadius;
+            const float half = Band;
             bool blink = Mathf.Repeat(phaseT * 6f, 1f) < 0.5f;
             for (int i = 0; i < markers.Length; i++)
             {

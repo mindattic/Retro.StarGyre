@@ -7,7 +7,8 @@ namespace StarGyre
     /// What the scenery is made of, for shots (RSG-T185). The scenery has no colliders: each lit surface's own triangles are
     /// tested, near the line of fire only, so a shot stops where the rock, column or hull you see begins. It leaves sparks
     /// and a burn that rides away with the surface. Glows, fog and dust are not solid. What holds a wall up counts too; the
-    /// wall itself, inside the ring, answers for its own hits.
+    /// wall itself, inside the ring, answers for its own hits. The ship is held to the same surfaces, and to those of every
+    /// obstacle, and of a boss while it fights: whatever you see it touch, it has hit (RSG-T212).
     /// </summary>
     public sealed class Solid : MonoBehaviour
     {
@@ -23,7 +24,7 @@ namespace StarGyre
             public int Looks;
             public bool Moving, Box;
         }
-        struct Body { public MeshRenderer R; public Transform T; public Shape S; public bool Bent; public Transform Wall; }
+        struct Body { public MeshRenderer R; public Transform T; public Shape S; public bool Bent, HullOnly; public Boss Of; public Transform Wall; }
         struct Near { public Bounds B; public Body Body; }
 
         static Solid me;
@@ -76,7 +77,7 @@ namespace StarGyre
             Chunk(s);
         }
 
-        static void List(Component under, Transform wall)
+        static void List(Component under, Transform wall, bool hullOnly = false, Boss boss = null)
         {
             under.GetComponentsInChildren(false, found);
             foreach (MeshRenderer r in found)
@@ -85,7 +86,7 @@ namespace StarGyre
                 if (!r.enabled || !IsSolid(m)) continue;
                 MeshFilter f = r.GetComponent<MeshFilter>();
                 if (f == null || f.sharedMesh == null) continue;
-                bodies.Add(new Body { R = r, T = r.transform, S = ShapeOf(f.sharedMesh), Bent = m.HasProperty(BentId) && m.GetFloat(BentId) > 0.5f, Wall = wall });
+                bodies.Add(new Body { R = r, T = r.transform, S = ShapeOf(f.sharedMesh), Bent = m.HasProperty(BentId) && m.GetFloat(BentId) > 0.5f, Wall = wall, HullOnly = hullOnly, Of = boss });
             }
         }
 
@@ -110,15 +111,19 @@ namespace StarGyre
                     Hazard wall = f.GetComponentInParent<Hazard>();
                     if (wall != null) List(f, wall.transform);
                 }
+                Game g = Game.I;
+                foreach (Hazard h in g.HazardsView)
+                    if (h != null && !h.Dead && !(h is PowerUp) && h.GetComponentInChildren<Forged>() == null) List(h, null, true);
+                if (g.Boss != null) List(g.Boss, null, true, g.Boss);
             }
-            const float reach = Tunnel.RingRadius + 1f;
+            const float reach = Tunnel.RingRadius + 2.5f;
             foreach (Body b in bodies)
             {
                 if (b.R == null || !b.R.enabled || !b.R.gameObject.activeInHierarchy) continue;
                 Bounds box = b.R.bounds;
                 box.Expand(Margin * 2f);
                 Vector3 lo = box.min, hi = box.max;
-                if (hi.z < 0f || lo.z > Tunnel.FarZ) continue;
+                if (hi.z < -6f || lo.z > Tunnel.FarZ) continue;
                 if (!b.Bent)
                 {
                     float x = Mathf.Clamp(0f, lo.x, hi.x), y = Mathf.Clamp(0f, lo.y, hi.y);
@@ -130,7 +135,39 @@ namespace StarGyre
         }
 
         /// <summary>Does the line from a to b run into the scenery? The nearest place it does, and which way that surface faces.</summary>
-        public static bool Hit(Vector3 a, Vector3 b, out Vector3 at, out Vector3 normal, out Transform on)
+        public static bool Hit(Vector3 a, Vector3 b, out Vector3 at, out Vector3 normal, out Transform on) => Hit(a, b, false, out at, out normal, out on);
+
+        // The lines of the hull, between ShipModel.Outline's points: across the wings, nose to tail, round the edge, and over the fins.
+        static readonly int[] Lines = { 2, 3, 0, 1, 0, 2, 0, 3, 1, 2, 1, 3, 4, 5, 1, 4, 1, 5 };
+        static readonly Vector3[] hullAt = new Vector3[6];
+
+        /// <summary>
+        /// Is the ship in something solid (RSG-T212)? The whole of it as it is drawn, wing tips, nose, tail and fins, however it is
+        /// banked or rolled, against every surface near it. The scenery comes on past a ship that keeps its depth, so its nose and
+        /// wing tips reach on by what one frame brings.
+        /// </summary>
+        public static bool Touches(ShipModel ship, float dt)
+        {
+            ship.Outline(hullAt);
+            Transform on = null;
+            bool hit = false;
+            for (int i = 0; i < Lines.Length && !hit; i += 2) hit = Hit(hullAt[Lines[i]], hullAt[Lines[i + 1]], true, out _, out _, out on);
+            Vector3 comes = Vector3.forward * (Fixture.WorldPace * dt);
+            for (int i = 0; i < 4 && !hit; i++) if (i != 1) hit = Hit(hullAt[i], hullAt[i] + comes, true, out _, out _, out on);
+            if (!hit) return false;
+            if (SelfTest.Active && (on.name != said || Time.time > saidUntil))
+            {
+                Hazard h = on.GetComponentInParent<Hazard>();
+                Debug.Log($"[StarGyre] touches {(h != null ? h.GetType().Name + "/" : "")}{(on.parent != null ? on.parent.name + "/" : "")}{on.name}");
+            }
+            said = on.name;
+            saidUntil = Time.time + 0.4f;
+            return true;
+        }
+        static string said;
+        static float saidUntil;
+
+        static bool Hit(Vector3 a, Vector3 b, bool hull, out Vector3 at, out Vector3 normal, out Transform on)
         {
             at = normal = Vector3.zero;
             on = null;
@@ -141,7 +178,7 @@ namespace StarGyre
             Railscape rail = Railscape.I;
             foreach (Near n in near)
             {
-                if (n.Body.T == null) continue;
+                if (n.Body.T == null || (n.Body.HullOnly && !hull) || (n.Body.Of != null && !n.Body.Of.SolidBody)) continue;
                 Vector3 p = a, q = b;
                 if (n.Body.Bent) { p -= rail.Bend(a.z); q -= rail.Bend(b.z); }      // the shader moves it aside; move the shot back instead
                 Vector3 d = n.B.center - (n.Body.Bent ? (p + q) * 0.5f : mid), e = n.B.extents + half;
@@ -149,9 +186,9 @@ namespace StarGyre
                 Transform t = n.Body.T;
                 Vector3 lp = t.InverseTransformPoint(p), lq = t.InverseTransformPoint(q);
                 float k = best;
-                if (!Cast(n.Body.S, lp, lq - lp, ref k, out Vector3 face)) continue;
+                if (!Cast(n.Body.S, lp, lq - lp, hull ? 0.8f : 0.62f, ref k, out Vector3 face)) continue;
                 Vector3 there = Vector3.Lerp(a, b, k);
-                if (n.Body.Wall != null && ((Vector2)n.Body.Wall.InverseTransformPoint(there)).sqrMagnitude < Works.Rim * Works.Rim) continue;
+                if (!hull && n.Body.Wall != null && ((Vector2)n.Body.Wall.InverseTransformPoint(there)).sqrMagnitude < Works.Rim * Works.Rim) continue;
                 best = k;
                 at = there;
                 normal = t.localToWorldMatrix.inverse.transpose.MultiplyVector(face).normalized;
@@ -162,7 +199,7 @@ namespace StarGyre
             return true;
         }
 
-        static bool Cast(Shape s, Vector3 o, Vector3 d, ref float best, out Vector3 face)
+        static bool Cast(Shape s, Vector3 o, Vector3 d, float boxed, ref float best, out Vector3 face)
         {
             face = Vector3.zero;
             bool any = false;
@@ -170,7 +207,7 @@ namespace StarGyre
             {
                 // A ship whose mesh can't be read: a box a little inside its outline.
                 Bounds b = s.Mesh.bounds;
-                b.extents *= 0.62f;
+                b.extents *= boxed;
                 if (Slab(b, o, d, out float k, out Vector3 n) && k < best) { best = k; face = n; any = true; }
                 return any;
             }

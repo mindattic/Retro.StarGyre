@@ -27,8 +27,6 @@ namespace StarGyre
     {
         public static bool Active { get; private set; }
         public static bool Keyed => me != null && me.keys != null;
-        /// <summary>Flying straight at everything to see that it kills: the shield stays out of it.</summary>
-        public static bool Blind => me != null && me.blind;
         public static bool God { get; private set; }
         public static bool Tour { get; private set; }
         public static bool WallsOnly { get; private set; }

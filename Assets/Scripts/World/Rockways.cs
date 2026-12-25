@@ -99,9 +99,11 @@ namespace StarGyre
                 {
                     float z = Back + (i + 0.5f + 0.25f * s) * Span / perSide;
                     // The near face: tall slabs, some leaning out as buttresses.
-                    float w = Random.Range(5f, 8f), h = Random.Range(20f, 30f);
-                    Stream("Slab", MeshKit.Ico(1f, 1, 0.28f, i % 7), Stone[i % 4], new Vector3(s * (Clear + w + (i % 5 == 0 ? 0f : Random.Range(1f, 5f))), Random.Range(-6f, 4f), z),
-                        new Vector3(Random.Range(-8f, 8f), Random.Range(0f, 360f), s * Random.Range(-4f, 9f)), new Vector3(w, h, Random.Range(6.5f, 9f)));
+                    float w = Random.Range(5f, 8f), h = Random.Range(20f, 30f), deep = Random.Range(6.5f, 9f);
+                    // Set back by the most it can bulge, whichever way it is turned: none of it comes in to where the ship flies.
+                    float back = 10.5f + 1.28f * Mathf.Max(w, deep);
+                    Stream("Slab", MeshKit.Ico(1f, 1, 0.28f, i % 7), Stone[i % 4], new Vector3(s * (back + (i % 5 == 0 ? 0f : Random.Range(1f, 4f))), Random.Range(-6f, 4f), z),
+                        new Vector3(Random.Range(-8f, 8f), Random.Range(0f, 360f), s * Random.Range(-4f, 9f)), new Vector3(w, h, deep));
                     // The rim behind it, higher, so the sky is a strip.
                     if (i % 2 == 0)
                         Stream("Rim", MeshKit.Ico(1f, 1, 0.3f, (i + 3) % 7), Stone[(i + 1) % 4], new Vector3(s * Random.Range(38f, 46f), Random.Range(6f, 16f), z), new Vector3(0f, Random.Range(0f, 360f), 0f), new Vector3(14f, Random.Range(28f, 42f), 13f));

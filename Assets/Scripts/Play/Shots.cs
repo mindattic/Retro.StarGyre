@@ -208,7 +208,7 @@ namespace StarGyre
                     && Vector3.Distance(s.Pos, ship.Position) < 0.55f + 0.25f * s.Size)
                 {
                     // A hit that kills clears every enemy shot, this list included, so stop walking it then.
-                    if (!ship.Invulnerable) { game.PlayerHit(); if (!ship.Alive) return; gone = true; }      // the shield stopped it
+                    if (!ship.Invulnerable) { game.PlayerHit(); if (!ship.Alive) return; }
                 }
                 if (gone)
                 {

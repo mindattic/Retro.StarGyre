@@ -1118,7 +1118,7 @@ namespace StarGyre
     public sealed class KelpCurtains : Stretch
     {
         const int Fronds = 16, Joints = 6;
-        const float Half = 0.52f, Inner = 4.4f, Root = 17f;
+        const float Half = 0.52f, Inner = 4.4f, Root = 17f, Falls = 4f;
         sealed class Sheet { public Weave Dark, Light, Edge; public readonly float[] At = new float[Fronds], Wide = new float[Fronds], Cut = new float[Fronds]; public readonly int[] Hp = new int[Fronds]; public bool Told; }
         float reach, beat;
         protected override float Early => 0.8f;
@@ -1164,7 +1164,7 @@ namespace StarGyre
                 Hang(i, off, out float at, out float wide);
                 s.At[i] = at; s.Wide[i] = wide;
                 bool right = i < Fronds / 2;
-                float home = ((right ? i : i - Fronds / 2) + 0.75f) / (Fronds / 2) * Mathf.PI * (right ? 1f : -1f), h = Forms.Hash(i, r.N), gone = s.Hp[i] > 0 ? 0f : Mathf.Clamp01((Clock - s.Cut[i]) * 2.2f);
+                float home = ((right ? i : i - Fronds / 2) + 0.75f) / (Fronds / 2) * Mathf.PI * (right ? 1f : -1f), h = Forms.Hash(i, r.N), gone = s.Hp[i] > 0 ? 0f : Mathf.Clamp01((Clock - s.Cut[i]) * Falls);
                 if (gone >= 1f) continue;
                 Hang(i, lead, out float late, out _);
                 Weave w = (i + r.N) % 3 == 0 ? s.Light : s.Dark;
@@ -1175,7 +1175,9 @@ namespace StarGyre
                     float a = r.Gap + lean, full = j == Joints ? 0f : (j % 2 == 0 ? 0.9f : 1.12f) * Mathf.Min(1f, 0.32f + k * 1.5f), half = Mathf.Min(wide * 0.62f * rad, 2.3f) * full;
                     float deep = (i % 2 == 0 ? 0.5f : -0.5f) + 0.8f * Mathf.Sin(Clock * 1.7f + i * 0.8f + k * 3f) * k + 1.2f * k - 7f * gone * k;
                     Vector3 rib = Brine.At(a, rad, deep), side = Brine.At(a + Mathf.PI * 0.5f, half), up = new Vector3(0f, 0f, 0.35f * full);
-                    Vector3 b = rib - side + up, c = rib + side + up;
+                    // The two beside the opening stop where it begins: what looks open is open.
+                    Vector3 trim = side * Mathf.Min(1f, wide * 0.46f * rad / Mathf.Max(0.01f, half));
+                    Vector3 b = rib - (i == 0 ? trim : side) + up, c = rib + (i == Fronds / 2 ? trim : side) + up;
                     if (j > 0)
                     {
                         w.Both(a0, b0, b, rib); w.Both(a0, rib, c, c0);
@@ -1204,9 +1206,9 @@ namespace StarGyre
             if (Mathf.Abs(Tunnel.Wrap(a - off)) < Half - w) return false;
             for (int i = 0; i < Fronds; i++)
             {
-                if (r.Built && s.Hp[i] <= 0) continue;
+                if (r.Built && s.Hp[i] <= 0 && (Clock + later - s.Cut[i]) * Falls >= 1f) continue;   // still in the way while it falls
                 Hang(i, off, out float at, out float wide);
-                if (Mathf.Abs(Tunnel.Delta(at, a)) < wide * 0.5f + w * 0.8f) return true;
+                if (Mathf.Abs(Tunnel.Delta(at, a)) < wide * 0.68f + w) return true;    // as wide as it is drawn
             }
             return false;
         }

@@ -50,6 +50,17 @@ namespace StarGyre
         /// <summary>The mouth of a gun: 0 left, 1 right.</summary>
         public Vector3 Muzzle(int gun) => transform.TransformPoint(Vector3.Scale(new Vector3(GunX, 1.3f, -GunH), Side(gun)));
 
+        /// <summary>The outline of the hull in the world, a hair inside what is drawn: nose, tail, wing tips, tops of the fins.</summary>
+        public void Outline(Vector3[] at)
+        {
+            at[0] = transform.TransformPoint(0f, 1.85f, -0.03f);
+            at[1] = transform.TransformPoint(0f, -1.25f, 0f);
+            at[2] = transform.TransformPoint(-1.27f, 0.55f, -0.05f);
+            at[3] = transform.TransformPoint(1.27f, 0.55f, -0.05f);
+            at[4] = transform.TransformPoint(-0.6f, -1.12f, -0.55f);
+            at[5] = transform.TransformPoint(0.6f, -1.12f, -0.55f);
+        }
+
         /// <summary>A gun fires: its barrel slams back and the whole ship feels it.</summary>
         public void Recoil(int gun, float weight)
         {
