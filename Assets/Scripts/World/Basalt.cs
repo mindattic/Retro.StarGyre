@@ -742,16 +742,25 @@ namespace StarGyre
                 Distant(t => Color.Lerp(t.Accent, new Color(0.35f, 0.02f, 0f), 0.6f) * 0.7f),
                 Distant(t => Color.Lerp(t.Rock, new Color(0.3f, 0.03f, 0.01f), 0.6f) * 0.5f),
             };
-            Part(melt, "Seams", MeshKit.Prism(24, 1.02f, 0.02f), heat[0], new Vector3(0f, 0f, 0.03f), Vector3.zero, Vector3.one);
             const float size = 0.078f;
             var kits = new MeshKit[heat.Length, 2];
+            var seams = new MeshKit[heat.Length];
             for (int q = -11; q <= 11; q++)
                 for (int r = -18; r <= 18; r++)
                 {
                     Vector2 c = Columns.At(size, q, r);
                     float far = c.magnitude, a = Mathf.Atan2(c.y, c.x);
-                    if (far > 0.985f + 0.03f * Mathf.Sin(a * 5f)) continue;
-                    float cool = 0.9f + far * 2.7f + 0.7f * Mathf.Sin(a * 3f + far * 6f) + 1.4f * (Hash(q, r) - 0.5f);
+                    // No rim: toward the shore the seams cool through red to nothing, and the last cells go out one by one.
+                    float shore = far + 0.05f * Mathf.Sin(a * 5f) + 0.09f * (Hash(q * 7, r * 3) - 0.5f);
+                    if (shore > 1f) continue;
+                    int seam = shore < 0.5f ? 0 : shore < 0.66f ? 1 : shore < 0.78f ? 2 : shore < 0.89f ? 3 : 4;
+                    MeshKit between = seams[seam] ??= new MeshKit();
+                    for (int s = 0; s < 6; s++)
+                    {
+                        float a0 = s * Tunnel.TwoPi / 6f, a1 = (s + 1) * Tunnel.TwoPi / 6f;
+                        between.Tri(new Vector3(c.x, c.y, 0.03f), new Vector3(c.x + Mathf.Cos(a0) * size, c.y + Mathf.Sin(a0) * size, 0.03f), new Vector3(c.x + Mathf.Cos(a1) * size, c.y + Mathf.Sin(a1) * size, 0.03f), Vector3.back);
+                    }
+                    float cool = 0.9f + far * 3.3f + 0.7f * Mathf.Sin(a * 3f + far * 6f) + 1.4f * (Hash(q, r) - 0.5f);
                     int h = Mathf.Clamp(Mathf.FloorToInt(cool), 0, heat.Length - 1), odd = (q * 2 + r) & 1;
                     MeshKit k = kits[h, odd] ??= new MeshKit();
                     Vector3 mid = new Vector3(c.x, c.y, -0.012f);
@@ -764,6 +773,7 @@ namespace StarGyre
             for (int h = 0; h < heat.Length; h++)
                 for (int odd = 0; odd < 2; odd++)
                     if (kits[h, odd] != null) cells.Add(Part(melt, "Cells", kits[h, odd].Build("melt"), heat[h], Vector3.zero, Vector3.zero, Vector3.one));
+            for (int h = 0; h < heat.Length; h++) if (seams[h] != null) Part(melt, "Seams", seams[h].Build("melt-seams"), heat[h], Vector3.zero, Vector3.zero, Vector3.one);
             glare = Node("Glare", Vector3.zero);
             Part(glare, "Glare", Look.HaloCard, glow = Look.Halo(Color.white, 0.5f), Vector3.zero, Vector3.zero, Vector3.one);
         }

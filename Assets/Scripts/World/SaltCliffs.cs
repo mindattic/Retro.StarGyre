@@ -6,12 +6,13 @@ using Random = UnityEngine.Random;
 namespace StarGyre
 {
     /// <summary>
-    /// White salt in a vacuum (RSG-T226, stage 51). Cliffs of cubic salt go up either side in giant undercut steps, every
-    /// crystal turned a little from the next and many hollowed in square terraces as salt grows; tall pillars stand on worn
-    /// feet out on a dead flat pan cracked into polygons, with stars down to the ground. There is no air, so there is no haze:
-    /// far things sink into blue-black, and behind everything lies one hard shadow, away from the small sun that shows through
-    /// the cleft of the Split Pinnacle. Nothing moves but you, until a pillar goes: it falls without a sound, and its dust flies
-    /// out and drops in clean curves, as it does where nothing holds it up.
+    /// Halite in a vacuum (RSG-T226, stage 51). Cubes of clear salt as big as houses stand grown into one another up either
+    /// side, white at the skin and rose or faint blue at the heart, hollowed in square steps as salt grows, every edge a line of
+    /// light. Between them lies a dead flat pan of white polygons with thin pools of brine that hold the sky, and tall pillars
+    /// stand on worn feet. The sky is black to the ground and far things sink into it; one hard sun shows through the cleft of
+    /// the Split Pinnacle. Next to nothing moves: salt dust creeps low over the pan, an edge flashes as you pass, and now and
+    /// then a pillar goes without a sound, its dust thrown out in clean curves.
+    /// <para>Each kind of ground is built by a method of its own: Massif, Flats, Brine, Pillars, Broken.</para>
     /// </summary>
     public sealed class SaltCliffs : Winding
     {
@@ -19,57 +20,56 @@ namespace StarGyre
         static void Register() => Biomes.Add<SaltCliffs>(Scenery.SaltCliffs, new Biome
         {
             Stars = true, FogStart = Clearly, FogEnd = Lost, Natural = Kin.Stone, Beams = Kin.Stone, Room = 12f,
-            Round = new Surrounds.Place { Ground = Surface.Stone, Y = Pan - 0.7f, Rough = 0f, Rise = 0f, Tile = 24f, Tone = 0.34f, Banks = 0 }
+            Round = new Surrounds.Place { Ground = Surface.Sand, Y = Pan - 0.7f, Rough = 0f, Rise = 0f, Tile = 24f, Tone = 0.4f, Banks = 0 }
         });
 
-        const int Sections = 11, Kinds = 5, Standing = 16, Doomed = 4, Dust = 90;
-        const float Long = Span / Sections, Pan = -22f, Near = 14.3f, Clearly = 48f, Lost = 178f, FallAt = 118f, Weight = 3.4f;
+        const int Sections = 11, Kinds = 5, Standing = 16, Doomed = 4, Dust = 90, Veils = 22, Flashes = 34;
+        const float Long = Span / Sections, Pan = -22f, Near = 14.3f, Clearly = 52f, Lost = 195f, FallAt = 118f, Weight = 3.4f;
 
-        Material[] salt;        // as weathered, in shade, rose with something in it, freshly broken
-        Material crust, shade, grain;
+        // What a crystal is painted with: its clear skin, a blue heart or a rose one, its edges, and salt grown too fast to be clear.
+        const int Clean = 0, Blue = 1, Rose = 2, Edge = 3, Milk = 4, Paints = 5;
+        Material[] salt;
+        Material pan, ridge, shade, grain, brine, starlight;
+        readonly List<Item> creeping = new List<Item>(), flashes = new List<Item>();
+        readonly List<float> flashSize = new List<float>();
+        MaterialPropertyBlock block;
+        Color dust;
+        static readonly int BaseId = Shader.PropertyToID("_BaseColor");
 
         sealed class Fall { public Item Pillar, Shadow, Dust; public float Side, Tall, Angle, Speed, Since; }
         readonly List<Fall> doomed = new List<Fall>();
 
         /// <summary>What distance fades to here: the black of the sky with a little blue, not mist.</summary>
-        static Color Deep(Theme t) => Color.Lerp(t.Background, t.Fog, 0.22f);
+        static Color Deep(Theme t) => Color.Lerp(t.Background, t.Fog, 0.3f);
 
         /// <summary>A colour for the landmark; the base class makes up for the stage's own fog, and this for the darker one used here.</summary>
         Material Far(Func<Theme, Color> mix) => Distant(t => mix(t) + (t.Fog - Deep(t)) * Mathf.InverseLerp(Clearly, Lost, FarOff - Tunnel.CameraZ));
 
         protected override void Raise()
         {
+            // Lit well up from within, so that it glows where the light doesn't reach, as clear salt does.
+            var sky = new Color(0.5f, 0.68f, 1f);
             salt = new[]
             {
-                Solid(t => t.Rock * 0.38f, 0.04f, Surface.Stone, 17f),
-                Solid(t => Color.Lerp(t.Rock, t.Fog, 0.45f) * 0.34f, 0.04f, Surface.Stone, 13f),
-                Solid(t => Color.Lerp(t.Rock, t.Accent, 0.5f) * 0.33f, 0.04f, Surface.Stone, 15f),
-                Solid(t => Color.Lerp(t.Rock, t.Fog, 0.15f) * 0.32f, 0.08f, Surface.Ice, 6f),
+                Solid(t => t.Rock * 0.42f, 0.26f, Surface.Ice, 46f),
+                Solid(t => Color.Lerp(t.Rock, sky, 0.5f) * 0.32f, 0.42f, Surface.Ice, 34f),
+                Solid(t => Color.Lerp(t.Rock, t.Accent, 0.62f) * 0.34f, 0.42f, Surface.Ice, 34f),
+                Solid(t => Color.Lerp(t.Rock, Color.white, 0.5f) * 0.74f, 0.55f),
+                Solid(t => t.Rock * 0.36f, 0.24f, Surface.Sand, 26f),
             };
-            crust = Solid(t => Color.Lerp(t.Rock, t.Fog, 0.2f) * 0.32f, 0.04f, Surface.Stone, 9f);
-            shade = Shine(t => Deep(t) * 0.35f);
-            grain = Shine(t => t.Rock * 0.62f);
+            pan = Solid(t => t.Rock * 0.4f, 0.2f, Surface.Sand, 24f);
+            ridge = Solid(t => Color.Lerp(t.Rock, Color.white, 0.35f) * 0.68f, 0.34f);
+            shade = Shine(t => Color.Lerp(Deep(t), sky * 0.2f, 0.35f) * 0.8f);
+            brine = Shine(t => Color.Lerp(Deep(t), sky, 0.16f));
+            starlight = Shine(t => Color.Lerp(t.Rock, Color.white, 0.7f) * 1.1f);
+            grain = Shine(t => t.Rock * 0.75f);
 
-            var cliff = new Mesh[Kinds][];
-            for (int i = 0; i < Kinds; i++) cliff[i] = Cliff(i);
-            Mesh[] pan = { Polygons(0), Polygons(1) };
-            // Never the same on both sides at once: where one wall stands, the other lets the plain in.
-            int[] right = { 0, 1, 2, 4, 0, 3, 1, 4, 2, 0, 3 }, left = { 4, 2, 0, 1, 3, 0, 4, 2, 1, 3, 0 };
-            for (int i = 0; i < Sections; i++)
-            {
-                float z = Back + (i + 0.5f) * Long;
-                for (int s = 0; s < 2; s++)
-                {
-                    Transform t = Dressed("Salt Cliff", cliff[(s == 0 ? right : left)[i]]);
-                    t.localRotation = Quaternion.Euler(0f, s * 180f, 0f);
-                    Aim(Stream(t, new Vector3(0f, 0f, z)));
-                }
-                Transform p = Node("Salt Pan", Vector3.zero);
-                Part(p, "Salt Pan", pan[i % 2], crust, Vector3.zero, Vector3.zero, Vector3.one);
-                Stream(p, new Vector3(0f, Pan, z));
-            }
+            Massifs();
+            Flats();
+            Brine();
             Pillars();
             Broken();
+            Creeping();
             Pinnacle();
         }
 
@@ -84,21 +84,23 @@ namespace StarGyre
 
         sealed class Growth
         {
-            public readonly Sculpt[] Of = { new Sculpt(), new Sculpt(), new Sculpt(), new Sculpt() };
-            public Mesh[] Done(string name) => new[] { Of[0].Done(name), Of[1].Done(name), Of[2].Done(name), Of[3].Done(name) };
+            public readonly Sculpt[] Of = { new Sculpt(), new Sculpt(), new Sculpt(), new Sculpt(), new Sculpt() };
+            public Mesh[] Done(string name) { var m = new Mesh[Paints]; for (int i = 0; i < Paints; i++) m[i] = Of[i].Done(name); return m; }
         }
 
         static readonly Vector3[] Ways = { Vector3.left, Vector3.back, Vector3.up, Vector3.right, Vector3.forward, Vector3.down };
 
         /// <summary>
-        /// One crystal of salt: a block with its edges worn off. hopper picks faces, by bit in the order of Ways, that grew faster
-        /// at their edges than in the middle and so go in by square steps, the way salt does.
+        /// One crystal: a block whose edges catch the light, its faces clear round the rim and coloured at the heart. hopper picks
+        /// faces, by bit in the order of Ways, that grew faster at their edges than in the middle and so go in by square steps, the
+        /// way salt does. A plain one is for small crystals and far ones.
         /// </summary>
-        static void Crystal(Sculpt on, Sculpt within, Vector3 c, Vector3 size, Quaternion q, int hopper)
+        static void Crystal(Growth g, Vector3 c, Vector3 size, Quaternion q, int hopper, int heart, bool plain = false)
         {
             Vector3 h = size * 0.5f;
-            bool small = Mathf.Max(size.x, Mathf.Max(size.y, size.z)) < 1.3f;      // too small for its edges to show
-            float worn = small ? 0f : Mathf.Min(h.x, Mathf.Min(h.y, h.z)) * 0.11f;
+            float least = Mathf.Min(h.x, Mathf.Min(h.y, h.z)), worn = least * (plain ? 0.1f : 0.055f);
+            bool small = least < 0.65f;
+            if (small) worn = 0f;
             Vector3 P(float x, float y, float z) => c + q * new Vector3(x, y, z);
             for (int f = 0; f < 6; f++)
             {
@@ -106,25 +108,29 @@ namespace StarGyre
                 float hn = Mathf.Abs(Vector3.Dot(n, h)), ha = Mathf.Abs(Vector3.Dot(a, h)) - worn, hb = Mathf.Abs(Vector3.Dot(b, h)) - worn;
                 Vector3 At(float u, float v, float deep) => c + q * (n * (hn - deep) + a * (u * ha) + b * (v * hb));
                 Vector3 outward = q * n;
-                if ((hopper >> f & 1) == 0) { on.Face(At(-1f, -1f, 0f), At(1f, -1f, 0f), At(1f, 1f, 0f), At(-1f, 1f, 0f), outward); continue; }
-                const int steps = 3;
-                float wide = 1f, deep = 0f, drop = Mathf.Min(ha, hb) * 0.13f;
-                for (int s = 0; s < steps; s++)
+                void Whole(int on, float w, float deep) => g.Of[on].Face(At(-w, -w, deep), At(w, -w, deep), At(w, w, deep), At(-w, w, deep), outward);
+                if (plain) { Whole(heart, 1f, 0f); continue; }
+                bool steps = (hopper >> f & 1) != 0;
+                float wide = 1f, deepAt = 0f, drop = Mathf.Min(ha, hb) * 0.12f;
+                for (int s = 0; s < (steps ? 4 : 1); s++)
                 {
-                    float next = wide - (s == 0 ? 0.2f : 0.25f);
+                    float next = wide - (s == 0 ? 0.16f : 0.17f);
                     for (int e = 0; e < 4; e++)
                     {
-                        // The four sides of this step's tread, and the riser down to the next.
+                        // The four sides of this step's tread, and the riser down to the next, which shines like any other edge.
                         Vector2 p = Corner(e), r = Corner(e + 1), mid = (p + r) * 0.5f;
-                        on.Face(At(p.x * wide, p.y * wide, deep), At(r.x * wide, r.y * wide, deep), At(r.x * next, r.y * next, deep), At(p.x * next, p.y * next, deep), outward);
-                        within.Face(At(p.x * next, p.y * next, deep), At(r.x * next, r.y * next, deep), At(r.x * next, r.y * next, deep + drop), At(p.x * next, p.y * next, deep + drop), q * -(a * mid.x + b * mid.y));
+                        g.Of[s < 2 ? Clean : heart].Face(At(p.x * wide, p.y * wide, deepAt), At(r.x * wide, r.y * wide, deepAt), At(r.x * next, r.y * next, deepAt), At(p.x * next, p.y * next, deepAt), outward);
+                        if (steps) g.Of[e % 2 == 0 ? Edge : Clean].Face(At(p.x * next, p.y * next, deepAt), At(r.x * next, r.y * next, deepAt), At(r.x * next, r.y * next, deepAt + drop), At(p.x * next, p.y * next, deepAt + drop), q * -(a * mid.x + b * mid.y));
                     }
-                    wide = next; deep += drop;
+                    wide = next;
+                    if (steps) deepAt += drop;
                 }
-                on.Face(At(-wide, -wide, deep), At(wide, -wide, deep), At(wide, wide, deep), At(-wide, wide, deep), outward);
+                Whole(heart, wide, deepAt);
             }
             if (small) return;
-            // The worn edges, and the corners where three of them meet.
+            // The edges, and the corners where three of them meet.
+            Sculpt bright = g.Of[Edge];
+            float ix = h.x - worn, iy = h.y - worn, iz = h.z - worn;
             for (int x = -1; x <= 1; x++)
                 for (int y = -1; y <= 1; y++)
                     for (int z = -1; z <= 1; z++)
@@ -132,11 +138,10 @@ namespace StarGyre
                         int zero = (x == 0 ? 1 : 0) + (y == 0 ? 1 : 0) + (z == 0 ? 1 : 0);
                         if (zero > 1) continue;
                         Vector3 o = q * new Vector3(x, y, z);
-                        float ix = h.x - worn, iy = h.y - worn, iz = h.z - worn;
-                        if (zero == 0) { Vector3 p = P(x * h.x, y * iy, z * iz), r = P(x * ix, y * h.y, z * iz), s = P(x * ix, y * iy, z * h.z); on.Face(p, r, s, s, o); }
-                        else if (x == 0) on.Face(P(-ix, y * h.y, z * iz), P(ix, y * h.y, z * iz), P(ix, y * iy, z * h.z), P(-ix, y * iy, z * h.z), o);
-                        else if (y == 0) on.Face(P(x * h.x, -iy, z * iz), P(x * h.x, iy, z * iz), P(x * ix, iy, z * h.z), P(x * ix, -iy, z * h.z), o);
-                        else on.Face(P(x * h.x, y * iy, -iz), P(x * h.x, y * iy, iz), P(x * ix, y * h.y, iz), P(x * ix, y * h.y, -iz), o);
+                        if (zero == 0) { Vector3 p = P(x * h.x, y * iy, z * iz), r = P(x * ix, y * h.y, z * iz), s = P(x * ix, y * iy, z * h.z); bright.Face(p, r, s, s, o); }
+                        else if (x == 0) bright.Face(P(-ix, y * h.y, z * iz), P(ix, y * h.y, z * iz), P(ix, y * iy, z * h.z), P(-ix, y * iy, z * h.z), o);
+                        else if (y == 0) bright.Face(P(x * h.x, -iy, z * iz), P(x * h.x, iy, z * iz), P(x * ix, iy, z * h.z), P(x * ix, -iy, z * h.z), o);
+                        else bright.Face(P(x * h.x, y * iy, -iz), P(x * h.x, y * iy, iz), P(x * ix, y * h.y, iz), P(x * ix, y * h.y, -iz), o);
                     }
         }
         static Vector2 Corner(int e) => (e & 3) switch { 0 => new Vector2(-1f, -1f), 1 => new Vector2(1f, -1f), 2 => new Vector2(1f, 1f), _ => new Vector2(-1f, 1f) };
@@ -144,116 +149,206 @@ namespace StarGyre
         /// <summary>How far a turned block reaches to either side of its middle.</summary>
         static float Reach(Vector3 size, Quaternion q) => (Mathf.Abs((q * Vector3.right).x) * size.x + Mathf.Abs((q * Vector3.up).x) * size.y + Mathf.Abs((q * Vector3.forward).x) * size.z) * 0.5f;
 
-        /// <summary>A knot of small crystals grown into one another at any angle.</summary>
-        static void Knot(Growth g, Vector3 at, float size, int n, int seed)
+        static int Heart(float pick) => pick < 0.4f ? Clean : pick < 0.68f ? Blue : pick < 0.88f ? Rose : Milk;
+
+        /// <summary>A great cube with lesser ones grown out of its corners and edges, most of them true to it and one or two not.</summary>
+        static void Cluster(Growth g, Vector3 at, Vector3 size, Quaternion q, int lesser, int seed, float least)
+        {
+            int hopper = (Hash(seed, 1) < 0.5f ? 0b000001 : 0) | (Hash(seed, 2) < 0.5f ? 0b000010 : 0) | (Hash(seed, 3) < 0.4f ? 0b000100 : 0) | (Hash(seed, 4) < 0.4f ? 0b010000 : 0);
+            Crystal(g, at, size, q, hopper, Heart(Hash(seed, 5)));
+            for (int i = 0; i < lesser; i++)
+            {
+                float k = 0.24f + 0.34f * Hash(seed, i + 6);
+                var way = new Vector3(Hash(seed + 1, i) < 0.75f ? -0.5f : 0.5f, Hash(seed + 2, i) - 0.42f, Hash(seed + 3, i) < 0.6f ? -0.5f : 0.5f);
+                Vector3 c = at + q * Vector3.Scale(way, size) * 0.96f, s = Vector3.one * (Mathf.Min(size.x, Mathf.Min(size.y, size.z)) * k);
+                Quaternion turn = Hash(seed + 4, i) < 0.7f ? q : q * Quaternion.Euler(35f, 45f * Hash(seed, i + 20), 20f);
+                c.x = Mathf.Max(c.x, least + Reach(s, turn));
+                Crystal(g, c, s, turn, 0b000001, Heart(Hash(seed + 5, i)), s.x < 4.2f);
+            }
+        }
+
+        /// <summary>A crust of small crystals on a ledge or round a foot.</summary>
+        static void Druse(Growth g, Vector3 at, float size, int n, int seed, float least = -999f)
         {
             for (int i = 0; i < n; i++)
             {
                 float a = Hash(i, seed) * Tunnel.TwoPi, w = size * (0.35f + 0.65f * Hash(i, seed + 3));
-                Vector3 c = at + new Vector3(Mathf.Cos(a), 0.25f, Mathf.Sin(a)) * (size * 0.7f * Hash(i, seed + 5));
-                Crystal(g.Of[i % 3 == 0 ? 2 : 0], g.Of[1], c, new Vector3(w, w * (0.8f + 0.5f * Hash(i, seed + 7)), w), Quaternion.Euler(Hash(i, seed + 9) * 50f - 25f, Hash(i, seed + 11) * 90f, Hash(i, seed + 13) * 50f - 25f), w > size * 0.7f ? 0b000111 : 0);
+                Vector3 c = at + new Vector3(Mathf.Cos(a), 0.2f, Mathf.Sin(a)) * (size * 0.9f * Hash(i, seed + 5));
+                Quaternion q = Quaternion.Euler(Hash(i, seed + 9) * 60f - 30f, Hash(i, seed + 11) * 90f, Hash(i, seed + 13) * 60f - 30f);
+                c.x = Mathf.Max(c.x, least + Reach(Vector3.one * w, q));
+                Crystal(g, c, Vector3.one * w, q, 0, Heart(Hash(i, seed + 7)), true);
             }
         }
 
-        // ---------------------------------------------------------------- the cliffs
+        // ---------------------------------------------------------------- the great crystals either side
 
-        // For each course of the wall, from the pan up: how tall it is, and how far back from the narrowest place its face stands.
-        static readonly float[] Course = { 6.5f, 8f, 7.5f, 9f, 8f, 9f };
+        void Massifs()
+        {
+            var made = new Mesh[Kinds][];
+            for (int i = 0; i < Kinds; i++) made[i] = Massif(i);
+            // Never the same on both sides at once: where one wall stands, the other lets the plain in.
+            int[] right = { 0, 1, 2, 4, 0, 3, 1, 4, 2, 0, 3 }, left = { 4, 2, 0, 1, 3, 0, 4, 2, 1, 3, 0 };
+            for (int i = 0; i < Sections; i++)
+                for (int s = 0; s < 2; s++)
+                {
+                    Transform t = Dressed("Salt Crystals", made[(s == 0 ? right : left)[i]]);
+                    t.localRotation = Quaternion.Euler(0f, s * 180f, 0f);
+                    Aim(Stream(t, new Vector3(0f, 0f, Back + (i + 0.5f) * Long)));
+                }
+        }
+
+        // For each kind, from the pan up: how far back from the narrowest place each tier of cubes stands.
         static readonly float[][] Set =
         {
-            new[] { 5.5f, 1f, 0f, 4.5f, 9f, 15f },          // the great steps
-            new[] { 7f, 3f, 1.2f, 0f, 1.6f, 7f },           // sheer, and leaning out higher up
-            new[] { 4f, 3f, 9f, 16f },                      // worn down to a bench
-            new[] { 3f, 0.4f, 6f, 6.6f, 14f, 15f },         // two high walls with a broad ledge between
-            new[] { 9f },                                   // nothing but its footings: the plain
+            new[] { 1.5f, 0f, 5f, 11f, 18f },       // great steps
+            new[] { 2f, 0.6f, 0f, 2f, 6f },         // sheer, of cubes standing on their corners
+            new[] { 0.5f, 5f, 14f },                // worn down to a bench
+            new[] { 0f, 1f, 8f, 9f, 17f },          // two high walls with a broad ledge between
+            new float[0],                           // seedlings on the open pan
         };
 
-        /// <summary>A stretch of the right-hand cliff.</summary>
-        static Mesh[] Cliff(int kind)
+        /// <summary>A stretch of the right-hand wall.</summary>
+        static Mesh[] Massif(int kind)
         {
             var g = new Growth();
-            float[] set = Set[kind];
             const float half = Long * 0.5f;
-            float y = Pan - 0.5f;
+            float[] set = Set[kind];
             for (int c = 0; c < set.Length; c++)
             {
-                float z = -half - 0.6f;
-                for (int i = 0; z < half; i++)
+                float y = Pan - 2f + c * 7.6f;
+                // Cloudy salt fills in behind, wherever a gap between cubes would show the sky.
+                g.Of[Milk].Box(new Vector3(Near + set[c] + 14.5f, y + 2.6f, 0f), new Vector3(14f, 9.5f, Long + 0.6f));
+                // The cubes of a tier overlap, stand at all heights and never line up into courses.
+                for (int i = 0; i < 4; i++)
                 {
-                    int seed = kind * 31 + c * 7;
-                    float wide = 4f + 4.5f * Hash(i, seed);
-                    if (z + wide > half - 2.5f) wide = half + 0.6f - z;
-                    float tall = Course[c] + 0.8f + 2.2f * Hash(i, seed + 1), deep = kind == 4 ? 6f + 5f * Hash(i, seed + 2) : 9f + 5f * Hash(i, seed + 2);
-                    if (kind == 4) tall *= 0.35f + 0.6f * Hash(i, seed + 5);
-                    float back = set[c] + 2.6f * Hash(i, seed + 3) * (c < 2 ? 0.7f : 1f);
-                    Quaternion q = Quaternion.Euler(3f * Hash(i, seed + 4) - 1.5f, 13f * Hash(i, seed + 6) - 6.5f, 5f * Hash(i, seed + 8) - 2.5f);
-                    var size = new Vector3(deep, tall, wide + 0.5f);
-                    var at = new Vector3(Near + back + Reach(size, q), y + tall * 0.5f, z + wide * 0.5f);
-                    float pick = Hash(i * 3, seed + 9);
-                    int m = c == 0 && kind != 4 ? 1 : pick < 0.2f ? 2 : pick < 0.42f ? 1 : 0;       // the undercut feet lie in shade
-                    int hopper = (Hash(i, seed + 10) < 0.42f ? 0b000001 : 0) | (Hash(i, seed + 12) < 0.35f ? 0b000010 : 0) | (Hash(i, seed + 14) < 0.3f ? 0b000100 : 0);
-                    Crystal(g.Of[m], g.Of[1], at, size, q, hopper);
-                    // A slab standing half off the face, the wall behind it newly broken.
-                    if (kind != 4 && Hash(i, seed + 15) < 0.2f)
-                    {
-                        var thin = new Vector3(0.7f, tall * 0.8f, wide * 0.7f);
-                        Quaternion lean = Quaternion.Euler(0f, 0f, -7f) * q;
-                        Crystal(g.Of[3], g.Of[1], new Vector3(Mathf.Max(Near + Reach(thin, lean), at.x - Reach(size, q) - 0.7f), at.y - 0.6f, at.z), thin, lean, 0);
-                    }
-                    // Small crystals along the ledge this block makes.
-                    if (Hash(i, seed + 16) < 0.6f)
-                    {
-                        float w = 0.9f + 1.5f * Hash(i, seed + 17);
-                        Knot(g, new Vector3(Near + back + 1.8f * w, y + tall, z + wide * Hash(i, seed + 18)), w, 4, seed + i);
-                    }
-                    z += wide;
+                    int seed = kind * 101 + c * 17 + i;
+                    float w = Mathf.Lerp(9.5f, 6.5f, c / 5f) * (0.72f + 0.62f * Hash(seed, 31));
+                    var size = new Vector3(w * 1.15f, w * (0.8f + 0.55f * Hash(seed, 32)), w);
+                    Quaternion q = kind == 1 || Hash(seed, 33) < 0.24f
+                        ? Quaternion.Euler(24f + 22f * Hash(seed, 34), 45f * Hash(seed, 35), 30f * Hash(seed, 36) - 15f)
+                        : Quaternion.Euler(12f * Hash(seed, 34) - 6f, 26f * Hash(seed, 35) - 13f, 14f * Hash(seed, 36) - 7f);
+                    float z = -half + (i + 0.5f) * Long / 4f + 3f * (Hash(seed, 37) - 0.5f);
+                    var at = new Vector3(Near + set[c] + 2.8f * Hash(seed, 38) + Reach(size, q), y + w * 0.5f + 3.6f * (Hash(seed, 39) - 0.4f), z);
+                    Cluster(g, at, size, q, 1 + (int)(2.6f * Hash(seed, 40)), seed, Near);
+                    if (Hash(seed, 41) < 0.55f) Druse(g, new Vector3(at.x - w * 0.15f, at.y + size.y * 0.5f, z), 1.6f, 4, seed + 50, Near);
                 }
-                y += Course[c];
             }
-            // What has come off it already, at the foot.
-            for (int i = 0; i < 7; i++) Knot(g, new Vector3(Near + 1.5f + 5f * Hash(i, kind + 70), Pan + 0.4f, -half + (i + 0.5f) * Long / 7f), 1f + 1.8f * Hash(i, kind + 71), 3, kind * 11 + i);
-            // The country behind: flat-topped, in huge blocks.
-            if (kind != 4 && kind != 2)
+            for (int i = 0; i < 7; i++) Druse(g, new Vector3(Near + 0.8f + 4f * Hash(i, kind + 70), Pan + 0.3f, -half + (i + 0.5f) * Long / 7f), 1.2f + 1.4f * Hash(i, kind + 71), 4, kind * 11 + i, Near - 0.3f);
+            if (set.Length == 0)
+                for (int i = 0; i < 6; i++)
+                {
+                    float w = 2f + 3.4f * Hash(i, 75);
+                    Quaternion q = Quaternion.Euler(50f * Hash(i, 76) - 10f, 90f * Hash(i, 77), 40f * Hash(i, 78) - 20f);
+                    Cluster(g, new Vector3(Near + Reach(Vector3.one * w, q) + 15f * Hash(i, 79), Pan + w * 0.28f, -half + (i + 0.5f) * Long / 6f), Vector3.one * w, q, 3, 900 + i, Near);
+                }
+            // Behind, the largest of all, leaning every way against the sky.
+            if (set.Length > 3)
                 for (int i = 0; i < 2; i++)
                 {
-                    var size = new Vector3(20f, 44f + 16f * Hash(i, kind + 80), 11.5f);
-                    Crystal(g.Of[i], g.Of[1], new Vector3(Near + 33f + 7f * Hash(i, kind + 81), Pan + size.y * 0.5f, (i - 0.5f) * 10f), size, Quaternion.Euler(0f, 8f * Hash(i, kind + 82) - 4f, 0f), 0b000011);
+                    float w = 21f + 8f * Hash(i, kind + 80);
+                    Cluster(g, new Vector3(Near + 36f + 9f * Hash(i, kind + 81), Pan + w * (0.75f + 0.4f * Hash(i, kind + 82)), (i - 0.5f) * 10f), new Vector3(w, w * 1.25f, w), Quaternion.Euler(30f * Hash(i, kind + 83) - 6f, 45f * Hash(i, kind + 84), 26f * Hash(i, kind + 85) - 13f), 2, kind * 7 + i + 700, Near);
                 }
-            return g.Done("salt-cliff");
+            return g.Done("salt-crystals");
         }
 
-        /// <summary>The pan: salt dried into polygons, each with its rim pushed up where it met the next, and black cracks between.</summary>
-        static Mesh Polygons(int kind)
+        // ---------------------------------------------------------------- the flats
+
+        /// <summary>The pan: white salt dried into great polygons, a bright ridge pushed up where each meets the next.</summary>
+        void Flats()
         {
-            const int rows = 4, across = 17;
-            const float deep = Long / rows, wide = deep * 1.04f;
-            var k = new MeshKit();
-            // Corners of a honeycomb, each moved a little; the same ones again a section on, so the sections meet.
-            Vector3 Corner(int q, int r, int c)
+            const int kinds = 3;
+            var flat = new Mesh[kinds];
+            var edge = new Mesh[kinds];
+            for (int i = 0; i < kinds; i++) Polygons(i, out flat[i], out edge[i]);
+            for (int i = 0; i < Sections; i++)
             {
-                float a = (c + 0.5f) * Tunnel.TwoPi / 6f, x = (q + (r & 1) * 0.5f) * wide + Mathf.Cos(a) * wide * 0.577f, z = (r + 0.5f + Mathf.Sin(a) * 2f / 3f) * deep;
-                int ix = Mathf.RoundToInt(x * 4f), iz = Mathf.RoundToInt(Mathf.Repeat(z + 0.1f, Long) * 4f);
-                bool edge = z < 0.6f * deep || z > Long - 0.6f * deep;
-                int seed = edge ? 0 : kind * 17;
-                return new Vector3(x + (Hash(ix, iz + seed) - 0.5f) * 1.7f, 0f, z - Long * 0.5f + (edge ? 0f : (Hash(iz, ix + seed) - 0.5f) * 1.3f));
+                Transform t = Node("Salt Pan", Vector3.zero);
+                Part(t, "Salt Pan", flat[i % kinds], pan, Vector3.zero, Vector3.zero, Vector3.one);
+                Part(t, "Ridges", edge[i % kinds], ridge, Vector3.zero, Vector3.zero, Vector3.one);
+                Stream(t, new Vector3(0f, Pan, Back + (i + 0.5f) * Long));
+            }
+        }
+
+        static void Polygons(int kind, out Mesh flat, out Mesh edge)
+        {
+            const int rows = 2, across = 9;
+            const float deep = Long / rows, wide = deep * 1.1f;
+            MeshKit k = new MeshKit(), up = new MeshKit();
+            // Corners of a honeycomb, each moved a little; the same ones again a section on, so the sections meet.
+            Vector3 At(int q, int r, int c)
+            {
+                float a = (c + 0.5f) * Tunnel.TwoPi / 6f, x = (q + (r & 1) * 0.5f) * wide + Mathf.Cos(a) * wide * 0.57735f, z = (r + 0.5f + Mathf.Sin(a) * 2f / 3f) * deep;
+                int ix = Mathf.RoundToInt(x * 2f / wide), iz = Mathf.RoundToInt(Mathf.Repeat(z / deep + 0.01f, rows) * 6f);
+                bool ends = z < 0.3f * deep || z > Long - 0.3f * deep;
+                int seed = ends ? 0 : 7 + kind * 17;
+                return new Vector3(x + (Hash(ix, iz + seed) - 0.5f) * 3.6f, 0f, z - Long * 0.5f + (ends ? 0f : (Hash(iz, ix + seed) - 0.5f) * 2.8f));
             }
             for (int r = 0; r < rows; r++)
                 for (int q = -across; q <= across; q++)
                 {
                     Vector3 mid = Vector3.zero;
                     var p = new Vector3[6];
-                    for (int c = 0; c < 6; c++) { p[c] = Corner(q, r, c); mid += p[c] / 6f; }
-                    float tilt = 0.12f * Hash(q, r * 3 + kind);
+                    for (int c = 0; c < 6; c++) { p[c] = At(q, r, c); mid += p[c] / 6f; }
                     for (int c = 0; c < 6; c++)
                     {
-                        Vector3 a = p[c], b = p[(c + 1) % 6];
-                        Vector3 In(Vector3 v, float u, float y) => Vector3.Lerp(mid, v, u) + Vector3.up * y;
-                        k.Tri(mid + Vector3.up * tilt, In(a, 0.8f, 0f), In(b, 0.8f, 0f), Vector3.up);
-                        k.Quad(In(a, 0.8f, 0f), In(b, 0.8f, 0f), In(b, 0.92f, 0.26f), In(a, 0.92f, 0.26f), Vector3.up);
-                        k.Quad(In(a, 0.92f, 0.26f), In(b, 0.92f, 0.26f), In(b, 0.96f, -0.6f), In(a, 0.96f, -0.6f), (a + b) * 0.5f - mid + Vector3.up);
+                        // Two pieces to a side, so the ridge can wander off the straight.
+                        Vector3 a = p[c], b = p[(c + 1) % 6], m = (a + b) * 0.5f;
+                        foreach ((Vector3 e, Vector3 f) in new[] { (a, m), (m, b) })
+                        {
+                            Vector3 In(Vector3 v, float u, float y) => Vector3.Lerp(mid, v, u) + Vector3.up * y;
+                            float j = e == a ? 0.9f : 0.86f, l = f == b ? 0.9f : 0.86f;
+                            k.Tri(mid, In(e, j, 0.02f), In(f, l, 0.02f), Vector3.up);
+                            up.Quad(In(e, j, 0.02f), In(f, l, 0.02f), In(f, 0.965f, 0.34f), In(e, 0.965f, 0.34f), Vector3.up);
+                            up.Quad(In(e, 0.965f, 0.34f), In(f, 0.965f, 0.34f), In(f, 0.985f, -0.7f), In(e, 0.985f, -0.7f), m - mid + Vector3.up);
+                        }
                     }
                 }
-            return k.Build("salt-pan");
+            flat = k.Build("salt-pan");
+            edge = up.Build("salt-ridges");
+        }
+
+        /// <summary>Brine: thin still pools with a curb of crystals, dark as the sky they hold, its stars in them and the sun's long track.</summary>
+        void Brine()
+        {
+            for (int kind = 0; kind < 3; kind++)
+            {
+                MeshKit water = new MeshKit(), curb = new MeshKit(), light = new MeshKit();
+                const int n = 26;
+                Vector3 P(int i, float u, float y)
+                {
+                    float a = i % n * Tunnel.TwoPi / n, w = 6.5f + 1.5f * Mathf.Sin(a * 2f + kind) + 0.9f * Mathf.Sin(a * 5f + kind * 2f) + 0.4f * Mathf.Sin(a * 9f);
+                    return new Vector3(Mathf.Cos(a) * w * 1.25f * u, y, Mathf.Sin(a) * w * u);
+                }
+                for (int i = 0; i < n; i++)
+                {
+                    water.Tri(Vector3.up * 0.4f, P(i, 1f, 0.4f), P(i + 1, 1f, 0.4f), Vector3.up);
+                    float h0 = 0.62f + 0.2f * Hash(i, kind), h1 = 0.62f + 0.2f * Hash((i + 1) % n, kind);
+                    curb.Quad(P(i, 0.97f, 0.38f), P(i + 1, 0.97f, 0.38f), P(i + 1, 1.06f, h1), P(i, 1.06f, h0), Vector3.up);
+                    curb.Quad(P(i, 1.06f, h0), P(i + 1, 1.06f, h1), P(i + 1, 1.22f, 0f), P(i, 1.22f, 0f), Vector3.up);
+                }
+                for (int i = 0; i < 26; i++)
+                {
+                    float w = 0.025f + 0.05f * Hash(i, kind + 5);
+                    Vector3 at = P((int)(Hash(i, kind + 3) * n), Mathf.Sqrt(Hash(i, kind + 4)) * 0.92f, 0.42f);
+                    light.Quad(at + new Vector3(-w, 0f, 0f), at + new Vector3(0f, 0f, -w * 3f), at + new Vector3(w, 0f, 0f), at + new Vector3(0f, 0f, w * 3f), Vector3.up);
+                }
+                for (int i = 0; i < 13; i++)
+                {
+                    // The sun in it, broken by the faintest swell.
+                    float z = -5f + i * 0.78f, w = (0.75f - 0.05f * Mathf.Abs(i - 6)) * (0.55f + 0.6f * Hash(i, kind + 8)), x = 0.4f * (Hash(i, kind + 9) - 0.5f);
+                    light.Quad(new Vector3(x - w, 0.42f, z), new Vector3(x, 0.42f, z - 0.13f), new Vector3(x + w, 0.42f, z), new Vector3(x, 0.42f, z + 0.13f), Vector3.up);
+                }
+                Mesh pool = water.Build("brine"), rim = curb.Build("brine-curb"), stars = light.Build("brine-light");
+                for (int i = 0; i < 3; i++)
+                {
+                    int j = i * 3 + kind;
+                    Transform t = Node("Brine Pool", Vector3.zero);
+                    Part(t, "Brine", pool, brine, Vector3.zero, Vector3.zero, Vector3.one);
+                    Part(t, "Curb", rim, ridge, Vector3.zero, Vector3.zero, Vector3.one);
+                    Part(t, "Light", stars, starlight, Vector3.zero, Vector3.zero, Vector3.one);
+                    Stream(t, new Vector3(j % 3 == 2 ? (j % 2 * 2 - 1) * 30f : 7f * Mathf.Sin(j * 2.2f), Pan, Back + (j + 0.5f) * Span / 9f));
+                }
+            }
         }
 
         // ---------------------------------------------------------------- pillars
@@ -263,23 +358,21 @@ namespace StarGyre
         {
             var g = new Growth();
             float y = -0.4f, turn = 0f, x = 0f, z = 0f;
-            for (int i = 0; i < 5; i++) Knot(g, new Vector3(Mathf.Cos(i * 1.3f) * 2f, 0.3f, Mathf.Sin(i * 1.3f) * 2f), 1.3f, 3, kind * 5 + i);
-            // The waist: fresh salt, cracked through, that the rest stands on.
-            for (int i = 0; i < 3; i++) Crystal(g.Of[3], g.Of[1], new Vector3(0.7f * Mathf.Cos(i * 2.1f), 1.4f, 0.7f * Mathf.Sin(i * 2.1f)), new Vector3(1.7f, 4f, 1.7f), Quaternion.Euler(4f * i - 4f, i * 37f, 3f - 3f * i), 0);
+            Druse(g, new Vector3(0f, 0.3f, 0f), 2.2f, 9, kind * 5);
+            // The waist: clear salt, cracked through, that the rest stands on.
+            for (int i = 0; i < 3; i++) Crystal(g, new Vector3(0.7f * Mathf.Cos(i * 2.1f), 1.4f, 0.7f * Mathf.Sin(i * 2.1f)), new Vector3(1.7f, 4f, 1.7f), Quaternion.Euler(4f * i - 4f, i * 37f, 3f - 3f * i), 0, i == 1 ? Rose : Blue);
             y += 3f;
             int n = 5 + kind;
             for (int i = 0; i < n; i++)
             {
-                float u = i / (n - 1f), wide = (3.2f + 2.4f * Mathf.Sin(Mathf.Sqrt(u) * 2.6f)) * (0.9f + 0.3f * Hash(i, kind + 20)), h = 3.6f + 2.6f * Hash(i, kind + 21);
-                turn += 26f * Hash(i, kind + 22) - 13f;
+                float u = i / (n - 1f), wide = (3.1f + 2.2f * Mathf.Sin(Mathf.Sqrt(u) * 2.6f)) * (0.85f + 0.3f * Hash(i, kind + 20)), h = 3.6f + 2.6f * Hash(i, kind + 21);
+                turn += 40f * Hash(i, kind + 22) - 20f;
                 x += 1.1f * (Hash(i, kind + 23) - 0.5f); z += 1.1f * (Hash(i, kind + 24) - 0.5f);
-                Quaternion q = Quaternion.Euler(3f * Hash(i, kind + 25) - 1.5f, turn, 3f * Hash(i, kind + 26) - 1.5f);
-                Crystal(g.Of[i % 4 == 2 ? 2 : i % 3 == 1 ? 1 : 0], g.Of[1], new Vector3(x, y + h * 0.5f, z), new Vector3(wide, h + 0.3f, wide * (0.8f + 0.35f * Hash(i, kind + 27))), q, (int)(Hash(i, kind + 28) * 7.9f));
-                // A smaller cube grown out of its side.
-                if (i % 2 == 0) Crystal(g.Of[0], g.Of[1], new Vector3(x, y + h * 0.4f, z) + q * new Vector3(wide * 0.5f, 0f, wide * (Hash(i, kind + 29) - 0.5f)), Vector3.one * wide * 0.42f, q * Quaternion.Euler(12f, 20f, 8f), 0b000110);
+                Quaternion q = Quaternion.Euler(18f * Hash(i, kind + 25) - 9f, turn, 18f * Hash(i, kind + 26) - 9f);
+                Cluster(g, new Vector3(x, y + h * 0.5f, z), new Vector3(wide, h + 1.6f, wide * (0.8f + 0.3f * Hash(i, kind + 27))), q, 2, kind * 40 + i + 300, -999f);
                 y += h;
             }
-            Knot(g, new Vector3(x, y, z), 1.8f, 5, kind + 90);
+            Druse(g, new Vector3(x, y + 0.4f, z), 1.8f, 6, kind + 90);
             tall = y;
             return g.Done("salt-pillar");
         }
@@ -315,7 +408,7 @@ namespace StarGyre
                 Transform t = Node("Salt Pillar", Vector3.zero), p = Dressed("Salt Pillar", made[m]);
                 p.SetParent(t, false);
                 p.localRotation = Quaternion.Euler(0f, i * 77f, 0f);
-                Part(t, "Shadow", cast[m], shade, new Vector3(0f, 0.34f, 0f), new Vector3(0f, s * 5f, 0f), Vector3.one);
+                Part(t, "Shadow", cast[m], shade, new Vector3(0f, 0.46f, 0f), new Vector3(0f, s * 5f, 0f), Vector3.one);
                 t.localScale = Vector3.one * grown;
                 // Two stand in each gap in the cliffs, clear of the ring; the rest go off across the plain.
                 Vector2 gap = Gaps[i / 2 % Gaps.Length];
@@ -340,7 +433,7 @@ namespace StarGyre
                 var f = new Fall { Side = side, Tall = tall[m] };
                 f.Pillar = Stream(Dressed("Falling Pillar", made[m]), at);
                 Transform dark = Node("Shadow", Vector3.zero);
-                Part(dark, "Shadow", cast[m], shade, new Vector3(0f, 0.34f, 0f), Vector3.zero, Vector3.one);
+                Part(dark, "Shadow", cast[m], shade, new Vector3(0f, 0.46f, 0f), Vector3.zero, Vector3.one);
                 f.Shadow = Stream(dark, at);
                 f.Dust = Stream("Salt Dust", spray, grain, at, Vector3.zero, Vector3.zero);
                 f.Pillar.Restless = f.Shadow.Restless = true;           // it comes round again standing
@@ -357,9 +450,9 @@ namespace StarGyre
                 for (int i = 0; i < 7; i++)
                 {
                     float w = 3.6f + 1.6f * Hash(i, kind + 50);
-                    Crystal(g.Of[i % 3 == 1 ? 2 : i % 3 == 2 ? 1 : 0], g.Of[3], new Vector3(i * 5.2f, w * 0.42f, 2.4f * Mathf.Sin(i * 1.9f + kind)), new Vector3(3.4f + 1.4f * Hash(i, kind + 51), w, w),
-                        Quaternion.Euler(24f * Hash(i, kind + 52), 34f * Hash(i, kind + 53) - 17f, 16f * Hash(i, kind + 54) - 8f), 0b000110);
-                    Knot(g, new Vector3(i * 5.2f + 2.4f, 0.2f, -2.6f + kind), 1.1f, 3, i + kind * 9);
+                    Cluster(g, new Vector3(i * 5.2f, w * 0.42f, 2.4f * Mathf.Sin(i * 1.9f + kind)), new Vector3(3.4f + 1.4f * Hash(i, kind + 51), w, w),
+                        Quaternion.Euler(44f * Hash(i, kind + 52), 34f * Hash(i, kind + 53) - 17f, 24f * Hash(i, kind + 54) - 12f), 1, kind * 20 + i + 500, -999f);
+                    Druse(g, new Vector3(i * 5.2f + 2.4f, 0.2f, -2.6f + kind), 1.1f, 4, i + kind * 9);
                 }
                 Mesh[] m = g.Done("fallen-pillar");
                 for (int i = 0; i < 4; i++)
@@ -375,6 +468,46 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the Split Pinnacle
 
+        /// <summary>What little stirs: dust let down out of the dark that slides low over the pan, and edges that flash as you pass them.</summary>
+        void Creeping()
+        {
+            Material veil = Look.Cloud(Color.white, false);
+            for (int i = 0; i < Veils; i++)
+                creeping.Add(Stream("Salt Haze", Look.CloudCard(i), veil, new Vector3(Random.Range(-40f, 40f), Pan + 1.7f + 0.8f * Hash(i, 3), Back + (i + 0.5f) * Span / Veils), Vector3.zero, new Vector3(Random.Range(9f, 17f), Random.Range(1.3f, 2.4f), 1f)));
+            Material flash = Look.Halo(new Color(1f, 0.97f, 0.95f), 1.1f);
+            for (int i = 0; i < Flashes; i++)
+            {
+                float side = i % 2 == 0 ? 1f : -1f;
+                Transform t = Node("Flash", Vector3.zero);
+                Part(t, "Flash", Look.HaloCard, flash, Vector3.zero, Vector3.zero, new Vector3(0.28f, 3.2f, 1f));
+                Part(t, "Flash", Look.HaloCard, flash, Vector3.zero, new Vector3(0f, 0f, 90f), new Vector3(0.28f, 2.2f, 1f));
+                flashes.Add(Stream(t, new Vector3(side * Random.Range(14.6f, 19f), Random.Range(-16f, 14f), AnyZ)));
+                flashSize.Add(Random.Range(0.5f, 1.2f));
+            }
+        }
+
+        void Stir(float dt)
+        {
+            block ??= new MaterialPropertyBlock();
+            for (int i = 0; i < creeping.Count; i++)
+            {
+                Item it = creeping[i];
+                it.Pos.x += (3.5f + 2.5f * Hash(i, 5)) * dt;
+                if (it.Pos.x > 42f) it.Pos.x -= 84f;
+                Color c = dust;
+                c.a = 0.34f * Mathf.Cos(it.Pos.x / 42f * Mathf.PI * 0.5f) * Ease(-8f, 14f, it.Pos.z) * (1f - Ease(85f, 135f, it.Pos.z));
+                block.Clear();
+                block.SetColor(BaseId, c);
+                it.T.GetComponent<MeshRenderer>().SetPropertyBlock(block);
+            }
+            for (int i = 0; i < flashes.Count; i++)
+            {
+                // Each at its own angle to the sun: once on the way past, there and gone.
+                float at = 18f + 50f * Hash(i, 7), near = 1f - Mathf.Clamp01(Mathf.Abs(flashes[i].Pos.z - at) / 7f);
+                flashes[i].T.localScale = Vector3.one * (flashSize[i] * near * near);
+            }
+        }
+
         Transform peak;
 
         /// <summary>
@@ -383,10 +516,10 @@ namespace StarGyre
         /// </summary>
         void Pinnacle()
         {
-            Material[] face = { Far(t => Color.Lerp(Deep(t), t.Rock, 0.07f)), Far(t => Color.Lerp(Deep(t), t.Rock, 0.14f)), Far(t => Color.Lerp(Deep(t), t.Rock, 0.23f)) };
-            Material under = Far(t => Deep(t) * 0.5f), white = Far(t => Color.Lerp(t.Rock, Color.white, 0.6f) * 1.15f), rose = Far(t => Color.Lerp(t.Rock, t.Accent, 0.75f) * 0.62f);
+            Material[] face = { Far(t => Color.Lerp(Deep(t), t.Rock, 0.15f)), Far(t => Color.Lerp(Deep(t), t.Rock, 0.24f)), Far(t => Color.Lerp(Deep(t), t.Rock, 0.35f)), Far(t => Color.Lerp(t.Rock, t.Accent, 0.3f) * 0.62f), Far(t => Color.Lerp(t.Rock, Color.white, 0.4f) * 0.9f) };
+            Material under = Far(t => Color.Lerp(Deep(t), t.Rock, 0.09f)), white = Far(t => Color.Lerp(t.Rock, Color.white, 0.6f) * 1.15f), rose = Far(t => Color.Lerp(t.Rock, t.Accent, 0.75f) * 0.62f);
             Material sun = Far(t => Color.Lerp(Color.white, t.Accent, 0.08f) * 3.2f);
-            var front = new[] { new MeshKit(), new MeshKit(), new MeshKit() };
+            var front = new[] { new MeshKit(), new MeshKit(), new MeshKit(), new MeshKit(), new MeshKit() };
             MeshKit dark = new MeshKit(), bright = new MeshKit(), warm = new MeshKit();
             const float foot = -26f, high = 62f, sunY = 25f;
             for (int s = -1; s <= 1; s += 2)
@@ -401,8 +534,16 @@ namespace StarGyre
                     for (int i = 0; x < Mathf.Max(to, gap + 3f); i++)
                     {
                         float wide = 4f + 6f * Hash(i, c * 3 + s), h = tall + 0.5f + (x + wide >= to ? -1.5f : 1.5f) * Hash(i, c + 9), z = -6f * (1f - u) * Hash(i * 3, c + s) + x * 0.18f, turn = (Hash(i, c * 5 + s) - 0.5f) * 0.5f;
-                        Vector3 P(float a, float b, float d) => new Vector3(s * (x + a * wide), y + b * h, z + d * 5f + (a - 0.5f) * wide * turn);
-                        MeshKit on = front[(int)(Hash(i * 7, c * 3 + s) * 2.99f)];
+                        // Each cube stands at an angle of its own; those by the cleft less, so as not to close it.
+                        float lean = (Hash(i * 5, c * 7 + s) - 0.5f) * (i == 0 ? 0.16f : 0.8f), co = Mathf.Cos(lean), si = Mathf.Sin(lean);
+                        Vector3 P(float a, float b, float d)
+                        {
+                            float px = (a - 0.5f) * wide * 1.12f, py = (b - 0.5f) * h * 1.12f;
+                            return new Vector3(s * (x + wide * 0.56f + px * co - py * si), y + h * 0.5f + px * si + py * co, z + d * 5f + (a - 0.5f) * wide * turn);
+                        }
+                        // The sun shines through the salt nearest it.
+                        float through = Mathf.Abs(y + h * 0.5f - sunY) / 13f + i * 0.9f + 0.5f * Hash(i, c + 21);
+                        MeshKit on = front[through < 0.75f ? 4 : through < 1.7f ? 3 : (int)(Hash(i * 7, c * 3 + s) * 2.99f)];
                         const float e = 0.05f;
                         on.Quad(P(e, e, 0f), P(1f - e, e, 0f), P(1f - e, 1f - e, 0f), P(e, 1f - e, 0f), Vector3.back);
                         // Edges worn off: the one toward the sun is a line of light.
@@ -413,19 +554,21 @@ namespace StarGyre
                         (y + h < sunY && i < 4 ? edge : dark).Quad(P(e, 1f - e, 0f), P(1f - e, 1f - e, 0f), P(1f, 1f, 0.12f), P(0f, 1f, 0.12f), Vector3.back);
                         dark.Quad(P(1f - e, e, 0f), P(1f, e, 0.12f), P(1f, 1f - e, 0.12f), P(1f - e, 1f - e, 0f), Vector3.back);
                         dark.Quad(P(e, e, 0f), P(1f - e, e, 0f), P(1f, 0f, 0.2f), P(0f, 0f, 0.2f), Vector3.back);
-                        // A stepped hollow in some of the faces.
-                        if (wide > 7f && h > 6f)
-                        {
-                            dark.Quad(P(0.2f, 0.2f, -0.01f), P(0.8f, 0.2f, -0.01f), P(0.8f, 0.8f, -0.01f), P(0.2f, 0.8f, -0.01f), Vector3.back);
-                            on.Quad(P(0.26f, 0.2f, -0.02f), P(0.8f, 0.2f, -0.02f), P(0.8f, 0.72f, -0.02f), P(0.26f, 0.72f, -0.02f), Vector3.back);
-                        }
+                        // Stepped hollows, each step a shade deeper into the salt.
+                        if (Hash(i * 3, c * 5 + s) < 0.6f)
+                            for (int k = 1; k <= 3; k++)
+                            {
+                                float inset = 0.05f + k * 0.12f;
+                                MeshKit step = k % 2 == 1 ? front[(k + i) % 3] : on;
+                                step.Quad(P(inset, inset, -0.01f * k), P(1f - inset, inset, -0.01f * k), P(1f - inset, 1f - inset, -0.01f * k), P(inset, 1f - inset, -0.01f * k), Vector3.back);
+                            }
                         x += wide * 0.97f;
                     }
                     y += tall;
                 }
             }
             peak = Node("Split Pinnacle", Vector3.zero);
-            for (int i = 0; i < 3; i++) Part(peak, "Salt", front[i].Build("pinnacle"), face[i], Vector3.zero, Vector3.zero, Vector3.one);
+            for (int i = 0; i < front.Length; i++) Part(peak, "Salt", front[i].Build("pinnacle"), face[i], Vector3.zero, Vector3.zero, Vector3.one);
             Part(peak, "Shade", dark.Build("pinnacle"), under, Vector3.zero, Vector3.zero, Vector3.one);
             Part(peak, "Lit Edge", bright.Build("pinnacle"), white, Vector3.zero, Vector3.zero, Vector3.one);
             Part(peak, "Rose Edge", warm.Build("pinnacle"), rose, Vector3.zero, Vector3.zero, Vector3.one);
@@ -437,6 +580,7 @@ namespace StarGyre
         protected override void Dress(Theme t)
         {
             base.Dress(t);
+            dust = Color.Lerp(t.Rock, t.Accent, 0.15f) * 0.75f;
             foreach (Fall f in doomed) Stand(f);
         }
 
@@ -453,6 +597,7 @@ namespace StarGyre
         {
             RenderSettings.fogColor = Deep(Rail.CurrentTheme);
             Horizon(peak, FarOff);
+            Stir(dt);
             foreach (Fall f in doomed)
             {
                 float z = f.Pillar.Pos.z;
