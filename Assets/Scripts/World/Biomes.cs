@@ -98,7 +98,7 @@ namespace StarGyre
             asked >= Scenery.WarTrench && !entries.ContainsKey(asked) && before.TryGetValue(stage, out Scenery old) ? old : asked;
 
         // Stages with a place of their own, whatever kind of place the script or their act's file calls it (RSG-T253).
-        static readonly Dictionary<int, Scenery> placed = new Dictionary<int, Scenery> { { 11, Scenery.GlassFront }, { 15, Scenery.FlakCorridor }, { 16, Scenery.ShatteredMoon } };
+        static readonly Dictionary<int, Scenery> placed = new Dictionary<int, Scenery> { { 11, Scenery.GlassFront }, { 15, Scenery.FlakCorridor }, { 16, Scenery.ShatteredMoon }, { 19, Scenery.TruceLine }, { 20, Scenery.FallenLine }, { 95, Scenery.LightBridge } };
 
         /// <summary>Give a stage's look the place that is that stage's alone, if it has one.</summary>
         internal static void Settle(Theme t, int stage)

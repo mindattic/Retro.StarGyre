@@ -144,7 +144,7 @@ namespace StarGyre
         /// A rock of the sky, no part of it more than 1 from its middle: lumps on lumps, faces it was broken along, and the bowls
         /// of old strikes. fine 2 for small ones, 4 for one that fills the view, 5 for a landmark that is mostly rock.
         /// </summary>
-        protected static Mesh Crag(int seed, int fine, int faces = 5, int bowls = 5) => MeshKit.Keep($"crag{seed}/{fine}/{faces}/{bowls}", () =>
+        protected internal static Mesh Crag(int seed, int fine, int faces = 5, int bowls = 5) => MeshKit.Keep($"crag{seed}/{fine}/{faces}/{bowls}", () =>
         {
             var (ball, tris) = Ball(fine);
             var v = new Vector3[ball.Length];

@@ -194,7 +194,6 @@ namespace StarGyre
             // How far off the line of the fall the ship is, so that a piece can be sent straight at it.
             float You(Game g) => Fallen.Across(g.Player.Angle);
 
-            l.Add(Show(g => { FallenFleet.Create(g); }));
             l.Add(new WaveStep(new WaveSpec { Pattern = "GWWGWWGWWGWW", Streams = 3, SpinTurns = 1.7f, EnterTime = 2.4f, DiveEvery = 2.1f, FireEvery = 3f, ShotSpeed = 15.5f, TimeLimit = 14f }));
             l.Add(new BannerStep("", "Wreckage of both fleets - all falling one way", 2.2f));
             l.Add(new HazardStep().Add(0.1f, g => Bow(g, You(g), 30f)).Add(1.9f, g => Keel(g, You(g), 31f)).Add(1.8f, g => Drives(g, You(g), 32f)).Add(1.7f, g => Keel(g, You(g), 32f)));
