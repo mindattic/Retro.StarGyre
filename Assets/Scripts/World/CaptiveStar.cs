@@ -4,8 +4,8 @@ using UnityEngine;
 namespace StarGyre
 {
     /// <summary>
-    /// Over the surface of a star held in a cage (RSG-T229, stage 99). The ground is fire: a sea of bright grains with dark
-    /// seams, swelling and sinking, falling away on both sides to a round horizon, and all the light comes up from it. Black
+    /// Over the surface of a star held in a cage (RSG-T229, stage 99). The ground is fire: a sea of small bright grains with
+    /// dark lanes between, boiling, falling away on both sides to a round horizon, and all the light comes up from it. Black
     /// girder arcs of the cage go by either side and overhead, finned, clamped and joined by long trusses, with transmitter
     /// masts standing on them that all lean one way and fold a few degrees row by row, red lamp first. They are aimed at the
     /// Last Ring, a thin bright hoop over the horizon with nothing in it but black. Beyond the cage prominences climb, hang and
@@ -21,30 +21,39 @@ namespace StarGyre
         });
 
         const float Period = Span * 0.5f, RowEvery = 1.05f, FoldFor = 3.2f;
-        const int Heats = 5, Arcs = 9, FarTones = 6;
+        const int Heats = 5, Arcs = 9;
 
         sealed class Mast { public Transform T; public Quaternion Rest; }
         sealed class Row { public Item It; public MeshRenderer Lamps, Halos; public readonly List<Mast> Masts = new List<Mast>(); public int Turn; }
-        sealed class Swell { public Item It; public Transform T; public MeshRenderer R; public float Size, Seed; }
-        sealed class Flare { public Item It; public readonly List<Transform> Strands = new List<Transform>(), Drops = new List<Transform>(); public MeshRenderer Glow; public Vector2 Size; public float Seed; }
+        sealed class Flare { public Item It; public readonly List<MeshRenderer> Strands = new List<MeshRenderer>(), Drops = new List<MeshRenderer>(); public MeshRenderer Glow, Foot; public Vector2 Size; public float Seed; }
 
-        readonly Material[] heat = new Material[Heats];
         readonly List<Row> rows = new List<Row>();
-        readonly List<Swell> swells = new List<Swell>();
         readonly List<Flare> flares = new List<Flare>();
-        Material girder, under, plate, fins, lamp, fire, pale, ray;
+        Material girder, under, plate, fins, lamp, fire, ray, surface, limb, plasma, spray;
         Transform end;
-        MeshRenderer limbGlow, ringGlow;
+        MeshRenderer limbGlow, limbCore, ringGlow;
         Color sun, alarm;
 
         static Color Sun(Theme t) => Color.Lerp(t.Accent, new Color(1f, 0.74f, 0.32f), 0.88f);
-        static float Ground(float x) => -24f - 0.0045f * x * x;
+        const float Fall = 0.0045f;
+        static float Ground(float x) => -24f - Fall * x * x;
 
         /// <summary>The star's own colours, seam to grain. Kept under a shot's brightness.</summary>
         static Color Heat(Theme t, int i)
         {
             Color s = Sun(t), ember = Color.Lerp(t.Accent, new Color(0.62f, 0.13f, 0.03f), 0.75f);
             return Color.Lerp(ember * 0.5f, Color.Lerp(s, Color.white, 0.1f * i / (Heats - 1f)) * 0.86f, i / (Heats - 1f));
+        }
+
+        const int SkyQueue = 2950;
+
+        /// <summary>One of the star's own shaders, or its plain colour where they cannot run.</summary>
+        Material Fire(string shader, System.Func<Theme, Color> plain, int queue)
+        {
+            Shader s = Resources.Load<Shader>("Shaders/" + shader);
+            Material m = s != null && s.isSupported ? new Material(s) { name = shader } : Shine(plain);
+            m.renderQueue = queue;
+            return m;
         }
 
         protected override void Raise()
@@ -55,15 +64,27 @@ namespace StarGyre
             fins = Solid(t => Color.Lerp(t.Rock, new Color(0.55f, 0.16f, 0.07f), 0.55f) * 0.55f, 0.35f);
             lamp = Shine(t => Color.Lerp(t.Accent, new Color(1f, 0.16f, 0.1f), 0.5f) * 2f);
             fire = Shine(t => Color.Lerp(Sun(t), t.Accent, 0.3f) * 1.15f);
-            pale = Shine(t => Color.Lerp(Sun(t), Color.white, 0.25f) * 1.25f);
             ray = Look.Halo(Color.white, 1f);
-            for (int i = 0; i < Heats; i++)
+            // The veil would put the star out half way to its horizon, so all of it is drawn after that.
+            surface = Fire("StarSurface", t => Heat(t, 3), SkyQueue);
+            limb = Fire("StarSurface", t => Color.Lerp(Sun(t), Color.white, 0.4f) * 1.45f, SkyQueue);
+            plasma = Fire("Plasma", t => Color.Lerp(Sun(t), t.Accent, 0.3f) * 0.8f, SkyQueue + 5);
+            spray = Fire("Plasma", t => Color.Lerp(Sun(t), Color.white, 0.3f), SkyQueue + 5);
+            surface.SetFloat("_Ride", 1f);
+            limb.SetFloat("_Edge", 1f);
+            plasma.SetFloat("_Speed", 0.07f);
+            spray.SetFloat("_Speed", 0.3f);
+            spray.SetFloat("_Knots", 2f);
+            foreach (Material m in new[] { surface, limb })
             {
-                int tone = i;
-                heat[i] = SkyDome.Keep(Shine(t => Heat(t, tone)));       // the veil would put the star out half way to its horizon
+                m.SetFloat("_Bend", Fall);
+                m.SetFloat("_Period", Period);
+                // Spots: cold places where the field comes through.
+                m.SetVector("_SpotA", new Vector4(-36f, 14f, 9f, 0f));
+                m.SetVector("_SpotB", new Vector4(47f, 52f, 12f, 0f));
+                m.SetVector("_SpotC", new Vector4(20f, 88f, 5f, 0f));
             }
             Surface1();
-            for (int i = 0; i < 22; i++) Swelling(i);
             Trusses();
             for (int i = 0; i < Arcs; i++) Arc(i);
             for (int i = 0; i < 7; i++) Prominence(i);
@@ -77,6 +98,15 @@ namespace StarGyre
             base.Dress(t);
             sun = Sun(t);
             alarm = Color.Lerp(t.Accent, new Color(1f, 0.16f, 0.1f), 0.5f);
+            foreach (Material m in new[] { surface, limb })
+            {
+                m.SetColor("_Lane", Color.Lerp(sun, new Color(0.7f, 0.14f, 0.02f), 0.82f) * 0.78f);
+                m.SetColor("_Grain", Color.Lerp(sun, new Color(1f, 0.46f, 0.1f), 0.6f) * 0.95f);
+                m.SetColor("_Hot", Color.Lerp(sun, Color.white, 0.4f) * 1.05f);
+                m.SetColor("_Blaze", Color.Lerp(sun, Color.white, 0.5f) * 1.9f);
+            }
+            foreach (Material m in new[] { plasma, spray }) m.SetColor("_Core", Color.Lerp(sun, Color.white, 0.4f) * 1.4f);
+            spray.SetColor(BaseColor, sun * 1.1f);
         }
 
         static void Put(Transform on, string name, Sculpt s, Material m) => MeshKit.Child(on, name, s.Done("star " + name), m, Vector3.zero, Vector3.zero);
@@ -103,74 +133,16 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the surface
 
-        /// <summary>Grains of fire, close and small under the way and larger out to the sides, over the dark red they float on.</summary>
+        /// <summary>The ground, a coarse curved sheet: every grain, lane and spot on it is the shader's.</summary>
         void Surface1()
         {
-            const int cuts = 24;
-            Loft("Star", Period, 16, r =>
+            const int cuts = 40;
+            Loft("Star", Period, 20, r =>
             {
                 var p = new Vector2[cuts + 1];
-                for (int i = 0; i <= cuts; i++) { float u = i / (float)cuts * 2f - 1f, x = Mathf.Sign(u) * Mathf.Pow(Mathf.Abs(u), 1.4f) * 150f; p[i] = new Vector2(x, Ground(x) - 0.35f); }
+                for (int i = 0; i <= cuts; i++) { float u = i / (float)cuts * 2f - 1f, x = Mathf.Sign(u) * Mathf.Pow(Mathf.Abs(u), 1.4f) * 150f; p[i] = new Vector2(x, Ground(x)); }
                 return p;
-            }, new[] { heat[0], heat[1] }, (r, e) => Hash(r, e) > 0.62f ? 1 : 0, 1f);
-
-            Transform d = Node("Grains", Vector3.zero);
-            var k = new MeshKit[Heats];
-            for (int i = 0; i < Heats; i++) k[i] = new MeshKit();
-            for (int side = -1; side <= 1; side += 2)
-            {
-                float x = side > 0 ? 0f : -4.8f;
-                for (int c = 0; Mathf.Abs(x) < 140f; c++)
-                {
-                    float wide = 4.8f + Mathf.Abs(x) * 0.075f;
-                    int along = Mathf.Max(5, Mathf.RoundToInt(Period / wide));
-                    float pitch = Period / along;
-                    for (int r = 0; r < along; r++)
-                    {
-                        int seed = c * 61 + r + (side > 0 ? 0 : 7919);
-                        var at = new Vector3(x + (Hash(seed, 1) - 0.5f) * wide * 0.4f, 0f, (r + 0.5f * (c % 2) + 0.3f * (Hash(seed, 2) - 0.5f)) * pitch);
-                        // Middling grains mostly; a few white hot, a few sinking.
-                        float how = Hash(seed, 3) * 0.6f + 0.4f * (0.5f + 0.5f * Mathf.Sin(at.x * 0.09f + 2f * Mathf.Sin(at.z / Period * Tunnel.TwoPi)));
-                        int tone = how < 0.2f ? 1 : how < 0.52f ? 2 : how < 0.82f ? 3 : 4;
-                        var rim = new Vector3[7];
-                        for (int a = 0; a < 7; a++)
-                        {
-                            float w = (a + 0.5f * Hash(seed, 4)) * Tunnel.TwoPi / 7f, reach = 0.44f + 0.12f * Hash(seed * 7 + a, 5);
-                            Vector3 p = at + new Vector3(Mathf.Cos(w) * wide * reach, 0f, Mathf.Sin(w) * pitch * reach);
-                            p.y = Ground(p.x);
-                            rim[a] = p;
-                        }
-                        at.y = Ground(at.x) + 0.12f * wide;
-                        for (int a = 0; a < 7; a++) k[tone].Tri(at, rim[a], rim[(a + 1) % 7], Vector3.up);
-                    }
-                    x += side * wide;
-                }
-            }
-            // Spots: cold places where the field comes through, dark in the middle with a combed edge.
-            for (int s = 0; s < 3; s++)
-            {
-                float x = new[] { -34f, 46f, 19f }[s], z = (s + 0.4f) * Period / 3f, big = new[] { 8f, 11f, 4.5f }[s];
-                const int spokes = 26;
-                for (int a = 0; a < spokes; a++)
-                {
-                    float w = a * Tunnel.TwoPi / spokes, v = (a + 1f) * Tunnel.TwoPi / spokes, reach = big * (0.85f + 0.3f * Hash(a, s + 6));
-                    Vector3 P(float t, float r) { var p = new Vector3(x + Mathf.Cos(t) * r, 0f, z + Mathf.Sin(t) * r * 0.8f); p.y = Ground(p.x) + 0.12f * (4.8f + Mathf.Abs(p.x) * 0.075f) + 0.3f; return p; }
-                    k[a % 2 == 0 ? 1 : 0].Tri(P(w, big * 0.5f), P(v, big * 0.5f), P((w + v) * 0.5f, reach), Vector3.up);
-                    k[0].Tri(P(0f, 0f), P(w, big * 0.52f), P(v, big * 0.52f), Vector3.up);
-                }
-            }
-            for (int i = 0; i < Heats; i++) MeshKit.Child(d, "Grains", k[i].Build("star grains"), heat[i], Vector3.zero, Vector3.zero);
-            Strew(d, Period);
-        }
-
-        /// <summary>A grain that is coming up now: it swells, whitens the ground round it and sinks again.</summary>
-        void Swelling(int i)
-        {
-            Transform t = Node("Swell", Vector3.zero);
-            float x = (Hash(i, 10) * 2f - 1f) * (i % 3 == 0 ? 16f : 52f), size = 2.4f + 2.6f * Hash(i, 11) + Mathf.Abs(x) * 0.03f;
-            Transform b = Part(t, "Swell", MeshKit.Ico(1f, 2, 0.12f, i % 6), heat[3 + i % 2], Vector3.zero, Vector3.zero, Vector3.one);
-            MeshRenderer r = Halo(t, new Vector3(0f, 0.8f, -size), new Vector2(size * 5f, size * 2.4f));
-            swells.Add(new Swell { It = Stream(t, new Vector3(x, Ground(x) - 0.3f, Back + (i + Hash(i, 12)) * Span / 22f)), T = b, R = r, Size = size, Seed = Hash(i, 13) });
+            }, new[] { surface }, (r, e) => 0, 1f);
         }
 
         // ---------------------------------------------------------------- the cage
@@ -318,7 +290,7 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- prominences
 
-        const int Strands = 5, Drops = 6;
+        const int Strands = 5, Threads = 7, Drops = 14;
         static Vector3 Loop(float u, int strand)
         {
             // Wide-shouldered, leaning a little, every strand its own height; in units of the whole loop.
@@ -326,37 +298,55 @@ namespace StarGyre
             return new Vector3(-0.5f * Mathf.Cos(a) * (1f + 0.35f * Mathf.Sin(a)) * (1f - 0.07f * strand) + 0.1f * Mathf.Sin(a) * Mathf.Sin(strand * 1.7f), Mathf.Pow(Mathf.Max(0f, Mathf.Sin(a)), 0.75f) * tall, 0.05f * Mathf.Sin(a * 2f + strand * 1.9f));
         }
 
+        /// <summary>One strand: a few fine threads twisting about each other in a wide faint glow, all on one mesh for the plasma shader.</summary>
+        static Mesh StrandMesh(int strand) => MeshKit.Keep("plasma strand " + strand, () =>
+        {
+            var v = new List<Vector3>();
+            var uv = new List<Vector2>();
+            var c = new List<Color>();
+            var t = new List<int>();
+            const int n = 48;
+            for (int k = 0; k < Threads; k++)
+            {
+                bool veil = k == 0;
+                int seed = strand * Threads + k, first = v.Count;
+                float half = veil ? 0.085f : 0.008f + 0.012f * Hash(seed, 40), strong = veil ? 0.2f : 0.55f + 0.45f * Hash(seed, 41);
+                Vector3 At(float w)
+                {
+                    float free = Mathf.Sin(w * Mathf.PI), wander = veil ? 0f : 0.055f * free * Mathf.Sin(w * (5f + 6f * Hash(seed, 42)) + seed * 1.7f);
+                    Vector3 p = Loop(w, strand);
+                    return p + new Vector3(p.x * 0.5f, p.y - 0.2f, 0f).normalized * wander + Vector3.forward * (0.05f * free * Mathf.Sin(w * 7f + seed));
+                }
+                for (int j = 0; j <= n; j++)
+                {
+                    float u = j / (float)n;
+                    Vector3 d = At(Mathf.Min(1f, u + 0.01f)) - At(Mathf.Max(0f, u - 0.01f)), across = new Vector3(-d.y, d.x, 0f).normalized * (half * (0.45f + 0.55f * Mathf.Sin(u * Mathf.PI)));
+                    // Bright at the feet, thin over the top, gone where it meets the ground.
+                    var tint = new Color(seed / 32f, 0f, 0f, strong * (1f - 0.45f * Mathf.Sin(u * Mathf.PI)) * Ease(0f, 0.03f, u) * Ease(1f, 0.97f, u));
+                    Vector3 at = At(u);
+                    v.Add(at - across); v.Add(at + across);
+                    uv.Add(new Vector2(0f, u)); uv.Add(new Vector2(1f, u));
+                    c.Add(tint); c.Add(tint);
+                    if (j == n) continue;
+                    int q = first + j * 2;
+                    t.AddRange(new[] { q, q + 1, q + 3, q, q + 3, q + 2 });
+                }
+            }
+            var m = new Mesh { name = "plasma strand" };
+            m.SetVertices(v); m.SetUVs(0, uv); m.SetColors(c); m.SetTriangles(t, 0); m.RecalculateBounds();
+            return m;
+        });
+
         /// <summary>A loop of fire standing off the star, outside the cage, with drops of it running back down.</summary>
         void Prominence(int i)
         {
             float side = i % 2 * 2f - 1f, x = side * (62f + 34f * Hash(i, 20)), wide = 26f + 18f * Hash(i, 21), high = 40f + 34f * Hash(i, 22);
             Transform t = Node("Prominence", Vector3.zero);
             var f = new Flare { Size = new Vector2(wide, high), Seed = Hash(i, 23) };
-            for (int s = 0; s < Strands; s++)
-            {
-                int strand = s;
-                Mesh ribbon = MeshKit.Keep("prominence " + s, () =>
-                {
-                    var k = new MeshKit();
-                    const int n = 30;
-                    Vector3 Across(float w)
-                    {
-                        Vector3 d = Loop(Mathf.Min(1f, w + 0.02f), strand) - Loop(Mathf.Max(0f, w - 0.02f), strand);
-                        return new Vector3(-d.y, d.x, 0f).normalized * ((0.03f - 0.0035f * strand) * Mathf.Pow(Mathf.Max(0f, Mathf.Sin(w * Mathf.PI)), 0.6f) * (1f + 0.5f * Mathf.Sin(w * 23f + strand * 2f)));
-                    }
-                    for (int j = 0; j < n; j++)
-                    {
-                        float u = j / (float)n, v = (j + 1f) / n;
-                        Vector3 a = Loop(u, strand), b = Loop(v, strand), p = Across(u), q = Across(v);
-                        k.Quad(a - p, a + p, b + q, b - q, Vector3.back);
-                        k.Quad(a - p, a + p, b + q, b - q, Vector3.forward);
-                    }
-                    return k.Build("prominence");
-                });
-                f.Strands.Add(Part(t, "Fire", ribbon, s % 2 == 0 ? fire : heat[2], Vector3.zero, Vector3.zero, Vector3.one));
-            }
-            for (int k = 0; k < Drops; k++) f.Drops.Add(Part(t, "Falling Fire", MeshKit.Octa(1f, 1f, 1f), pale, Vector3.zero, Vector3.zero, Vector3.one));
+            for (int s = 0; s < Strands; s++) f.Strands.Add(Part(t, "Fire", StrandMesh(s), plasma, Vector3.zero, Vector3.zero, Vector3.one).GetComponent<MeshRenderer>());
+            for (int k = 0; k < Drops; k++) f.Drops.Add(Halo(t, Vector3.zero, Vector2.one));
             f.Glow = Halo(t, new Vector3(0f, high * 0.25f, -2f), new Vector2(wide * 3f, high * 1.5f));
+            f.Foot = Halo(t, new Vector3(0f, 2f, -4f), new Vector2(wide * 2.6f, 15f));
             t.localRotation = Quaternion.Euler(0f, side * 24f, -side * 7f);
             f.It = Stream(t, new Vector3(x, Ground(x) - 1f, Back + (i + 0.5f) * Span / 7f));
             flares.Add(f);
@@ -371,27 +361,50 @@ namespace StarGyre
         void LastRing()
         {
             end = Node("The Last Ring", Vector3.zero);
-            var gold = new Material[FarTones];
-            for (int i = 0; i < FarTones; i++) { float u = i / (FarTones - 1f); gold[i] = Distant(t => Color.Lerp(Heat(t, 1), Color.Lerp(Sun(t), Color.white, 0.4f) * 1.45f, u * u)); }
             Material iron = Distant(t => t.Background * 0.7f), night = Distant(t => Color.black), hoop = Distant(t => Color.Lerp(Sun(t), Color.white, 0.65f) * 1.9f), hoopDim = Distant(t => Color.Lerp(Sun(t), Color.white, 0.3f) * 0.95f), red = Distant(t => Color.Lerp(t.Accent, new Color(1f, 0.16f, 0.1f), 0.5f) * 1.9f);
-            var k = new MeshKit[FarTones];
-            for (int i = 0; i < FarTones; i++) k[i] = new MeshKit();
+            // The edge itself. uv says how far beyond the horizon's near side each point stands, and how much of the blaze it has:
+            // the grains on it are drawn flat by distance, and it whitens to the very rim.
+            var ev = new List<Vector3>();
+            var eu = new List<Vector2>();
+            var et = new List<int>();
             const int cuts = 64;
-            float[] down = { 0f, 0.5f, 1.3f, 2.5f, 4.2f, 6.6f, 10f, 15f, 44f };
-            for (int c = 0; c < cuts; c++)
-            {
-                float x0 = (c / (float)cuts * 2f - 1f) * 150f, x1 = ((c + 1f) / cuts * 2f - 1f) * 150f;
-                for (int r = 0; r + 1 < down.Length; r++)
-                    // Hottest along the very edge, broken into grains drawn flat by distance.
-                    k[Mathf.Clamp(5 - r + (Hash(c + r * 3, r + 30) > 0.6f ? 1 : 0) - (Hash(c * 3 + r, r + 31) > 0.72f ? 1 : 0), 1, FarTones - 1)].Quad(new Vector3(x0, Limb(x0) - down[r], 0f), new Vector3(x1, Limb(x1) - down[r], 0f), new Vector3(x1, Limb(x1) - down[r + 1], 0f), new Vector3(x0, Limb(x0) - down[r + 1], 0f), Vector3.back);
-                // Spicules: a ragged fringe of small flames.
-                for (int j = 0; j < 3; j++)
+            float[] down = { 0f, 0.5f, 1.3f, 2.5f, 4.2f, 6.6f, 10f, 15f, 44f }, hot = { 1f, 1f, 0.86f, 0.66f, 0.46f, 0.32f, 0.24f, 0.2f, 0.2f };
+            for (int c = 0; c <= cuts; c++)
+                for (int r = 0; r < down.Length; r++)
                 {
-                    float x = Mathf.Lerp(x0, x1, (j + Hash(c, j + 32)) / 3f), h = 0.6f + 1.6f * Hash(c * 3 + j, 33);
-                    k[3].Tri(new Vector3(x - 0.4f, Limb(x) - 0.3f, 0.2f), new Vector3(x + 0.4f, Limb(x) - 0.3f, 0.2f), new Vector3(x + 0.7f * (Hash(c, j + 34) - 0.5f), Limb(x) + h, 0.2f), Vector3.back);
+                    float x = (c / (float)cuts * 2f - 1f) * 150f;
+                    ev.Add(new Vector3(x, Limb(x) - down[r], 0f));
+                    eu.Add(new Vector2(160f / (1f + down[r] * 0.5f), hot[r]));
+                    if (c == cuts || r + 1 == down.Length) continue;
+                    int q = c * down.Length + r;
+                    et.AddRange(new[] { q, q + down.Length, q + down.Length + 1, q, q + down.Length + 1, q + 1 });
+                }
+            var edge = new Mesh { name = "star limb" };
+            edge.SetVertices(ev); edge.SetUVs(0, eu); edge.SetTriangles(et, 0); edge.RecalculateBounds();
+            MeshKit.Child(end, "Limb", edge, limb, Vector3.zero, Vector3.zero);
+
+            // Spicules: a fringe of small soft flames all along it, leaning together in places.
+            var fringe = new Mesh { name = "star spicules" };
+            var fv = new List<Vector3>();
+            var fu = new List<Vector2>();
+            var fc = new List<Color>();
+            var ft = new List<int>();
+            for (int i = 0; i < 420; i++)
+            {
+                float x = (i + Hash(i, 32)) / 420f * 300f - 150f, tall = 0.8f + 2.4f * Hash(i, 33) * Hash(i, 35) + (i % 53 == 0 ? 3f : 0f), half = 0.16f + 0.3f * Hash(i, 34), lean = tall * 0.5f * Mathf.Sin(x * 0.11f + 2f * Hash(i, 36));
+                int q = fv.Count;
+                for (int e = 0; e < 3; e++)
+                {
+                    float u = e * 0.5f, w = half * (1f - 0.6f * u);
+                    var at = new Vector3(x + lean * u * u, Limb(x) - 0.4f + tall * u, -0.4f);
+                    fv.Add(at + Vector3.left * w); fv.Add(at + Vector3.right * w);
+                    fu.Add(new Vector2(0f, 0.5f + 0.5f * u)); fu.Add(new Vector2(1f, 0.5f + 0.5f * u));
+                    var tint = new Color(i % 32 / 32f, 0f, 0f, 1f - u); fc.Add(tint); fc.Add(tint);
+                    if (e < 2) ft.AddRange(new[] { q + e * 2, q + e * 2 + 2, q + e * 2 + 3, q + e * 2, q + e * 2 + 3, q + e * 2 + 1 });
                 }
             }
-            for (int i = 0; i < FarTones; i++) MeshKit.Child(end, "Limb", k[i].Build("star limb"), gold[i], Vector3.zero, Vector3.zero);
+            fringe.SetVertices(fv); fringe.SetUVs(0, fu); fringe.SetColors(fc); fringe.SetTriangles(ft, 0); fringe.RecalculateBounds();
+            MeshKit.Child(end, "Spicules", fringe, spray, Vector3.zero, Vector3.zero);
 
             var bars = new Sculpt();
             var dots = new Sculpt();
@@ -435,7 +448,8 @@ namespace StarGyre
             MeshKit.Child(end, "Inside", hole.Build("last ring inside"), night, Vector3.zero, Vector3.zero);
             MeshKit.Child(end, "Ring", near.Build("last ring"), hoop, Vector3.zero, Vector3.zero);
             MeshKit.Child(end, "Ring Far Side", far.Build("last ring far"), hoopDim, Vector3.zero, Vector3.zero);
-            limbGlow = Halo(end, new Vector3(0f, -13f, -13f), new Vector2(330f, 44f));
+            limbGlow = Halo(end, new Vector3(0f, -12f, -13f), new Vector2(330f, 60f));
+            limbCore = Halo(end, new Vector3(0f, -11.5f, -14f), new Vector2(210f, 17f));
             ringGlow = Halo(end, aim + new Vector3(0f, -4f, -8f), new Vector2(96f, 26f));
         }
 
@@ -445,15 +459,6 @@ namespace StarGyre
 
         protected override void Live(float dt, float speed)
         {
-            // The star boils: its tones breathe, each at its own time.
-            Theme now = Rail.CurrentTheme;
-            for (int i = 1; i < Heats; i++) { Color c = Heat(now, i) * (1f + 0.1f * Mathf.Sin(Clock * (0.9f + 0.23f * i) + i * 2.1f)); c.a = 1f; heat[i].SetColor(BaseColor, c); }
-            foreach (Swell s in swells)
-            {
-                float t = Mathf.Repeat(Clock * 0.21f + s.Seed, 1f), up = Ease(0f, 0.45f, t) * Ease(1f, 0.6f, t);
-                s.T.localScale = new Vector3(s.Size * (0.55f + 0.45f * up), s.Size * 0.42f * up + 0.01f, s.Size * (0.55f + 0.45f * up));
-                Look.Fade(s.R, sun * (0.3f * up * Seen(s.It.Pos.z)), Color.black, 0.999f);
-            }
             foreach (Row r in rows)
             {
                 // Its lamp comes on, then the row bends to it, holds, and straightens; the next row is already lit.
@@ -466,25 +471,31 @@ namespace StarGyre
             foreach (Flare f in flares)
             {
                 // Up quickly, on slowly, and down again strand by strand.
-                float t = Mathf.Repeat(Clock * 0.07f + f.Seed, 1f), high = 0f;
+                float t = Mathf.Repeat(Clock * 0.07f + f.Seed, 1f), high = 0f, seen = Seen(f.It.Pos.z);
                 for (int i = 0; i < f.Strands.Count; i++)
                 {
                     float late = 0.02f * i, up = Ease(late, 0.24f + late, t) * (0.86f + 0.14f * Ease(0.2f, 0.7f, t)) * Ease(1f - late, 0.72f - late, t);
                     high = Mathf.Max(high, up);
-                    f.Strands[i].localScale = new Vector3(f.Size.x * (0.7f + 0.3f * up), Mathf.Max(0.01f, f.Size.y * up), f.Size.x);
+                    f.Strands[i].transform.localScale = new Vector3(f.Size.x * (0.7f + 0.3f * up), Mathf.Max(0.01f, f.Size.y * up), f.Size.x);
+                    Look.Fade(f.Strands[i], sun * (0.62f * Ease(0f, 0.35f, up) * seen), Color.black, 0.999f);
                 }
                 for (int i = 0; i < f.Drops.Count; i++)
                 {
-                    float u = Mathf.Repeat(Clock * 0.16f + i / (float)f.Drops.Count, 1f), fall = 0.5f + 0.5f * u * u * (i % 2 * 2 - 1);
-                    Vector3 p = Loop(fall, i % Strands), ahead = Loop(Mathf.Clamp01(fall + 0.02f * (i % 2 * 2 - 1)), i % Strands) - p;
-                    f.Drops[i].localPosition = Vector3.Scale(p, new Vector3(f.Size.x, f.Size.y * high, f.Size.x));
-                    f.Drops[i].localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(ahead.y * f.Size.y, ahead.x * f.Size.x) * Mathf.Rad2Deg);
-                    f.Drops[i].localScale = new Vector3(0.8f + 2f * u, 0.32f, 0.32f) * (high * Ease(1f, 0.9f, u));
+                    // Rain: it lets go near the top and falls faster and faster down one leg or the other.
+                    float u = Mathf.Repeat(Clock * (0.12f + 0.07f * Hash(i, 45)) + i * 0.618f, 1f), way = i % 2 * 2 - 1, fall = 0.5f + way * (0.06f + 0.43f * u * u);
+                    Vector3 p = Loop(fall, i % Strands), ahead = Loop(Mathf.Clamp01(fall + 0.02f * way), i % Strands) - p;
+                    Transform d = f.Drops[i].transform;
+                    d.localPosition = Vector3.Scale(p, new Vector3(f.Size.x, f.Size.y * high, f.Size.x)) + Vector3.back * 0.5f;
+                    d.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(ahead.y * f.Size.y, ahead.x * f.Size.x) * Mathf.Rad2Deg);
+                    d.localScale = new Vector3(1.6f + 6f * u, 1.1f, 1f);
+                    Look.Fade(f.Drops[i], Color.Lerp(sun, Color.white, 0.3f) * (0.9f * high * Ease(0f, 0.15f, u) * Ease(1f, 0.9f, u) * seen), Color.black, 0.999f);
                 }
-                Look.Fade(f.Glow, sun * (0.2f * high * Seen(f.It.Pos.z)), Color.black, 0.999f);
+                Look.Fade(f.Glow, sun * (0.16f * high * seen), Color.black, 0.999f);
+                Look.Fade(f.Foot, sun * (0.5f * high * seen), Color.black, 0.999f);
             }
             Horizon(end, FarOff);
-            Look.Fade(limbGlow, sun * 0.42f, Color.black, 0.999f);
+            Look.Fade(limbGlow, sun * (0.5f + 0.04f * Mathf.Sin(Clock * 0.7f)), Color.black, 0.999f);
+            Look.Fade(limbCore, Color.Lerp(sun, Color.white, 0.4f) * 0.6f, Color.black, 0.999f);
             Look.Fade(ringGlow, sun * (0.3f + 0.05f * Mathf.Sin(Clock * 1.3f)), Color.black, 0.999f);
         }
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");

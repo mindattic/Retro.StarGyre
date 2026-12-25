@@ -44,7 +44,7 @@ namespace StarGyre
         }
         readonly Dictionary<bool, Set> sets = new Dictionary<bool, Set>();
         Set now;
-        Material iron, black, brass, robe, cloth, flame, gleam, cloud, ray, ivory;
+        Material iron, black, brass, robe, cloth, flame, gleam, cloud, ray, ivory, dressed, block, flag, worn, bell;
         Color candle, haze;
 
         protected override void Raise()
@@ -53,6 +53,11 @@ namespace StarGyre
             black = Solid(t => Color.Lerp(t.Rock, t.Background, 0.8f) * 0.5f, 0.1f, Surface.Plate, 3f);
             brass = Solid(t => Color.Lerp(t.Rock, new Color(0.95f, 0.66f, 0.3f), 0.65f) * 0.5f, 0.2f, Surface.Plate, 3f);
             ivory = Solid(t => t.Rock * 0.4f, 0.16f, Surface.Stone, 8f);
+            // The nave is built of dressed stone in big sawn blocks; the chamber keeps its own rougher ivory.
+            dressed = Finish.On(Solid(t => Color.Lerp(t.Rock, t.Background, 0.18f) * 0.44f, 0.12f, Surface.Stone, 15f), Finish.Kind.Ashlar, 0.3f);
+            block = Finish.On(Solid(t => Color.Lerp(t.Rock, t.Background, 0.38f) * 0.42f, 0.1f, Surface.Stone, 15f), Finish.Kind.Ashlar, 0.3f);
+            flag = Finish.On(Solid(t => Color.Lerp(t.Rock, t.Background, 0.22f) * 0.4f, 0.1f, Surface.Stone, 18f), Finish.Kind.Ashlar, 0.6f, 0.6f);
+            worn = Finish.On(Solid(t => t.Rock * 0.5f, 0.14f, Surface.Stone, 18f), Finish.Kind.Ashlar, 0.75f, 0.35f);
             robe = Solid(t => Color.Lerp(t.Rock, t.Background, 0.7f) * 0.7f, 0.12f);
             cloth = Solid(t => Color.Lerp(t.Rock, new Color(0.4f, 0.06f, 0.1f), 0.75f) * 0.7f, 0.25f, Surface.Hide, 6f);
             flame = Shine(t => Flame(t) * 1.6f);
@@ -78,6 +83,15 @@ namespace StarGyre
             foreach (Set s in sets.Values) foreach (GameObject g in s.All) g.SetActive(s == now);
             base.Dress(t);
             candle = Flame(t);
+            if (bell != null)
+            {
+                bell.SetColor("_BaseColor", Color.Lerp(t.Rock, new Color(0.86f, 0.6f, 0.34f), 0.85f));
+                bell.SetColor("_High", Color.Lerp(t.Background, t.Fog, 0.8f));
+                bell.SetColor("_Low", Color.Lerp(t.Background, candle, 0.24f));
+                bell.SetColor("_Line", candle * 0.5f);
+                bell.SetColor("_Lamp", candle * 2.4f);
+                bell.SetColor("_Ahead", Color.black);
+            }
             haze = Color.Lerp(t.Fog * 1.35f, t.Accent, 0.2f);
         }
 
@@ -164,17 +178,17 @@ namespace StarGyre
                     var p = new List<Vector2> { new Vector2(22.5f, open - 0.6f), new Vector2(Half, open), new Vector2(Half, 11.4f), new Vector2(Half - 1.1f, 12f), new Vector2(Half - 1.1f, 13.2f), new Vector2(Half, 13.8f), new Vector2(Half + 0.8f * hollow, Spring) };
                     for (int k = 1; k <= 8; k++) { float x = Half * (1f - k / 8f); p.Add(new Vector2(x, Vault(x) + 3.4f * hollow * hollow * Mathf.Clamp01(x / 6f))); }
                     return p.ConvertAll(v => new Vector2(v.x * side, v.y)).ToArray();
-                }, new[] { Stone[0], Stone[1], Masonry[2], iron }, (r, e) => e < 2 ? 2 : e == 3 || e == 4 ? 3 : e >= 6 ? (r / 2 + e) % 3 == 0 ? 1 : 0 : 1, side);
-                Loft("Aisle", Period, Rows / 2, r => new[] { new Vector2(44f * side, Floor), new Vector2(44f * side, 4f), new Vector2(41f * side, 12f), new Vector2(33f * side, 16f), new Vector2(23f * side, 12f), new Vector2(22.5f * side, 8f) }, new[] { Stone[0], Stone[1] }, (r, e) => (r + e) % 3 == 0 ? 1 : 0, side);
+                }, new[] { dressed, block, worn, iron }, (r, e) => e < 2 ? 2 : e == 3 || e == 4 ? 3 : e >= 6 ? (r / 2 + e) % 3 == 0 ? 1 : 0 : 1, side);
+                Loft("Aisle", Period, Rows / 2, r => new[] { new Vector2(44f * side, Floor), new Vector2(44f * side, 4f), new Vector2(41f * side, 12f), new Vector2(33f * side, 16f), new Vector2(23f * side, 12f), new Vector2(22.5f * side, 8f) }, new[] { block, dressed }, (r, e) => (r + e) % 3 == 0 ? 1 : 0, side);
             }
             // The floor: a worn road up the middle, a brass line either side of it, and steps up to the aisles.
             Vector2[] half = { new Vector2(0f, Floor), new Vector2(5.4f, Floor), new Vector2(5.8f, Floor + 0.06f), new Vector2(16f, Floor + 0.06f), new Vector2(16f, Floor + 0.6f), new Vector2(17f, Floor + 0.6f), new Vector2(17f, Floor + 1.2f), new Vector2(44f, Floor + 1.2f) };
             var floor = new Vector2[half.Length * 2 - 1];
             for (int i = 0; i < half.Length; i++) { floor[half.Length - 1 + i] = half[i]; floor[half.Length - 1 - i] = new Vector2(-half[i].x, half[i].y); }
-            Loft("Floor", Period, Rows, r => floor, new[] { Masonry[0], Masonry[1], Masonry[2], gleam }, (r, e) =>
+            Loft("Floor", Period, Rows, r => floor, new[] { flag, block, worn, gleam }, (r, e) =>
             {
                 int k = e >= half.Length - 1 ? e - half.Length + 1 : half.Length - 2 - e;
-                return k == 1 ? 3 : k == 0 ? 2 : k >= 3 && k < 6 ? 2 : r / 2 % 2;
+                return k == 1 ? 3 : k == 0 ? 2 : k >= 3 && k < 6 ? 2 : 0;
             }, 1f);
 
             Transform d = Node("Aisle Lamps", Vector3.zero);
@@ -354,24 +368,67 @@ namespace StarGyre
                     }
             }
             w[0].Quad(new Vector3(-36f, -36f, 3f), new Vector3(36f, -36f, 3f), new Vector3(36f, 52f, 3f), new Vector3(-36f, 52f, 3f), Vector3.back);
-            // The horn itself, looked into: bells one inside another, each catching light on its lower lip and going dark toward its throat.
+            // The horn itself, looked into: bells one inside another, old dark metal that shows the candles along its rolled lips and
+            // its ribs, and goes black toward the throat.
             var at = new Vector3(0f, 5f, 0f);
-            void Bell(float outer, float inner, float z0, float z1, int sides, int bands)
+            bell = Finish.Polished();
+            if (bell != null)
             {
-                for (int b = 0; b < bands; b++)
-                    for (int k = 0; k < sides; k++)
-                    {
-                        float u0 = b / (float)bands, u1 = (b + 1f) / bands, r0 = Mathf.Lerp(outer, inner, 1f - (1f - u0) * (1f - u0)), r1 = Mathf.Lerp(outer, inner, 1f - (1f - u1) * (1f - u1)), a0 = k * Tunnel.TwoPi / sides, a1 = (k + 1f) * Tunnel.TwoPi / sides, a = (a0 + a1) * 0.5f;
-                        float lit = (0.32f + 0.42f * Mathf.Max(0f, -Mathf.Sin(a)) + 0.22f * Mathf.Pow(Mathf.Abs(Mathf.Cos(a * 1.5f + 0.6f)), 8f)) * (1f - 0.75f * u0) + (b == 0 ? 0.32f : 0f) - (k % 4 == 0 ? 0.08f : 0f);
-                        Vector3 P(float r, float t, float u) => at + new Vector3(Mathf.Cos(t) * r, Mathf.Sin(t) * r, Mathf.Lerp(z0, z1, u));
-                        g[Mathf.Clamp((int)(lit * FarTones), 0, FarTones - 1)].Quad(P(r0, a0, u0), P(r0, a1, u0), P(r1, a1, u1), P(r1, a0, u1), Vector3.back);
-                    }
+                bell.renderQueue = wall[0].renderQueue;
+                bell.SetFloat("_LampAt", 2.35f);
+                bell.SetFloat("_LampWide", 0.16f);
+                bell.SetFloat("_Wear", 0.55f);
+                bell.SetVector("_Scratch", new Vector4(1.1f, 1.1f, 5f, 0f));
+                bell.SetFloat("_Patch", 0.22f);
+                bell.SetFloat("_Throat", 1f);
+                bell.SetFloat("_Haze", 0.22f);
             }
-            Bell(24f, 15.5f, -13f, -5f, 48, 5);
-            Bell(15f, 9f, -15f, -7f, 40, 5);
-            Bell(8.6f, 4.6f, -17f, -9f, 32, 4);
+            void Bell(float outer, float inner, float z0, float z1, float lip, int sides)
+            {
+                // Out round the lip, over it, and down inside: a flare with four ribs standing on it.
+                var line = new List<Vector3>();     // radius, depth, how far down the throat
+                for (int k = 0; k <= 8; k++) { float a = Mathf.Lerp(-0.6f, 1f, k / 8f) * Mathf.PI * 0.62f; line.Add(new Vector3(outer + Mathf.Sin(-a) * lip + lip, z0 - Mathf.Cos(a) * lip, 0f)); }
+                const int down = 40;
+                for (int k = 1; k <= down; k++)
+                {
+                    float u = k / (float)down, rib = 0f;
+                    foreach (float r in new[] { 0.14f, 0.34f, 0.56f, 0.78f }) rib += Mathf.Exp(-(u - r) * (u - r) / 0.0005f);
+                    line.Add(new Vector3(Mathf.Lerp(outer, inner, 1f - (1f - u) * (1f - u)) - rib * lip * 0.4f, Mathf.Lerp(z0, z1, u) - rib * lip * 0.35f, u));
+                }
+                var v = new List<Vector3>();
+                var n = new List<Vector3>();
+                var uv = new List<Vector2>();
+                var t = new List<int>();
+                for (int k = 0; k < line.Count; k++)
+                {
+                    Vector3 d = line[Mathf.Min(k + 1, line.Count - 1)] - line[Mathf.Max(k - 1, 0)];
+                    var face = new Vector2(-d.y, d.x).normalized;       // out of the metal: inward and at you
+                    for (int s = 0; s <= sides; s++)
+                    {
+                        float a = s * Tunnel.TwoPi / sides, c = Mathf.Cos(a), q = Mathf.Sin(a);
+                        v.Add(at + new Vector3(c * line[k].x, q * line[k].x, line[k].y));
+                        n.Add(new Vector3(c * face.x, q * face.x, face.y));
+                        uv.Add(new Vector2(s / (float)sides, line[k].z));
+                        if (k + 1 == line.Count || s == sides) continue;
+                        int o = k * (sides + 1) + s;
+                        t.AddRange(new[] { o, o + sides + 2, o + 1, o, o + sides + 1, o + sides + 2 });
+                    }
+                }
+                var m = new Mesh { name = "great horn bell" };
+                m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, uv); m.SetTriangles(t, 0); m.RecalculateBounds();
+                MeshKit.Child(end, "Great Horn Bell", m, bell != null ? bell : gold[2], Vector3.zero, Vector3.zero);
+            }
+            Bell(23.4f, 15.6f, -13f, -5f, 0.9f, 96);
+            Bell(14.6f, 9f, -15f, -7f, 0.7f, 80);
+            Bell(8.3f, 4.4f, -17f, -9f, 0.5f, 64);
             var throat = new MeshKit();
-            for (int k = 0; k < 28; k++) { float a = k * Tunnel.TwoPi / 28f, b = (k + 1f) * Tunnel.TwoPi / 28f; throat.Tri(at + new Vector3(0f, 0f, -9.2f), at + new Vector3(Mathf.Cos(a) * 4.8f, Mathf.Sin(a) * 4.8f, -9.2f), at + new Vector3(Mathf.Cos(b) * 4.8f, Mathf.Sin(b) * 4.8f, -9.2f), Vector3.back); }
+            for (int k = 0; k < 48; k++)
+            {
+                // Nothing behind any of them but dark.
+                float a = k * Tunnel.TwoPi / 48f, b = (k + 1f) * Tunnel.TwoPi / 48f;
+                foreach (Vector2 r in new[] { new Vector2(16.4f, -4.9f), new Vector2(9.6f, -6.9f), new Vector2(4.8f, -8.9f) })
+                    throat.Tri(at + new Vector3(0f, 0f, r.y), at + new Vector3(Mathf.Cos(a) * r.x, Mathf.Sin(a) * r.x, r.y), at + new Vector3(Mathf.Cos(b) * r.x, Mathf.Sin(b) * r.x, r.y), Vector3.back);
+            }
             MeshKit.Child(end, "Throat", throat.Build("horn throat"), dark, Vector3.zero, Vector3.zero);
             // Stays out to the arch, ranks of lesser horns either side, and the steps below with their candles.
             var stays = new Sculpt();
