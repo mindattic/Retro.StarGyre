@@ -140,14 +140,14 @@ namespace StarGyre
         static Mesh halo;
 
         /// <summary>A flat 1x1 card for <see cref="Particle"/> materials: a soft round glow on a solid thing (RSG-T100).</summary>
-        public static Mesh HaloCard => halo != null ? halo : halo = new Mesh
+        public static Mesh HaloCard => halo != null ? halo : halo = MeshKit.Keep("halo", () => new Mesh       // kept, so that no one thing's end takes it from all the rest
         {
             name = "halo",
             vertices = new[] { new Vector3(-0.5f, -0.5f), new Vector3(0.5f, -0.5f), new Vector3(0.5f, 0.5f), new Vector3(-0.5f, 0.5f) },
             uv = new[] { Vector2.zero, Vector2.right, Vector2.one, Vector2.up },
             colors = new[] { Color.white, Color.white, Color.white, Color.white },
             triangles = new[] { 0, 2, 1, 0, 3, 2 },
-        };
+        });
 
         /// <summary>A <see cref="Particle"/> material in one colour, for <see cref="HaloCard"/>.</summary>
         public static Material Halo(Color c, float intensity)

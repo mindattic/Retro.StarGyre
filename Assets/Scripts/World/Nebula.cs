@@ -12,7 +12,7 @@ namespace StarGyre
     ///   - Ribbons of light drift in from the distance, come close round the ring as if to inspect you, circle a
     ///     while, then dart away into the fog - and come back later.
     ///   - Sparkling motes drift through it all.
-    /// Colours are set per renderer with a property block (Look.Fade) over one white glow material, so the hue
+    /// Colours are set per renderer with a property block (Look.Fade) over one soft light material (Signals.Soft), so the hue
     /// can cycle every frame without making a material per colour. Positions are kept straight and drawn through
     /// the rail's bend, like the rest of the Railscape; railSpeed may be negative, so things recycle at whichever
     /// end they leave by.
@@ -71,7 +71,6 @@ namespace StarGyre
         float[] moteMul, moteSize, moteTwinkle;
         Mesh moteMesh;
         MeshRenderer moteRenderer;
-        Material white;
         float clock, sheetFlash, nextLight;
         Color sheetColor;
         Vector3 camPos = new Vector3(0f, 0f, Tunnel.CameraZ);
@@ -79,7 +78,6 @@ namespace StarGyre
         public void Init(Railscape rail)
         {
             this.rail = rail;
-            white = Look.Glow(Color.white, 1f);
 
             clouds = new Cloud[CloudCount];
             Material gas = Look.Cloud(Color.white, true);
@@ -94,7 +92,7 @@ namespace StarGyre
             lights = new Light[LightCount];
             for (int i = 0; i < LightCount; i++)
             {
-                GameObject go = MeshKit.Make("Strange Light", MeshKit.Octa(1f, 1f, 1f), white, transform);
+                GameObject go = MeshKit.Make("Strange Light", Look.HaloCard, Signals.Soft, transform);
                 var l = new Light { T = go.transform, R = go.GetComponent<MeshRenderer>(), Phase = Random.value };
                 l.R.enabled = false;
                 lights[i] = l;
@@ -129,27 +127,29 @@ namespace StarGyre
         {
             var mesh = new Mesh { name = "ribbon" };
             mesh.MarkDynamic();
-            var verts = new Vector3[RibbonPoints * 2];
-            var idx = new int[(RibbonPoints - 1) * 6];
-            for (int k = 0; k < RibbonPoints - 1; k++)
+            // A veil of light with a bright thread down its middle: four points across at each place, soft at every edge.
+            var verts = new Vector3[RibbonPoints * 4];
+            var uv = new Vector2[verts.Length];
+            var tint = new Color[verts.Length];
+            var idx = new int[(RibbonPoints - 1) * 12];
+            for (int k = 0; k < RibbonPoints; k++)
             {
-                int v = k * 2, t = k * 6;
-                // Both windings, so the strip shows whichever way it twists.
-                idx[t] = v; idx[t + 1] = v + 1; idx[t + 2] = v + 2;
-                idx[t + 3] = v + 1; idx[t + 4] = v + 3; idx[t + 5] = v + 2;
+                float f = k / (RibbonPoints - 1f), a = Mathf.Clamp01(f * 6f) * Mathf.Pow(1f - f, 1.2f);
+                for (int c = 0; c < 4; c++) { uv[k * 4 + c] = new Vector2(c % 2, 0.5f); tint[k * 4 + c] = new Color(1f, 1f, 1f, a * (c < 2 ? 0.3f : 0.8f)); }
+                if (k == RibbonPoints - 1) break;
+                for (int c = 0; c < 2; c++)
+                {
+                    int v = k * 4 + c * 2, t = (c * (RibbonPoints - 1) + k) * 6;
+                    idx[t] = v; idx[t + 1] = v + 1; idx[t + 2] = v + 4;
+                    idx[t + 3] = v + 1; idx[t + 4] = v + 5; idx[t + 5] = v + 4;
+                }
             }
             mesh.vertices = verts;
+            mesh.uv = uv;
+            mesh.colors = tint;
             mesh.triangles = idx;
             mesh.bounds = new Bounds(new Vector3(0, 0, 70), new Vector3(300, 300, 300));
-            // Second copy of the triangles, reversed, so it is visible from either side.
-            var both = new int[idx.Length * 2];
-            for (int k = 0; k < idx.Length; k += 3)
-            {
-                both[k] = idx[k]; both[k + 1] = idx[k + 1]; both[k + 2] = idx[k + 2];
-                both[idx.Length + k] = idx[k]; both[idx.Length + k + 1] = idx[k + 2]; both[idx.Length + k + 2] = idx[k + 1];
-            }
-            mesh.triangles = both;
-            GameObject go = MeshKit.Make("Light Ribbon", mesh, white, transform);
+            GameObject go = MeshKit.Make("Light Ribbon", mesh, Signals.Soft, transform);
             return new Ribbon
             {
                 R = go.GetComponent<MeshRenderer>(), Mesh = mesh, Verts = verts,
@@ -175,10 +175,15 @@ namespace StarGyre
             }
             moteMesh = new Mesh { name = "nebula motes" };
             moteMesh.MarkDynamic();
+            var uv = new Vector2[moteVerts.Length];
+            var tint = new Color[moteVerts.Length];
+            for (int i = 0; i < uv.Length; i++) { uv[i] = new Vector2(i % 4 == 1 || i % 4 == 2 ? 1f : 0f, i % 4 >= 2 ? 1f : 0f); tint[i] = Color.white; }
             moteMesh.vertices = moteVerts;
+            moteMesh.uv = uv;
+            moteMesh.colors = tint;
             moteMesh.triangles = idx;
             moteMesh.bounds = new Bounds(new Vector3(0, 0, 70), new Vector3(300, 300, 300));
-            moteRenderer = MeshKit.Make("Motes", moteMesh, white, transform).GetComponent<MeshRenderer>();
+            moteRenderer = MeshKit.Make("Motes", moteMesh, Signals.Soft, transform).GetComponent<MeshRenderer>();
         }
 
         void SpawnMote(int i, float z)
@@ -300,8 +305,8 @@ namespace StarGyre
                     l.Peak = Random.Range(3f, 7f);
                     l.Phase = Random.value;
                     float s = Random.Range(2f, 6f);
-                    l.T.localScale = new Vector3(s, s * Random.Range(0.6f, 2.2f), s);
-                    l.T.localRotation = Random.rotation;
+                    l.T.localScale = new Vector3(s * 3f, s * Random.Range(1.8f, 6f), 1f);      // a soft glare in the fog, never a shape
+                    l.T.localRotation = Quaternion.Euler(0f, 0f, Random.value * 360f);
                     l.R.enabled = true;
                     if (Random.value < 0.3f)
                     {
@@ -322,7 +327,7 @@ namespace StarGyre
                 float u = l.Left / l.Length;            // 1 at the flash, fading to 0
                 float flicker = 0.7f + 0.3f * Mathf.Sin(clock * 60f + l.Phase * 20f);
                 l.T.localPosition = Drawn(l.Pos);
-                Look.Fade(l.R, Color.Lerp(Color.white, Hue(cycle + l.Phase), 0.5f) * (l.Peak * u * u * flicker), Color.black, 0.999f);
+                Look.Fade(l.R, Color.Lerp(Color.white, Hue(cycle + l.Phase), 0.5f) * (l.Peak * 0.35f * u * u * flicker), Color.black, 0.999f);
             }
         }
 
@@ -416,11 +421,13 @@ namespace StarGyre
                 side = side.sqrMagnitude > 1e-6f ? side.normalized : Vector3.up;
                 float f = (float)k / (RibbonPoints - 1);
                 float w = r.Width * (1f - f) * Tunnel.EaseInOut(Mathf.Clamp01(f * 5f)) * (0.75f + 0.25f * Mathf.Sin(clock * 3f + k * 0.5f + r.Phase * 6f));
-                r.Verts[k * 2] = p - side * w;
-                r.Verts[k * 2 + 1] = p + side * w;
+                r.Verts[k * 4] = p - side * (w * 3.4f);
+                r.Verts[k * 4 + 1] = p + side * (w * 3.4f);
+                r.Verts[k * 4 + 2] = p - side * (w * 0.7f);
+                r.Verts[k * 4 + 3] = p + side * (w * 0.7f);
             }
             r.Mesh.vertices = r.Verts;
-            Color col = Color.Lerp(Hue(cycle + r.Phase + clock * 0.08f), Color.white, 0.25f) * (2.2f * r.Bright + 0.05f);
+            Color col = Color.Lerp(Hue(cycle + r.Phase + clock * 0.08f), Color.white, 0.25f) * (1.5f * r.Bright);
             Look.Fade(r.R, col, Color.black, 0.999f);
         }
 
@@ -437,7 +444,7 @@ namespace StarGyre
                 motePos[i] = p;
                 Vector3 at = Drawn(p);
                 // Twinkle: each mote swells and shrinks on its own beat.
-                float s = moteSize[i] * (0.4f + 0.6f * Mathf.Abs(Mathf.Sin(clock * 2.5f + moteTwinkle[i])));
+                float s = 2f * moteSize[i] * (0.4f + 0.6f * Mathf.Abs(Mathf.Sin(clock * 2.5f + moteTwinkle[i])));
                 int v = i * 4;
                 moteVerts[v] = at + new Vector3(-s, -s, 0f);
                 moteVerts[v + 1] = at + new Vector3(s, -s, 0f);

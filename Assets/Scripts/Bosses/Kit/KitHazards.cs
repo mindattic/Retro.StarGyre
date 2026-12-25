@@ -55,8 +55,8 @@ namespace StarGyre
             go.transform.SetParent(parent, false);
             var o = go.AddComponent<ReturnOrb>();
             o.Angle = Tunnel.Wrap(angle); o.z = z; o.speed = speed; o.need = Mathf.Max(1, hits); o.color = color; o.home = home; o.arrived = arrived;
-            o.orb = MeshKit.Child(go.transform, "Orb", MeshKit.Ico(0.85f, 1), Look.Glow(color, 2f), Vector3.zero, Vector3.zero).transform;
-            MeshKit.Child(go.transform, "Halo", Look.HaloCard, Look.Halo(color, 1.2f), new Vector3(0f, 0f, 0.4f), Vector3.zero, 4f);
+            o.orb = MeshKit.Child(go.transform, "Orb", Signals.BoltMesh, Signals.BoltOf(color), Vector3.zero, new Vector3(0f, 180f, 0f), 1.8f).transform;      // a ball of burning light, its tail behind it
+            Signals.Tint(Signals.Light(go.transform, "Halo", Look.HaloCard, new Vector3(0f, 0f, 0.4f), 4f), color * 1.2f);
             o.transform.position = Tunnel.Point(o.Angle, z);
             return o;
         }
@@ -65,7 +65,6 @@ namespace StarGyre
         {
             z += (Returning ? speed * 5f : -speed) * dt;
             transform.position = Tunnel.Point(Angle, z);
-            orb.Rotate(140f * dt, 220f * dt, 0f);
             transform.localScale = Vector3.one * (1f + 0.5f * hits / need);
             if (Returning)
             {
@@ -86,7 +85,8 @@ namespace StarGyre
             AudioHub.I.Play(Sfx.Hit, 0.4f, 1f + 0.8f * hits / need);
             if (hits < need) return true;
             Returning = true;
-            orb.GetComponent<MeshRenderer>().sharedMaterial = Look.Glow(Color.white, 2.4f);
+            orb.GetComponent<MeshRenderer>().sharedMaterial = Signals.BoltOf(Color.white);
+            orb.localRotation = Quaternion.identity;        // home again, and its tail turned about
             AudioHub.I.Play(Sfx.PowerUp, 0.6f, 1.4f);
             return true;
         }

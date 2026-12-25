@@ -91,44 +91,27 @@ namespace StarGyre
         protected virtual void OnDestroy() => MeshKit.ReleaseOwned(gameObject);
     }
 
-    /// <summary>A ribbon through where a thing has been, narrowing to nothing at its far end.</summary>
+    /// <summary>A trail of light through where a thing has been, narrowing and dying away to nothing at its far end.</summary>
     public sealed class Tail
     {
         const int Most = 22;
-        readonly Transform t;
-        readonly Mesh mesh = new Mesh { name = "tail" };
-        readonly List<Vector3> been = new List<Vector3>(), v = new List<Vector3>();
-        readonly List<int> tri = new List<int>();
+        readonly SoftLine line;
+        readonly Vector3[] been = new Vector3[Most];
         readonly float wide;
+        int count;
         float due;
 
-        public Tail(Transform on, Color color, float wide)
-        {
-            this.wide = wide;
-            mesh.MarkDynamic();
-            t = MeshKit.Child(on, "Tail", mesh, Look.Glow(color, 1.8f), Vector3.zero, Vector3.zero).transform;
-        }
+        public Tail(Transform on, Color color, float wide) { this.wide = wide; line = new SoftLine(on, "Tail", color, Most, true); }
 
         public void Tick(Vector3 at, float dt)
         {
-            t.SetPositionAndRotation(Vector3.zero, Quaternion.identity);     // it is drawn in the world, not on the thing
             due -= dt;
-            if (been.Count == 0 || due <= 0f) { due = 0.02f; been.Insert(0, at); if (been.Count > Most) been.RemoveAt(Most); }
-            else been[0] = at;
-            v.Clear(); tri.Clear();
-            var eye = new Vector3(0f, 0f, Tunnel.CameraZ);
-            for (int i = 0; i < been.Count; i++)
-            {
-                Vector3 way = been[Mathf.Max(0, i - 1)] - been[Mathf.Min(been.Count - 1, i + 1)];
-                Vector3 side = Vector3.Cross(way, been[i] - eye).normalized * (wide * (1f - i / (float)Mathf.Max(1, been.Count - 1)));
-                v.Add(been[i] - side); v.Add(been[i] + side);
-                if (i == 0) continue;
-                int n = i * 2 - 2;
-                tri.AddRange(new[] { n, n + 1, n + 3, n, n + 3, n + 2, n, n + 3, n + 1, n, n + 2, n + 3 });
-            }
-            mesh.Clear();
-            mesh.SetVertices(v); mesh.SetTriangles(tri, 0); mesh.RecalculateBounds();
+            if (count == 0 || due <= 0f) { due = 0.02f; System.Array.Copy(been, 0, been, 1, Most - 1); count = Mathf.Min(count + 1, Most); }
+            been[0] = at;
+            line.Lay(been, count, wide * 3.4f, wide * 1.1f, true, 1.7f);
         }
+
+        public void Drop() => line.Drop();
     }
 
     /// <summary>A shot that bends after the ship, then locks (RSG-T147).</summary>
@@ -139,15 +122,20 @@ namespace StarGyre
         int hp;
         bool locked;
         Color color;
-        Transform dart;
+        Transform dart, plume;
+        MeshRenderer eye;
         Tail tail;
 
         public static Seeker Create(Transform parent, float angle, float z, float speed, float turn, int hp, Color color)
         {
             Seeker s = New<Seeker>(parent, "Seeker", 1.8f);
             s.Angle = Tunnel.Wrap(angle); s.Z = z; s.speed = speed; s.turn = turn; s.hp = hp; s.color = color;
-            s.dart = MeshKit.Child(s.transform, "Dart", MeshKit.Octa(0.34f, 0.34f, 0.8f), Look.Glow(color, 2.4f), Vector3.zero, Vector3.zero).transform;
-            MeshKit.Child(s.transform, "Halo", Look.HaloCard, Look.Halo(color, 1f), new Vector3(0f, 0f, 0.4f), Vector3.zero, 2.6f);
+            s.dart = Munitions.Missile(s.transform, color);
+            s.plume = Exhaust.Make(s.dart, 0.2f, 1.5f, color, new Vector3(0f, 0f, -0.7f), Quaternion.identity);
+            // The seeker head in its nose: dim while it hunts, white-hot once it has locked.
+            s.eye = Signals.Light(s.dart, "Seeker Head", Look.HaloCard, new Vector3(0f, 0f, 0.8f), 0.8f);
+            Signals.Tint(s.eye, color * 1.4f);
+            Signals.Tint(Signals.Light(s.transform, "Halo", Look.HaloCard, new Vector3(0f, 0f, 0.4f), 2.6f), color);
             s.tail = new Tail(s.transform, color, 0.22f);
             s.Place();
             return s;
@@ -162,15 +150,17 @@ namespace StarGyre
             if (!locked && Z <= speed * LockTime)
             {
                 locked = true;
-                dart.GetComponent<MeshRenderer>().sharedMaterial = Look.Glow(Color.white, 3f);
+                Signals.Tint(eye, Color.white * 2.6f);
                 AudioHub.I.Play(Sfx.Ping, 0.5f, 1.6f);
             }
             if (!locked && game.Player.Alive) Angle = Tunnel.Wrap(Angle + Mathf.Clamp(Tunnel.Delta(Angle, game.Player.Angle), -turn * dt, turn * dt));
             Vector3 was = transform.position;
             Place();
             Vector3 way = transform.position - was;
-            if (way.sqrMagnitude > 1e-6f) dart.rotation = Quaternion.LookRotation(way) * Quaternion.Euler(0f, 0f, Age * 500f);
-            dart.localScale = locked ? new Vector3(1f, 1f, 1.5f) : Vector3.one * (1f + 0.15f * Mathf.Sin(Age * 25f));
+            if (way.sqrMagnitude > 1e-6f) dart.rotation = Quaternion.LookRotation(way) * Quaternion.Euler(0f, 0f, Age * 140f);
+            eye.transform.rotation = Juice.I.Cam.transform.rotation;
+            eye.transform.localScale = Vector3.one * (locked ? 1.7f : 0.8f + 0.15f * Mathf.Sin(Age * 25f));
+            plume.localScale = locked ? new Vector3(1.4f, 1.4f, 1.8f) : Vector3.one;
             tail.Tick(transform.position, dt);
             if (Age > 0.4f && StarGyre.Solid.Stops(was + Vector3.back * (Fixture.WorldPace * dt), transform.position, transform, out Vector3 struck, out Vector3 face, out Transform on))
             {
@@ -181,6 +171,8 @@ namespace StarGyre
             if (Meets(game.Player)) game.PlayerHit();
             if (Z < -9f) Remove();
         }
+
+        protected override void OnDestroy() => tail.Drop();     // all else is shared
 
         // Until it locks it is aimed wherever the ship is, so there is no place to be warned of.
         protected override bool At(float ahead, out float angle, out float z) { angle = Angle; z = Z - speed * ahead; return locked; }
@@ -199,7 +191,7 @@ namespace StarGyre
         }
     }
 
-    /// <summary>A thing of fire that runs round the ring after the ship, and burns out (RSG-T147).</summary>
+    /// <summary>A hunter drone, its engine wide open, that runs round the ring after the ship until it burns out (RSG-T147).</summary>
     public sealed class Hound : Mover
     {
         const float Turnabout = 7f, Fade = 0.5f;
@@ -214,14 +206,9 @@ namespace StarGyre
             h.Angle = Tunnel.Wrap(angle); h.Z = h.fromZ = z; h.speed = speed; h.seconds = seconds; h.warn = warn; h.color = color; h.Reach = 1.15f;
             h.body = new GameObject("Body").transform;
             h.body.SetParent(h.transform, false);
-            // Runs along its own +x: a wedge of a head, a lean back, two ears laid flat, two eyes.
-            MeshKit.Child(h.body, "Back", MeshKit.Octa(0.95f, 0.38f, 0.42f), Look.Glow(color, 1.5f), new Vector3(-0.35f, 0f, 0f), Vector3.zero);
-            MeshKit.Child(h.body, "Head", MeshKit.Octa(0.6f, 0.34f, 0.34f), Look.Lit(color * 0.4f, 0.3f), new Vector3(0.55f, 0.02f, -0.15f), Vector3.zero);
-            for (int s = -1; s <= 1; s += 2)
-            {
-                MeshKit.Child(h.body, "Ear", MeshKit.Pyramid(4, 0.12f, 0.6f), Look.Glow(color, 2.2f), new Vector3(0.25f, 0.24f * s, -0.3f), new Vector3(0f, 0f, 90f - 25f * s));
-                MeshKit.Child(h.body, "Eye", MeshKit.Octa(0.13f, 0.08f, 0.1f), Look.Glow(Color.white, 3f), new Vector3(0.75f, 0.13f * s, -0.4f), Vector3.zero);
-            }
+            Munitions.Hunter(h.body, color);        // it runs along its own +x
+            Exhaust.Make(h.body, 0.3f, 2.2f, color, new Vector3(-1.05f, 0f, 0f), Quaternion.Euler(0f, 90f, 0f));
+            Signals.Tint(Signals.Light(h.body, "Heat", Look.HaloCard, new Vector3(-0.5f, 0f, 0.4f), 3.2f), color * 0.8f);
             h.tail = new Tail(h.transform, color, 0.38f);
             h.Place();
             return h;
@@ -257,6 +244,8 @@ namespace StarGyre
             Remove();
         }
 
+        protected override void OnDestroy() => tail.Drop();
+
         /// <summary>It follows, so only the next stretch of its run is worth keeping out of.</summary>
         protected override bool At(float ahead, out float angle, out float z)
         {
@@ -283,12 +272,7 @@ namespace StarGyre
             l.from = Tunnel.AngleOf(body);
             l.fromOut = new Vector2(body.x, body.y).magnitude;
             l.spin = Random.onUnitSphere * 260f;
-            l.model = MeshKit.Child(l.transform, "Lump", MeshKit.Ico(radius, 1, 0.22f, Random.Range(0, 6)), Look.Lit(color * 0.6f, 0.12f), Vector3.zero, Random.rotation.eulerAngles).transform;
-            for (int i = 0; i < 5; i++)
-            {
-                Vector3 d = Random.onUnitSphere;
-                MeshKit.Child(l.model, "Vein", MeshKit.Octa(radius * 0.16f, radius * 0.16f, radius * 0.4f), Look.Glow(hp > 0 ? Color.white : color, 2.2f), d * radius * 0.85f, Quaternion.LookRotation(d).eulerAngles);
-            }
+            l.model = MeshKit.Child(l.transform, "Lump", MeshKit.Ico(radius, 1, 0.22f, Random.Range(0, 6)), Skins.Of(Surface.Molten, color * 0.6f, radius * 3f, 0.12f, (hp > 0 ? Color.white : color) * 1.3f), Vector3.zero, Random.rotation.eulerAngles).transform;     // still hot in its cracks: white ones mean it breaks
             float half = l.Reach / Tunnel.RingRadius;
             l.mark = MeshKit.Child(l.transform, "Mark", MeshKit.Arc(0.95f, 1.05f, -half, half * 2f, 4, 0.02f), Signals.Marking, Vector3.zero, Vector3.zero, Tunnel.RingRadius).GetComponent<MeshRenderer>();
             l.Place();
@@ -357,11 +341,11 @@ namespace StarGyre
         }
     }
 
-    /// <summary>Small guards circling at depth (RSG-T147): one winks, then fires; each can be shot. It is over when the last has gone.</summary>
+    /// <summary>Small gun drones circling at depth (RSG-T147): one charges its gun, then fires; each can be shot. It is over when the last has gone.</summary>
     public sealed class Minions : Hazard
     {
         const float Wink = 0.7f, Out = 0.6f, Radius = 0.62f;
-        sealed class One { public float Angle; public int Hp; public Transform T, Eye; }
+        sealed class One { public float Angle; public int Hp; public Transform T; public MeshRenderer Glow, Core; }
 
         readonly List<One> all = new List<One>();
         readonly List<(float Angle, float When)> shots = new List<(float, float)>();
@@ -379,9 +363,9 @@ namespace StarGyre
             {
                 var o = new One { Angle = first + (i + 0.5f) * Tunnel.TwoPi / count, Hp = hp, T = new GameObject("Minion").transform };
                 o.T.SetParent(go.transform, false);
-                MeshKit.Child(o.T, "Shell", MeshKit.Ico(0.52f, 0), Look.Lit(color * 0.55f, 0.15f), Vector3.zero, new Vector3(20f, 30f, 0f));
-                for (int s = -1; s <= 1; s += 2) MeshKit.Child(o.T, "Wing", MeshKit.Pyramid(4, 0.16f, 0.75f), Look.Glow(color, 1.6f), new Vector3(0.42f * s, 0f, 0f), new Vector3(0f, 0f, -90f * s));
-                o.Eye = MeshKit.Child(o.T, "Eye", MeshKit.Octa(0.26f, 0.26f, 0.2f), Look.Glow(Color.white, 2.8f), new Vector3(0f, 0f, -0.5f), Vector3.zero).transform;
+                Munitions.Drone(o.T, color);
+                Signals.Tint(Signals.Light(o.T, "Heat", Look.HaloCard, new Vector3(0f, 0f, 0.5f), 2f), color * 0.5f);
+                o.Glow = Signals.Light(o.T, "Charge", Look.HaloCard, new Vector3(0f, 0f, -0.95f)); o.Core = Signals.Light(o.T, "Charge", Look.HaloCard, new Vector3(0f, 0f, -0.96f));
                 m.all.Add(o);
             }
             m.Pose();
@@ -398,8 +382,10 @@ namespace StarGyre
                 o.T.localRotation = Quaternion.Euler(0f, 0f, o.Angle * Mathf.Rad2Deg + 90f + 12f * Mathf.Sin(age * 5f + o.Angle));
                 o.T.localScale = Vector3.one * Mathf.Max(0.05f, k);
                 float w = o == winker ? (age - winkAt) / Wink : 0f;
-                // The wink: the lid shuts, then the eye swells until it fires.
-                o.Eye.localScale = w <= 0f ? Vector3.one * 0.8f : w < 0.25f ? new Vector3(1f, 0.1f, 1f) : Vector3.one * Mathf.Lerp(0.8f, 2.4f, (w - 0.25f) / 0.75f);
+                // The gun goes dark, then its charge swells until it fires.
+                float gun = w <= 0f ? 0.8f : w < 0.25f ? 0.1f : Mathf.Lerp(0.8f, 2.4f, (w - 0.25f) / 0.75f), hot = Mathf.InverseLerp(0.8f, 2.4f, gun);
+                o.Glow.transform.localScale = Vector3.one * (gun * 0.85f); o.Core.transform.localScale = Vector3.one * (gun * 0.36f);
+                Signals.Tint(o.Glow, color * (0.6f + 0.8f * hot)); Signals.Tint(o.Core, Color.Lerp(color, Color.white, 0.8f) * (1.2f + 1.4f * hot));
             }
         }
 
@@ -460,7 +446,7 @@ namespace StarGyre
     public sealed class Charges : Standing
     {
         const float Blast = 0.22f, Fly = 0.5f;
-        sealed class One { public Transform T, Lamp, Fire; public MeshRenderer Mark; public bool Blown; }
+        sealed class One { public Transform T, Fire; public MeshRenderer Mark, Lens, Lamp, Glow, Core, Flames; public bool Blown; }
 
         readonly List<One> all = new List<One>();
         float[] angles;
@@ -477,17 +463,25 @@ namespace StarGyre
                 var o = new One { T = new GameObject("Charge").transform };
                 o.T.SetParent(c.transform, false);
                 o.T.localRotation = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg);
-                MeshKit.Child(o.T, "Case", MeshKit.Prism(6, 0.55f, 0.5f), Look.Lit(new Color(0.22f, 0.23f, 0.27f), 0.1f), Vector3.zero, Vector3.zero);
-                for (int s = -1; s <= 1; s += 2) MeshKit.Child(o.T, "Claw", MeshKit.Pyramid(4, 0.13f, 0.6f), Look.Lit(color * 0.6f, 0.2f), new Vector3(-0.25f, 0.45f * s, 0f), new Vector3(0f, 0f, 90f));
-                o.Lamp = MeshKit.Child(o.T, "Lamp", MeshKit.Octa(0.3f, 0.3f, 0.25f), Look.Glow(color, 2.8f), new Vector3(0f, 0f, -0.35f), Vector3.zero).transform;
+                o.Lens = Munitions.Mine(o.T, color);
+                o.Lamp = Signals.Light(o.T, "Lamp", Look.HaloCard, new Vector3(0f, 0f, -0.42f));
                 o.Mark = Mark(c.transform, a, half);
-                // The blast: a many-pointed flash as wide as the danger.
-                o.Fire = MeshKit.Child(c.transform, "Fire", MeshKit.Star(9, 1f, 0.5f, 0.3f), Look.Glow(Color.Lerp(color, Color.white, 0.4f), 2.4f), Tunnel.Ring(a), Vector3.zero).transform;
+                // The blast, as wide as the danger: a glow, flames thrown out from the middle, and a white-hot heart.
+                o.Fire = new GameObject("Fire").transform;
+                o.Fire.SetParent(c.transform, false);
+                o.Fire.localPosition = Tunnel.Ring(a);
+                o.Fire.localRotation = Quaternion.Euler(0f, 0f, Random.value * 360f);
+                o.Glow = Signals.Light(o.Fire, "Glow", Look.HaloCard, Vector3.zero, 3f);
+                o.Flames = Signals.Light(o.Fire, "Flames", Signals.Tongues, new Vector3(0f, 0f, -0.05f), 1.25f);
+                o.Core = Signals.Light(o.Fire, "Core", Look.HaloCard, new Vector3(0f, 0f, -0.1f), 1.5f);
                 c.all.Add(o);
             }
             c.Draw(0f);
             return c;
         }
+
+        // The mines and the light are shared; only the marks are its own.
+        protected override void OnDestroy() { foreach (One o in all) if (o.Mark != null) MeshKit.ReleaseOwned(o.Mark.gameObject); }
 
         float When(int i) => WarnTime + i * every;
 
@@ -510,21 +504,32 @@ namespace StarGyre
                 o.T.localPosition = Vector3.Lerp(from, Tunnel.Ring(angles[i]) * 1.17f, Tunnel.EaseOut(Age / Fly));
                 // Each fuse is its own: slow, then frantic, so the order can be read.
                 bool blink = Mathf.Repeat(Age * (left < 0.6f ? 11f : left < 1.2f ? 5f : 2f), 1f) < 0.5f;
-                o.Lamp.localScale = Vector3.one * (blink ? 1.4f : 0.5f);
+                if (left > 0f)
+                {
+                    o.Lamp.transform.localScale = Vector3.one * (blink ? 1.3f : 0.5f);
+                    Signals.Tint(o.Lamp, color * (blink ? 1.6f : 0.4f));
+                    Look.Fade(o.Lens, Color.Lerp(color, Color.white, blink ? 0.5f : 0f) * (blink ? 2.8f : 0.35f), Color.black, 0.999f);
+                }
                 o.Mark.enabled = left > 0f && left < 0.9f && blink;
                 o.Fire.gameObject.SetActive(burn >= 0f && burn < 1.6f);
                 o.Fire.localScale = Vector3.one * (Mathf.Sin(half) * Tunnel.RingRadius * (burn < 1f ? Tunnel.EaseOut(0.4f + burn) : Mathf.Max(0.02f, 1f - (burn - 1f) / 0.6f)));
-                o.Fire.Rotate(0f, 0f, 500f * dt);
+                if (burn >= 0f && burn < 1.6f)
+                {
+                    float dies = 1f - Mathf.Clamp01(burn / 1.6f), hot = dies * dies;
+                    o.Fire.Rotate(0f, 0f, 25f * dt);
+                    Signals.Tint(o.Glow, color * (0.4f + 0.8f * dies)); Signals.Tint(o.Flames, Color.Lerp(color, Color.white, 0.5f * hot) * (0.3f + 2f * dies)); Signals.Tint(o.Core, Color.Lerp(color, Color.white, 0.85f) * (2.6f * hot));
+                }
                 if (left > 0f || o.Blown) continue;
                 o.Blown = true;
                 Effects.I.Burst(Tunnel.Ring(angles[i]), color, 1.8f, 16, false);
+                Vfx.I.Fireball(Tunnel.Ring(angles[i]), Mathf.Sin(half) * Tunnel.RingRadius * 0.35f, color);
                 AudioHub.I.Play(Sfx.Boom, 0.7f, 0.8f + 0.06f * i);
                 Juice.I.Shake(0.25f);
             }
         }
     }
 
-    /// <summary>The ring tilts (RSG-T147): the ship slides to its low side, and grit streams down that way outside the ring. It never
+    /// <summary>The ring tilts (RSG-T147): the ship slides to its low side, and burning dust streams down that way outside the ring. It never
     /// kills by itself.</summary>
     public sealed class Tilt : Hazard
     {
@@ -546,7 +551,7 @@ namespace StarGyre
             for (int i = 0; i < Grit; i++)
             {
                 p.at[i] = Random.Range(0.1f, 3f) * (i % 2 == 0 ? 1f : -1f);
-                p.bits[i] = MeshKit.Child(go.transform, "Grit", MeshKit.Octa(0.45f, 0.13f, 0.13f), Look.Glow(color, 1.8f), Vector3.zero, Vector3.zero).GetComponent<MeshRenderer>();
+                p.bits[i] = Signals.Light(go.transform, "Grit", Signals.Tail);
             }
             p.Lay(0f, 0f);
             AudioHub.I.Play(Sfx.WallPass, 0.6f, 0.4f);
@@ -561,12 +566,15 @@ namespace StarGyre
                 if (d < 0.12f) d = Random.Range(2.5f, 3f);
                 at[i] = d * Mathf.Sign(at[i]);
                 float a = Low + at[i], b = strength * Mathf.Clamp01((d - 0.12f) / 0.3f) * Mathf.Clamp01((3f - d) / 0.4f);
+                // A spark with its tail drawn out behind it, uphill.
+                float way = Mathf.Sign(at[i]), run = 0.9f * (0.6f + Mathf.Sin(d)) * (0.8f + 0.12f * (i % 5));
+                var tangent = new Vector3(-Mathf.Sin(a), Mathf.Cos(a), 0f) * way;
                 Transform bit = bits[i].transform;
-                bit.localPosition = Tunnel.Ring(a) * (1.12f + 0.03f * (i % 4));
-                bit.localRotation = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg + 90f);
-                bit.localScale = new Vector3(0.6f + Mathf.Sin(d), 1f, 1f);
+                bit.localPosition = Tunnel.Ring(a) * (1.12f + 0.03f * (i % 4)) - tangent * (run * 0.4f);
+                bit.localRotation = Quaternion.LookRotation(tangent, Vector3.back);
+                bit.localScale = new Vector3(0.3f + 0.05f * (i % 3), 1f, run * 1.5f);
                 bits[i].enabled = b > 0.02f;
-                Look.Fade(bits[i], color * 1.8f, Color.black, b);
+                Signals.Tint(bits[i], Color.Lerp(color, Color.white, 0.25f) * (2f * b));
             }
         }
 

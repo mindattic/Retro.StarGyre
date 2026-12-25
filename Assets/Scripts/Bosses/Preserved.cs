@@ -10,7 +10,7 @@ namespace StarGyre
     /// <summary>
     /// Stage 91, THE AMBER MILE: an old raider warship held in stopped time (RSG-T203). It is a stock hull with a boarder's fittings bolted
     /// on: two jointed scythe arms at its shoulders, six jointed vanes on its back, each stopped at another moment, a jointed tail with a
-    /// stinger gun arched over all of it, and a projector under its bow that blows bubbles of slow time. What goes into a bubble hangs
+    /// stinger gun arched over all of it, and a projector on a jointed mast off its starboard bow that blows bubbles of slow time. What goes into a bubble hangs
     /// there, your shots and its stings alike, until it bursts and they all go on at once: yours into the reactor on its deck, whose
     /// shutters it springs. It starts sunk in hard amber. A third gone, its arms and tail break out and it cuts at you; two thirds gone,
     /// the last of the amber goes, its vanes beat together and it comes down on you.
@@ -40,7 +40,9 @@ namespace StarGyre
         Skeleton.Float keel;
         Skeleton.Chain tail;
         Skeleton.Turret projector;
-        Material shell, steel, bone, dark, resin, pane;
+        Skeleton.Limb mast;
+        Transform seat;
+        Material shell, steel, bone, dark, pane;
         Bubbled bead;
         int phase = 1;
         float free, together, dive, slip;
@@ -76,16 +78,15 @@ namespace StarGyre
             steel = Skins.Of(Surface.Plate, new Color(0.25f, 0.235f, 0.23f), 0.9f, 0.03f);
             bone = Skins.Of(Surface.Plate, new Color(0.4f, 0.31f, 0.21f), 1.7f, 0.04f);
             dark = Look.Lit(new Color(0.02f, 0.016f, 0.015f));
-            resin = Skins.Of(Surface.Ice, Amber * 0.42f, 1.8f, 0.4f, Amber * 0.7f);
             pane = Skins.Of(Surface.Ice, new Color(0.34f, 0.17f, 0.06f), 1.2f, 0.25f, Amber * 0.5f);
             backlight = Around.Backlight(Hull, new Color(1f, 0.5f, 0.12f), 0.3f, R * 3.4f);
             ship = NewNode("Ship");
             ship.localScale = Vector3.one * Size;
             BuildHull();
             BuildReactor();
-            BuildProjector();
             keel = Bones.Hang(ship, 0.5f, 0.5f);
             keel.Breath = 0.18f; keel.Roll = 0.8f;
+            BuildProjector();
             for (int i = 0; i < Leaves; i++) BuildShutter(i);
             for (int i = 0; i < Vanes; i++) BuildVane(i);
             for (int i = 0; i < 2; i++) BuildArm(i);
@@ -98,8 +99,8 @@ namespace StarGyre
             if (Kitbash.Real && Fleet.Make(ship, "SpaceSphinx", 3, Livery.Grey, 11f, 1.2f) is Transform made)
             {
                 stock = made;
-                stock.localRotation = Quaternion.Euler(0f, 180f, 0f);
-                Brighten(stock, new Color(3.6f, 3.1f, 2.6f), 1.2f);
+                // This hull's bow is already at -z in the game, whatever the pack's own drawings say: turned round, its stern looks like a face.
+                Brighten(stock, new Color(3.6f, 3.1f, 2.6f), 0.8f);
             }
             else BuildSpareHull();
 
@@ -119,8 +120,52 @@ namespace StarGyre
                 Bit(k, "Lift jet", Turned("pres lift jet", 12, -0.7f, 0f, -0.7f, 0.5f, 0f, 0.56f, 0.5f, 0.7f, 0.6f, 0.66f, 0.2f, 0.42f, 0.1f, 0f), steel, P(s * 3.7f, -2.1f, 1f), P(66f, 0f, 0f));
                 Fire(P(s * 3.7f, -2.62f, 1.25f), Quaternion.Euler(-114f, 0f, 0f), 0.42f, 2.6f);
             }
+            BuildProw(k);
+            BuildBridge(k);
             Kitbash.Join(k);
             Rim.Light(ship, new Color(1f, 0.72f, 0.4f), P(4f, 7f, -5f), 1.1f);
+        }
+
+        /// <summary>A closed armoured ram over the bow: no glass in it, and no two sides alike. Its port side is lapped in heavy plate; the
+        /// starboard plate was torn off long ago, and the frames and pipes show.</summary>
+        void BuildProw(Transform k)
+        {
+            Transform t = Joint(k, "Prow", P(0f, -0.95f, 0f));
+            Bit(t, "Ram", Foundry.Hull("pres prow", Rib(-4.9f, 0.16f, 0.7f, 0.05f, -0.2f), Rib(-4.2f, 0.7f, 0.95f, 0.2f, -0.12f), Rib(-2.7f, 1.75f, 1.25f, 0.36f), Rib(-1.2f, 2.2f, 1.35f, 0.4f)), shell);
+            Bit(t, "Stem", Foundry.Rod("pres stem", 6, 0.1f, 0.16f, P(0f, -0.72f, -4.3f), P(0f, -0.4f, -5.05f), P(0f, 0.2f, -4.85f), P(0f, 0.56f, -4f), P(0f, 0.7f, -2.9f)), steel);
+            for (int n = 0; n < 4; n++)
+            {
+                float z = -4.15f + n * 0.72f, x = 0.36f + 0.21f * n;
+                Bit(t, "Port plate", Foundry.Hull("pres prow plate" + n, Rib(-0.5f, 0.08f, 0.6f + 0.1f * n, 0.03f), Rib(-0.3f, 0.2f, 0.78f + 0.12f * n, 0.06f), Rib(0.5f, 0.14f, 0.72f + 0.12f * n, 0.06f)), n % 2 == 0 ? bone : steel, P(-x - 0.12f, 0.04f - 0.03f * n, z), P(0f, -21f, 14f));
+            }
+            for (int n = 0; n < 4; n++)
+            {
+                float z = -3.7f + n * 0.6f, x = 0.52f + 0.17f * n;
+                Bit(t, "Frame", Foundry.Rod("pres prow frame" + n, 5, 0.07f, 0.07f, P(x - 0.3f, 0.64f, z), P(x + 0.06f, 0.36f, z), P(x + 0.08f, -0.3f, z), P(x - 0.26f, -0.62f, z)), steel);
+            }
+            for (int n = 0; n < 2; n++) Bit(t, "Pipe", Foundry.Rod("pres prow pipe" + n, 6, 0.06f, 0.08f, P(0.42f, 0.2f - 0.36f * n, -4.1f), P(0.8f, 0.2f - 0.34f * n, -3f), P(1.18f, 0.18f - 0.3f * n, -1.3f)), n == 0 ? bone : steel);
+            Of("SpaceExcalibur_Armor_01", bone).Fill(0.3f, 0.8f, 1.2f).Put(t, P(1.2f, 0.05f, -1.4f), P(0f, 16f, -10f));
+        }
+
+        /// <summary>The bridge: a raked tower on the port shoulder, clear of the middle, with its windows in one slanted band under a brow plate.</summary>
+        void BuildBridge(Transform k)
+        {
+            Transform t = Joint(k, "Bridge", P(-1.95f, 2.35f, -0.35f), P(0f, 6f, 9f));
+            Bit(t, "Trunk", Foundry.Hull("pres bridge trunk", Rib(-0.35f, 0.62f, 0.8f, 0.14f), Rib(0.5f, 0.8f, 1.1f, 0.2f), Rib(1.7f, 1.05f, 1.4f, 0.24f)), shell, P(0f, -0.2f, 0.1f), P(90f, 0f, 0f));
+            Works("VoidWhale_Parts_Bridge", 0.34f).Fill(1.5f, 0.75f, 1.7f).Put(t, P(0f, 0.1f, 0.25f), P(0f, 180f, 0f));
+            Bit(t, "Brow", Foundry.Hull("pres bridge brow", Rib(-0.55f, 1.35f, 0.08f, 0.03f), Rib(-0.2f, 1.7f, 0.16f, 0.05f), Rib(0.7f, 1.5f, 0.16f, 0.05f)), bone, P(0f, 0.52f, -0.35f), P(9f, 0f, 0f));
+            float[] wide = { 0.36f, 0.2f, 0.2f, 0.12f, 0.12f };
+            Material lit = Look.Glow(new Color(1f, 0.78f, 0.46f), 0.95f);
+            Bit(t, "Window band", Foundry.Hull("pres bridge band", Rib(-0.07f, 1.42f, 0.3f, 0.05f), Rib(0.3f, 1.5f, 0.36f, 0.05f)), dark, P(0f, 0.3f, -0.68f), P(-24f, 0f, 0f));
+            float at = -0.63f;
+            for (int n = 0; n < wide.Length; n++)
+            {
+                // Two of them are out.
+                if (n != 2) Bit(t, "Window", Foundry.Hull("pres bridge window" + wide[n], Rib(-0.02f, wide[n], 0.13f, 0.02f), Rib(0.03f, wide[n], 0.15f, 0.02f)), lit, P(at + wide[n] * 0.5f, 0.31f, -0.765f), P(-24f, 0f, 0f));
+                at += wide[n] + 0.06f;
+            }
+            Works("Storage_AntennaShort", 0.4f).Fill(0.16f, 1.2f, 0.16f).Put(t, P(-0.45f, 1.1f, 0.5f), P(-10f, 0f, 0f));
+            Bit(t, "Yard", Foundry.Rod("pres bridge yard", 5, 0.05f, 0.02f, P(0.3f, 0.5f, 0.6f), P(0.62f, 0.95f, 0.7f), P(1.05f, 1.05f, 0.7f)), steel);
         }
 
         void Fire(Vector3 at, Quaternion turn, float r, float length)
@@ -183,10 +228,33 @@ namespace StarGyre
             shutters[i] = Bones.Bend(t, Vector3.up, -114f, 2f, 2.4f, 0.5f);
         }
 
-        /// <summary>The projector under the bow that blows the bubbles: a bell on a gimbal, with three field prongs.</summary>
+        /// <summary>The projector that blows the bubbles: a bell on a gimbal with three field prongs, out at the end of a jointed mast slung
+        /// from the starboard side of the bow.</summary>
         void BuildProjector()
         {
-            Transform mount = Joint(Joint(ship, "Projector Seat", P(0f, -1.35f, -3.4f), P(0f, 180f, 0f)), "Projector", Vector3.zero), bell = Joint(mount, "Bell", Vector3.zero);
+            Vector3 root = P(1.45f, -1.5f, -1.25f);
+            Transform foot = Joint(ship, "Mast Step", root);
+            Works("Cylinderical_CoreShort", 0.32f).Fill(1.1f, 1.1f, 0.5f).Put(foot, P(0f, 0.3f, 0f), P(90f, 0f, 0f));
+            Bit(foot, "Bracket", Foundry.Rod("pres mast bracket", 7, 0.24f, 0.17f, P(-0.75f, 0.75f, 0.5f), P(-0.3f, 0.55f, 0.2f), P(0f, 0.1f, 0f)), shell);
+            Kitbash.Join(foot);
+            Transform upper = Joint(ship, "Mast", root), lower = Joint(upper, "Mast Fore", P(0f, 0f, 1.6f)), hand = Joint(lower, "Mast Head", P(0f, 0f, 1.5f));
+            Knuckle(upper, 0.44f, 0.32f, steel);
+            Of("StriderOx_Arm", shell).Fill(0.46f, 0.6f, 1.7f).Put(upper, P(0f, 0f, 0.8f));
+            Bit(upper, "Hose", Foundry.Rod("pres mast hose", 6, 0.06f, 0.06f, P(0.2f, 0.2f, 0.1f), P(0.34f, 0.4f, 0.8f), P(0.2f, 0.2f, 1.55f)), steel);
+            Kitbash.Join(upper, lower);
+            Knuckle(lower, 0.4f, 0.28f, steel);
+            for (int e = -1; e <= 1; e += 2) Bit(lower, "Strut", Foundry.Hull("pres mast strut", Rib(0f, 0.13f, 0.36f, 0.04f), Rib(0.7f, 0.13f, 0.28f, 0.04f), Rib(1.5f, 0.13f, 0.34f, 0.04f)), e < 0 ? shell : bone, P(e * 0.2f, 0f, 0f));
+            for (int n = 0; n < 3; n++) Bit(lower, "Rung", Turned("pres mast rung", 7, -0.2f, 0.06f, 0.2f, 0.06f), steel, P(0f, 0f, 0.35f + n * 0.4f), P(0f, 90f, 0f));
+            Kitbash.Join(lower, hand);
+            Knuckle(hand, 0.34f, 0.24f, steel);
+            mast = Bones.Arm(upper, lower, hand, 1.4f, 0.6f);
+            mast.Elbow = P(1f, 0.35f, 0f);
+            Piston(Bones, ship, P(0.95f, -0.95f, -1.9f), upper, P(-0.1f, 0.28f, 1.05f), 1f, 0.09f, shell, steel);
+            Piston(Bones, upper, P(0f, -0.3f, 0.7f), lower, P(0f, -0.2f, 0.7f), 0.9f, 0.07f, shell, steel);
+
+            // The gimbal's seat is kept square to the ship however the mast is bent.
+            seat = Joint(hand, "Projector Seat", Vector3.zero, P(0f, 180f, 0f));
+            Transform mount = Joint(seat, "Projector", Vector3.zero), bell = Joint(mount, "Bell", Vector3.zero);
             Works("Bridge_TurretNeck", 0.32f).Fill(1f, 0.7f, 1f).Put(mount);
             Kitbash.Join(mount, bell);
             Bit(bell, "Bell", Turned("pres bell", 14, -0.5f, 0f, -0.5f, 0.36f, 0.2f, 0.4f, 0.5f, 0.34f, 1.1f, 0.62f, 1.5f, 0.84f, 1.56f, 0.76f, 1.1f, 0.5f, 0.6f, 0f), steel);
@@ -300,32 +368,58 @@ namespace StarGyre
             tail = Bones.String(links, 2.5f, 0.85f, 0.05f);
         }
 
-        /// <summary>What still holds it: hard amber in broken lumps, run together, with drips where it was still soft.</summary>
+        /// <summary>What still holds it: lumps of clear amber with the ship's own limbs, and older wreckage, shut up inside them, each gripped in
+        /// a pair of steel clamps.</summary>
         void BuildAmber()
         {
-            armAmber.Add(Lumps(arms[1].T, "arm", P(0f, 0.1f, 0.6f), P(0.75f, 0.7f, 1.3f), 7));
-            armAmber.Add(Lumps(arms[0].Grip, "blade", P(0f, 0f, 0.9f), P(0.5f, 0.65f, 1.2f), 6));
-            armAmber.Add(Lumps(tail[1], "tail", P(0f, 0f, 0.6f), P(0.8f, 0.8f, 0.9f), 7));
-            armAmber.Add(Lumps(ship, "shoulder", P(2.6f, 0.9f, 0.5f), P(1.3f, 0.8f, 1.2f), 9));
-            lastAmber.Add(Lumps(ship, "back", P(-1.6f, 1.4f, 2.2f), P(1.3f, 1f, 1f), 10));
-            lastAmber.Add(Lumps(ship, "wing", P(-4.2f, -1.3f, 0.2f), P(1.2f, 0.8f, 1.1f), 9));
-            lastAmber.Add(Lumps(vanes[1].Out, "vane", P(1.5f, -0.4f, 0f), P(0.9f, 0.6f, 0.35f), 6));
-            lastAmber.Add(Lumps(vanes[3].Out, "high vane", P(1f, 0.4f, 0f), P(0.8f, 0.6f, 0.35f), 6));
+            armAmber.Add(Lump(arms[1].T, "arm", P(0f, 0.1f, 1.05f), P(0.85f, 0.95f, 1.15f), 0));
+            armAmber.Add(Lump(arms[0].Grip, "blade", P(0f, -0.05f, 1.2f), P(0.55f, 0.9f, 1.15f), 0));
+            armAmber.Add(Lump(tail[1], "tail", P(0f, 0.05f, 0.6f), P(0.95f, 0.98f, 0.95f), 0));
+            armAmber.Add(Lump(ship, "shoulder", P(2.75f, 1.15f, 0.7f), P(1.15f, 0.95f, 1.2f), 1));
+            lastAmber.Add(Lump(ship, "back", P(-1.75f, 1.5f, 2.3f), P(1.1f, 1f, 1.1f), 2));
+            lastAmber.Add(Lump(ship, "wing", P(-4.3f, -1.15f, 0f), P(1.2f, 0.85f, 1.15f), 1));
+            lastAmber.Add(Lump(vanes[1].Out, "vane", P(1.5f, -0.45f, 0f), P(0.95f, 0.75f, 0.42f), 0, true));
+            lastAmber.Add(Lump(vanes[3].Out, "high vane", P(1.2f, 0.45f, 0f), P(0.85f, 0.75f, 0.42f), 0, true));
         }
 
-        Transform Lumps(Transform on, string name, Vector3 at, Vector3 over, int count)
+        /// <summary>One lump, this far from its middle to its sides. inside: 0 for what it has closed round already, 1 the wing of a small ship,
+        /// 2 a missile that never got there. across: the clamps go round its x instead of its z.</summary>
+        Transform Lump(Transform on, string name, Vector3 at, Vector3 over, int inside, bool across = false)
         {
             Transform t = Joint(on, "Amber", at);
-            var s = new Sculpt();
-            int seed = name.Length * 31;
-            for (int i = 0; i < count; i++)
+            ClearAmber.Make(t, name, over);
+            if (inside > 0)
             {
-                float a = i * 2.39996f, h = Forms.Hash(i, seed), g = Forms.Hash(i, seed + 7);
-                Vector3 c = Vector3.Scale(over, P(Mathf.Cos(a) * (0.3f + 0.7f * h), Mathf.Sin(a) * (0.3f + 0.7f * h), g * 2f - 1f)) * 0.8f;
-                float big = Mathf.Min(over.x, over.y) * (0.42f + 0.4f * g);
-                s.Lump(c, P(big, big * (0.8f + 0.5f * h), big * 1.1f), Quaternion.Euler(a * 40f, a * 70f, a * 57f), 0.15f, 9, 6);
+                Transform thing = Joint(t, "Caught", P(0f, 0f, 0f), P(24f, inside == 1 ? 52f : -38f, 31f));
+                float big = Mathf.Min(over.x, Mathf.Min(over.y, over.z));
+                Of(inside == 1 ? "SpaceExcalibur_Tiny_Wing" : "NightAye_Missile", dark).Fill(big * (inside == 1 ? 0.3f : 0.42f), big * (inside == 1 ? 0.8f : 0.42f), big * 1.45f).Put(thing);
+                for (int k = 0; k < 3; k++) Bit(thing, "Shred", Foundry.Rod("pres shred" + k, 4, 0.05f, 0.01f, Vector3.zero, Forge.Polar(k * 2.2f, 0.3f, 0.2f * k), Forge.Polar(k * 2.2f + 0.5f, 0.55f, 0.1f + 0.3f * k)), dark);
+                Kitbash.Join(thing);
             }
-            Forms.Put(t, "Lumps", s, resin);
+            Transform c = Joint(t, "Clamps", Vector3.zero, across ? P(0f, 90f, 0f) : Vector3.zero);
+            float rx = across ? over.z : over.x, ry = over.y, rz = across ? over.x : over.z;
+            for (int e = -1; e <= 1; e += 2)
+            {
+                // Each clamp is two jaws on one hinge under the lump, drawn together by a screw across the top.
+                float z = e * 0.45f * rz, x = rx * 0.97f, y = ry * 0.97f;
+                string key = $"pres clamp {name} {e}";
+                for (int h = -1; h <= 1; h += 2)
+                {
+                    Vector3 Jaw(float u) { float a = Mathf.Lerp(-90f, 74f, u) * Mathf.Deg2Rad; return P(h * (Mathf.Cos(a) * x + 0.05f), Mathf.Sin(a) * y, z); }
+                    Bit(c, "Jaw", Foundry.Rod($"{key} jaw {h}", 5, 0.12f, 0.085f, Jaw(0f), Jaw(0.2f), Jaw(0.42f), Jaw(0.62f), Jaw(0.82f), Jaw(1f)), e < 0 ? steel : shell);
+                    for (int n = 0; n < 2; n++)
+                    {
+                        float u = 0.36f + n * 0.4f, turn = Mathf.Lerp(-90f, 74f, u);
+                        Bit(c, "Pad", Foundry.Hull("pres clamp pad", Rib(-0.17f, 0.12f, 0.26f, 0.03f), Rib(0f, 0.24f, 0.36f, 0.06f), Rib(0.17f, 0.12f, 0.26f, 0.03f)), bone, Jaw(u), P(0f, 0f, h > 0 ? turn : 180f - turn));
+                    }
+                    Bit(c, "Lug", Foundry.Hull("pres clamp lug", Rib(-0.1f, 0.12f, 0.3f, 0.03f), Rib(0.1f, 0.12f, 0.3f, 0.03f)), steel, Jaw(1f) + P(0f, 0.1f, 0f));
+                }
+                float across01 = Mathf.Cos(74f * Mathf.Deg2Rad) * x + 0.2f;
+                Bit(c, "Screw", Turned($"{key} screw", 7, -across01 - 0.12f, 0f, -across01 - 0.12f, 0.1f, -across01, 0.1f, -across01, 0.045f, across01, 0.045f, across01, 0.1f, across01 + 0.12f, 0.1f, across01 + 0.12f, 0f), steel, P(0f, Mathf.Sin(74f * Mathf.Deg2Rad) * y + 0.14f, z), P(0f, 90f, 0f));
+                Bit(c, "Hinge", Turned("pres clamp hinge", 9, -0.16f, 0f, -0.16f, 0.17f, 0.16f, 0.17f, 0.16f, 0f), steel, P(0f, -y, z));
+            }
+            Bit(c, "Tie", Foundry.Hull("pres clamp tie " + name, Rib(-0.45f * rz, 0.2f, 0.12f, 0.03f), Rib(0.45f * rz, 0.2f, 0.12f, 0.03f)), shell, P(0f, -ry * 0.97f - 0.08f, 0f));
+            Kitbash.Join(c);
             return t;
         }
 
@@ -354,6 +448,13 @@ namespace StarGyre
             }
 
             PoseArms(loose, fold);
+            if (!mast.Limp)
+            {
+                // Carried low and wide; drawn in before it blows a bubble, thrust out as the bubble goes, folded up under the bow for a dive.
+                Vector3 carried = P(2.35f, -2.5f, -3.3f) + P(Mathf.Clamp(to.x / 8f, -1f, 1f) * 0.25f, Mathf.Clamp(to.y / 8f, -1f, 1f) * 0.25f, 0f);
+                mast.Reach = Vector3.Lerp(blow.Mix(carried, P(2.05f, -2.2f, -2.6f), P(2.5f, -2.65f, -3.75f)), P(2f, -2.05f, -2.1f), fold);
+                seat.rotation = ship.rotation * Quaternion.Euler(0f, 180f, 0f);
+            }
             PoseVanes(dt, loose, fold);
             tail.Bend = P(jab.Mix(0f, 34f, -42f) * (0.35f + 0.65f * loose) + 95f * fold + (CoreOpen ? 16f : 0f) + Mathf.Sin(FightTime * 0.8f) * 7f * loose, Mathf.Clamp(to.x / 8f, -1f, 1f) * -30f * loose, 0f);
 
@@ -555,6 +656,7 @@ namespace StarGyre
             phase = 3;
             foreach (Skeleton.Hinge h in shutters) { h.Limp = true; h.Droop = -96f; h.Kick(-300f); }
             Core.T.gameObject.SetActive(false);
+            mast.Limp = true;
             Vfx.I.Fireball(ship.TransformPoint(P(0f, 1.05f, -1.8f)), 1.6f, Bead);
             for (int i = 0; i < Vanes; i++)
             {
@@ -595,6 +697,153 @@ namespace StarGyre
             Vfx.I.Fireball(CentrePos, 4.2f, Bead);
             Blast(5f);
         }
+    }
+
+    /// <summary>
+    /// A lump of clear amber (RSG-T203): polished, broken flat in places, with whatever it closed round showing through. Its far side glows
+    /// deep where light gathers and its near side is almost clear, thickening and brightening toward the outline, with a glint where the
+    /// light strikes. That depends on where it is seen from, so the colours are worked out again whenever that has changed.
+    /// </summary>
+    sealed class ClearAmber : MonoBehaviour
+    {
+        const int Round = 22, Up = 14, Cracks = 3, Petals = 9;
+        // The colours below are shares of this one, which also paints the pieces when it breaks.
+        static readonly Color Tint = new Color(1.35f, 0.85f, 0.32f, 0.85f), Honey = new Color(1f, 0.52f, 0.13f), Bright = new Color(1f, 0.92f, 0.62f), Deep = new Color(0.2f, 0.075f, 0.03f);
+        static readonly Vector3 Sun = new Vector3(0.45f, 0.75f, -0.5f).normalized;
+        static Material near, far, ember;
+
+        MeshRenderer face;
+        Mesh front, rear;
+        Transform glow;
+        Vector3[] at, normals;
+        Color[] colors, deeps;
+        Vector3 seen, lit;
+        int shell;
+
+        public static void Make(Transform on, string name, Vector3 over)
+        {
+            if (near == null)
+            {
+                near = Brine.Veil(Tint); near.SetFloat("_Cull", 2f); near.renderQueue = 3000 - 8;
+                far = Brine.Veil(Tint); far.SetFloat("_Cull", 1f); far.renderQueue = 3000 - 12;
+                ember = Look.Halo(new Color(1f, 0.5f, 0.12f), 0.32f); ember.renderQueue = 3000 - 10;
+            }
+            var a = on.gameObject.AddComponent<ClearAmber>();
+            // Two meshes of one shape: each keeps its own colours.
+            a.front = MeshKit.Keep("clear amber near " + name, () => Shape(name.Length * 17 + name[0], over));
+            a.rear = MeshKit.Keep("clear amber far " + name, () => Shape(name.Length * 17 + name[0], over));
+            a.at = a.front.vertices; a.normals = a.front.normals;
+            a.shell = Round * (Up - 1) + 2;
+            a.colors = new Color[a.at.Length]; a.deeps = new Color[a.at.Length];
+            MeshKit.Child(on, "Amber far", a.rear, far, Vector3.zero, Vector3.zero);
+            a.face = MeshKit.Child(on, "Amber near", a.front, near, Vector3.zero, Vector3.zero).GetComponent<MeshRenderer>();
+            a.glow = MeshKit.Child(on, "Amber glow", Look.HaloCard, ember, Vector3.zero, Vector3.zero, (over.x + over.y + over.z) * 0.9f).transform;
+            a.Shade();
+        }
+
+        static Mesh Shape(int seed, Vector3 over)
+        {
+            var v = new List<Vector3>(); var t = new List<int>();
+            var cut = new Vector4[5];
+            for (int i = 0; i < cut.Length; i++)
+            {
+                float turn = i * 2.39996f + seed, up = Forms.Hash(i, seed) * 1.5f - 0.75f;
+                Vector3 n = new Vector3(Mathf.Cos(turn) * Mathf.Sqrt(1f - up * up), up, Mathf.Sin(turn) * Mathf.Sqrt(1f - up * up));
+                cut[i] = new Vector4(n.x, n.y, n.z, 0.74f + 0.16f * Forms.Hash(i, seed + 3));
+            }
+            Vector3 Place(Vector3 d)
+            {
+                float r = 1f + 0.09f * Mathf.Sin(d.x * 2.7f + seed) * Mathf.Cos(d.y * 3.1f - seed) + 0.06f * Mathf.Sin(d.z * 4.3f + d.x * 2f + seed * 2f);
+                Vector3 p = d * r;
+                foreach (Vector4 c in cut) { float past = Vector3.Dot(p, c) - c.w; if (past > 0f) p -= (Vector3)c * (past * 0.94f); }
+                // It was still running when it set: one drip hangs from it.
+                float drip = Mathf.Clamp01(1f - new Vector2(d.x - 0.25f, d.z).magnitude / 0.42f);
+                if (d.y < 0f) p.y -= 0.5f * drip * drip * (3f - 2f * drip);
+                return Vector3.Scale(p, over);
+            }
+            v.Add(Place(Vector3.up));
+            for (int j = 1; j < Up; j++)
+                for (int i = 0; i < Round; i++)
+                {
+                    float a = j * Mathf.PI / Up, b = i * Tunnel.TwoPi / Round;
+                    v.Add(Place(new Vector3(Mathf.Sin(a) * Mathf.Cos(b), Mathf.Cos(a), Mathf.Sin(a) * Mathf.Sin(b))));
+                }
+            v.Add(Place(Vector3.down));
+            void Tri(int a, int b, int c)
+            {
+                bool turn = Vector3.Dot(Vector3.Cross(v[b] - v[a], v[c] - v[a]), v[a] + v[b] + v[c]) < 0f;
+                t.Add(a); t.Add(turn ? c : b); t.Add(turn ? b : c);
+            }
+            int At(int j, int i) => 1 + (j - 1) * Round + i % Round;
+            for (int i = 0; i < Round; i++)
+            {
+                Tri(0, At(1, i), At(1, i + 1));
+                Tri(v.Count - 1, At(Up - 1, i), At(Up - 1, i + 1));
+                for (int j = 1; j < Up - 1; j++) { Tri(At(j, i), At(j + 1, i), At(j, i + 1)); Tri(At(j + 1, i), At(j + 1, i + 1), At(j, i + 1)); }
+            }
+            // Cracks inside it: shallow dishes that flash when they are seen edge-on.
+            for (int k = 0; k < Cracks; k++)
+            {
+                Quaternion q = Quaternion.Euler(Forms.Hash(k, seed + 11) * 360f, Forms.Hash(k, seed + 12) * 360f, 0f);
+                Vector3 mid = Vector3.Scale(new Vector3(Forms.Hash(k, seed + 13) - 0.5f, Forms.Hash(k, seed + 14) - 0.5f, Forms.Hash(k, seed + 15) - 0.5f), over) * 0.8f;
+                float r = Mathf.Min(over.x, Mathf.Min(over.y, over.z)) * (0.35f + 0.3f * Forms.Hash(k, seed + 16));
+                int hub = v.Count;
+                v.Add(mid);
+                for (int i = 0; i < Petals; i++) { float a = i * Tunnel.TwoPi / Petals, far = r * (0.75f + 0.4f * Forms.Hash(i, seed + k)); v.Add(mid + q * new Vector3(Mathf.Cos(a) * far, Mathf.Sin(a) * far, r * 0.3f)); }
+                for (int i = 0; i < Petals; i++) { t.Add(hub); t.Add(hub + 1 + i); t.Add(hub + 1 + (i + 1) % Petals); t.Add(hub); t.Add(hub + 1 + (i + 1) % Petals); t.Add(hub + 1 + i); }
+            }
+            var n1 = new Vector3[v.Count];
+            for (int i = 0; i < t.Count; i += 3)
+            {
+                Vector3 n = Vector3.Cross(v[t[i + 1]] - v[t[i]], v[t[i + 2]] - v[t[i]]);
+                // A crack is drawn on both sides: count one of them.
+                if (t[i] >= Round * (Up - 1) + 2 && i % 6 != 0 && (i / 3) % 2 == 1) continue;
+                for (int k = 0; k < 3; k++) n1[t[i + k]] += n;
+            }
+            var uv = new Vector2[v.Count];
+            for (int i = 0; i < n1.Length; i++) { n1[i] = n1[i].normalized; uv[i] = new Vector2(0.5f, 0.5f); }
+            var m = new Mesh { name = "clear amber", vertices = v.ToArray(), normals = n1, uv = uv, triangles = t.ToArray() };
+            m.RecalculateBounds();
+            m.MarkDynamic();
+            return m;
+        }
+
+        void LateUpdate()
+        {
+            if (!face.enabled) { enabled = false; return; }     // it has been broken
+            Shade();
+        }
+
+        void Shade()
+        {
+            Camera cam = Juice.I != null ? Juice.I.Cam : null;
+            Vector3 eye = transform.InverseTransformPoint(cam != null ? cam.transform.position : transform.position + Vector3.back * 20f);
+            Vector3 sun = transform.InverseTransformDirection(Sun).normalized, look = eye.normalized;
+            if (cam != null) glow.rotation = cam.transform.rotation;
+            if (Vector3.Dot(look, seen) > 0.9993f && Vector3.Dot(sun, lit) > 0.9993f) return;
+            seen = look; lit = sun;
+            for (int i = 0; i < at.Length; i++)
+            {
+                Vector3 to = (eye - at[i]).normalized, n = normals[i];
+                float facing = Vector3.Dot(n, to), edge = 1f - Mathf.Abs(facing), rim = edge * edge * (1f + edge) * 0.5f;
+                if (i >= shell)
+                {
+                    colors[i] = Share(Bright, 0.05f + 0.6f * edge * edge * edge);
+                    deeps[i] = Share(Honey, 0f);
+                    continue;
+                }
+                float glint = Mathf.Pow(Mathf.Clamp01(Vector3.Dot(n, (to + sun).normalized)), 70f), sheen = Mathf.Pow(Mathf.Clamp01(Vector3.Dot(n, (to + new Vector3(-sun.x, -sun.y * 0.4f, sun.z)).normalized)), 26f) * 0.22f;
+                float shine = Mathf.Clamp01(glint + sheen);
+                colors[i] = Share(Color.Lerp(Color.Lerp(Honey * 0.7f, Bright, rim * 0.75f), Color.white, shine), Mathf.Clamp01(0.13f + 0.62f * rim + shine));
+                // The light goes in at the top and gathers on the side away from it.
+                float gathered = Mathf.Clamp01(0.5f - 0.75f * Vector3.Dot(n, sun));
+                deeps[i] = Share(Color.Lerp(Deep, Honey, gathered * gathered), Mathf.Lerp(0.8f, 0.55f, gathered));
+            }
+            front.colors = colors;
+            rear.colors = deeps;
+        }
+
+        static Color Share(Color c, float a) { c.a = a; return c; }
     }
 
     /// <summary>

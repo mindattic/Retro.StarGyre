@@ -51,12 +51,12 @@ namespace StarGyre
         protected override void Build()
         {
             Body.Radius = 3.8f;
-            shell = Skins.Of(Surface.Plate, new Color(0.105f, 0.12f, 0.14f), 2.2f, 0.04f);
-            steel = Skins.Of(Surface.Plate, new Color(0.23f, 0.24f, 0.27f), 0.9f, 0.03f);
+            shell = Skins.Of(Surface.Plate, new Color(0.15f, 0.17f, 0.2f), 2.2f, 0.04f);
+            steel = Skins.Of(Surface.Plate, new Color(0.28f, 0.295f, 0.33f), 0.9f, 0.03f);
             bone = Skins.Of(Surface.Plate, new Color(0.36f, 0.34f, 0.32f), 1.7f, 0.04f);
             dark = Look.Lit(new Color(0.014f, 0.018f, 0.022f));
             teal = Look.Glow(Signal, 1.6f); ember = Look.Glow(Red, 1.8f); off = Look.Lit(new Color(0.04f, 0.04f, 0.045f));
-            backlight = Around.Backlight(Hull, new Color(0.15f, 0.75f, 0.7f), 0.26f, R * 3.4f);
+            backlight = Around.Backlight(Hull, new Color(0.15f, 0.75f, 0.7f), 0.32f, R * 3.4f);
             ship = NewNode("Ship");
             beam = Joint(ship, "Beam", Vector3.zero);
             keel = Bones.Hang(ship, 0.5f, 0.5f);
@@ -67,7 +67,10 @@ namespace StarGyre
             BuildWaist();
             BuildCell();
             for (int i = 0; i < 2; i++) BuildBoom(i);
-            Rim.Light(ship, new Color(0.6f, 0.95f, 1f), P(3f, 7f, -6f), 1f);
+            // Cold light over the deck, a warmer one low on the near flank, and one behind it to draw its outline.
+            Rim.Light(ship, new Color(0.6f, 0.95f, 1f), P(3f, 7f, -6f), 1.5f);
+            Rim.Light(ship, new Color(1f, 0.8f, 0.62f), P(-7f, 1f, -7f), 0.75f);
+            Rim.Light(ship, new Color(0.3f, 0.95f, 0.9f), P(-2f, 6f, 7f), 1.8f);
         }
 
         void BuildEnd(int i)
@@ -78,8 +81,10 @@ namespace StarGyre
             // From here on the bow is +z.
             if (Kitbash.Real && Fleet.Make(body, "GalacticLeopard", 1, Livery.Grey, Long, 1.4f) is Transform hull)
             {
+                // These hulls come into the game bow to -z, whatever the pack's drawings say.
+                hull.localRotation = Quaternion.Euler(0f, 180f, 0f);
                 hull.localPosition = P(0f, 0f, Long * 0.5f - 0.5f);
-                Brighten(hull, new Color(3.3f, 3.6f, 3.9f), 1.5f);
+                Brighten(hull, new Color(4.5f, 4.9f, 5.3f), 1.5f);
             }
             else BuildSpareHull(body);
 
@@ -543,14 +548,13 @@ namespace StarGyre
     public sealed class ReverseBeam : Standing
     {
         const float Half = 0.09f, Rest = 0.45f, Wide = 0.5f, Reach = 1.3f;
-        const int Pulses = 4;
-        readonly Transform[] pulse = new Transform[Pulses];
+        const int Pulses = 5;
+        SoftBeam light;
         Backlash ship;
         int boom, said = -1;
         float first, rate, total;
         float[] legs;
         bool back;
-        Transform beam;
         Color color;
         /// <summary>The other beam, when there are two at once: the place to be is between them.</summary>
         ReverseBeam other;
@@ -562,9 +566,7 @@ namespace StarGyre
             ReverseBeam b = New<ReverseBeam>(parent, back ? "Beam Played Back" : "Beam Played", 1.25f, total, false);
             b.ship = ship; b.boom = boom; b.first = first; b.legs = legs; b.rate = rate; b.back = back; b.total = total;
             b.color = back ? new Color(1f, 0.24f, 0.06f) : new Color(0.1f, 0.9f, 0.75f);
-            Mesh tube = Turned("reverse beam", 10, 0f, 0f, 0f, 0.6f, 0.02f, 1f, 1f, 1f, 1f, 0f), ring = Turned("reverse pulse", 8, -0.5f, 0.75f, 0f, 1f, 0.5f, 0.75f);
-            b.beam = MeshKit.Child(b.transform, "Beam", tube, Look.Glow(b.color, 2.2f), Vector3.zero, Vector3.zero).transform;
-            for (int i = 0; i < Pulses; i++) b.pulse[i] = MeshKit.Child(b.transform, "Pulse", ring, Look.Glow(Color.Lerp(b.color, Color.white, 0.65f), 2f), Vector3.zero, Vector3.zero).transform;
+            b.light = new SoftBeam(b.transform, b.color, Pulses);
             b.Draw(0f);
             return b;
         }
@@ -615,18 +617,9 @@ namespace StarGyre
             if (Age < LiveTo) ship.Follow(boom, a);
             Vector3 gun = ship.MuzzleOf(boom), to = Tunnel.Ring(a), d = (to - gun) * Reach;
             float w = Live ? Wide * (0.92f + 0.08f * Mathf.Sin(Age * 43f)) : Age < WarnTime ? (Blink ? 0.08f : 0.03f) : Wide * (1f - Left01);
-            beam.position = gun;
-            beam.rotation = Quaternion.LookRotation(d);
-            beam.localScale = new Vector3(w, w, d.magnitude);
-            for (int i = 0; i < Pulses; i++)
-            {
-                float k = Mathf.Repeat(Age * 1.5f + i / (float)Pulses, 1f);
-                if (back) k = 1f - k;
-                pulse[i].gameObject.SetActive(Live);
-                pulse[i].position = gun + d * k;
-                pulse[i].rotation = beam.rotation;
-                pulse[i].localScale = new Vector3(w * 1.45f, w * 1.45f, 0.4f);
-            }
+            // Warned of, it is a thread of light and a glow gathering in the gun; then all of it at once.
+            float power = Live ? 1f : Age < WarnTime ? 0f : 1f - Left01, charge = Age < WarnTime ? Warned01 * Warned01 : power;
+            light.Show(gun, gun + d, to, w, power, charge, back ? -1f : 1f);
             if (!Live) return;
             if (Random.value < dt * 14f) Effects.I.Sparks(to, color, 2);
             int beat = Mathf.FloorToInt((Age - WarnTime) / 0.3f);
@@ -636,6 +629,7 @@ namespace StarGyre
         }
 
         protected override void OnStrike() { ship.Kick(boom); AudioHub.I.Play(Sfx.BigBoom, 0.45f, back ? 1.9f : 1.4f); Juice.I.Shake(0.25f); }
+        protected override void OnDestroy() { }        // all of it is on cards that everyone shares
     }
 
     /// <summary>

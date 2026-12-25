@@ -304,9 +304,9 @@ namespace StarGyre
             for (int i = 0; i < 14; i++)
             {
                 float a = i * Tunnel.TwoPi / 14f;
-                MeshKit.Child(w.transform, "Torn", MeshKit.Pyramid(4, 0.018f, 0.1f), Look.Glow(Look.Danger, 2.6f), c + At(a, hole + 0.02f), new Vector3(0f, 0f, a * Mathf.Rad2Deg + 90f));
+                MeshKit.Child(w.transform, "Torn", Foundry.Rod("kit torn rope", 5, 0.013f, 0.003f, Vector3.zero, new Vector3(0.012f, 0.035f, -0.01f), new Vector3(-0.004f, 0.07f, -0.022f), new Vector3(0.016f, 0.1f, -0.02f)), Look.Glow(Look.Danger, 2.6f), c + At(a, hole + 0.02f), new Vector3(0f, 0f, a * Mathf.Rad2Deg + 90f));
                 Vector2 at = At(holeAngle + 1f + i * 0.33f, 0.45f + 0.55f * Mathf.Repeat(i * 0.618f, 1f));
-                if (w.Shut(at, 0.08f)) MeshKit.Child(w.transform, "Scrap", MeshKit.Ico(0.055f, 0, 0.3f, i % 4), Look.Lit(new Color(0.4f, 0.36f, 0.32f), 0.1f), at, new Vector3(i * 40f, i * 70f, 0f));
+                if (w.Shut(at, 0.08f)) MeshKit.Child(w.transform, "Scrap", MeshKit.Ico(0.055f, 0, 0.3f, i % 4), Skins.Grown(Surface.Plate, new Color(0.4f, 0.36f, 0.32f), 0.09f, 0.1f), at, new Vector3(i * 40f, i * 70f, 0f));
             }
             w.Pose();
             return w;
