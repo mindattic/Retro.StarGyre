@@ -20,8 +20,8 @@ namespace StarGyre
                 case 86: return TheLongLap();
                 case 87: return TheDrownedQuarter();
                 // 88  STORMWALL, boss THUNDERHEAD (hand-made already, in Levels; a case here would replace it)
-                // 89  THE EYE, boss THE EYE
-                // 90  RELAY FALLING, boss THE CORDON FLAGSHIP
+                case 89: return TheEye.Level();
+                case 90: return RelayFallingLevel.Make();
                 default: return null;
             }
         }
@@ -32,6 +32,8 @@ namespace StarGyre
         {
             BossCatalog.Add<Pursuer>(86, "laps the ring and leaves its slipstream standing behind it as a solid wall of light");
             BossCatalog.Add<Hydra>(87, "five cannon-headed necks; the power of each one broken goes into the beams of the rest");
+            BossCatalog.Add<Argus>(89, "opens its shutter on a slice of the ring and stops every shot in it, yours and its own, until it shuts");
+            BossCatalog.Add<CordonFlagship>(90, "holds Outer Relay in its grapples and swings her between you as a shield; the couplings on the far side of her are bare");
             BossCatalog.Add<Thunderhead>(88, "calls a bolt down on you through one of its spines, then all of them in a star, and beats up a wind with its wings");
         }
 
@@ -47,15 +49,15 @@ namespace StarGyre
             // Turns: seconds after the last; what stands there (P one pylon, L or R a board shutting that side of the ring, G boards both
             // sides); how far it leans, in degrees.
             Hazard Turns(Game g, params (float after, char kind, float lean)[] list) => LapPylons.Create(g, list);
-            // Traffic: seconds after the last row; the eight lanes from yours round, x where there is a patrol craft.
+            // Traffic: seconds after the last row; the eight lanes from yours round, x where there is a patrol craft, H an armoured transport that has to be passed.
             Hazard Traffic(Game g, params (float after, string lanes)[] rows) => PatrolLanes.Create(g, rows);
 
             l.Add(Show(g => { Haze.Over(g, l.Theme.Fog, 20f, 150f, 0.85f); Silt.Create(g, new Color(0.75f, 0.6f, 0.95f), new Color(0.1f, 0.07f, 0.17f), 22f); }));
             l.Add(new WaveStep(new WaveSpec { Pattern = "333333333333", Also = "Strafer", Streams = 3, SpinTurns = 1.6f, EnterTime = 2.4f, FormationSpin = 0.32f, DiveEvery = 1.9f, FireEvery = 2.5f, ShotSpeed = 18f, TimeLimit = 14f, From = EntryFrom.Behind }));
             l.Add(new BannerStep("", "Turn markers ahead - the arrows point to open space", 2.2f));
             l.Add(Do(0.1f, g => Turns(g, (0f, 'R', 6f), (2.1f, 'L', -8f), (2f, 'P', 12f), (1.9f, 'R', -10f))));
-            l.Add(new BannerStep("", "Patrol craft in the lanes - pass them or shoot them", 1.9f));
-            l.Add(Do(0.1f, g => Traffic(g, (0f, "x--x--x-"), (1.5f, "-xx-xx--"), (1.5f, "xx-x--xx"), (1.4f, "x-xxx-xx"))));
+            l.Add(new BannerStep("", "Patrol craft - shoot them or pass them. Go round the striped ones", 1.9f));
+            l.Add(Do(0.1f, g => Traffic(g, (0f, "x--x--x-"), (1.5f, "-xx-xx--"), (1.5f, "Hx-x--xx"), (1.4f, "x-xHx-xx"))));
             l.Add(new WaveStep(new WaveSpec { Pattern = "433433433433", Also = "Flanker Charger", Streams = 3, SpinTurns = -1.7f, EnterTime = 2.4f, FormationSpin = 0.36f, DiveEvery = 1.8f, FireEvery = 2.2f, ShotSpeed = 18.5f, TimeLimit = 15f }));
             // The moment: the lights along the rim leave you, one after another, and go on ahead to the storm.
             l.Add(new BannerStep("", "Searchlights along the rim - they have you", 1.8f));
@@ -64,7 +66,7 @@ namespace StarGyre
             l.Add(new BannerStep("", "Last lap - full traffic, and the turns are close together", 1.8f));
             l.Add(new TogetherStep(
                 Do(0.1f, g => Turns(g, (0.6f, 'G', 0f), (2.1f, 'R', 14f), (1.8f, 'L', 4f), (1.9f, 'P', -20f), (1.6f, 'G', -12f), (1.9f, 'L', 10f), (1.6f, 'R', -4f))),
-                Do(1.2f, g => Traffic(g, (0f, "x-------"), (2.2f, "--x---x-"), (2.2f, "x---x---"), (2.2f, "-x---x--"), (2.2f, "x--x----")))));
+                Do(1.2f, g => Traffic(g, (0f, "H-------"), (2.2f, "--x---x-"), (2.2f, "x---x---"), (2.2f, "-x---x--"), (2.2f, "x--H----")))));
             l.Add(new WaveStep(new WaveSpec { Pattern = "43B343B343B343", Also = "Flanker Flanker Lancer", Streams = 4, SpinTurns = 1.8f, TwoRings = true, EnterTime = 2.3f, FormationSpin = 0.42f, DiveEvery = 1.6f, FireEvery = 1.9f, ShotSpeed = 19f, TimeLimit = 17f }));
             StageKit.BossFight(l, 86, "Gate pilot ahead - nobody has ever got past him");
             return l;
@@ -200,14 +202,15 @@ namespace StarGyre
     }
 
     /// <summary>
-    /// Patrol craft on the same circuit, going your way and slower: cutters in rows of eight lanes, weaving together. They are as
-    /// solid as anything, and each comes apart if you shoot it enough.
+    /// Patrol craft on the same circuit, going your way and slower: cutters in rows of eight lanes, weaving together, and among them
+    /// armoured transports. They are all as solid as anything. A cutter comes apart if you shoot it enough; a transport, striped across its tail,
+    /// turns every shot and has to be passed.
     /// </summary>
     public sealed class PatrolLanes : Hazard
     {
         const int Lanes = 8, Toughness = 16;
         const float Closing = 27f, Sway = 0.2f, Half = 3.3f, Wide = 1.75f, Big = 1.25f;
-        sealed class Craft { public float A, Z, Beat; public int Hp = Toughness, N; public Transform T; public Transform[] Flame; public bool Gone, Hit; }
+        sealed class Craft { public float A, Z, Beat; public int Hp = Toughness, N; public Transform T; public Transform[] Flame; public bool Heavy, Gone, Hit; }
         readonly List<Craft> craft = new List<Craft>();
         float age;
 
@@ -220,7 +223,7 @@ namespace StarGyre
             for (int r = 0; r < rows.Length; r++)
             {
                 z += rows[r].after * Closing;
-                for (int k = 0; k < Lanes; k++) if (rows[r].lanes[k] == 'x') p.craft.Add(new Craft { A = you + k * Tunnel.TwoPi / Lanes, Z = z + 3f * (Forms.Hash(k, r) - 0.5f), Beat = r * 1.7f, N = p.craft.Count });
+                for (int k = 0; k < Lanes; k++) if (rows[r].lanes[k] != '-') p.craft.Add(new Craft { Heavy = rows[r].lanes[k] == 'H', A = you + k * Tunnel.TwoPi / Lanes, Z = z + 3f * (Forms.Hash(k, r) - 0.5f), Beat = r * 1.7f, N = p.craft.Count });
             }
             return p;
         }
@@ -265,6 +268,12 @@ namespace StarGyre
             Craft hit = null;
             foreach (Craft c in craft) if (!c.Gone && c.T != null && c.Z > 2f && c.Z >= prevZ && c.Z <= zz && Mathf.Abs(Tunnel.Delta(Where(c, age), angle)) < 0.2f && (hit == null || c.Z < hit.Z)) hit = c;
             if (hit == null) return false;
+            if (hit.Heavy)
+            {
+                Effects.I.Sparks(b, new Color(0.7f, 0.8f, 1f), 2);
+                AudioHub.I.Play(Sfx.Ping, 0.25f);
+                return true;
+            }
             Effects.I.Sparks(b, Yard.Gold, 2);
             if ((hit.Hp -= damage) > 0) return true;
             Vector3 at = hit.T.position;
@@ -280,8 +289,12 @@ namespace StarGyre
 
         void Build(Craft c)
         {
-            c.T = Smith.Node(transform, "Cutter");
+            c.T = Smith.Node(transform, c.Heavy ? "Transport" : "Cutter");
             c.T.localScale = Vector3.one * Big;
+            Mesh plume = MeshKit.Keep("cutter plume", () => Smith.Membrane(new[] { new Vector2(0.2f, 0f), new Vector2(0.28f, 0.3f), new Vector2(0.16f, 1.1f), new Vector2(0f, 2.3f) }, 10, 1f, 1, 0f));
+            c.Flame = new Transform[2];
+            for (int k = 0; k < 2; k++) c.Flame[k] = MeshKit.Child(c.T, "Flame", plume, Flare, new Vector3(k == 0 ? -1.05f : 1.05f, c.Heavy ? -0.35f : -0.1f, -2.75f), new Vector3(-90f, 0f, 0f)).transform;
+            if (c.Heavy) { Transport(c.T); return; }
             Transform body = Smith.Node(c.T, "Body");
             Color paint = c.N % 3 == 0 ? new Color(1.3f, 1.25f, 1.4f) : new Color(0.75f, 0.85f, 1.2f), under = new Color(0.7f, 0.7f, 0.8f);
             Kitbash.Of("StriderOx_Core").Fill(1.5f, 1.35f, 5.2f).Paint(Livery.Grey, paint, 0.4f).Put(body);
@@ -294,9 +307,37 @@ namespace StarGyre
             }
             Kitbash.Join(body);
             Act01A.Weld(c.T, "cutter-bar", Look.Glow(c.N % 2 == 0 ? new Color(1f, 0.1f, 0.06f) : new Color(0.12f, 0.35f, 1f), 1.8f), s => s.Box(new Vector3(0f, 1.1f, 0.1f), new Vector3(0.8f, 0.12f, 0.18f)).Box(new Vector3(0f, 0.35f, -2.62f), new Vector3(0.7f, 0.09f, 0.08f)));
-            c.Flame = new Transform[2];
-            Mesh plume = MeshKit.Keep("cutter plume", () => Smith.Membrane(new[] { new Vector2(0.2f, 0f), new Vector2(0.28f, 0.3f), new Vector2(0.16f, 1.1f), new Vector2(0f, 2.3f) }, 10, 1f, 1, 0f));
-            for (int k = 0; k < 2; k++) c.Flame[k] = MeshKit.Child(c.T, "Flame", plume, Flare, new Vector3(k == 0 ? -1.05f : 1.05f, -0.1f, -2.75f), new Vector3(-90f, 0f, 0f)).transform;
+        }
+
+        /// <summary>An armoured transport: a long hold under lapped slabs, low engines either side, and hazard stripes and amber lamps across its tail,
+        /// which is the end of it you see. No bigger than a cutter, so the same room clears it.</summary>
+        static void Transport(Transform on)
+        {
+            Transform body = Smith.Node(on, "Body");
+            Color dark = new Color(0.34f, 0.34f, 0.4f);
+            Kitbash.Of("GalacticLeopard_Main_Storage").Fill(1.9f, 1.5f, 5.1f).Paint(Livery.Grey, dark, 0f).Put(body);
+            Kitbash.Of("Bridge_Window").Fill(1f, 0.5f, 1.2f).Paint(Livery.Grey, dark, 1f).Put(body, new Vector3(0f, 0.85f, 1.7f));
+            for (int s = -1; s <= 1; s += 2) Kitbash.Of("HyperFalcon_Engine").Fill(0.7f, 0.8f, 3f).Mirror(s < 0).Paint(Livery.Grey, dark * 0.8f, 0f).Put(body, new Vector3(s * 1.02f, -0.35f, -1.1f));
+            Kitbash.Join(body);
+            Act01A.Weld(on, "transport-armour", Skins.Of(Surface.Plate, new Color(0.2f, 0.2f, 0.235f), 5f, 0.06f), s =>
+            {
+                for (int k = 0; k < 4; k++)
+                {
+                    float z = -1.9f + k * 1.25f;
+                    s.Box(new Vector3(0f, 0.86f, z), new Vector3(1.7f, 0.14f, 1.16f), Quaternion.Euler(-3f, 0f, 0f));
+                    for (int e = -1; e <= 1; e += 2) s.Box(new Vector3(e * 1.12f, 0.36f, z), new Vector3(0.15f, 1f, 1.16f), Quaternion.Euler(0f, e * 3f, e * 14f));
+                }
+                s.Box(new Vector3(0f, 0f, -2.5f), new Vector3(1.8f, 1.3f, 0.16f)).Box(new Vector3(0f, -0.82f, 0f), new Vector3(1.2f, 0.16f, 4.6f));
+            });
+            Act01A.Weld(on, "transport-stripes", Skins.Of(Surface.Hazard, new Color(0.62f, 0.4f, 0.07f), 0.9f, 0.16f), s =>
+            {
+                for (int e = -1; e <= 1; e += 2) s.Box(new Vector3(0f, e * 0.47f, -2.6f), new Vector3(1.8f, 0.3f, 0.06f));
+            });
+            Act01A.Weld(on, "transport-lamps", Look.Glow(new Color(1f, 0.55f, 0.1f), 1.8f), s =>
+            {
+                for (int e = -1; e <= 1; e += 2) s.Box(new Vector3(e * 0.72f, 1f, -2.3f), new Vector3(0.2f, 0.16f, 0.16f));
+                s.Box(new Vector3(0f, 0f, -2.6f), new Vector3(1.3f, 0.08f, 0.06f));
+            });
         }
 
         static Material flare;
