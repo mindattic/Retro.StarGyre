@@ -1101,7 +1101,7 @@ namespace StarGyre
         // ---------------------------------------------------------------- planets and stations (RSG-T70..T74)
 
         /// <summary>
-        /// Stage 41 (RSG-T70): low over an ice planet - frozen sea, spires, blizzard, aurora; ends at the Rime Bloom.
+        /// Stage 41 (RSG-T70): low over an ice planet - frozen sea, spires, blizzard, aurora; ends at Rimeclaw.
         /// RSG-T79 - the gathering blizzard: a slow glide where the shard fields grow from a scatter to a storm and
         /// the frost flies in tight, fast-turning flocks that never shoot - the glaciers' spreads do the shooting.
         /// </summary>
@@ -1148,16 +1148,16 @@ namespace StarGyre
             l.Add(new CrystalStep(12f, 0.42f, 0.8f, 33f, ice));
             l.Add(new WaveStep(new WaveSpec { Pattern = "IIFFFFIIFFFFIIFFFF", Streams = 4, SpinTurns = 1.7f, TwoRings = true, FormationSpin = 0.4f, DiveEvery = 1.6f, FireEvery = 1.95f, ShotSpeed = 18f, FireWhileEntering = true, TimeLimit = 30f }));
             l.Add(new PowerUpStep(22f, 3f));
-            l.Add(new BannerStep("WARNING", "The ice is blooming", 2.4f));
-            l.Add(new BossStep(() => new GameObject("Rime Bloom").AddComponent<IceBoss>()));
+            l.Add(new BannerStep("WARNING", "Something wakes under the ice", 2.4f));
+            l.Add(new BossStep(BossCatalog.For(41)));
             return l;
         }
 
-        // The Caldera's three vents (RSG-T71), where lobbed bombs come from.
+        // The volcanoes' three vents (RSG-T71), where lobbed bombs come from.
         static readonly Vector3 VentL = new Vector3(-30f, 25f, 60f), VentR = new Vector3(30f, 25f, 60f), VentTop = new Vector3(0f, 35f, 70f);
 
         /// <summary>
-        /// Stage 46 (RSG-T71): over a lava sea under erupting volcanoes that rain bombs; ends at the Caldera.
+        /// Stage 46 (RSG-T71): over a lava sea under erupting volcanoes that rain bombs; ends at Pyroclast.
         /// RSG-T79 - the eruption: the fastest, swoopiest ride. Single bombs taught one at a time, then bombs
         /// falling among embers, then the volcanoes erupt - a barrage that builds to volleys of three.
         /// </summary>
@@ -1225,7 +1225,7 @@ namespace StarGyre
             l.Add(new WaveStep(new WaveSpec { Pattern = "VVMMMMVVMMMMVVMMMM", Streams = 4, SpinTurns = 1.7f, TwoRings = true, DiveEvery = 1.6f, FireEvery = 1.9f, ShotSpeed = 18.5f, FireWhileEntering = true, TimeLimit = 30f }));
             l.Add(new PowerUpStep(22f, 3f));
             l.Add(new BannerStep("WARNING", "The mountain wakes", 2.4f));
-            l.Add(new BossStep(() => new GameObject("The Caldera").AddComponent<LavaBoss>()));
+            l.Add(new BossStep(BossCatalog.For(46)));
             return l;
         }
 

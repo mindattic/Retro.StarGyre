@@ -3166,12 +3166,12 @@
    "hazardIdea": "Shard fields thicken into a blizzard while ice-winged predators attack in tight flocks.",
    "moment": "An aurora comes down to the ice and you fly up through the middle of it.",
    "boss": {
-    "name": "RIME BLOOM",
-    "subtitle": "It opens when the heat runs out",
-    "body": "A flower of ice as wide as a harbour, six crystal petals round a frozen heart.",
+    "name": "RIMECLAW",
+    "subtitle": "It wakes when the heat runs out",
+    "body": "An ice-armoured crustacean as wide as a harbour, six huge plated claws folded shut round a frozen heart, spines of clear ice along its shell.",
     "signature": "Glazes over white and shrugs off everything, then breathes out a ring of frost with one gap.",
-    "weakPoint": "Break the six petals and shoot the heart while it is bare, before it freezes again.",
-    "death": "The petals fall one by one, and the ice under it begins to boil."
+    "weakPoint": "Break the six claws and shoot the heart while it is bare, before it freezes again.",
+    "death": "The claws fall one by one, and the ice under it begins to boil."
    },
    "lines": [
     {
@@ -3202,7 +3202,7 @@
     {
      "cue": "boss",
      "speaker": "tolly",
-     "text": "Contact on the ice. It's opening. Six petals, harbour-sized."
+     "text": "Contact on the ice. It's unfolding. Six claws, harbour-sized."
     },
     {
      "cue": "bossHalf",
@@ -3546,9 +3546,9 @@
    "hazardIdea": "Lava bombs land where the ring blinks: get off the slice.",
    "moment": "You go down the throat of one volcano and up out of the next.",
    "boss": {
-    "name": "THE CALDERA",
-    "subtitle": "The mountain is awake",
-    "body": "A black basalt mountain with two glowing eyes under a heavy brow and five magma vents turning round its rim.",
+    "name": "PYROCLAST",
+    "subtitle": "The mountain was its shell",
+    "body": "A basalt-armoured behemoth rising out of the lava, five magma vents along its humped shell, a horned head on a thick jointed neck, clawed forelimbs.",
     "signature": "A vent swells white and lobs arcing bombs that leave burning pools on the ring.",
     "weakPoint": "Kill the five vents and the crust over its heart cracks apart.",
     "death": "It roars until the vents run dry, sinks back into the lava, and goes dark."
@@ -3582,7 +3582,7 @@
     {
      "cue": "boss",
      "speaker": "tolly",
-     "text": "The mountain has eyes. Relay, it's looking at me."
+     "text": "That's no mountain. Relay, it's raising its head."
     },
     {
      "cue": "bossHalf",
@@ -6319,11 +6319,11 @@
    "hazardIdea": "The lane bends, splits and dead-ends; when it dead-ends, the only way on is a roll to the other lane.",
    "moment": "Ten thousand people carrying lamps for the dead fill the road, and they part to let you through.",
    "boss": {
-    "name": "HIGHWAY KING",
+    "name": "LAWBRINGER",
     "subtitle": "Police dreadnought",
-    "body": "A police dreadnought the width of the road, sirens turning, two long guns, a row of headlights below them.",
+    "body": "A black police dreadnought the width of the road, blunt armoured bow, two long guns on jointed mounts, a shield beacon turning on a tower at either side.",
     "signature": "Sends pursuit craft and throws up barricades, then crosses both its guns round the ring like scissors.",
-    "weakPoint": "Knock out both sirens and the grille behind them drops.",
+    "weakPoint": "Knock out both shield beacons and the armour over its reactor drops.",
     "death": "Its engines cut out one bank at a time, and it grinds to a halt across all ten lanes."
    },
    "lines": [

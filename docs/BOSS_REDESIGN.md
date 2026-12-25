@@ -443,7 +443,7 @@ Redesigned. Brood beast with six jawed limbs.
 
 ### 41 FROSTFALL: RIME BLOOM becomes RIMECLAW
 
-Redesigned. Six-clawed ice crustacean.
+**Done (RSG-T240).** Redesigned. Six-clawed ice crustacean.
 
 - **Name:** RIMECLAW
 - **Subtitle:** It wakes when the heat runs out
@@ -456,7 +456,7 @@ Redesigned. Six-clawed ice crustacean.
 
 ### 46 CALDERA: THE CALDERA becomes PYROCLAST
 
-Redesigned. Volcanic armoured behemoth.
+**Done (RSG-T243).** Redesigned. Volcanic armoured behemoth.
 
 - **Name:** PYROCLAST
 - **Subtitle:** The mountain was its shell
@@ -481,7 +481,7 @@ Redesigned. Command station with one siege cannon arm.
 
 ### 82 NEON MILE: HIGHWAY KING becomes LAWBRINGER
 
-Redesigned. Police dreadnought as wide as the road.
+**Done (RSG-T239).** Redesigned. Police dreadnought as wide as the road.
 
 - **Name:** LAWBRINGER
 - **Subtitle:** Police dreadnought (unchanged)

@@ -109,9 +109,9 @@ Sectors 4-20 ride a rail: the world streams past and the rail bends.
 10. **Deep Hollow** - a winding cavern lit by crystals, its roof and floor coming down in rockfalls until the whole
    cavern collapses. Boss: **Hollow Maw**.
 11. **Frostfall** - low over an ice planet: a frozen sea, spires and aurora; shard fields thicken into a blizzard
-    while the frost flies in tight flocks. Boss: the **Rime Bloom**.
+    while the frost flies in tight flocks. Boss: **Rimeclaw**.
 12. **Caldera** - the fastest, swoopiest ride: a lava sea under erupting volcanoes that rain bombs where their marks
-    blink, building to volleys of three. Boss: **the Caldera**, a living volcano.
+    blink, building to volleys of three. Boss: **Pyroclast**, the behemoth inside one.
 13. **Verdance** - down a gorge through an alien jungle: wasps swarming from every side, spore pods that burst into
     seeds, thorn walls narrowing to one turning gap. Boss: a monstrous bloom.
 14. **Black Lab** - a secret research facility: machinery halls, specimen tanks and blinking security-laser gates

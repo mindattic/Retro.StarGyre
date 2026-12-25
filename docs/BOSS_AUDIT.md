@@ -4,7 +4,7 @@ All 46 bosses of the campaign as they stood on 24 December 2026, put through the
 the owner's rule in [BOSS_KIT.md](BOSS_KIT.md): does a stranger know what it is, is it built of many parts, does it move like the real thing. Worst first.
 "Keep" may still want the small thing named. The ticket is the one that will do it.
 
-37 to rebuild, 9 to keep. Judged from stills in sequence, not from play.
+32 to rebuild, 14 to keep. Judged from stills in sequence, not from play.
 
 | # | Stage | Boss | Verdict | Why | Ticket |
 |---|---|---|---|---|---|
@@ -13,19 +13,19 @@ the owner's rule in [BOSS_KIT.md](BOSS_KIT.md): does a stranger know what it is,
 | 3 | 10 | GATE ENGINE | Rebuild | a flat ring and a white ball; the teeth are yellow dashes, nothing turns on anything | RSG-T204 |
 | 4 | 88 | THUNDERHEAD | Keep | rebuilt as a storm drake with beating sail wings, a tracking head and five charged spines | RSG-T206 |
 | 5 | 70 | CITADEL CORE | Rebuild | a small white ball on four grey bars with specks floating round it; tiny in the ring | RSG-T204 |
-| 6 | 82 | HIGHWAY KING | Rebuild | meant to be a police dreadnought as wide as the road; it is a purple polygon with a vent on it | RSG-T206 |
+| 6 | 82 | LAWBRINGER | Keep | rebuilt as a black police dreadnought: long guns on jointed booms, turning beacon towers, armour that drops off its reactor | RSG-T239 |
 | 7 | 93 | KALEIDOSCOPE | Rebuild | flat coloured triangles round a hub; nothing has depth or a joint | RSG-T203 |
-| 8 | 41 | RIME BLOOM | Rebuild | a ball, a ring and six floating diamonds that hang on nothing | RSG-T206 |
+| 8 | 41 | RIMECLAW | Keep | rebuilt as an ice crustacean with six jointed claws that break at the wrist and a heart behind plates that freeze shut | RSG-T240 |
 | 9 | 100 | THE STARGYRE | Rebuild | the last boss of the game is thin line rings round a bright dot, without weight or detail | RSG-T206 |
 | 10 | 53 | THE WARDEN | Rebuild | a plain polygon hoop with flat cyan rectangles; no iris, no arms | RSG-T204 |
 | 11 | 80 | THE CLOCKMAKER | Rebuild | one flat cog with three small ones; no clock, no maker, no works behind it | RSG-T206 |
 | 12 | 28 | GUT LOUSE | Rebuild | bare poles ending in brown lumps; the chitin body is never seen | RSG-T205 |
-| 13 | 46 | THE CALDERA | Rebuild | a face can be made out, but it is a dark lump with straight yellow strokes for cracks | RSG-T206 |
+| 13 | 46 | PYROCLAST | Keep | rebuilt as a basalt-shelled behemoth holding the rim of its broken mountain, with five vents, a horned head on a jointed neck and a heart under crust | RSG-T243 |
 | 14 | 27 | THE GREAT MOUTH | Rebuild | reads as a mouth, but as two flat half-discs with cones; no gums, throat or muscle | RSG-T205 |
 | 15 | 30 | THE WRECKER | Rebuild | the arms do bend, but every arm and the hull are plain yellow boxes | RSG-T204 |
 | 16 | 48 | THORNMOTHER | Rebuild | a flower of flat leaves; the flytrap heads are good in idea and tiny | RSG-T205 |
 | 17 | 29 | THE BLACK TIDE | Rebuild | reads as a tanker at once, but it is a bare hull and a box for a bridge, and stiff | RSG-T204 |
-| 18 | 33 | THE ENDLESS WORM | Rebuild | a thin dark string with an orange head; the segments and the head have no detail | RSG-T205 |
+| 18 | 33 | THE ENDLESS WORM | Keep | rebuilt as an armoured insect-headed worm with plated rings, rippling legs, shuttered eyes, jointed mandibles and a telescoping beak | RSG-T235 |
 | 19 | 17 | THE IRONCLAD | Rebuild | eight small boxes round a circle; no locomotive stands out and it leaves the middle empty | RSG-T200 |
 | 20 | 2 | BULKHEAD | Rebuild | a column with four jointed arms, but slab on slab, and stiff | RSG-T197 |
 | 21 | 5 | THE BREAKER | Rebuild | a bare lattice mast on a white box; the wrecking ball is the only thing that swings | RSG-T198 |

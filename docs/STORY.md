@@ -104,12 +104,12 @@ It cannot be destroyed without collapsing the Gyre on every world inside it. It 
 
 | # | Stage | Boss | What the boss is |
 |---|---|---|---|
-| 41 | FROSTFALL (built) | RIME BLOOM | |
+| 41 | FROSTFALL (built) | RIMECLAW | Six-clawed ice crustacean |
 | 42 | THE CREVASSE | THE ICEBREAKER | Runaway armoured drill ship, still ramming |
 | 43 | AVALANCHE | WHITEOUT | Predator seen only in the snow it moves |
 | 44 | THE GLASS DESERT | THE BURROWER | Sand leviathan |
 | 45 | RIVER OF STONE | THE DELUGE | Four-legged lava-control machine turned weapon |
-| 46 | CALDERA (built) | THE CALDERA | |
+| 46 | CALDERA (built) | PYROCLAST | Volcanic armoured behemoth |
 | 47 | THE OBSIDIAN SHAFT | BLACK DWARF | Alien warship built round a molten star core |
 | 48 | VERDANCE (built) | THORNMOTHER | |
 | 49 | THE CANOPY | THE STRANGLER | Constricting parasite that has taken a warship |
@@ -165,7 +165,7 @@ It cannot be destroyed without collapsing the Gyre on every world inside it. It 
 | # | Stage | Boss | What the boss is |
 |---|---|---|---|
 | 81 | ARRIVALS | THE HARBOUR GUARD | Blockade cruiser that rams dead hulls down the lane |
-| 82 | NEON MILE (built) | HIGHWAY KING | |
+| 82 | NEON MILE (built) | LAWBRINGER | Police dreadnought as wide as the road |
 | 83 | THE UNDERCITY | THE BASILISK | Siege battleship hidden among the towers |
 | 84 | THE FALLEN SECTOR | THE SCAVENGER | Black swept-wing raider with a siege lance |
 | 85 | THE HIGH WIRES | THE MIRAGE | Stealth cruiser that fights behind a double of light |
