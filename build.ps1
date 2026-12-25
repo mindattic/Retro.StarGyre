@@ -1,8 +1,8 @@
-# Builds StarGyre with Unity 7 in batch mode (RSG-T5).
+# Builds Star Gyre with Unity 7 in batch mode (RSG-T5).
 #   .\build.ps1                 Windows player  -> Build\Windows\StarGyre.exe
 #   .\build.ps1 -Target Android landscape APK   -> Build\Android\StarGyre.apk
 #   .\build.ps1 -Target Setup   only set the project up (URP, materials, scene, player settings)
-# /release deploys the Windows player to R:\Apps\Retro.StarGyre through run.ps1 instead.
+# /release deploys the Windows player to R:\Apps\StarGyre.Game through run.ps1 instead.
 param(
     [ValidateSet('Windows', 'Android', 'Setup')][string]$Target = 'Windows',
     [string]$Unity = "C:\Program Files\Unity\Hub\Editor\7000.0.0b1\Editor\Unity.exe"

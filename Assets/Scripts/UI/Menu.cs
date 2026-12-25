@@ -315,7 +315,7 @@ namespace StarGyre
             float top;
             if (page == Page.Main)
             {
-                Ui.Spaced(m - 3f, 104f, "STARGYRE", 66, Ui.White, 13f);
+                Ui.Spaced(m - 3f, 104f, "STAR GYRE", 66, Ui.White, 13f);
                 Ui.Fill(new Rect(m, 206f, 44f, 2f), Ui.Accent);
                 top = 262f;
             }

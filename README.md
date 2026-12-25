@@ -1,14 +1,14 @@
-# StarGyre
+# Star Gyre
 
 <!-- mindattic:showcase -->
-[![Retro.StarGyre tour](https://mindattic.com/projects/retro-stargyre/shots/retro-stargyre-shot-00.jpg)](https://mindattic.com/projects/retro-stargyre/)
+[![StarGyre.Game tour](https://mindattic.com/projects/stargyre-game/shots/stargyre-game-shot-00.jpg)](https://mindattic.com/projects/stargyre-game/)
 <!-- /mindattic:showcase -->
 
 A tunnel orbit shooter in Unity 7. You fly around the rim of a 3D tunnel, fire into it at enemies spiralling
 out of the vanishing point, and barrel-roll straight across the tunnel to escape. Twenty handmade sectors, each
 built round its own idea and ending in a multi-part boss.
 
-**Site:** https://mindattic.github.io/Retro.StarGyre/
+**Site:** https://mindattic.github.io/StarGyre.Game/
 
 ![The Gate Engine sweeping its beam around the ring](docs/img/gate-engine-beam-00.jpg)
 
@@ -141,7 +141,7 @@ trio upgrades your gun (single, twin, then twin and faster).
 - `.\build.ps1` builds the Windows player to `Build\Windows\StarGyre.exe`.
 - `.\build.ps1 -Target Android` builds a landscape APK to `Build\Android\StarGyre.apk`.
 - `.\build.ps1 -Target Setup` only sets the project up.
-- `run.bat` / `run.ps1` is the standard MindAttic run menu; `/release` deploys to `R:\Apps\Retro.StarGyre`.
+- `run.bat` / `run.ps1` is the standard MindAttic run menu; `/release` deploys to `R:\Apps\StarGyre.Game`.
 
 On the title screen, **SECTOR SELECT** (or Tab, or Y on a controller) opens a grid of every sector to jump
 straight to; keys 1 to 9 and 0 (for 10) also start at that level. F2 skips the current step of a level (wave, walls, boss).
