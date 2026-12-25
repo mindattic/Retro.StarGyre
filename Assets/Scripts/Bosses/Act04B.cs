@@ -6,7 +6,7 @@ using Random = UnityEngine.Random;
 
 namespace StarGyre
 {
-    // The bosses of stages 36, 37, 39 and 40, the second half of act 4 (RSG-T131, RSG-T170), built on the kit.
+    // The bosses of stages 36, 37, 39 and 40, the second half of act 4 (RSG-T131, RSG-T170, rebuilt in RSG-T202), built on the kit.
 
     /// <summary>Shapes and surfaces the bosses and stages of this half act share.</summary>
     static class Smith
@@ -19,8 +19,35 @@ namespace StarGyre
             return t;
         }
 
+        // A boss of parts is put together with these: a rib of a hull, a mesh on a node, a kit part in one of its own coats.
+        public static Foundry.Rib Rib(float z, float w, float h, float cut, float y = 0f) => new Foundry.Rib(z, w, h, cut, y);
+        public static Transform Bit(Transform on, string name, Mesh mesh, Material m, Vector3 at = default, Vector3 degrees = default) => MeshKit.Child(on, name, mesh, m, at, degrees).transform;
+        public static Kitbash.Job Of(string name, Material m) => Kitbash.Of(name).Coat(m);
+
         public static Material Plate(Color c, float tile = 2.6f, Color? light = null) => Skins.Of(Surface.Plate, c, tile, 0.05f, light);
         public static Material Hide(Color c, float tile = 2.2f) => Skins.Of(Surface.Hide, c, tile, 0.06f);
+
+        static readonly Dictionary<string, Material> lifted = new Dictionary<string, Material>();
+        /// <summary>A whole ship of the fleet, its paint lifted light times so that it stands out of a dark tunnel. False without the pack.</summary>
+        public static bool Ship(Transform on, string family, int pick, Livery livery, float length, float glow, float light)
+        {
+            Transform made = Fleet.Make(on, family, pick, livery, length, glow);
+            if (made == null) return false;
+            foreach (MeshRenderer r in made.GetComponentsInChildren<MeshRenderer>())
+            {
+                string key = r.sharedMaterial.name + light;
+                if (!lifted.TryGetValue(key, out Material m) || m == null)
+                {
+                    m = new Material(r.sharedMaterial) { name = key };
+                    Color c = m.GetColor("_BaseColor") * light;
+                    c.a = 1f;
+                    m.SetColor("_BaseColor", c);
+                    lifted[key] = m;
+                }
+                r.sharedMaterial = m;
+            }
+            return true;
+        }
 
         /// <summary>A six-sided length of armour from a to b, ridged toward the camera; w is half its width and d half its depth at each end.</summary>
         public static Sculpt Wedge(this Sculpt s, Vector3 a, Vector3 b, float wa, float wb, float da, float db)
@@ -71,91 +98,154 @@ namespace StarGyre
     sealed class OwnMeshes : MonoBehaviour { void OnDestroy() => MeshKit.ReleaseOwned(gameObject); }
 
     /// <summary>
-    /// Stage 36: an alien weapon as tall as a tower, two barbed prongs on an armoured yoke with a red core clawed into the
-    /// fork. It sounds, and the whole ring shakes but for four still places; with each note they shift, and the core flares.
-    /// Halved, its notes slide while they sound.
+    /// Stage 36: an alien sonic warship seen from above her bow. She is forked from the bridge forward into two long prongs of lapped armour
+    /// that flex and close like a tuning fork, with a red core clawed between their roots. Each note draws the prongs apart and
+    /// claps them to, and the whole ring shakes but for four still places. Halved, her notes slide while they sound.
     /// </summary>
     public sealed class Resonator : KitBoss
     {
-        static readonly Color Steel = new Color(0.34f, 0.37f, 0.48f), Dark = new Color(0.17f, 0.15f, 0.24f), Ice = new Color(0.3f, 0.85f, 1f), Red = new Color(1f, 0.1f, 0.06f), White = new Color(1f, 0.72f, 0.55f);
-        const int Segments = 12;
-        readonly Transform[] prongs = new Transform[2], arcs = new Transform[9];
-        readonly Transform[,] plates = new Transform[2, Segments];
+        static readonly Color Ice = new Color(0.3f, 0.85f, 1f), Red = new Color(1f, 0.1f, 0.06f), White = new Color(1f, 0.72f, 0.55f);
+        static readonly Vector3[] Nozzles = { new Vector3(0f, -0.15f, -10f), new Vector3(3.4f, -1.35f, -7.2f), new Vector3(-3.4f, -1.35f, -7.2f) };
+        const int Links = 10;
+        const float Long = 0.86f, Climb = 50f;      // how steeply she stands on her tail to show you the fork, degrees
+        readonly Transform[] prongs = new Transform[2], burns = new Transform[3], arcs = new Transform[9], muzzles = new Transform[2];
+        readonly Transform[,] links = new Transform[2, Links];
+        readonly Skeleton.Chain[] fork = new Skeleton.Chain[2];
+        readonly Skeleton.Hinge[] claws = new Skeleton.Hinge[4], vanes = new Skeleton.Hinge[4];
+        readonly Skeleton.Turret[] guns = new Skeleton.Turret[2];
+        readonly Skeleton.Beat note = new Skeleton.Beat(0.86f, 0.12f, 0.75f, 0.6f);
         readonly List<MeshRenderer> veins = new List<MeshRenderer>();
+        Skeleton.Float frame;
         Timed core;
-        Transform halo, backlight;
-        float ring, turn, turnTo;       // how hard the prongs are shaking; which way the fork leans
+        Transform ship, halo, backlight;
+        Material steel, dark, bone;
+        float ring, turn, turnTo;       // how hard the prongs are shaking; which way she leans
+        int fired;
 
         protected override float Uptime => 0.46f;
 
-        /// <summary>The middle of a prong, from its root to its tip: bowed out, then hooked in.</summary>
-        static Vector3 Along(int s, float u, float r) => new Vector3((s * 2 - 1) * r * (0.15f * Mathf.Sin(u * 2.7f) - 0.2f * u * u * u * u), r * (0.02f + 1.52f * u), -0.35f * Mathf.Sin(u * 3f));
-
         protected override void Build()
         {
-            Body.Radius = R * 0.6f;
+            Body.Radius = R * 0.7f;
+            steel = Smith.Plate(new Color(0.36f, 0.4f, 0.5f), 3f);
+            dark = Smith.Plate(new Color(0.17f, 0.17f, 0.25f), 2.6f);
+            bone = Smith.Plate(new Color(0.46f, 0.47f, 0.52f), 2f);
             backlight = Around.Backlight(Hull, new Color(0.3f, 0.55f, 1f), 0.6f, R * 3.8f);
-            Material steel = Smith.Plate(Steel, 2.4f, Ice * 0.5f), dark = Smith.Plate(Dark, 2f);
-            BuildYoke(steel, dark);
-            for (int s = 0; s < 2; s++)
-            {
-                float outward = s * 2 - 1;
-                prongs[s] = Smith.Node(Hull, "Prong", new Vector3(R * 0.45f * outward, 0f, 0f));
-                for (int i = 0; i < Segments; i++)
-                {
-                    // Plates lapped like scales, each flaring at its upper edge, a barb off the outside of every other one.
-                    Transform seg = plates[s, i] = Smith.Node(prongs[s], "Segment");
-                    float u = i / (float)Segments, v = (i + 1.25f) / Segments, w = R * (0.215f - 0.15f * u), d = 1.6f - 0.95f * u;
-                    Vector3 a = Along(s, u, R), b = Along(s, Mathf.Min(1f, v), R);
-                    var plate = new Sculpt();
-                    if (i < Segments - 1) plate.Wedge(a, b, w * 0.82f, w * 1.14f, d * 0.85f, d);
-                    else plate.Tube(new[] { a, Vector3.Lerp(a, b, 0.6f), b + new Vector3(-outward * R * 0.1f, R * 0.16f, -0.2f) }, new[] { w * 1.1f, w * 0.7f, 0f }, 6);
-                    Forms.Put(seg, "Plate", plate, i % 2 == 0 ? dark : steel);
-                    if (i % 2 == 1 && i < Segments - 1)
-                        Forms.Put(seg, "Barb", new Sculpt().Thorn(b + new Vector3(outward * w * 0.7f, 0f, 0f), new Vector3(outward * R * (0.32f - 0.12f * u), R * 0.05f, 0f), new Vector3(0f, R * 0.24f, 0f), 0.58f - 0.24f * u), dark);
-                    // The conductor down its inner face.
-                    var vein = new Sculpt();
-                    Vector3 inner = new Vector3(-outward * w * 0.5f, 0f, -d * 0.9f);
-                    vein.Beam(Vector3.Lerp(a, b, 0.12f) + inner, Vector3.Lerp(a, b, 0.72f) + inner * 0.96f, 0.17f - 0.07f * u);
-                    veins.Add(Forms.Put(seg, "Conductor", vein, Look.Glow(Ice, 1.2f)).GetComponent<MeshRenderer>());
-                }
-            }
-            for (int i = 0; i < arcs.Length; i++) arcs[i] = MeshKit.Child(Hull, "Arc", MeshKit.Octa(0.12f, 0.5f, 0.12f), Look.Glow(Ice, 2.2f), Vector3.zero, Vector3.zero).transform;
-            Heart("Core", 100, Red, R * 0.17f, -1.5f);
-            halo = MeshKit.Child(Hull, "Flare", Look.HaloCard, Look.Halo(Red, 1.1f), new Vector3(0f, 0f, -1.1f), Vector3.zero, 1f).transform;     // on the hull: a hit would flash it with the core
+            ship = Smith.Node(Hull, "Warship", new Vector3(0f, -0.9f, 0.9f));
+            ship.localScale = Vector3.one * 1.3f;
+            // Her nose is this node's +z and her deck its +y: nose up and at you, deck to the camera.
+            Vector3 nose = Quaternion.Euler(Climb, 0f, 0f) * Vector3.back;
+            ship.localRotation = Quaternion.LookRotation(nose, Vector3.Cross(nose, Vector3.right));
+            BuildShip();
+            BuildYoke();
+            for (int s = 0; s < 2; s++) { BuildProng(s); BuildGun(s); }
+            for (int i = 0; i < 4; i++) BuildVane(i);
+            for (int i = 0; i < arcs.Length; i++) arcs[i] = Smith.Bit(transform, "Arc", MeshKit.Octa(0.06f, 0.5f, 0.06f), Look.Glow(Ice, 2.2f));
+            frame = Bones.Hang(ship, 0.7f, 0.6f);
+            frame.Breath = 0.18f; frame.Roll = 1.3f;
             Guard(core = new Timed(1.4f), Core);
         }
 
-        void BuildYoke(Material steel, Material dark)
+        void BuildShip()
         {
-            Sculpt plate = new Sculpt(), under = new Sculpt(), lit = new Sculpt();
-            const int n = 8;
-            for (int k = 0; k < n; k++)              // the crook, in lapped plates
-            {
-                float a = Mathf.PI * (1f + k / (float)n), b = Mathf.PI * (1f + (k + 1.2f) / n), thick = 0.19f + 0.07f * Mathf.Sin((k + 0.5f) / n * Mathf.PI);
-                (k % 2 == 0 ? plate : under).Wedge(Around.At(a, R * 0.5f), Around.At(b, R * 0.5f), R * thick, R * thick * 1.1f, 1.7f, 1.75f);
-                lit.Beam(Around.At(a + 0.05f, R * 0.36f, -1.6f), Around.At(b - 0.12f, R * 0.36f, -1.6f), 0.16f);
-            }
+            // A heavy fork-bowed cruiser, her own split bow standing between the roots of the prongs.
+            Transform hull = Smith.Node(ship, "Hull", new Vector3(0f, -0.6f, -3.3f));
+            for (int i = 0; i < burns.Length; i++) burns[i] = Exhaust.Make(ship, i == 0 ? 0.6f : 0.42f, i == 0 ? 3.4f : 2.4f, Ice, Nozzles[i], Quaternion.identity);
+            if (Smith.Ship(hull, "GalacticLeopard", 0, Livery.Grey, 14f, 1.8f, 1.5f)) return;
+            Smith.Of("GalacticLeopard_Main_Core", steel).Fill(4.6f, 2.4f, 10f).Put(hull);
+            for (int s = -1; s <= 1; s += 2) Smith.Of("GalacticLeopard_Parts_Thruster", bone).Fill(1.6f, 1.6f, 4f).Put(hull, new Vector3(s * 3f, -0.6f, -1.8f));
+            Kitbash.Join(hull);
+        }
+
+        /// <summary>What the prongs are rooted in: a cross-yoke bolted over her bow, two shoulder housings, and the cradle of the core.</summary>
+        void BuildYoke()
+        {
+            Transform y = Smith.Node(ship, "Yoke", new Vector3(0f, 0.1f, 1.3f));
+            Smith.Bit(y, "Beam", Foundry.Hull("fork beam", Smith.Rib(-0.9f, 3f, 0.8f, 0.24f), Smith.Rib(-0.3f, 4.3f, 1.2f, 0.36f), Smith.Rib(0.5f, 4.1f, 1.15f, 0.34f), Smith.Rib(1f, 2.6f, 0.7f, 0.2f)), dark);
+            Smith.Bit(y, "Cradle", Foundry.Lathe("fork cradle", 16, new Vector2(0.5f, 1.45f), new Vector2(1.1f, 1.32f), new Vector2(1.25f, 1.1f), new Vector2(0.9f, 0.95f), new Vector2(0.4f, 0.5f), new Vector2(0.3f, 0f)), steel, new Vector3(0f, 0.35f, 0f));
             for (int s = -1; s <= 1; s += 2)
             {
-                // Vanes swept down off the yoke, and the claws that hold the core.
-                under.Thorn(new Vector3(s * R * 0.5f, -R * 0.2f, 0.2f), new Vector3(s * R * 0.62f, -R * 0.1f, 0f), new Vector3(s * R * 0.12f, -R * 0.6f, 0f), 1.05f);
-                under.Thorn(new Vector3(s * R * 0.34f, -R * 0.44f, 0.3f), new Vector3(s * R * 0.4f, -R * 0.24f, 0f), new Vector3(0f, -R * 0.55f, 0f), 0.85f);
-                plate.Thorn(Around.At(-Mathf.PI * 0.5f + s * 0.85f, R * 0.38f, -1f), Around.At(-Mathf.PI * 0.5f + s * 0.85f, -R * 0.16f, -0.8f), new Vector3(s * R * 0.03f, R * 0.12f, 0f), 0.36f);
-                plate.Thorn(new Vector3(s * R * 0.4f, R * 0.08f, -0.9f), new Vector3(-s * R * 0.16f, R * 0.06f, -0.6f), new Vector3(-s * R * 0.04f, -R * 0.02f, -0.3f), 0.3f);
+                Smith.Of("CraizanStar_Armor2", steel).Fill(2.4f, 0.8f, 2.6f).Mirror(s < 0).Put(y, new Vector3(s * 1.95f, 0.75f, -0.15f), new Vector3(8f, 0f, s * -16f));
+                Smith.Of("VoidWhale_Parts_TurretLink", bone).Fill(1.7f, 1.35f, 1.7f).Put(y, new Vector3(s * 1.85f, 0f, 0.65f));
+                Smith.Of("StriderOx_Engine", dark).Fill(0.8f, 0.9f, 2.6f).Mirror(s < 0).Put(y, new Vector3(s * 1.05f, 0.75f, -1.3f));
+                Smith.Of("SpaceSphinx_PipeSec", bone).Fill(0.3f, 0.7f, 1.6f).Put(y, new Vector3(s * 1.2f, 0.75f, 0.35f), new Vector3(0f, s * 24f, 0f));
+                for (int k = 0; k < 3; k++) Smith.Bit(y, "Thorn", Foundry.Rod("fork thorn", 6, 0.2f, 0f, Vector3.zero, new Vector3(0f, 0.32f, -0.45f), new Vector3(0f, 0.4f, -1.25f)), bone, new Vector3(s * (2.4f + 0.42f * k), 0.75f - 0.3f * k, -0.3f - 0.25f * k), new Vector3(0f, 0f, s * (-30f - 18f * k)));
             }
-            for (int k = 0; k < 7; k++)              // the stem: a spine, to a point
+            Kitbash.Join(y);
+            Heart("Core", 100, Red, 0.94f, -1.5f);
+            Transform seat = Smith.Node(ship, "Core Seat", new Vector3(0f, 0.55f, 2.75f));
+            Ride(Core, seat);
+            halo = MeshKit.Child(Hull, "Flare", Look.HaloCard, Look.Halo(Red, 0.7f), Vector3.zero, Vector3.zero, 1f).transform;     // on the hull: a hit would flash it with the core
+            for (int k = 0; k < 4; k++)
             {
-                float y = -R * (0.56f + 0.17f * k), w = R * (0.2f - 0.021f * k);
-                (k % 2 == 0 ? plate : under).Wedge(new Vector3(0f, y, 0f), new Vector3(0f, y - R * 0.2f, 0f), w * 1.2f, w * 0.7f, 1f - 0.08f * k, 0.8f - 0.08f * k);
-                for (int s = -1; s <= 1; s += 2) under.Thorn(new Vector3(s * w * 0.8f, y - R * 0.03f, 0f), new Vector3(s * R * (0.15f - 0.013f * k), -R * 0.02f, 0f), new Vector3(0f, -R * 0.1f, 0f), 0.24f - 0.02f * k);
-                lit.Box(new Vector3(0f, y - R * 0.09f, -0.93f + 0.08f * k), new Vector3(0.13f, R * 0.08f, 0.1f));
+                Transform hub = Smith.Node(seat, "Claw Mount");
+                hub.localRotation = Quaternion.Euler(0f, 0f, 45f + 90f * k);
+                Transform c = Smith.Node(hub, "Claw", new Vector3(1.05f, 0f, -0.55f));
+                Smith.Bit(c, "Talon", Foundry.Rod("fork claw", 7, 0.24f, 0f, new Vector3(0f, 0f, -0.2f), new Vector3(0.12f, 0f, 0.45f), new Vector3(-0.16f, 0f, 1.05f), new Vector3(-0.72f, 0f, 1.4f)), bone);
+                Smith.Bit(c, "Knuckle", MeshKit.Ico(0.3f, 1), dark);
+                Kitbash.Join(c);
+                claws[k] = Bones.Bend(c, Vector3.up, -4f, 60f, 2.6f, 0.6f);
             }
-            plate.Tube(new[] { new Vector3(0f, -R * 1.72f, 0f), new Vector3(0f, -R * 2.05f, 0f) }, new[] { R * 0.045f, 0f }, 6);
-            Forms.Put(Hull, "Yoke", plate, steel);
-            Forms.Put(Hull, "Frame", under, dark);
-            veins.Add(Forms.Put(Hull, "Conductor", lit, Look.Glow(Ice, 1.2f)).GetComponent<MeshRenderer>());
         }
+
+        /// <summary>One prong: ten lapped lengths of armour on a chain of joints, splayed at the root and hooked in at the tip, a conductor
+        /// down its inner face and a barb off the outside of every other length.</summary>
+        void BuildProng(int s)
+        {
+            float outward = s * 2 - 1;
+            prongs[s] = Smith.Node(ship, "Prong", new Vector3(1.85f * outward, 0.1f, 1.95f));
+            var chain = new Transform[Links];
+            Transform on = prongs[s];
+            for (int k = 0; k < Links; k++)
+            {
+                Transform l = chain[k] = links[s, k] = Smith.Node(on, "Length", k == 0 ? Vector3.zero : new Vector3(0f, 0f, Long));
+                l.localRotation = Quaternion.Euler(0f, outward * (k == 0 ? 36f : k < 3 ? -2f : -9.5f), 0f);
+                float u = k / (Links - 1f), w = Mathf.Lerp(1.25f, 0.42f, u), v = Mathf.Lerp(1.25f, 0.42f, u + 0.1f);
+                bool tip = k == Links - 1;
+                Smith.Bit(l, "Knuckle", MeshKit.Ico(w * 0.42f, 1), dark);
+                if (!tip) Smith.Bit(l, "Armour", Foundry.Hull("fork length" + k, Smith.Rib(0.02f, w * 0.78f, w * 0.72f, w * 0.2f), Smith.Rib(0.3f, w * 1.02f, w * 0.98f, w * 0.28f), Smith.Rib(Long * 0.9f, v * 1.12f, v * 1.08f, v * 0.3f), Smith.Rib(Long * 1.08f, v * 0.9f, v * 0.86f, v * 0.25f)), k % 2 == 0 ? steel : dark);
+                else Smith.Bit(l, "Hook", Foundry.Rod("fork hook" + s, 7, 0.26f, 0f, Vector3.zero, new Vector3(0f, 0f, 0.7f), new Vector3(-outward * 0.35f, 0f, 1.35f), new Vector3(-outward * 1.05f, 0f, 1.75f)), bone);
+                // A scale over the outside and another along the back, lapped toward the tip.
+                Smith.Of("MeteorMantis_Shell", k % 2 == 0 ? bone : steel).Fill(w * 1.05f, w * 0.34f, 1.15f).Put(l, new Vector3(outward * w * 0.52f, 0f, 0.42f), new Vector3(0f, outward * 7f, outward * -90f));
+                Smith.Of("MeteorMantis_Shell", k % 2 == 0 ? steel : bone).Fill(w * 0.8f, w * 0.3f, 1.05f).Put(l, new Vector3(0f, w * 0.5f, 0.42f), new Vector3(-8f, 0f, 0f));
+                if (k % 2 == 1 && !tip) Smith.Bit(l, "Barb", Foundry.Rod("fork barb" + s + k, 6, 0.26f - 0.13f * u, 0f, new Vector3(outward * w * 0.4f, 0f, 0.35f), new Vector3(outward * (w * 0.5f + 0.75f), 0.05f, 0.6f), new Vector3(outward * (w * 0.5f + 1.25f - 0.4f * u), 0.12f, 1.45f)), bone);
+                Transform vein = Smith.Bit(l, "Conductor", Foundry.Hull("fork conductor" + k, Smith.Rib(0.14f, 0.1f, w * 0.34f, 0.03f), Smith.Rib(Long * 0.86f, 0.1f, v * 0.36f, 0.03f)), Look.Glow(Ice, 1.2f), new Vector3(-outward * w * 0.54f, w * 0.12f, 0f));
+                veins.Add(vein.GetComponent<MeshRenderer>());
+                Kitbash.Join(l, vein);
+                on = l;
+            }
+            fork[s] = Bones.String(chain, 2.6f, 0.75f, 0.05f);
+            fork[s].Swim = new Vector3(0.8f, 0.7f, 0f); fork[s].Beats = 0.2f; fork[s].Waves = 0.5f;
+        }
+
+        /// <summary>A sonic cannon on a yoke, one to a shoulder: what the bursts between notes come out of.</summary>
+        void BuildGun(int s)
+        {
+            float outward = s * 2 - 1;
+            Transform seat = Smith.Node(ship, "Gun Seat", new Vector3(outward * 2.35f, 0.95f, -0.9f));
+            Smith.Of("Bridge_TurretHexagonal", dark).Fill(1.5f, 0.45f, 1.5f).Put(seat);
+            Transform mount = Smith.Node(seat, "Mount", new Vector3(0f, 0.25f, 0f)), barrel = Smith.Node(mount, "Barrel", new Vector3(0f, 0.45f, 0.1f));
+            Smith.Of("CraizanStar_TurretBase", steel).Fill(1.15f, 0.95f, 1.15f).Put(mount, new Vector3(0f, 0.3f, 0f));
+            Smith.Of("SpaceExcalibur_Machinegun", dark).Fill(0.5f, 0.5f, 2.5f).Put(barrel, new Vector3(0f, 0f, 0.9f));
+            Smith.Bit(barrel, "Bell", Foundry.Lathe("fork gun bell", 12, new Vector2(1.8f, 0.2f), new Vector2(2.1f, 0.26f), new Vector2(2.5f, 0.5f), new Vector2(2.5f, 0.42f), new Vector2(2.1f, 0.12f)), bone);
+            Kitbash.Join(barrel);
+            muzzles[s] = Smith.Node(barrel, "Muzzle", new Vector3(0f, 0f, 2.6f));
+            guns[s] = Bones.Gun(mount, barrel, 80f, 75f, 25f, 150f);
+        }
+
+        /// <summary>The four hooked vanes at her stern, that spread as a note builds and slam shut on it.</summary>
+        void BuildVane(int i)
+        {
+            float side = i % 2 * 2 - 1; bool aft = i > 1;
+            Transform v = Smith.Node(ship, "Vane", new Vector3(side * (aft ? 1.9f : 3f), 0.3f, aft ? -7.6f : -4.4f));
+            v.localRotation = Quaternion.Euler(0f, side * (aft ? 34f : 14f), side * (aft ? -58f : -78f));
+            Smith.Of("CraizanStar_Wing2", aft ? dark : steel).Fill(0.4f, aft ? 2.8f : 3.4f, 3f).Pivot(0f, -1f, 0f).Put(v);
+            Smith.Bit(v, "Root", Foundry.Hull("fork vane root", Smith.Rib(-0.9f, 0.5f, 0.6f, 0.15f, 0.1f), Smith.Rib(0.6f, 0.75f, 0.9f, 0.22f, 0.15f), Smith.Rib(1.2f, 0.4f, 0.5f, 0.12f, 0.05f)), bone);
+            Kitbash.Join(v);
+            vanes[i] = Bones.Bend(v, Vector3.forward, -38f, 38f, 1.8f, 0.6f);
+        }
+
+        // ---------------------------------------------------------------- the fight
 
         protected override IEnumerator Round()
         {
@@ -165,37 +255,59 @@ namespace StarGyre
             {
                 // Each note puts the worst of the shaking where you are; the nearest still place is an eighth of a turn off.
                 float still = G.Player.Angle + Mathf.PI * 0.25f, warn = Halved ? 1f : 1.2f, hold = Halved ? 1.25f : 0.9f;
-                turnTo = way * (i % 2 == 0 ? 0.34f : -0.34f);
+                turnTo = way * (i % 2 == 0 ? 0.3f : -0.3f);
                 core.Show(1.35f);
                 AudioHub.I.Play(Sfx.Warning, 0.55f, 0.4f + 0.06f * i);
                 yield return Until(Put(Hum.Create(G.HazardRoot, still, warn, hold, Halved ? way * 0.7f : 0f, Ice)), warn + hold + 0.12f, warn);
                 way = -way;
             }
             turnTo = 0f;
-            // The discharge goes out as a crown with two ways through, and splinters after it.
+            // The discharge goes out as a crown with two ways through, and her shoulder guns after it.
             Warn();
-            ring = 1f;
-            Wave(Ice, 0.8f, 0.8f, 0.5f, G.Player.Angle + 0.9f, G.Player.Angle + 0.9f + Mathf.PI);
+            note.Go();
+            Wave(Ice, 0.8f, 0.98f, 0.5f, G.Player.Angle + 0.9f, G.Player.Angle + 0.9f + Mathf.PI);
             core.Show(2.2f);
-            yield return Wait(1.3f);
-            yield return AimedBurst(() => CentrePos + new Vector3(0f, R * 0.9f, -1f), Halved ? 5 : 3, 0.16f, 15f);
+            yield return Wait(0.98f);
+            ring = 1f;
+            yield return Wait(0.5f);
+            yield return AimedBurst(Muzzle, Halved ? 5 : 3, 0.16f, 15f);
             yield return Wait(0.9f);
+        }
+
+        Vector3 Muzzle()
+        {
+            int s = Halved ? 0 : fired++ % 2;
+            guns[s].Fire(0.35f);
+            Effects.I.Muzzle(muzzles[s].position, Ice, 0.9f);
+            return muzzles[s].position;
         }
 
         Hazard Put(Hazard h) { G.AddHazard(h); return h; }
 
-        /// <summary>Wait out a note, the prongs shaking from the moment it sounds.</summary>
-        IEnumerator Until(Hazard note, float seconds, float warn)
+        /// <summary>Wait out a note: the prongs draw apart, and clap to at the moment it sounds.</summary>
+        IEnumerator Until(Hazard sound, float seconds, float warn)
         {
+            bool drawn = false;
             for (float t = 0f; t < seconds; t += Time.deltaTime)
             {
-                ring = Mathf.MoveTowards(ring, t < warn ? 0.25f : 1f, Time.deltaTime * 6f);
+                if (!drawn && t >= warn - 0.98f) { drawn = true; note.Go(); }
+                ring = t < warn ? Mathf.MoveTowards(ring, 0f, Time.deltaTime * 3f) : 1f;
                 yield return null;
             }
         }
 
         protected override void OnLit(Part p, bool open) { if (open) AudioHub.I.Play(Sfx.PowerUp, 0.4f, 0.6f); }
-        protected override void OnHalved() => Heat(Red, 1.5f);
+
+        /// <summary>Half gone: her conductors run red, one gun hangs dead and one vane trails.</summary>
+        protected override void OnHalved()
+        {
+            Heat(Red, 1.5f);
+            vanes[2].Limp = true; vanes[2].Droop = -30f;
+            guns[1].Limp = true;
+            Vfx.I.Fireball(guns[1].T.position, 1.2f, White);
+            Vfx.I.Fireball(vanes[2].T.position, 1.4f, White);
+        }
+
         void Heat(Color c, float glow)
         {
             foreach (MeshRenderer v in veins) if (v != null) v.sharedMaterial = Look.Glow(c, glow);
@@ -205,22 +317,41 @@ namespace StarGyre
         protected override IEnumerator HalfTime()
         {
             Warn();
-            for (float t = 0f; t < 1.1f; t += Time.deltaTime) { ring = 1.6f; Juice.I.Shake(0.03f); yield return null; }
+            note.Go();
+            yield return Wait(0.98f);
+            for (float t = 0f; t < 0.7f; t += Time.deltaTime) { ring = 1.4f; Juice.I.Shake(0.03f); yield return null; }
         }
 
         protected override void Pose(float dt)
         {
-            if (State != St.Dying)
+            note.Tick(dt);
+            bool dying = State == St.Dying;
+            if (!dying)
             {
                 CoreOpen = core.Open(Core);
-                ring = Mathf.MoveTowards(ring, 0.12f, dt * 0.9f);
-                turn = Mathf.Lerp(turn, turnTo, 1f - Mathf.Exp(-dt * 6f));
+                ring = Mathf.MoveTowards(ring, 0f, dt * 1.6f);
+                turn = Mathf.Lerp(turn, turnTo, 1f - Mathf.Exp(-dt * 3.5f));
                 Spin = turn;
+                // She rears as the fork opens and is thrown back when it claps.
+                frame.Lean = new Vector3(note.Mix(0f, 5f, -4f), 0f, 0f);
+                frame.Shift = new Vector3(0f, note.Mix(0f, -0.35f, 0.25f), note.Mix(0f, 0.5f, -0.4f));
             }
             Around.Fade(backlight, CurrentZ - Z);
-            for (int s = 0; s < 2; s++) prongs[s].localRotation = Quaternion.Euler(0f, 0f, (s == 0 ? 1f : -1f) * 5f * ring * Mathf.Sin(Time.time * 55f));
-            float size = R * (CoreOpen ? 1.5f + 0.25f * Mathf.Sin(Time.time * 20f) : 0.4f);
+            for (int s = 0; s < 2; s++)
+            {
+                float outward = s * 2 - 1;
+                fork[s].Bend = new Vector3(0f, outward * note.Mix(0f, 26f, -24f), 0f);
+                // The shiver is only while she sounds: both prongs against each other, as a struck fork's are.
+                prongs[s].localRotation = Quaternion.Euler(0f, outward * 1.5f * ring * Mathf.Sin(Time.time * 55f), 0f);
+                if (PlayerReady) guns[s].Track(G.Player.Position);
+            }
+            for (int i = 0; i < 4; i++) vanes[i].Aim = (i % 2 * 2 - 1) * (note.Mix(-4f, -26f, 20f) + 2f * Mathf.Sin(FightTime * 1.2f - i * 0.6f));
+            for (int k = 0; k < 4; k++) claws[k].Aim = CoreOpen || dying ? 44f : 2f;
+            float size = R * (CoreOpen ? 0.95f + 0.1f * Mathf.Sin(Time.time * 9f) : 0.4f);
             halo.localScale = Vector3.Lerp(halo.localScale, Vector3.one * size, 1f - Mathf.Exp(-dt * 12f));
+            halo.position = Core.T.position + Vector3.forward * 0.5f;
+            // Her engines hold her against each blow.
+            for (int i = 0; i < burns.Length; i++) burns[i].localScale = new Vector3(1f, 1f, dying ? 0.3f : note.Mix(0.75f, 0.5f, 1.5f) * (Halved && i == 2 ? 0.35f + 0.5f * Mathf.PerlinNoise(FightTime * 7f, 1f) : 1f));
             Discharge();
         }
 
@@ -228,22 +359,22 @@ namespace StarGyre
         void Discharge()
         {
             bool on = State != St.Intro && ring > 0.45f && Mathf.PerlinNoise(Time.time * 17f, 2f) > 0.34f;
-            float u = 0.2f + 0.72f * Mathf.Repeat(Time.time * 1.3f, 1f);
-            Vector3 from = Along(0, u, R) + Vector3.left * R * 0.42f + Vector3.back, to = Along(1, u, R) + Vector3.right * R * 0.42f + Vector3.back, was = from;
+            int k = 1 + Mathf.FloorToInt((Links - 2) * Mathf.Repeat(Time.time * 1.3f, 1f));
+            Vector3 from = links[0, k].position, to = links[1, k].position, was = from;
             for (int i = 0; i < arcs.Length; i++)
             {
                 if (arcs[i].gameObject.activeSelf != on) arcs[i].gameObject.SetActive(on);
                 if (!on) continue;
                 Vector3 next = Vector3.Lerp(from, to, (i + 1f) / arcs.Length);
                 if (i < arcs.Length - 1) next += new Vector3(0f, Random.Range(-0.8f, 0.8f), Random.Range(-0.4f, 0.4f));
-                arcs[i].localPosition = (was + next) * 0.5f;
-                arcs[i].localRotation = Quaternion.FromToRotation(Vector3.up, next - was);
+                arcs[i].position = (was + next) * 0.5f;
+                arcs[i].rotation = Quaternion.FromToRotation(Vector3.up, next - was);
                 arcs[i].localScale = new Vector3(1f, (next - was).magnitude * 1.1f, 1f);
                 was = next;
             }
         }
 
-        /// <summary>It climbs to a note it cannot survive: stands upright, burns white, and shakes itself to pieces from the tips down.</summary>
+        /// <summary>It climbs to a note its hull cannot survive: she stands level, burns white, and both prongs shake to pieces from the tips down.</summary>
         protected override IEnumerator Die()
         {
             float lean = Spin;
@@ -252,30 +383,33 @@ namespace StarGyre
             lamp.sharedMaterial = Look.Glow(White, 2.4f);
             for (float t = 0f, next = 0f; t < 2f; t += Time.deltaTime)
             {
-                Spin = Mathf.Lerp(lean, 0f, Tunnel.EaseInOut(t));
-                ring = 0.4f + t * 0.7f;
+                Spin = Mathf.Lerp(lean, 0f, Tunnel.EaseInOut(Mathf.Clamp01(t)));
+                ring = 0.4f + t * 0.9f;
+                frame.Lean = new Vector3(6f * t, 0f, 0f);
                 Juice.I.Shake(0.02f + 0.03f * t);
                 if (t >= next)
                 {
                     next += 0.22f;
                     AudioHub.I.Play(Sfx.Warning, 0.6f, 0.5f + 0.5f * t);
-                    Vfx.I.Fireball(plates[Random.Range(0, 2), Random.Range(0, Segments)].GetChild(0).GetComponent<MeshRenderer>().bounds.center, 0.7f, Red);
+                    Vfx.I.Fireball(links[Random.Range(0, 2), Random.Range(0, Links)].position, 0.7f, Red);
                 }
                 yield return null;
             }
-            for (int i = Segments - 1; i >= 0; i--)
+            for (int k = Links - 1; k >= 0; k--)
             {
                 for (int s = 0; s < 2; s++)
                 {
-                    Vector3 at = plates[s, i].GetChild(0).GetComponent<MeshRenderer>().bounds.center;
-                    if (i % 2 == s) Vfx.I.Fireball(at, 1.1f + 0.05f * (Segments - i), i % 3 == 0 ? Red : White);
-                    Breakup.I.Wreck(plates[s, i], at + new Vector3(s == 0 ? 0.6f : -0.6f, -0.5f, 0f), new Vector3(0f, 2f, 0f), 1f, 1.9f, 0.35f, 7, 0.8f);
+                    Vector3 at = links[s, k].position;
+                    if (k % 2 == s) Vfx.I.Fireball(at, 1.1f + 0.06f * (Links - k), k % 3 == 0 ? Red : White);
+                    Breakup.I.Wreck(links[s, k], at + new Vector3(s == 0 ? 0.6f : -0.6f, -0.5f, 0f), new Vector3(0f, 2f, 0f), 1f, 1.9f, 0.35f, 7, 0.8f);
                 }
-                AudioHub.I.Play(i % 3 == 0 ? Sfx.BigBoom : Sfx.Boom, 0.6f, 1.25f - 0.05f * i);
+                frame.Kick(new Vector3(0f, -1.5f, 1f), new Vector3(Random.Range(-20f, 20f), 0f, Random.Range(-40f, 40f)));
+                AudioHub.I.Play(k % 3 == 0 ? Sfx.BigBoom : Sfx.Boom, 0.6f, 1.25f - 0.05f * k);
                 Juice.I.Shake(0.2f);
-                yield return Wait(0.11f);
+                yield return Wait(0.13f);
             }
-            yield return Wait(0.25f);
+            for (int i = 0; i < 4; i++) { vanes[i].Limp = true; vanes[i].Droop = 30f; }
+            for (float t = 0f; t < 0.5f; t += Time.deltaTime) { frame.Lean = new Vector3(12f - 70f * t, 0f, 24f * t); yield return null; }
             halo.gameObject.SetActive(false);
             backlight.gameObject.SetActive(false);
             Blast(6.5f);
@@ -300,14 +434,21 @@ namespace StarGyre
         {
             Hum h = New<Hum>(parent, "Hum", warn, hold, true);
             h.at = still; h.slide = slide; h.color = color;
+            Material steel = Smith.Plate(new Color(0.42f, 0.45f, 0.54f), 2f);
             for (int i = 0; i < Bars; i++)
             {
-                h.bars[i] = MeshKit.Child(h.transform, "Tremor", MeshKit.Octa(1f, 0.13f, 0.3f), Look.Glow(color, 1.3f), Vector3.zero, new Vector3(0f, 0f, i * 360f / Bars)).transform;
-                h.skins[i] = h.bars[i].GetComponent<MeshRenderer>();
+                h.bars[i] = MeshKit.Child(h.transform, "Blade", Blade, steel, Vector3.zero, new Vector3(0f, 0f, i * 360f / Bars)).transform;
+                h.skins[i] = Smith.Bit(h.bars[i], "Edge", Edge, Look.Glow(color, 1.5f)).GetComponent<MeshRenderer>();
             }
             h.Draw(0f);
             return h;
         }
+
+        /// <summary>A double-ended sonic blade lying along x, ridged toward you, barbed either side of its middle.</summary>
+        static Mesh Blade => Foundry.Merge("hum blade",
+            (Foundry.Hull("hum blade body", Smith.Rib(-1f, 0.04f, 0.02f, 0.004f), Smith.Rib(-0.62f, 0.3f, 0.13f, 0.05f), Smith.Rib(-0.12f, 0.5f, 0.24f, 0.09f), Smith.Rib(0.12f, 0.5f, 0.24f, 0.09f), Smith.Rib(0.62f, 0.3f, 0.13f, 0.05f), Smith.Rib(1f, 0.04f, 0.02f, 0.004f)), Foundry.At(0f, 0f, 0f, 0f, 90f)),
+            (Foundry.Hull("hum blade collar", Smith.Rib(-0.07f, 0.6f, 0.3f, 0.08f), Smith.Rib(0.07f, 0.6f, 0.3f, 0.08f)), Foundry.At(0f, 0f, 0f, 0f, 90f)));
+        static Mesh Edge => Foundry.Rod("hum edge", 4, 0.03f, 0.03f, new Vector3(-0.94f, 0f, -0.05f), new Vector3(-0.62f, 0f, -0.17f), new Vector3(-0.1f, 0f, -0.32f), new Vector3(0.1f, 0f, -0.32f), new Vector3(0.62f, 0f, -0.17f), new Vector3(0.94f, 0f, -0.05f));
 
         float Still(float t) => at + slide * Mathf.Max(0f, t - WarnTime);
         float Shake(float angle, float t) => Mathf.Abs(Mathf.Sin(2f * (angle - Still(t))));
@@ -326,9 +467,9 @@ namespace StarGyre
             float grown = Live ? 1f : Age < WarnTime ? 0.18f + 0.3f * Warned01 : 1f - Left01;
             for (int i = 0; i < Bars; i++)
             {
-                float a = i * Tunnel.TwoPi / Bars, k = Mathf.Clamp01((Shake(a, Age) - Calm + 0.12f) / (1.12f - Calm));
+                float a = i * Tunnel.TwoPi / Bars, k = Mathf.Clamp01((Shake(a, Age) - Calm) / (1f - Calm));
                 bool on = k > 0.02f && grown > 0.02f;
-                skins[i].enabled = on;
+                if (bars[i].gameObject.activeSelf != on) bars[i].gameObject.SetActive(on);
                 if (!on) continue;
                 float jump = Mathf.Sin(Age * 70f + (i % 2) * Mathf.PI) * k * grown;
                 bars[i].localPosition = Tunnel.Ring(a) * (1f + 0.07f * jump);
@@ -341,20 +482,41 @@ namespace StarGyre
 
 
     /// <summary>
-    /// Stage 37: a slender silver predator with eight needle legs, its body wound with blue light, hung on one thread. It ties
-    /// a web across the tunnel, knot by knot, stabbing at you with a leg as it goes; shoot a knot and that corner comes loose.
-    /// Then it draws what is left tight, through the ring, and hangs from its thread to rest.
+    /// Stage 37: a slender armoured predator with eight needle legs, hung head down on one thread, its long body banded with blue light. It
+    /// ties a web across the tunnel, knot by knot, stabbing at you with a leg as it goes; shoot a knot and that corner comes loose. Then it
+    /// draws what is left tight, through the ring, and hangs from its thread to rest, and the plates over its gland stand open.
     /// </summary>
     public sealed class Weaver : KitBoss
     {
-        static readonly Color Silver = new Color(0.42f, 0.46f, 0.52f), Dark = new Color(0.13f, 0.15f, 0.21f), Blue = new Color(0.12f, 0.55f, 1f), Gold = new Color(1f, 0.6f, 0.1f), Eyes = new Color(1f, 0.16f, 0.12f);
-        const float Down = -Mathf.PI * 0.5f;
-        readonly Transform[] thighs = new Transform[8], shins = new Transform[8];
+        static readonly Color Blue = new Color(0.12f, 0.55f, 1f), Gold = new Color(1f, 0.6f, 0.1f), Sight = new Color(0.45f, 0.8f, 1f), Rage = new Color(0.75f, 0.12f, 1f);
+        const float Down = -Mathf.PI * 0.5f, Femur = 3f, Shank = 3.1f, StepTime = 0.24f;
+        const int Belly = 6;
+
+        /// <summary>A leg: its foot stays where it was put until the body has gone too far from it, and then it steps.</summary>
+        sealed class Leg
+        {
+            public Skeleton.Limb Arm; public Transform Thigh, Needle;
+            public Vector3 Home, Foot, From, To; public float T = 1f; public bool Set, Lost;
+        }
+
+        static readonly Vector3[] Homes = { new Vector3(2.9f, -5f, -1.7f), new Vector3(5f, -2.9f, -1f), new Vector3(5.4f, 0.9f, -0.5f), new Vector3(3.5f, 3.5f, 0.2f) };
+        static readonly Vector3[] Hips = { new Vector3(0.8f, -0.1f, 1.05f), new Vector3(1.1f, 0f, 0.4f), new Vector3(1.1f, 0f, -0.3f), new Vector3(0.8f, 0.05f, -0.95f) };
+        static readonly float[] Girth = { 0.95f, 1.75f, 2.35f, 2.3f, 1.75f, 1f };
+
+        readonly Leg[] legs = new Leg[8];
+        readonly Skeleton.Hinge[] covers = new Skeleton.Hinge[4], cutters = new Skeleton.Hinge[2], palps = new Skeleton.Hinge[2];
         readonly List<MeshRenderer> windings = new List<MeshRenderer>();
-        Transform creature, thread, backlight, jaws;
+        readonly Skeleton.Beat jab = new Skeleton.Beat(0.45f, 0.1f, 0.15f, 0.4f);
+        Skeleton.Float frame;
+        Skeleton.Chain belly;
+        Transform creature, spine, head, spinner, thread, backlight;
+        Material hide, shell, dark, needle;
         MeshRenderer threadR;
         Timed resting;
-        float busy, sway;
+        Quaternion gaze = Quaternion.identity;
+        float busy, jabAt;
+        bool gazing;
+        int jabber;
         KillWeb web;
 
         protected override Surface Made => Surface.Hide;
@@ -364,100 +526,178 @@ namespace StarGyre
         protected override void Build()
         {
             Body.Radius = R * 0.48f;
-            backlight = Around.Backlight(Hull, new Color(0.15f, 0.5f, 0.9f), 0.45f, R * 3.6f);
+            backlight = Around.Backlight(Hull, new Color(0.15f, 0.5f, 0.9f), 0.5f, R * 3.6f);
+            hide = Skins.Of(Surface.Hide, new Color(0.095f, 0.12f, 0.17f), 2.8f, 0.35f, new Color(0.03f, 0.14f, 0.3f));
+            shell = Skins.Of(Surface.Plate, new Color(0.23f, 0.265f, 0.32f), 3.4f, 0.04f);
+            dark = Skins.Of(Surface.Hide, new Color(0.055f, 0.065f, 0.09f), 2.2f, 0.03f);
+            needle = Skins.Of(Surface.Plate, new Color(0.32f, 0.36f, 0.42f), 4f, 0.05f);
             creature = Smith.Node(Hull, "Creature");
-            creature.localScale = Vector3.one * 1.22f;
-            BuildTrunk();
-            BuildLegs();
+            // Along the body: +z is where the head is, down and toward you; +y is its back, which is what you see of it.
+            spine = Smith.Node(creature, "Thorax", new Vector3(0f, -1.3f, -0.2f));
+            Vector3 way = new Vector3(0f, -0.86f, -0.5f).normalized;
+            spine.localRotation = Quaternion.LookRotation(way, new Vector3(0f, 0.5f, -0.86f));
+            BuildThorax();
+            BuildHead();
+            BuildBelly();
+            for (int i = 0; i < 8; i++) BuildLeg(i);
             threadR = MeshKit.Child(Hull, "Thread", MeshKit.Box(new Vector3(0.1f, 1f, 0.1f)), Look.Glow(Blue, 1.2f), Vector3.zero, Vector3.zero).GetComponent<MeshRenderer>();
             thread = threadR.transform;
-            Heart("Gland", 100, Gold, R * 0.16f, -1.7f);
+            frame = Bones.Hang(creature, 0.8f, 0.7f);
+            frame.Breath = 0.14f; frame.Roll = 0.9f;
             Guard(resting = new Timed(3.6f), Core);
         }
 
-        void BuildTrunk()
+        void BuildThorax()
         {
-            Sculpt flesh = new Sculpt(), plate = new Sculpt(), eyes = new Sculpt();
-            // A long abdomen drawn out to the spinneret, a pinched waist, a hunched thorax, the head slung low.
-            flesh.Tube(new[] { new Vector3(0f, R * 0.78f, 0.3f), new Vector3(0f, R * 0.6f, 0.2f), new Vector3(0f, R * 0.4f, 0f), new Vector3(0f, R * 0.16f, 0f), new Vector3(0f, -R * 0.06f, 0f), new Vector3(0f, -R * 0.16f, 0f), new Vector3(0f, -R * 0.3f, -0.1f), new Vector3(0f, -R * 0.44f, -0.4f), new Vector3(0f, -R * 0.58f, -0.8f) },
-                new[] { R * 0.02f, R * 0.09f, R * 0.165f, R * 0.19f, R * 0.12f, R * 0.075f, R * 0.15f, R * 0.11f, R * 0.05f }, 10);
-            for (int k = 0; k < 6; k++)              // armour down both flanks, lapped, with its edges standing out
-            {
-                float y = R * (0.6f - 0.125f * k), w = R * (0.1f + 0.1f * Mathf.Sin(Mathf.Clamp01((k + 0.6f) / 5f) * 2.6f));
-                for (int s = -1; s <= 1; s += 2)
-                {
-                    plate.Wedge(new Vector3(s * w * 0.45f, y + R * 0.05f, -w * 0.62f), new Vector3(s * w * 1.12f, y - R * 0.07f, -w * 0.12f), R * 0.05f, R * 0.035f, 0.34f, 0.22f);
-                    plate.Thorn(new Vector3(s * w * 1.02f, y - R * 0.05f, -0.1f), new Vector3(s * R * 0.09f, -R * 0.03f, 0f), new Vector3(0f, R * 0.07f, 0f), 0.16f);
-                }
-                // Between them, the light it is wound with.
-                var wind = new Sculpt();
-                var p = new Vector3[7]; var r = new float[7];
-                for (int i = 0; i < 7; i++) { float a = (i - 3) * 0.42f; p[i] = new Vector3(Mathf.Sin(a) * w * 1.02f, y - R * 0.02f + i * R * 0.012f, -Mathf.Cos(a) * w * 1.04f); r[i] = 0.1f * Mathf.Sin((i + 0.6f) / 7.2f * Mathf.PI); }
-                r[6] = 0f;
-                wind.Tube(p, r, 4);
-                windings.Add(Forms.Put(creature, "Winding", wind, Look.Glow(k % 2 == 0 ? Blue : new Color(0.3f, 0.75f, 1f), 1.5f)).GetComponent<MeshRenderer>());
-            }
-            plate.Lump(new Vector3(0f, -R * 0.28f, -R * 0.09f), new Vector3(R * 0.14f, R * 0.13f, R * 0.1f), Quaternion.identity, 0.05f, 8, 5);         // the carapace
-            plate.Wedge(new Vector3(0f, -R * 0.38f, -R * 0.12f), new Vector3(0f, -R * 0.62f, -R * 0.17f), R * 0.12f, R * 0.055f, 0.6f, 0.4f);            // the skull
-            for (int i = 0; i < 8; i++)
-            {
-                float s = i % 2 * 2 - 1, row = i / 2;
-                eyes.Lump(new Vector3(s * R * (0.03f + 0.014f * row), -R * (0.56f - 0.05f * row), -R * 0.17f - 0.42f + 0.03f * row), Vector3.one * (0.17f - 0.025f * row), Quaternion.identity, 0f, 6, 4);
-            }
-            jaws = Smith.Node(creature, "Jaws", new Vector3(0f, -R * 0.58f, -R * 0.16f));
-            jaws.localScale = Vector3.one * 1.45f;
+            Smith.Bit(spine, "Chest", Foundry.Hull("weaver chest", Smith.Rib(-1.3f, 0.8f, 0.7f, 0.22f), Smith.Rib(-0.8f, 1.8f, 1.3f, 0.42f), Smith.Rib(0.2f, 2.3f, 1.6f, 0.52f), Smith.Rib(1f, 1.7f, 1.3f, 0.42f), Smith.Rib(1.5f, 0.9f, 0.8f, 0.26f)), hide);
+            for (int k = 0; k < 4; k++)      // the carapace: four shells lapped back from the neck, keeled down the middle
+                Smith.Of("MeteorMantis_Shell", k % 2 == 0 ? shell : dark).Fill(2.1f - 0.2f * Mathf.Abs(k - 1.2f), 0.7f, 1.2f).Put(spine, new Vector3(0f, 0.72f + 0.1f * Mathf.Sin(k * 0.9f), 1f - 0.62f * k), new Vector3(-12f, 0f, 0f));
             for (int s = -1; s <= 1; s += 2)
             {
-                Transform j = Smith.Node(jaws, "Fang", new Vector3(s * R * 0.045f, 0f, 0f));
-                Forms.Put(j, "Fang", new Sculpt().Tube(new[] { Vector3.zero, new Vector3(s * R * 0.075f, -R * 0.07f, -0.25f), new Vector3(s * R * 0.06f, -R * 0.17f, -0.4f), new Vector3(-s * R * 0.01f, -R * 0.26f, -0.4f) }, new[] { 0.3f, 0.26f, 0.15f, 0f }, 6), Smith.Hide(Silver * 1.2f));
+                Smith.Of("CraizanStar_Armor1", shell).Fill(1.5f, 0.45f, 1.9f).Mirror(s < 0).Put(spine, new Vector3(s * 0.95f, 0.45f, 0f), new Vector3(0f, 0f, s * -48f));
+                for (int k = 0; k < 3; k++) Smith.Bit(spine, "Spine", Foundry.Rod("weaver spine", 6, 0.15f, 0f, Vector3.zero, new Vector3(0f, 0.45f, -0.2f), new Vector3(0f, 0.75f, -0.85f)), needle, new Vector3(s * 0.55f, 0.95f, 0.75f - 0.65f * k), new Vector3(0f, 0f, s * -24f));
             }
-            Forms.Put(creature, "Flesh", flesh, Smith.Hide(Dark * 1.3f));
-            Forms.Put(creature, "Armour", plate, Smith.Plate(Silver, 1.8f));
-            Forms.Put(creature, "Eyes", eyes, Look.Glow(Eyes, 1.9f));
+            Kitbash.Join(spine);
         }
 
-        void BuildLegs()
+        /// <summary>A narrow armoured head that keeps its instruments on you: a tall lens block on one side, three small lenses on the other, a
+        /// wire cutter out on each cheek and a feeler either side.</summary>
+        void BuildHead()
         {
-            // One leg, made once: a barbed thigh along x, a knee, and a needle that runs out to nothing.
-            Sculpt thigh = new Sculpt(), guard = new Sculpt(), needle = new Sculpt(), edge = new Sculpt();
-            float t = R * 0.62f, n = R * 1.08f;
-            thigh.Tube(new[] { Vector3.zero, new Vector3(t * 0.2f, 0.1f, 0f), new Vector3(t * 0.6f, 0.12f, 0f), new Vector3(t, 0f, 0f) }, new[] { 0.2f, 0.3f, 0.22f, 0.15f }, 7);
-            guard.Wedge(new Vector3(t * 0.12f, 0.28f, -0.1f), new Vector3(t * 0.82f, 0.24f, -0.1f), 0.2f, 0.12f, 0.3f, 0.2f);
-            for (int k = 0; k < 3; k++) guard.Thorn(new Vector3(t * (0.25f + 0.24f * k), 0.35f, 0f), new Vector3(0.3f, 0.45f, 0f), new Vector3(0.28f, 0.05f, 0f), 0.11f);
-            needle.Lump(Vector3.zero, new Vector3(0.36f, 0.32f, 0.36f), Quaternion.identity, 0.08f, 7, 5);
-            needle.Tube(new[] { Vector3.zero, new Vector3(n * 0.12f, 0.1f, 0f), new Vector3(n * 0.42f, 0.14f, 0f), new Vector3(n * 0.75f, 0.06f, 0f), new Vector3(n, -0.12f, 0f) }, new[] { 0.2f, 0.27f, 0.17f, 0.085f, 0f }, 6);
-            for (int k = 0; k < 4; k++) needle.Thorn(new Vector3(n * (0.2f + 0.13f * k), 0.22f - 0.03f * k, 0f), new Vector3(0.34f, 0.3f, 0f), new Vector3(0.22f, 0f, 0f), 0.08f);
-            edge.Tube(new[] { new Vector3(n * 0.14f, -0.12f, -0.2f), new Vector3(n * 0.42f, -0.03f, -0.15f), new Vector3(n * 0.72f, 0f, -0.06f) }, new[] { 0.03f, 0.045f, 0f }, 4);
-            Mesh thighM = thigh.Done("thigh"), guardM = guard.Done("greave"), needleM = needle.Done("needle"), edgeM = edge.Done("leg light");
-            Material dark = Smith.Hide(Dark * 1.5f), silver = Smith.Plate(Silver * 1.15f, 1.6f);
-            for (int i = 0; i < 8; i++)
+            head = Smith.Node(spine, "Head", new Vector3(0f, 0.1f, 1.55f));
+            Transform k = Smith.Node(head, "Skull");
+            Smith.Bit(k, "Neck", Foundry.Hull("weaver neck", Smith.Rib(-0.5f, 0.6f, 0.55f, 0.18f), Smith.Rib(0.3f, 0.8f, 0.7f, 0.22f)), dark);
+            Smith.Bit(k, "Cranium", Foundry.Hull("weaver skull", Smith.Rib(0f, 0.9f, 0.7f, 0.24f), Smith.Rib(0.5f, 1.6f, 1.05f, 0.36f, 0.05f), Smith.Rib(1.1f, 1.35f, 0.95f, 0.32f), Smith.Rib(1.7f, 0.85f, 0.6f, 0.2f, -0.08f), Smith.Rib(2f, 0.5f, 0.35f, 0.12f, -0.12f)), hide);
+            Smith.Of("MeteorMantis_Shell", shell).Fill(1.45f, 0.5f, 1.3f).Put(k, new Vector3(0f, 0.5f, 0.55f), new Vector3(4f, 0f, 0f));
+            for (int s = -1; s <= 1; s += 2)
+                Smith.Bit(k, "Crest", Foundry.Rod("weaver crest" + s, 6, 0.2f, 0f, new Vector3(s * 0.5f, 0.45f, 0.3f), new Vector3(s * 0.8f, 0.95f, -0.2f), new Vector3(s * 1f, 1.1f, -1f)), needle);
+            // One long lens block up its left side, a stack of three small ones low on the other, and a sounding horn off the crown.
+            Smith.Bit(k, "Lens Block", Foundry.Hull("weaver lens block", Smith.Rib(-0.7f, 0.42f, 0.5f, 0.1f), Smith.Rib(0.5f, 0.62f, 0.72f, 0.16f), Smith.Rib(0.72f, 0.5f, 0.6f, 0.12f)), needle, new Vector3(-0.52f, 0.36f, 1.05f), new Vector3(0f, -6f, 0f));
+            Smith.Bit(k, "Slot", MeshKit.Box(new Vector3(0.12f, 0.46f, 0.06f)), Look.Glow(Sight, 1.5f), new Vector3(-0.6f, 0.38f, 1.79f), new Vector3(0f, -6f, 0f));
+            for (int e = 0; e < 3; e++)
             {
-                float side = i < 4 ? 1f : -1f;
-                thighs[i] = Smith.Node(creature, "Leg", new Vector3(side * R * 0.1f, R * (0.0f - 0.1f * (i % 4)), 0.05f));
-                MeshKit.Child(thighs[i], "Thigh", thighM, dark, Vector3.zero, Vector3.zero);
-                MeshKit.Child(thighs[i], "Greave", guardM, silver, Vector3.zero, Vector3.zero);
-                shins[i] = Smith.Node(thighs[i], "Shin", new Vector3(t, 0f, 0f));
-                MeshKit.Child(shins[i], "Needle", needleM, silver, Vector3.zero, Vector3.zero);
-                windings.Add(MeshKit.Child(shins[i], "Light", edgeM, Look.Glow(Blue, 1.5f), Vector3.zero, Vector3.zero).GetComponent<MeshRenderer>());
+                float r = 0.13f - 0.025f * e;
+                var at = new Vector3(0.42f + 0.17f * e, -0.05f + 0.13f * e, 1.62f - 0.24f * e);
+                Smith.Bit(k, "Lens", MeshKit.Ico(r, 1), Look.Glow(Sight, 1.1f), at);
+                Smith.Bit(k, "Barrel", Foundry.Lathe("weaver lens" + e, 9, new Vector2(-0.3f, r * 1.6f), new Vector2(r * 0.7f, r * 1.4f), new Vector2(r * 0.6f, r * 0.95f)), dark, at, new Vector3(0f, 6f * e, 0f));
+            }
+            Smith.Bit(k, "Horn", Foundry.Rod("weaver horn", 6, 0.1f, 0.03f, new Vector3(0.3f, 0.5f, 0.7f), new Vector3(0.42f, 0.85f, 1.2f), new Vector3(0.46f, 0.95f, 2.1f)), shell);
+            Kitbash.Join(k);
+            for (int i = 0; i < 2; i++)
+            {
+                float s = i * 2 - 1;
+                Transform f = Smith.Node(head, "Cutter", new Vector3(s * 0.95f, -0.2f, 0.55f));
+                f.localRotation = Quaternion.Euler(-8f, s * 24f, s * 62f);
+                Smith.Bit(f, "Base", Foundry.Hull("weaver cutter base", Smith.Rib(-0.35f, 0.4f, 0.45f, 0.13f), Smith.Rib(0.3f, 0.52f, 0.55f, 0.17f), Smith.Rib(0.75f, 0.34f, 0.36f, 0.11f)), shell, Vector3.zero, new Vector3(28f, s * 14f, 0f));
+                Smith.Bit(f, "Blade", Foundry.Rod("weaver cutter" + s, 7, 0.2f, 0f, new Vector3(s * 0.14f, -0.3f, 0.55f), new Vector3(s * 0.34f, -0.75f, 0.85f), new Vector3(s * 0.22f, -1.3f, 0.8f), new Vector3(-s * 0.12f, -1.7f, 0.5f)), needle);
+                Kitbash.Join(f);
+                cutters[i] = Bones.Bend(f, Vector3.up, -34f, 34f, 3f, 0.6f);
+                Transform p = Smith.Node(head, "Feeler", new Vector3(s * 0.7f, -0.2f, 1.1f));
+                Smith.Bit(p, "Upper", Foundry.Rod("weaver feeler" + s, 6, 0.13f, 0.1f, Vector3.zero, new Vector3(s * 0.55f, 0.1f, 0.6f), new Vector3(s * 0.7f, -0.3f, 1.3f)), hide);
+                Smith.Bit(p, "Tip", Foundry.Rod("weaver feeler tip" + s, 6, 0.12f, 0f, new Vector3(s * 0.7f, -0.3f, 1.3f), new Vector3(s * 0.55f, -0.9f, 1.6f), new Vector3(s * 0.3f, -1.4f, 1.5f)), needle);
+                Kitbash.Join(p);
+                palps[i] = Bones.Bend(p, Vector3.right, -25f, 25f, 2f, 0.6f);
             }
         }
+
+        /// <summary>The abdomen, six segments on a chain from the waist up to the spinnerets, plated on the back and banded with light.</summary>
+        void BuildBelly()
+        {
+            var chain = new Transform[Belly];
+            Transform on = spine;
+            for (int k = 0; k < Belly; k++)
+            {
+                Transform l = chain[k] = Smith.Node(on, "Belly", k == 0 ? new Vector3(0f, 0f, -1.2f) : new Vector3(0f, 0f, 0.92f));
+                l.localRotation = k == 0 ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.Euler(-5f, 0f, 0f);
+                float w = Girth[k], n = k + 1 < Belly ? Girth[k + 1] : 0.5f, m = (w + n) * 0.5f;
+                Smith.Bit(l, "Flesh", Foundry.Hull("weaver belly" + k, Smith.Rib(-0.1f, w * 0.8f, w * 0.68f, w * 0.26f), Smith.Rib(0.2f, w, w * 0.86f, w * 0.3f), Smith.Rib(0.7f, m * 1.02f, m * 0.88f, m * 0.3f), Smith.Rib(1f, n * 0.84f, n * 0.72f, n * 0.26f)), hide);
+                var fine = new List<Transform>();
+                // Its light: a band in the groove between two segments, open at the back where the plates lie.
+                Transform band = Smith.Bit(l, "Band", Foundry.Lathe("weaver band" + k, 12, new Vector2(0.84f, m * 0.46f), new Vector2(0.88f, m * 0.53f), new Vector2(0.96f, m * 0.53f), new Vector2(1f, m * 0.46f)), Look.Glow(k % 2 == 0 ? Blue : new Color(0.3f, 0.75f, 1f), 1.4f));
+                band.localScale = new Vector3(1f, 0.88f, 1f);
+                windings.Add(band.GetComponent<MeshRenderer>());
+                fine.Add(band);
+                if (k != 2) Smith.Of("MeteorMantis_Shell", k % 2 == 0 ? shell : dark).Fill(w * 0.95f, w * 0.34f, 1.25f).Put(l, new Vector3(0f, w * 0.4f, 0.42f), new Vector3(-7f, 180f, 0f));
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    Smith.Of("SpaceExcalibur_Armor_02", shell).Fill(0.3f, w * 0.55f, 1f).Mirror(s < 0).Put(l, new Vector3(s * w * 0.5f, 0.05f, 0.4f), new Vector3(0f, 0f, s * -10f));
+                    if (k > 0) Smith.Bit(l, "Thorn", Foundry.Rod("weaver thorn" + s, 6, 0.13f, 0f, Vector3.zero, new Vector3(s * 0.4f, 0.08f, 0.2f), new Vector3(s * 0.65f, 0.2f, 0.8f)), needle, new Vector3(s * w * 0.5f, 0.1f, 0.55f));
+                }
+                if (k == 2) BuildGland(l, w, fine);
+                if (k == Belly - 1)
+                {
+                    for (int j = 0; j < 4; j++) Smith.Bit(l, "Spinneret", Foundry.Rod("weaver spinneret" + j, 6, 0.17f, 0.03f, Around.At(j * 1.571f + 0.78f, 0.2f, 0.8f), Around.At(j * 1.571f + 0.78f, 0.26f, 1.2f), Around.At(j * 1.571f + 0.78f, 0.06f, 1.75f)), needle);
+                    spinner = Smith.Node(l, "Spinner", new Vector3(0f, 0f, 1.75f));
+                }
+                Kitbash.Join(l, fine.ToArray());
+                on = l;
+            }
+            belly = Bones.String(chain, 2.2f, 0.85f, 0.06f);
+            belly.Swim = new Vector3(1.1f, 0.6f, 0f); belly.Beats = 0.24f; belly.Waves = 0.5f;
+        }
+
+        /// <summary>The gland, set in the back of the third segment under four plates that lift to breathe while it rests.</summary>
+        void BuildGland(Transform on, float w, List<Transform> fine)
+        {
+            Heart("Gland", 100, Gold, 0.72f, -1.7f);
+            Transform seat = Smith.Node(on, "Gland Seat", new Vector3(0f, w * 0.44f, 0.4f));
+            fine.Add(seat);
+            Ride(Core, seat);
+            Smith.Bit(on, "Rim", Foundry.Lathe("weaver gland rim", 14, new Vector2(-0.2f, 1.02f), new Vector2(0.12f, 0.98f), new Vector2(0.2f, 0.84f), new Vector2(-0.1f, 0.74f)), dark, new Vector3(0f, w * 0.42f, 0.4f), new Vector3(-90f, 0f, 0f));
+            for (int i = 0; i < 4; i++)
+            {
+                float s = i % 2 * 2 - 1, z = i > 1 ? 0.86f : -0.06f;
+                Transform c = Smith.Node(on, "Cover", new Vector3(s * 1.05f, w * 0.44f, z));
+                Smith.Bit(c, "Plate", Foundry.Hull("weaver cover", Smith.Rib(-0.48f, 0.9f, 0.1f, 0.04f, 0.3f), Smith.Rib(-0.2f, 1.12f, 0.2f, 0.07f, 0.4f), Smith.Rib(0.3f, 1.12f, 0.2f, 0.07f, 0.4f), Smith.Rib(0.5f, 0.9f, 0.1f, 0.04f, 0.3f)), i % 2 == 0 ? shell : needle, new Vector3(-s * 0.52f, 0.12f, 0f), new Vector3(0f, 0f, s * -14f));
+                Smith.Bit(c, "Hinge", Foundry.Rod("weaver cover hinge", 6, 0.12f, 0.12f, new Vector3(0f, 0.1f, -0.45f), new Vector3(0f, 0.1f, 0.45f)), dark);
+                Kitbash.Join(c);
+                covers[i] = Bones.Bend(c, new Vector3(0f, 0f, -s), -3f, 112f, 1.7f, 0.65f);
+                fine.Add(c);
+            }
+        }
+
+        void BuildLeg(int i)
+        {
+            float side = i < 4 ? 1f : -1f; int row = i % 4;
+            Vector3 hip = Hips[row], home = Homes[row];
+            hip.x *= side; home.x *= side;
+            var g = legs[i] = new Leg { Home = home };
+            Transform upper = g.Thigh = Smith.Node(creature, "Thigh", creature.InverseTransformPoint(spine.TransformPoint(hip)));
+            Transform lower = Smith.Node(upper, "Shin", new Vector3(0f, 0f, Femur)), foot = g.Needle = Smith.Node(lower, "Needle", new Vector3(0f, 0f, Shank));
+            Smith.Bit(upper, "Coxa", MeshKit.Ico(0.72f, 1), dark);
+            Smith.Bit(upper, "Muscle", Foundry.Hull("weaver thigh", Smith.Rib(0f, 0.8f, 0.85f, 0.26f), Smith.Rib(0.8f, 1.05f, 1.3f, 0.36f), Smith.Rib(1.9f, 0.74f, 0.9f, 0.25f), Smith.Rib(Femur, 0.52f, 0.58f, 0.16f)), hide);
+            Smith.Of("StriderOx_Arm", shell).Fill(0.86f, 0.8f, 2.5f).Put(upper, new Vector3(0f, 0.5f, 1.3f), new Vector3(3f, 0f, 0f));
+            for (int k = 0; k < 3; k++) Smith.Bit(upper, "Barb", Foundry.Rod("weaver leg barb", 5, 0.16f, 0f, Vector3.zero, new Vector3(0f, 0.36f, 0.15f), new Vector3(0f, 0.58f, 0.6f)), needle, new Vector3(0f, 0.82f - 0.09f * k, 0.8f + 0.65f * k));
+            Smith.Of("Cylinderical_Joint", dark).Fill(0.98f, 0.98f, 0.98f).Put(lower);
+            Smith.Bit(lower, "Shank", Foundry.Hull("weaver shank", Smith.Rib(0f, 0.6f, 0.66f, 0.2f), Smith.Rib(0.6f, 0.74f, 0.88f, 0.25f), Smith.Rib(Shank, 0.36f, 0.4f, 0.11f)), hide);
+            Smith.Of("SpaceExcalibur_Armor_02", shell).Fill(0.56f, 0.64f, 2.3f).Put(lower, new Vector3(0f, 0.38f, 1.35f), new Vector3(2f, 0f, 0f));
+            Transform light = Smith.Bit(lower, "Light", Foundry.Rod("weaver leg light", 4, 0.06f, 0.03f, new Vector3(0.36f * side, 0f, 0.6f), new Vector3(0.29f * side, 0.02f, 1.7f), new Vector3(0.18f * side, 0f, 2.9f)), Look.Glow(Blue, 1.5f));
+            windings.Add(light.GetComponent<MeshRenderer>());
+            Smith.Bit(foot, "Ankle", MeshKit.Ico(0.34f, 1), dark);
+            Smith.Bit(foot, "Blade", Foundry.Rod("weaver needle", 7, 0.29f, 0f, Vector3.zero, new Vector3(0f, 0.12f, 0.7f), new Vector3(0f, 0.06f, 1.5f), new Vector3(0f, -0.2f, 2.5f)), needle);
+            for (int k = 0; k < 2; k++) Smith.Bit(foot, "Spur", Foundry.Rod("weaver spur", 5, 0.11f, 0f, Vector3.zero, new Vector3(0f, 0.24f, 0.2f), new Vector3(0f, 0.22f, 0.5f)), needle, new Vector3(0f, 0.12f, 0.35f + 0.5f * k));
+            Kitbash.Join(foot);
+            Kitbash.Join(lower, foot, light);
+            Kitbash.Join(upper, lower);
+            g.Arm = Bones.Arm(upper, lower, foot, 2.6f, 0.8f);
+            g.Arm.Elbow = new Vector3(side * 0.35f, 1f, -0.55f);
+        }
+
+        // ---------------------------------------------------------------- the fight
 
         protected override IEnumerator Round()
         {
-            int knots = Halved ? 7 : 6, skip = Halved ? 3 : 2;
+            int knots = Halved ? 7 : 6;
             float every = Halved ? 0.5f : 0.62f, first = G.Player.Angle;
             web = KillWeb.Create(G.HazardRoot, knots, first, Halved ? 0.3f : 0f, every, 1.5f, Blue);
             G.AddHazard(web);
             // From corner to corner, tying each one off; every other knot it stabs at you as well.
-            int k = 0;
             for (int i = 0; i < knots; i++)
             {
                 busy = 1f;
-                StartCoroutine(Glide(every * 0.9f, first + k * Tunnel.TwoPi / knots, 0.4f, Z));
-                if (i % 2 == 0) G.AddHazard(NeedleStab.Create(G.HazardRoot, G.Player.Angle, 1f, 0.4f));
+                StartCoroutine(Glide(every * 0.9f, first + KillWeb.Place(i, knots) * Tunnel.TwoPi / knots, 0.4f, Z));
+                if (i % 2 == 0) Stab();
                 yield return Wait(every);
-                k = (k + skip) % knots;
-                if (knots == 6 && i == 2) k = 1;        // two triangles: the second starts a corner on
             }
             yield return Glide(0.7f, Down, 0.02f, Z);
             yield return Until(web);
@@ -471,11 +711,23 @@ namespace StarGyre
                 float swung = 0.75f * Mathf.Sin((FightTime - from) * (Halved ? 2.1f : 1.6f)) * Mathf.Clamp01(t * 2f) * Mathf.Clamp01((3.9f - t) * 2f);
                 BodyAngle = Down + swung;
                 if (Mathf.FloorToInt(t / 1.15f) != Mathf.FloorToInt((t - Time.deltaTime) / 1.15f) && t > 0.5f)
-                    StartCoroutine(AimedBurst(() => CentrePos + Vector3.back, Halved ? 4 : 3, 0.13f, 14f));
+                    StartCoroutine(AimedBurst(() => head.position + head.forward * 2f, Halved ? 4 : 3, 0.13f, 14f));
                 yield return null;
             }
             yield return Home(0.6f);
         }
+
+        /// <summary>The foreleg on your side is drawn up and put through you, and its needle comes in from outside the ring.</summary>
+        void Stab()
+        {
+            jabAt = G.Player.Angle;
+            jabber = Mathf.Cos(jabAt) >= 0f ? 0 : 4;
+            if (legs[jabber].Lost) jabber = 4 - jabber;
+            G.AddHazard(NeedleStab.Create(G.HazardRoot, jabAt, 1f, 0.4f));
+            StartCoroutine(Strike());
+        }
+
+        IEnumerator Strike() { yield return Wait(0.45f); jab.Go(); }
 
         protected override void OnLit(Part p, bool open)
         {
@@ -483,18 +735,81 @@ namespace StarGyre
             if (open) AudioHub.I.Play(Sfx.PowerUp, 0.5f, 0.6f);
         }
 
-        protected override void OnHalved() { foreach (MeshRenderer r in windings) if (r != null) r.sharedMaterial = Look.Glow(new Color(0.75f, 0.12f, 1f), 1.6f); }
+        /// <summary>Half gone: its light turns, and one hind leg is shot away.</summary>
+        protected override void OnHalved()
+        {
+            foreach (MeshRenderer r in windings) if (r != null) r.sharedMaterial = Look.Glow(Rage, 1.6f);
+            Vfx.I.Fireball(legs[7].Thigh.position, 1.4f, Blue);
+            legs[7].Lost = true;
+            Bones.Shed(legs[7].Thigh, new Vector3(-3f, 2f, -1f));
+        }
 
         protected override void Pose(float dt)
         {
+            jab.Tick(dt);
             Around.Fade(backlight, CurrentZ - Z);
-            if (State == St.Dying) { sway += dt * 7f; PoseLegs(); return; }
-            CoreOpen = resting.Open(Core);
-            busy = Mathf.MoveTowards(busy, 0f, dt * 1.2f);
-            sway += dt * (1.2f + 9f * busy);
-            creature.localRotation = Quaternion.Euler(0f, 0f, (CoreOpen ? 12f : 5f) * Mathf.Sin(sway * 0.6f));
-            PoseLegs();
-            Hang(CentrePos + new Vector3(0f, R * 0.85f, 0f), 16f);
+            bool dying = State == St.Dying;
+            if (!dying)
+            {
+                CoreOpen = resting.Open(Core);
+                busy = Mathf.MoveTowards(busy, 0f, dt * 1.2f);
+                // It always hangs along its thread, however far it has swung out from under it.
+                Vector3 at = CentrePos;
+                frame.Lean = new Vector3(jab.Mix(0f, -7f, 9f), 0f, Mathf.Atan2(at.x, 16f - at.y) * Mathf.Rad2Deg);
+                Hang(spinner.position, 16f);
+            }
+            belly.Bend = new Vector3(CoreOpen ? 10f : -8f * busy, 0f, 0f);
+            for (int i = 0; i < 4; i++) covers[i].Aim = CoreOpen || dying ? 92f + 6f * Mathf.Sin(FightTime * 3f + i) : 1f;
+            Core.T.localScale = Vector3.one * (1f + (CoreOpen ? 0.08f : 0.02f) * Mathf.Sin(FightTime * 6f));
+            for (int i = 0; i < 2; i++)
+            {
+                float s = i * 2 - 1;
+                cutters[i].Aim = s * (jab.Mix(4f, 24f, -10f) + (Mathf.Repeat(FightTime, 2.7f) < 0.3f ? 14f : 0f));
+                palps[i].Aim = 9f * Mathf.Sin(FightTime * 2.3f + i * 1.9f);
+            }
+            Gaze();
+            Walk(dt, dying);
+
+            void Gaze()
+            {
+                Quaternion held = head.parent.rotation;
+                if (!gazing) { gaze = held; gazing = true; }
+                Vector3 mark = PlayerReady ? G.Player.Position : CentrePos + Vector3.back * 17f;
+                Quaternion to = dying ? held : Quaternion.RotateTowards(held, Quaternion.LookRotation(mark - head.position, spine.up), 52f);
+                gaze = Quaternion.RotateTowards(held, Quaternion.Slerp(gaze, to, 1f - Mathf.Exp(-7f * dt)), 60f);
+                head.rotation = gaze;
+            }
+        }
+
+        /// <summary>Two sets of four, never both off the wall at once: a foot too far from where it belongs is picked up and set down ahead.</summary>
+        void Walk(float dt, bool dying)
+        {
+            bool Up(int set) { for (int i = 0; i < 8; i++) if (!legs[i].Lost && legs[i].T < 1f && (i + i / 4) % 2 == set) return true; return false; }
+            for (int i = 0; i < 8; i++)
+            {
+                Leg g = legs[i];
+                if (g.Lost) continue;
+                if (dying) { g.Arm.Limp = true; continue; }
+                Vector3 home = Hull.TransformPoint(g.Home);
+                if (!g.Set || State == St.Intro) { g.Foot = g.To = home; g.Set = true; g.T = 1f; }
+                Vector3 off = home - g.Foot;
+                if (g.T >= 1f && off.magnitude > 0.75f && !Up(1 - (i + i / 4) % 2)) { g.T = 0f; g.From = g.Foot; }
+                if (g.T < 1f)
+                {
+                    g.T = Mathf.Min(1f, g.T + dt / StepTime);
+                    g.To = home + off * 0.25f;       // a little past, for where the body will be
+                    g.Foot = Vector3.Lerp(g.From, g.To, Tunnel.EaseInOut(g.T)) + (Vector3.back * 0.9f + (g.From - CentrePos).normalized * 0.5f) * Mathf.Sin(g.T * Mathf.PI);
+                }
+                // Swept along by a fast glide it must not be left behind out of reach.
+                if (off.magnitude > 3.2f) g.Foot = home - off.normalized * 3.2f;
+                Vector3 to = creature.parent.InverseTransformPoint(g.Foot);
+                if (i == jabber && jab.Busy)
+                {
+                    var aim = new Vector3(Mathf.Cos(jabAt), Mathf.Sin(jabAt), 0f);
+                    to = jab.Mix(to, aim * 2.6f + new Vector3(0f, 0.6f, -0.4f), aim * 5.2f + Vector3.back * 3.2f);
+                }
+                g.Arm.Reach = Quaternion.Inverse(creature.localRotation) * (to - creature.localPosition);
+            }
         }
 
         void Hang(Vector3 from, float top)
@@ -504,17 +819,6 @@ namespace StarGyre
             thread.position = (from + to) * 0.5f;
             thread.rotation = Quaternion.LookRotation(Vector3.forward, way);
             thread.localScale = new Vector3(1f, way.magnitude, 1f);
-        }
-
-        void PoseLegs()
-        {
-            for (int i = 0; i < 8; i++)
-            {
-                float side = i < 4 ? 1f : -1f, fan = 58f - 38f * (i % 4), lift = 11f * Mathf.Sin(sway + i * 1.7f);
-                thighs[i].localRotation = Quaternion.Euler(0f, side > 0f ? 0f : 180f, fan + 22f + lift);
-                shins[i].localRotation = Quaternion.Euler(0f, 0f, -72f - 0.8f * lift + 6f * (i % 4));
-            }
-            for (int s = 0; s < 2; s++) jaws.GetChild(s).localRotation = Quaternion.Euler(0f, 0f, (s * 2 - 1) * (8f + 9f * Mathf.Sin(sway * 1.3f)));
         }
 
         /// <summary>It drops the length of its thread and is caught, its legs blown off one by one; the thread parts, it falls and
@@ -528,14 +832,18 @@ namespace StarGyre
             {
                 y = t < 0.45f ? 5f * t * t / 0.2f : 5f + 1.3f * Mathf.Exp(-(t - 0.45f) * 3f) * Mathf.Sin((t - 0.45f) * 14f);
                 Put(start, y);
-                Hang(CentrePos + new Vector3(0f, R * 0.85f, 0f), top);
+                Hang(spinner.position, top);
                 if (lost < 5 && t > 0.35f + 0.28f * lost)
                 {
-                    Transform leg = thighs[lost * 3 % 8];
-                    Vector3 at = shins[lost * 3 % 8].position;
-                    Vfx.I.Fireball(at, 1.2f, Blue);
-                    Vfx.I.Fireball(leg.position, 0.8f, Gold);
-                    Breakup.I.Wreck(leg, CentrePos, Vector3.down * 2f, 1.1f, 1.7f, 0.5f, 10, 0.7f);
+                    Leg g = legs[lost * 3 % 8];
+                    if (!g.Lost)
+                    {
+                        g.Lost = true;
+                        Vfx.I.Fireball(g.Needle.position, 1.2f, Blue);
+                        Vfx.I.Fireball(g.Thigh.position, 0.8f, Gold);
+                        Breakup.I.Wreck(g.Thigh, CentrePos, Vector3.down * 2f, 1.1f, 1.7f, 0.5f, 10, 0.7f);
+                    }
+                    frame.Kick(Vector3.zero, new Vector3(0f, 0f, lost % 2 == 0 ? 70f : -70f));
                     AudioHub.I.Play(Sfx.Boom, 0.7f, 0.7f + 0.1f * lost);
                     Juice.I.Shake(0.25f);
                     lost++;
@@ -543,14 +851,14 @@ namespace StarGyre
                 yield return null;
             }
             AudioHub.I.Play(Sfx.Flick, 1f, 0.7f);
-            Effects.I.Sparks(CentrePos + Vector3.up * R * 0.8f, Color.white, 14);
+            Effects.I.Sparks(spinner.position, Color.white, 14);
             thread.gameObject.SetActive(false);
             float fell = 0f;
             for (float t = 0f; t < 0.62f; t += Time.deltaTime)
             {
                 fell += (4f + 20f * t) * Time.deltaTime;
                 Put(start, y + fell);
-                creature.localRotation = Quaternion.Euler(0f, 0f, 70f * t);
+                frame.Lean = new Vector3(0f, 0f, 110f * t);
                 yield return null;
             }
             Vector3 burst = CentrePos;
@@ -606,7 +914,7 @@ namespace StarGyre
     /// then put straight through.</summary>
     public sealed class NeedleStab : Standing
     {
-        const float Half = 0.13f;
+        const float Half = 0.17f;
         float angle;
         Transform needle;
         MeshRenderer mark;
@@ -656,7 +964,8 @@ namespace StarGyre
     {
         const float Ahead = 6.5f, Pull = 30f, Share = 0.45f;
         sealed class Knot { public float Angle, Born; public int Hp = 12; public Transform T; public MeshRenderer R; public bool Up => Hp > 0; }
-        sealed class Strand { public Knot A, B; public Transform T; public MeshRenderer R; }
+        /// <summary>From knot A's bearing to knot B's, each end so far out from the middle, in ring radii.</summary>
+        sealed class Strand { public Knot A, B; public float Ra, Rb; public Transform T; public MeshRenderer R; }
 
         readonly List<Knot> knots = new List<Knot>();
         readonly List<Strand> strands = new List<Strand>();
@@ -669,25 +978,29 @@ namespace StarGyre
             var go = new GameObject("Kill Web");
             go.transform.SetParent(parent, false);
             var w = go.AddComponent<KillWeb>();
-            w.turn = turn; w.color = color; w.done = count * every + wait; w.half = count > 6 ? 0.23f : 0.27f;
-            int skip = count > 6 ? 3 : 2, k = 0;
+            w.turn = turn; w.color = color; w.done = count * every + wait; w.half = count > 6 ? 0.25f : 0.28f;
             Mesh grapnel = Grapnel();
             for (int i = 0; i < count; i++)
             {
-                var n = new Knot { Angle = first + k * Tunnel.TwoPi / count, Born = i * every + 0.2f };
+                var n = new Knot { Angle = first + Place(i, count) * Tunnel.TwoPi / count, Born = i * every + 0.2f };
                 n.T = Smith.Node(go.transform, "Knot");
-                n.R = MeshKit.Child(n.T, "Knot", MeshKit.Ico(0.36f, 1), Look.Glow(color, 1.7f), new Vector3(0f, 0f, -0.25f), Vector3.zero).GetComponent<MeshRenderer>();
-                MeshKit.Child(n.T, "Grapnel", grapnel, Smith.Plate(new Color(0.16f, 0.18f, 0.24f), 1.4f), Vector3.zero, Vector3.zero);
+                n.R = MeshKit.Child(n.T, "Knot", MeshKit.Ico(0.24f, 1), Look.Glow(color, 1.7f), new Vector3(0f, 0f, -0.2f), Vector3.zero).GetComponent<MeshRenderer>();
+                MeshKit.Child(n.T, "Grapnel", grapnel, Smith.Plate(new Color(0.34f, 0.38f, 0.46f), 1.4f), Vector3.zero, Vector3.zero);
                 w.knots.Add(n);
-                k = (k + skip) % count;
-                if (count == 6 && i == 2) k = 1;
             }
-            // The figure itself, and a frame round it from each knot to its neighbours' strands.
-            for (int i = 0; i < count; i++)
-                w.strands.Add(w.Tie(w.knots[i], count == 6 ? w.knots[i / 3 * 3 + (i + 1) % 3] : w.knots[(i + 1) % count]));
+            // A spoke from each knot to the hub, and one line spun outward across them, twice round. A cut knot takes its spoke and the
+            // spiral either side of it. All of it is well inside the ring: on the ring only the knots themselves are in your way.
+            var round = new Knot[count];
+            for (int i = 0; i < count; i++) round[Place(i, count)] = w.knots[i];
+            foreach (Knot n in round) w.strands.Add(w.Tie(n, n, 1f, 0.1f));
+            for (int j = 0; j < count * 2; j++)
+                w.strands.Add(w.Tie(round[j % count], round[(j + 1) % count], Mathf.Lerp(0.12f, 0.6f, j / (count * 2f)), Mathf.Lerp(0.12f, 0.6f, (j + 1) / (count * 2f))));
             w.Draw();
             return w;
         }
+
+        /// <summary>Which corner is tied i-th: it works to and fro across the tunnel, never to the one next door.</summary>
+        public static int Place(int i, int count) => count == 6 ? i / 2 + i % 2 * 3 : i * 3 % count;
 
         /// <summary>What a knot is hung on: a clamp: a heavy collar on four jointed legs, each ending in a spike.</summary>
         static Mesh Grapnel()
@@ -697,17 +1010,17 @@ namespace StarGyre
             for (int k = 0; k < 4; k++)
             {
                 float a = (k + 0.5f) * Mathf.PI * 0.5f;
-                Vector3 knee = Around.At(a, 0.98f, -0.3f);
+                Vector3 knee = Around.At(a, 0.8f, -0.3f);
                 s.Beam(Around.At(a, 0.5f), knee, 0.2f);
-                s.Tube(new[] { knee, Around.At(a, 1.2f, 0.05f), Around.At(a, 1.35f, 0.6f) }, new[] { 0.15f, 0.11f, 0f }, 5);
+                s.Tube(new[] { knee, Around.At(a, 0.98f, 0.05f), Around.At(a, 1.08f, 0.6f) }, new[] { 0.15f, 0.11f, 0f }, 5);
             }
             return s.Done("grapnel");
         }
 
-        Strand Tie(Knot a, Knot b)
+        Strand Tie(Knot a, Knot b, float ra, float rb)
         {
-            var s = new Strand { A = a, B = b };
-            s.R = MeshKit.Child(transform, "Strand", MeshKit.Box(new Vector3(1f, 0.11f, 0.11f)), Look.Glow(color, 1.7f), Vector3.zero, Vector3.zero).GetComponent<MeshRenderer>();
+            var s = new Strand { A = a, B = b, Ra = ra, Rb = rb };
+            s.R = MeshKit.Child(transform, "Strand", MeshKit.Box(a == b ? new Vector3(1f, 0.11f, 0.11f) : new Vector3(1f, 0.07f, 0.07f)), Look.Glow(color, 1.7f), Vector3.zero, Vector3.zero).GetComponent<MeshRenderer>();
             s.T = s.R.transform;
             return s;
         }
@@ -715,12 +1028,13 @@ namespace StarGyre
         void Draw()
         {
             float r = Tunnel.ConeRadius(Mathf.Max(0f, z));
+            Vector3 At(Knot n, float so) => Tunnel.Ring(n.Angle) / Tunnel.RingRadius * (r * so) + new Vector3(0f, 0f, z);
             foreach (Knot n in knots)
             {
                 float k = Mathf.Clamp01((age - n.Born) / 0.25f);
                 n.T.localPosition = Tunnel.Ring(n.Angle) / Tunnel.RingRadius * r + new Vector3(0f, 0f, z);
                 n.T.localRotation = Quaternion.Euler(0f, 0f, n.Angle * Mathf.Rad2Deg);
-                n.T.localScale = Vector3.one * (n.Up ? k * (tight ? 1.15f : 1f) : 0f);
+                n.T.localScale = Vector3.one * (n.Up ? k * 1f : 0f);
             }
             foreach (Strand s in strands)
             {
@@ -728,7 +1042,8 @@ namespace StarGyre
                 float from = Mathf.Max(s.A.Born, s.B.Born) - 0.35f, k = s.A.Up && s.B.Up ? Mathf.Clamp01((age - from) / 0.35f) : 0f;
                 s.T.localScale = new Vector3(0f, 1f, 1f);
                 if (k <= 0f) continue;
-                Vector3 a = (s.A.Born < s.B.Born ? s.A : s.B).T.localPosition, b = (s.A.Born < s.B.Born ? s.B : s.A).T.localPosition, to = Vector3.Lerp(a, b, k);
+                bool first = s.A.Born <= s.B.Born;
+                Vector3 a = first ? At(s.A, s.Ra) : At(s.B, s.Rb), b = first ? At(s.B, s.Rb) : At(s.A, s.Ra), to = Vector3.Lerp(a, b, k);
                 s.T.localPosition = (a + to) * 0.5f;
                 s.T.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(b.y - a.y, b.x - a.x) * Mathf.Rad2Deg);
                 s.T.localScale = new Vector3((to - a).magnitude, tight ? 1.7f + 0.5f * Mathf.Sin(age * 40f) : 1f, 1f);
@@ -778,7 +1093,7 @@ namespace StarGyre
             foreach (Strand s in strands)       // rolling through it
             {
                 if (!s.A.Up || !s.B.Up) continue;
-                Vector2 a = new Vector2(Mathf.Cos(s.A.Angle), Mathf.Sin(s.A.Angle)), b = new Vector2(Mathf.Cos(s.B.Angle), Mathf.Sin(s.B.Angle)), d = b - a;
+                Vector2 a = new Vector2(Mathf.Cos(s.A.Angle), Mathf.Sin(s.A.Angle)) * s.Ra, b = new Vector2(Mathf.Cos(s.B.Angle), Mathf.Sin(s.B.Angle)) * s.Rb, d = b - a;
                 if ((p - a - d * Mathf.Clamp01(Vector2.Dot(p - a, d) / d.sqrMagnitude)).magnitude < hull) return true;
             }
             return false;
@@ -812,303 +1127,463 @@ namespace StarGyre
     }
 
     /// <summary>
-    /// Stage 39: an alien siege engine driven by the wind: a toothed wheel, a turbine at its hub, twelve open barrels round
-    /// the rim and a straining pressure chamber beneath. It fires in sequence round the ring, low to high, each barrel a solid
-    /// column of air; at the top the wheel sticks and the chamber gapes. Once that has burst it fires from both sides at
-    /// once, and the hub is what is open while it is stuck.
+    /// Stage 39: an alien siege gunship seen from her bow. Twelve long cannon ride a great toothed ring that turns on a bearing round her nose;
+    /// behind it a circle of intake vanes breathes the wind in, and a banded pressure chamber hangs under her keel. She fires in sequence
+    /// round the ring, low to high, each barrel a solid column of air; at the top the ring jams between two notches and the chamber gapes.
+    /// Once that has burst she fires from both sides at once, and the bearing is what is open while she is stuck.
     /// </summary>
     public sealed class Howler : KitBoss
     {
-        static readonly Color Iron = new Color(0.3f, 0.28f, 0.36f), DarkIron = new Color(0.14f, 0.12f, 0.17f), Bronze = new Color(0.3f, 0.2f, 0.17f), Air = new Color(0.74f, 0.7f, 0.9f), Seam = new Color(1f, 0.55f, 0.08f);
-        const float Beneath = -Mathf.PI * 0.5f, Step = Tunnel.TwoPi / 12f;
-        readonly Transform[] barrels = new Transform[12], shells = new Transform[5];
-        readonly MeshRenderer[] mouths = new MeshRenderer[12], jackets = new MeshRenderer[12];
-        readonly float[] blown = new float[12];
-        readonly bool[] gone = new bool[12];
-        Transform wheel, turbine, backlight;
+        static readonly Color Air = new Color(0.74f, 0.7f, 0.9f), Seam = new Color(1f, 0.55f, 0.08f);
+        const float Beneath = -Mathf.PI * 0.5f, Step = Tunnel.TwoPi / 12f, Rim = 2.9f, Warned = 1.05f;
+        const int Vanes = 16;
+
+        /// <summary>A cannon: a sleeve fixed to the ring, and a barrel that runs back in it.</summary>
+        sealed class Gun { public Transform Mount, Slide, Muzzle; public MeshRenderer Glow; public Skeleton.Spring Kick; public float Charge, Fired; public bool Gone; }
+
+        readonly Gun[] guns = new Gun[12];
+        readonly Skeleton.Hinge[] vanes = new Skeleton.Hinge[Vanes], doors = new Skeleton.Hinge[2], brakes = new Skeleton.Hinge[4];
+        readonly Transform[] bands = new Transform[5];
+        Skeleton.Float frame, tank;
+        Skeleton.Spring drum;
+        Transform ship, wheel, turbine, backlight, hoses;
+        Material iron, dark, red, bronze;
         Part chamber;
         Timed stuck;
-        float turning = 70f, breath, at;
-        int rounds;
+        float turnTo, spun, swell, breath, tip;
+        int notch, rounds;
+        bool jammed;
 
         protected override float Uptime => 0.27f;
         protected override bool HullTurns => false;
 
-        static float BarrelAngle(int i) => Mathf.PI - i * Step;
+        /// <summary>The twelve places on the ring, the lowest note at the left, then over the top. Which gun stands at each changes as she turns.</summary>
+        static float PlaceAngle(int i) => Mathf.PI - i * Step;
+        Gun At(int place) => guns[((place - notch) % 12 + 12) % 12];
 
         protected override void Build()
         {
             Body.Radius = R * 0.72f;
-            backlight = Around.Backlight(Hull, new Color(0.9f, 0.4f, 0.6f), 0.26f, R * 3.6f);
+            iron = Smith.Plate(new Color(0.27f, 0.27f, 0.31f), 2.8f);
+            dark = Smith.Plate(new Color(0.12f, 0.115f, 0.135f), 2.4f);
+            red = Smith.Plate(new Color(0.3f, 0.085f, 0.06f), 3f);
+            bronze = Smith.Plate(new Color(0.32f, 0.22f, 0.14f), 2f);
+            backlight = Around.Backlight(Hull, new Color(1f, 0.45f, 0.5f), 0.42f, R * 3.8f);
+            ship = Smith.Node(Hull, "Gunship", new Vector3(0f, 1.2f, 0f));
+            ship.localRotation = Quaternion.Euler(-6f, 9f, 0f);
+            BuildShip();
+            wheel = Smith.Node(ship, "Gun Ring", new Vector3(0f, 0f, -1.2f));
             BuildWheel();
-            BuildBarrels();
-            // Mains from the chamber up to the hub, standing still behind the wheel.
-            var mains = new Sculpt();
-            for (int s = -1; s <= 1; s += 2)
-            {
-                mains.Tube(new[] { new Vector3(s * R * 0.16f, -R * 0.74f, 0.9f), new Vector3(s * R * 0.3f, -R * 0.46f, 1.1f), new Vector3(s * R * 0.2f, -R * 0.12f, 1f), new Vector3(0f, 0f, 0.8f) }, new[] { 0.42f, 0.4f, 0.36f, 0.3f }, 7);
-                mains.Tube(new[] { new Vector3(s * R * 0.3f, -R * 0.8f, 0.8f), new Vector3(s * R * 0.62f, -R * 0.56f, 1.2f), new Vector3(s * R * 0.7f, -R * 0.1f, 1.1f), new Vector3(s * R * 0.5f, R * 0.2f, 1f) }, new[] { 0.3f, 0.3f, 0.26f, 0.2f }, 6);
-            }
-            Forms.Put(Hull, "Mains", mains, Smith.Plate(DarkIron * 1.2f, 1.8f));
+            for (int i = 0; i < 12; i++) BuildGun(i);
+            BuildVanes();
             BuildChamber();
-            Heart("Hub", 60, Seam, R * 0.16f, -2.1f);
+            frame = Bones.Hang(ship, 0.55f, 0.6f);
+            frame.Breath = 0.16f; frame.Roll = 0.9f;
+            Heart("Hub", 60, Seam, 0.8f, -2.1f);
+            Ride(Core, Smith.Node(ship, "Hub Seat", new Vector3(0f, 0f, -2.35f)));
             Guard(stuck = new Timed(4f), chamber, Core);
+        }
+
+        /// <summary>The warship she was: a long broad hull behind the ring, with a dorsal bridge, and brake flaps on her flanks that bite when she fires.</summary>
+        void BuildShip()
+        {
+            Transform h = Smith.Node(ship, "Hull", new Vector3(0f, 1.1f, 6.2f));
+            h.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            if (Fleet.Make(h, "VoidWhale", 2, Livery.Red, 15f, 1.6f) == null)
+            {
+                Smith.Of("VoidWhale_Main_Body", red).Fill(8f, 3.6f, 9f).Put(h);
+                Smith.Of("VoidWhale_Main_End", dark).Fill(7f, 3.2f, 4f).Put(h, new Vector3(0f, 0f, 5.4f));
+                Smith.Of("VoidWhale_Parts_Bridge", iron).Fill(4f, 1.7f, 3.4f).Put(h, new Vector3(0f, 2.3f, 1f));
+                for (int s = -1; s <= 1; s += 2) Smith.Of("VoidWhale_Parts_Thruster", dark).Fill(2.2f, 2.2f, 5f).Put(h, new Vector3(s * 3.4f, 0f, -5f));
+                Kitbash.Join(h);
+            }
+            Transform b = Smith.Node(ship, "Bearing");
+            Smith.Bit(b, "Trunnion", Foundry.Lathe("howler trunnion", 20, new Vector2(3f, 1.5f), new Vector2(1.6f, 1.95f), new Vector2(0.4f, 1.9f), new Vector2(0.2f, 1.6f), new Vector2(-1.4f, 1.45f), new Vector2(-1.5f, 1.2f), new Vector2(-1.9f, 1.15f), new Vector2(-2.1f, 0.95f), new Vector2(-1.7f, 0.8f), new Vector2(-1.5f, 0f)), dark);
+            for (int k = 0; k < 8; k++)
+            {
+                float a = (k + 0.5f) * Mathf.PI * 0.25f;
+                Smith.Of("SpaceExcalibur_Tiny_Thrusters", iron).Fill(0.8f, 0.5f, 1.5f).Put(b, Around.At(a, 1.95f, 1.1f), new Vector3(0f, 180f, a * Mathf.Rad2Deg - 90f));
+            }
+            Kitbash.Join(b);
+            for (int i = 0; i < 4; i++)
+            {
+                float s = i % 2 * 2 - 1, y = i < 2 ? 1.6f : -0.7f;
+                Transform f = Smith.Node(ship, "Brake", new Vector3(s * 3.3f, y, 3.4f));
+                f.localRotation = Quaternion.Euler(0f, 0f, s * (i < 2 ? -62f : -112f));
+                Smith.Of("VoidWhale_Parts_Fin", i < 2 ? red : dark).Fill(0.45f, 3.6f, 3f).Pivot(0f, -1f, 0f).Put(f, Vector3.zero, new Vector3(0f, 180f, 0f));
+                Smith.Of("StriderOx_Support", iron).Fill(1.1f, 0.6f, 2f).Put(f, new Vector3(0f, 0.1f, 0f));
+                Kitbash.Join(f);
+                brakes[i] = Bones.Bend(f, Vector3.right, -34f, 34f, 1.6f, 0.6f);
+            }
         }
 
         void BuildWheel()
         {
-            wheel = NewNode("Wheel");
-            Sculpt rim = new Sculpt(), truss = new Sculpt(), teeth = new Sculpt();
-            const int n = 24;
-            for (int k = 0; k < n; k++)
+            Transform w = Smith.Node(wheel, "Frame");
+            Mesh rim = Foundry.Hull("howler rim", Smith.Rib(-0.95f, 0.7f, 1f, 0.2f), Smith.Rib(-0.7f, 0.95f, 1.35f, 0.28f), Smith.Rib(0.7f, 0.95f, 1.35f, 0.28f), Smith.Rib(0.95f, 0.7f, 1f, 0.2f));
+            for (int k = 0; k < 12; k++)
             {
-                float a = k * Tunnel.TwoPi / n, b = (k + 1.06f) * Tunnel.TwoPi / n;
-                rim.Wedge(Around.At(a, R * 0.58f), Around.At(b, R * 0.58f), R * (k % 2 == 0 ? 0.085f : 0.065f), R * (k % 2 == 0 ? 0.085f : 0.065f), 0.95f, 0.95f);
-                if (k % 2 == 0) teeth.Thorn(Around.At(a + 0.12f, R * 0.6f, 0.7f), Around.At(a + 0.12f, R * 0.46f, 0.4f), Around.At(a + 0.12f - Mathf.PI * 0.5f, R * 0.24f), 0.62f);       // raked back, like a saw's
-            }
-            for (int k = 0; k < 6; k++)              // paired girders, braced
-            {
-                float a = k * Mathf.PI / 3f, c = 0.13f;
-                truss.Beam(Around.At(a - c, R * 0.2f, 0.3f), Around.At(a - c * 0.5f, R * 0.54f, 0.2f), 0.34f).Beam(Around.At(a + c, R * 0.2f, 0.3f), Around.At(a + c * 0.5f, R * 0.54f, 0.2f), 0.34f);
-                truss.Beam(Around.At(a - c * 0.8f, R * 0.3f, 0.1f), Around.At(a + c * 0.6f, R * 0.42f, 0.1f), 0.2f).Beam(Around.At(a + c * 0.6f, R * 0.42f, 0.1f), Around.At(a - c * 0.4f, R * 0.52f, 0.1f), 0.2f);
-            }
-            Forms.Put(wheel, "Rim", rim, Smith.Plate(Iron, 2.2f));
-            Forms.Put(wheel, "Girders", truss, Smith.Plate(DarkIron * 1.5f, 1.6f));
-            Forms.Put(wheel, "Teeth", teeth, Smith.Plate(Bronze, 1.6f));
-            // The turbine the wind drives: seven swept blades round an armoured boss.
-            turbine = NewNode("Turbine");
-            Sculpt blades = new Sculpt(), boss = new Sculpt();
-            for (int k = 0; k < 7; k++)
-            {
-                float a = k * Tunnel.TwoPi / 7f;
-                Vector3 On(float u, float lead) => Around.At(a + 0.75f * u * u + lead, R * (0.17f + 0.32f * u), -1.35f + (lead > 0f ? 0.45f : -0.25f) * (1f - 0.5f * u));
-                for (int i = 0; i < 4; i++)
+                float a = (k + 0.5f) * Step;
+                // Each length of the ring lies along it: the hull's z is round the rim, its y outward.
+                Vector3 round = Around.At(a + Mathf.PI * 0.5f, 1f), outward = Around.At(a, 1f);
+                Smith.Bit(w, "Rim", rim, k % 2 == 0 ? iron : dark, Around.At(a, Rim), Quaternion.LookRotation(round, outward).eulerAngles);
+                Smith.Of("SpaceSphinx_ShieldPlate", k % 2 == 0 ? red : iron).Fill(1.1f, 0.4f, 1.3f).Put(w, Around.At(a, Rim + 0.1f, -0.6f), Quaternion.LookRotation(round, Vector3.back).eulerAngles);
+                for (int e = 0; e < 2; e++)          // the teeth the drive turns it by, raked like a saw's
                 {
-                    float u = i / 4f, v = (i + 1) / 4f, wu = 0.3f * (1f - 0.55f * u), wv = i == 3 ? 0.02f : 0.3f * (1f - 0.55f * v);
-                    blades.Sheet(On(u, -wu * 0.5f), On(v, -wv * 0.5f), On(v, wv), On(u, wu));
-                    blades.Beam(On(u, -wu * 0.5f), On(v, -wv * 0.5f), 0.16f * (1f - 0.6f * u));
+                    float at = a + (e - 0.5f) * Step * 0.5f;
+                    Smith.Bit(w, "Tooth", Foundry.Hull("howler tooth", Smith.Rib(0f, 0.4f, 0.55f, 0.08f), Smith.Rib(0.55f, 0.28f, 0.34f, 0.06f, 0.12f), Smith.Rib(0.8f, 0.16f, 0.12f, 0.03f, 0.2f)), bronze, Around.At(at, Rim + 0.55f, 0.35f), Quaternion.LookRotation(Around.At(at, 1f), Vector3.forward).eulerAngles);
                 }
             }
-            for (int k = 0; k < 9; k++) boss.Wedge(Around.At(k * Tunnel.TwoPi / 9f, R * 0.19f, -1f), Around.At((k + 1.1f) * Tunnel.TwoPi / 9f, R * 0.19f, -1f), R * 0.05f, R * 0.04f, 0.75f, 0.7f);
-            Forms.Put(turbine, "Blades", blades, Smith.Plate(new Color(0.46f, 0.44f, 0.54f), 1.5f));
-            Forms.Put(turbine, "Collar", boss, Smith.Plate(Bronze * 0.9f, 1.4f));
+            for (int k = 0; k < 6; k++)              // six forked spokes from the bearing
+            {
+                float a = k * Mathf.PI / 3f;
+                Quaternion lie = Quaternion.LookRotation(Around.At(a, 1f), Vector3.back);
+                Smith.Of("StriderOx_Arm", k % 2 == 0 ? iron : dark).Fill(0.5f, 0.9f, 2f).Put(w, Around.At(a, 2.15f, -0.1f), lie.eulerAngles);
+                for (int s = -1; s <= 1; s += 2) Smith.Bit(w, "Brace", Foundry.Rod("howler brace" + k + s, 6, 0.11f, 0.11f, Around.At(a, 1.6f, -0.3f), Around.At(a + s * 0.26f, 2.6f, -0.2f)), bronze);
+            }
+            Smith.Bit(w, "Race", Foundry.Lathe("howler race", 24, new Vector2(0.5f, 1.5f), new Vector2(0.5f, 1.85f), new Vector2(-0.35f, 1.85f), new Vector2(-0.5f, 1.65f), new Vector2(-0.35f, 1.46f)), bronze);
+            Kitbash.Join(w);
+            // What the wind turns: eleven curved blades round the hub, inside the race.
+            turbine = Smith.Node(ship, "Turbine", new Vector3(0f, 0f, -1.75f));
+            for (int k = 0; k < 11; k++)
+            {
+                Transform b = Smith.Node(turbine, "Blade");
+                b.localRotation = Quaternion.Euler(0f, 0f, k * 360f / 11f);
+                Smith.Bit(b, "Foil", Foundry.Sheet("howler foil", 5, 2, (u, v) => new Vector3(0.85f + 0.75f * u, (v - 0.5f) * 0.42f + 0.22f * u * u, (0.5f - v) * (0.5f - 0.25f * u)), (u, v) => 0.05f), iron);
+            }
+            Kitbash.Join(turbine);
         }
 
-        void BuildBarrels()
+        /// <summary>The lower its note, the longer the gun: breech block, sleeve and recoil rods on the ring, the hooped barrel sliding in them.</summary>
+        void BuildGun(int i)
         {
-            for (int i = 0; i < 12; i++)
+            float a = PlaceAngle(i), len = 5.3f - 0.17f * i;
+            var g = guns[i] = new Gun();
+            Transform m = g.Mount = Smith.Node(wheel, "Gun", Around.At(a, Rim + 0.05f, -0.4f));
+            m.localRotation = Quaternion.LookRotation(Vector3.back + Around.At(a, 0.37f), Around.At(a, 1f));       // down the tunnel at you, splayed
+            Smith.Of("SpaceExcalibur_Body_03", i % 2 == 0 ? red : iron).Fill(1.25f, 1.2f, 1.7f).Put(m, new Vector3(0f, 0f, 0.1f));
+            Smith.Bit(m, "Sleeve", Foundry.Lathe("howler sleeve", 14, new Vector2(0.7f, 0.64f), new Vector2(1f, 0.72f), new Vector2(1.9f, 0.66f), new Vector2(2.1f, 0.74f), new Vector2(2.3f, 0.74f), new Vector2(2.35f, 0.52f), new Vector2(1.9f, 0.48f)), dark);
+            for (int s = -1; s <= 1; s += 2)
             {
-                // The lower its note, the longer the barrel; each leans out at you, hooped and clawed, its bore open.
-                float len = R * (0.74f - 0.034f * i);
-                Transform b = barrels[i] = NewNode("Barrel");
-                b.localRotation = Quaternion.Euler(0f, 0f, BarrelAngle(i) * Mathf.Rad2Deg);
-                Transform gun = Smith.Node(b, "Gun", new Vector3(R * 0.6f, 0f, 0.3f));
-                gun.localRotation = Quaternion.Euler(0f, 36f, 0f);
-                Sculpt tube = new Sculpt(), hoops = new Sculpt(), claws = new Sculpt();
-                tube.Tube(new[] { new Vector3(-0.7f, 0f, 0f), new Vector3(0.2f, 0f, 0f), new Vector3(1.1f, 0f, 0f), new Vector3(len * 0.6f, 0f, 0f), new Vector3(len - 0.9f, 0f, 0f), new Vector3(len - 0.5f, 0f, 0f), new Vector3(len, 0f, 0f) }, new[] { 0.7f, 1.02f, 0.92f, 0.7f, 0.62f, 0.94f, 1f }, 10);
-                for (int k = 0; k < 4; k++) { float x = Mathf.Lerp(0.5f, len - 1.2f, k / 3f), r = Mathf.Lerp(1.12f, 0.78f, k / 3f); hoops.Tube(new[] { new Vector3(x - 0.16f, 0f, 0f), new Vector3(x - 0.08f, 0f, 0f), new Vector3(x + 0.08f, 0f, 0f), new Vector3(x + 0.16f, 0f, 0f) }, new[] { r * 0.86f, r, r, r * 0.86f }, 10); }
-                for (int s = -1; s <= 1; s += 2) hoops.Beam(new Vector3(0.4f, s * 0.86f, -0.5f), new Vector3(len - 0.8f, s * 0.6f, -0.42f), 0.2f);        // recoil rods
-                for (int k = 0; k < 5; k++)          // the claws round its mouth
-                {
-                    float a = k * Tunnel.TwoPi / 5f + 0.3f;
-                    var o = new Vector3(0f, Mathf.Cos(a), Mathf.Sin(a));
-                    claws.Thorn(new Vector3(len - 0.35f, 0f, 0f) + o * 0.95f, new Vector3(0.75f, 0f, 0f) + o * 0.4f, new Vector3(0.5f, 0f, 0f) - o * 0.35f, 0.22f);
-                }
-                jackets[i] = Forms.Put(gun, "Barrel", tube, Smith.Plate(i % 2 == 0 ? Iron * 0.85f : DarkIron * 1.4f, 1.7f)).GetComponent<MeshRenderer>();
-                Forms.Put(gun, "Hoops", hoops, Smith.Plate(Bronze, 1.4f));
-                Forms.Put(gun, "Claws", claws, Smith.Plate(new Color(0.4f, 0.38f, 0.46f), 1.2f));
-                MeshKit.Child(gun, "Bore", MeshKit.Prism(14, 0.82f, 0.06f), Look.Lit(new Color(0.015f, 0.01f, 0.02f)), new Vector3(len + 0.02f, 0f, 0f), new Vector3(0f, 90f, 0f));
-                mouths[i] = MeshKit.Child(gun, "Mouth", MeshKit.Prism(14, 0.4f, 0.06f), Look.Glow(Air, 0.7f), new Vector3(len + 0.05f, 0f, 0f), new Vector3(0f, 90f, 0f)).GetComponent<MeshRenderer>();
+                Smith.Bit(m, "Recoil Rod", Foundry.Rod("howler recoil", 6, 0.1f, 0.1f, new Vector3(0f, 0f, 0.3f), new Vector3(0f, 0f, 2.5f)), bronze, new Vector3(s * 0.62f, 0.4f, 0f));
+                Smith.Of("SpaceExcalibur_Something", dark).Fill(0.35f, 0.4f, 1.3f).Mirror(s < 0).Put(m, new Vector3(s * 0.72f, -0.1f, 0.9f));
+            }
+            Smith.Of("SpaceSphinx_PipeSec", bronze).Fill(0.22f, 0.6f, 1.2f).Put(m, new Vector3(0f, 0.72f, 0.6f));
+            Transform t = g.Slide = Smith.Node(m, "Barrel", new Vector3(0f, 0f, 1.6f));
+            float l = len - 1.6f;
+            Smith.Bit(t, "Tube", Foundry.Lathe("howler tube" + i, 14, new Vector2(0f, 0.44f), new Vector2(l - 1.1f, 0.38f), new Vector2(l - 1f, 0.5f), new Vector2(l - 0.75f, 0.52f), new Vector2(l - 0.6f, 0.42f), new Vector2(l - 0.35f, 0.46f), new Vector2(l, 0.68f), new Vector2(l, 0.56f), new Vector2(l - 0.4f, 0.34f), new Vector2(l - 1.3f, 0.3f), new Vector2(l - 1.3f, 0f)), iron);
+            for (int k = 0; k < 3; k++) Smith.Bit(t, "Hoop", Foundry.Lathe("howler hoop", 14, new Vector2(-0.12f, 0.4f), new Vector2(-0.08f, 0.54f), new Vector2(0.08f, 0.54f), new Vector2(0.12f, 0.4f)), bronze, new Vector3(0f, 0f, 0.95f + k * (l - 2.3f) * 0.5f));
+            for (int k = 0; k < 4; k++) Smith.Bit(t, "Claw", Foundry.Rod("howler claw", 6, 0.12f, 0f, new Vector3(0f, 0.55f, -0.5f), new Vector3(0f, 0.82f, 0f), new Vector3(0f, 0.72f, 0.55f)), dark, new Vector3(0f, 0f, l), new Vector3(0f, 0f, 45f + 90f * k));
+            g.Glow = Smith.Bit(t, "Charge", MeshKit.Prism(14, 0.3f, 0.05f), Look.Glow(Air, 0.3f), new Vector3(0f, 0f, l - 1.24f)).GetComponent<MeshRenderer>();
+            g.Muzzle = Smith.Node(t, "Muzzle", new Vector3(0f, 0f, l + 0.2f));
+            Kitbash.Join(t, g.Glow.transform);
+            Kitbash.Join(m, t);
+        }
+
+        /// <summary>The intake behind the guns: sixteen shutters that stand open to draw breath and close as the pressure comes up.</summary>
+        void BuildVanes()
+        {
+            Transform intake = Smith.Node(ship, "Intake", new Vector3(0f, 0f, 1.15f));
+            Transform ring = Smith.Node(intake, "Duct");
+            Smith.Bit(ring, "Lip", Foundry.Lathe("howler duct", 24, new Vector2(1.6f, 3.4f), new Vector2(0f, 4.15f), new Vector2(-0.35f, 4.1f), new Vector2(-0.3f, 3.85f), new Vector2(1.2f, 3.1f)), red);
+            for (int k = 0; k < 8; k++) Smith.Of("VoidWhale_Main_Corner", k % 2 == 0 ? iron : dark).Fill(1.3f, 0.7f, 1.6f).Put(ring, Around.At((k + 0.5f) * Mathf.PI * 0.25f, 4.05f, 0.5f), new Vector3(0f, 180f, (k + 0.5f) * 45f - 90f));
+            Kitbash.Join(ring);
+            for (int k = 0; k < Vanes; k++)
+            {
+                float a = (k + 0.5f) * Tunnel.TwoPi / Vanes;
+                Transform v = Smith.Node(intake, "Vane", Around.At(a, 1.95f, 0.1f));
+                v.localRotation = Quaternion.LookRotation(Around.At(a, 1f), Vector3.back);
+                Smith.Bit(v, "Shutter", Foundry.Hull("howler shutter", Smith.Rib(0f, 0.72f, 0.1f, 0.03f), Smith.Rib(0.9f, 1.05f, 0.14f, 0.05f), Smith.Rib(1.9f, 1.4f, 0.1f, 0.03f)), k % 2 == 0 ? iron : bronze);
+                vanes[k] = Bones.Bend(v, Vector3.forward, 0f, 82f, 2.2f, 0.7f);
             }
         }
 
+        /// <summary>The pressure chamber: a banded vessel on struts beneath her, hoses up to the bearing, and in its nose a seam between two thick doors.</summary>
         void BuildChamber()
         {
-            // A weak point's own +Y points at the middle, so the chamber hangs toward -Y. Ribbed shells over the seam; they
-            // part when it strains.
-            chamber = WeakPoint("Pressure Chamber", Beneath, 0.6f, 48, Seam, 0.78f, -1.6f);
-            var tank = new Sculpt();
-            tank.Lump(new Vector3(0f, 0f, 0.7f), new Vector3(R * 0.42f, R * 0.25f, 1.1f), Quaternion.identity, 0.03f, 12, 7);
-            for (int s = -1; s <= 1; s += 2) { tank.Tube(new[] { new Vector3(s * R * 0.36f, 0f, 0.5f), new Vector3(s * R * 0.5f, 0f, 0.4f) }, new[] { R * 0.1f, R * 0.075f }, 8); tank.Thorn(new Vector3(s * R * 0.2f, -R * 0.2f, 0.4f), new Vector3(s * R * 0.12f, -R * 0.16f, 0f), new Vector3(-s * R * 0.04f, -R * 0.1f, 0f), 0.4f); }
-            Forms.Put(chamber.T, "Tank", tank, Smith.Plate(DarkIron * 1.3f, 1.6f));
-            for (int i = 0; i < shells.Length; i++)
+            Transform on = Smith.Node(ship, "Chamber", new Vector3(0f, -5.9f, -3.6f));      // low and well forward, where no muzzle can hide it
+            on.localScale = Vector3.one * 0.88f;
+            Transform t = Smith.Node(on, "Vessel");
+            Smith.Bit(t, "Shell", Foundry.Lathe("howler vessel", 16, new Vector2(0.4f, 1.1f), new Vector2(-0.3f, 1.28f), new Vector2(-0.35f, 1.6f), new Vector2(0.2f, 1.78f), new Vector2(3.6f, 1.78f), new Vector2(4.6f, 1.2f), new Vector2(5f, 0f)), dark);
+            for (int s = -1; s <= 1; s += 2)
             {
-                float half = R * (0.36f - 0.035f * Mathf.Abs(i - 2)), thick = R * 0.05f;
-                var rib = new Sculpt();
-                for (int k = 0; k < 6; k++)          // bowed round the front of the tank
-                {
-                    Vector3 On(int j) { float x = j / 3f - 1f; return new Vector3(x * half, 0f, -0.75f * (1f - x * x)); }
-                    rib.Wedge(On(k), On(k + 1), thick, thick, 0.42f, 0.42f);
-                }
-                shells[i] = Forms.Put(chamber.T, "Shell", rib, Smith.Plate(i % 2 == 0 ? Bronze * 1.1f : Iron, 1.4f));
+                Smith.Of("StriderOx_Thruster", red).Fill(0.9f, 1.4f, 3f).Mirror(s < 0).Put(t, new Vector3(s * 1.85f, 0.1f, 1.8f), new Vector3(0f, 180f, s * 12f));
+                Smith.Of("VoidWhale_Parts_Fin", iron).Fill(0.3f, 1.7f, 2.2f).Pivot(0f, -1f, 0f).Put(t, new Vector3(s * 0.9f, -1.3f, 2.6f), new Vector3(0f, 180f, s * -150f));
             }
-            Lamp(chamber.T, MeshKit.Ico(R * 0.17f, 2), new Vector3(0f, 0f, -0.35f)).localScale = new Vector3(1.75f, 0.9f, 0.5f);
+            Kitbash.Join(t);
+            for (int k = 0; k < bands.Length; k++)
+                bands[k] = Smith.Bit(on, "Band", Foundry.Lathe("howler band", 16, new Vector2(-0.24f, 1.7f), new Vector2(-0.18f, 1.98f), new Vector2(0.18f, 1.98f), new Vector2(0.24f, 1.7f)), k % 2 == 0 ? bronze : iron, new Vector3(0f, 0f, 0.35f + 0.78f * k));
+            for (int i = 0; i < 2; i++)
+            {
+                float s = i * 2 - 1;
+                Transform d = Smith.Node(on, "Door", new Vector3(s * 1.35f, 0f, -0.4f));
+                Smith.Bit(d, "Leaf", Foundry.Sheet("howler door" + s, 6, 6, (u, v) =>
+                {
+                    float h = Mathf.Lerp(0.55f, 1.25f, Mathf.Sin(u * Mathf.PI * 0.5f));
+                    return new Vector3(-s * 1.32f * u, (v - 0.5f) * 2f * h, -0.62f * Mathf.Sin(u * 1.5f) * (1f - 0.35f * (v - 0.5f) * (v - 0.5f) * 4f));
+                }, (u, v) => 0.2f), red);
+                for (int k = -1; k <= 1; k++) Smith.Bit(d, "Rib", Foundry.Rod("howler door rib" + s, 6, 0.13f, 0.09f, Vector3.zero, new Vector3(-s * 0.6f, 0f, -0.46f), new Vector3(-s * 1.24f, 0f, -0.7f)), bronze, new Vector3(0f, k * 0.62f, 0f));
+                Kitbash.Join(d);
+                doors[i] = Bones.Bend(d, new Vector3(0f, -s, 0f), -2f, 118f, 1.5f, 0.55f);
+            }
+            chamber = WeakPoint("Pressure Chamber", Beneath, 0.6f, 48, Seam, 0.78f, -1.6f);
+            Ride(chamber, Smith.Node(on, "Seam", new Vector3(0f, 0f, -0.15f)));
+            Lamp(chamber.T, Foundry.Lathe("howler seam", 16, new Vector2(-0.42f, 0f), new Vector2(-0.3f, 0.5f), new Vector2(0f, 0.95f), new Vector2(0.3f, 1.08f), new Vector2(0.4f, 0f)), Vector3.zero);
+            for (int k = 0; k < 3; k++) Smith.Bit(on, "Baffle", Foundry.Rod("howler baffle", 6, 0.08f, 0.08f, new Vector3(-1f, 0f, 0f), new Vector3(0f, 0f, -0.44f), new Vector3(1f, 0f, 0f)), dark, new Vector3(0f, (k - 1) * 0.5f, -0.2f));
+            tank = Bones.Hang(on, 1.1f, 0.6f);
+            tank.Breath = 0.05f; tank.Roll = 0.6f;
+            // Struts and hoses, on the ship: the vessel works against them as it fills.
+            hoses = Smith.Node(ship, "Struts");
+            for (int s = -1; s <= 1; s += 2)
+            {
+                Vector3 high = new Vector3(s * 1.3f, -1.5f, 3f), low = new Vector3(s * 0.9f, -4.8f, -0.9f);
+                Smith.Of("VoidWhale_Parts_Arm", iron).Fill(0.8f, 1f, 5.4f).Put(hoses, (high + low) * 0.5f, Quaternion.LookRotation(low - high, Vector3.forward).eulerAngles);
+                for (int k = 0; k < 2; k++) Smith.Bit(hoses, "Hose", Foundry.Rod("howler hose" + s + k, 9, 0.32f - 0.1f * k, 0.28f - 0.1f * k, new Vector3(s * (1f + 0.35f * k), -4.9f, -1.6f + 0.6f * k), new Vector3(s * (2.7f + 0.5f * k), -4.4f, 0f), new Vector3(s * (3f + 0.5f * k), -2.4f, 1f), new Vector3(s * 1.5f, -0.6f, 1f)), k == 0 ? dark : bronze);
+            }
+            Kitbash.Join(hoses);
         }
+
+        // ---------------------------------------------------------------- the fight
 
         protected override IEnumerator Round()
         {
             bool both = Halved && rounds++ % 2 == 0;
             Warn();
+            yield return Load();
             if (both)
             {
                 // Both sides from the left, over and under, meeting on the right: wait there, and roll back to where they began.
-                for (int i = 0; i < 6; i++) { Blow(i); Blow(11 - i); yield return Wait(0.46f); }
+                for (int i = 0; i < 6; i++) { Blow(i); Blow(11 - i); yield return Wait(0.5f); }
             }
             else
             {
-                float beat = Halved ? 0.3f : 0.36f;
+                float beat = Halved ? 0.32f : 0.38f;
                 for (int i = 0; i < 12; i++) { Blow(i); yield return Wait(beat); }
             }
-            yield return Wait(0.5f);
-            // Stuck: the wheel shudders, and the seam (or the hub, once that has gone) lies open.
-            turning = 0f;
+            yield return Wait(Warned - 0.3f);
+            // Jammed: she tries to turn, the ring catches between two notches, and the seam (or the hub, once that has gone) lies open.
+            jammed = true;
+            turnTo -= 11f;
             AudioHub.I.Play(Sfx.Hit, 1f, 0.4f);
             Juice.I.Shake(0.25f);
+            frame.Kick(Vector3.zero, new Vector3(0f, 0f, -30f));
             stuck.Show(3.7f);
             yield return Wait(1f);
             for (int i = 0; i < (Halved ? 3 : 2); i++)
             {
-                int p = Mathf.RoundToInt(Mathf.Repeat(Mathf.PI - G.Player.Angle, Tunnel.TwoPi) / Step) % 12;
-                yield return AimedBurst(() => CentrePos + new Vector3(Mathf.Cos(BarrelAngle(p)), Mathf.Sin(BarrelAngle(p)), 0f) * R, 3, 0.15f, 15f);
-                blown[p] = 1f;
-                yield return Wait(0.6f);
+                Gun g = At(Facing());
+                AudioHub.I.Play(Sfx.Flick, 0.7f, 0.8f);
+                g.Charge = 0.3f;
+                yield return Wait(0.5f);
+                g.Charge = 0f;
+                yield return AimedBurst(() => { g.Kick.Speed -= 5f; g.Fired = 1f; return g.Muzzle.position; }, 2, 0.16f, 14f);
+                yield return Wait(0.35f);
             }
             yield return Wait(0.3f);
-            // It breaks free with three barrels at once, one of them yours.
-            turning = Halved ? 120f : 80f;
-            int yours = Mathf.RoundToInt(Mathf.Repeat(Mathf.PI - G.Player.Angle, Tunnel.TwoPi) / Step);
+            // She breaks free with three barrels at once, one of them yours.
+            jammed = false;
+            turnTo += 11f;
+            AudioHub.I.Play(Sfx.Hit, 1f, 0.7f);
+            yield return Wait(0.35f);
+            int yours = Facing();
             for (int i = 0; i < 3; i++) Blow((yours + i * 4) % 12);
-            yield return Wait(1.7f);
+            yield return Wait(1.9f);
         }
 
-        void Blow(int i)
+        /// <summary>The place on the ring nearest the ship.</summary>
+        int Facing() => Mathf.RoundToInt(Mathf.Repeat(Mathf.PI - G.Player.Angle, Tunnel.TwoPi) / Step) % 12;
+
+        /// <summary>A breath in, and the ring goes round three notches: back a little against its drive, then over.</summary>
+        IEnumerator Load()
         {
-            AirBlast.Dress(Column(BarrelAngle(i), 0.23f, Air, 1.05f, 0.55f, true), Air);
-            StartCoroutine(Sound(i));
+            breath = 1f;
+            for (int k = 0; k < 3; k++)
+            {
+                turnTo += 5f;
+                yield return Wait(0.16f);
+                turnTo -= 35f;
+                notch = (notch + 1) % 12;
+                AudioHub.I.Play(Sfx.Flick, 0.8f, 0.5f + 0.08f * k);
+                yield return Wait(0.2f);
+            }
+            yield return Wait(0.25f);
+            breath = 0f;
         }
 
-        IEnumerator Sound(int i)
+        void Blow(int place)
         {
-            yield return Wait(1.05f);
-            blown[i] = 1f;
-            AudioHub.I.Play(Sfx.Boom, 0.7f, 0.45f * Mathf.Pow(2f, i / 12f * 1.5f));
+            Gun g = At(place);
+            G.AddHazard(AirColumn.Create(G.HazardRoot, () => g.Muzzle.position, PlaceAngle(place), Warned, 0.42f, Air));
+            StartCoroutine(Fire(g, place));
         }
 
-        protected override void OnPartDestroyed(Part p) { AudioHub.I.Play(Sfx.WallPass, 1f, 0.4f); turning = 160f; }
+        IEnumerator Fire(Gun g, int place)
+        {
+            g.Charge = 0.01f;
+            yield return Wait(Warned);
+            g.Charge = 0f; g.Fired = 1f;
+            g.Kick.Speed -= 20f;
+            tip = 1f;
+            Vector3 push = Around.At(PlaceAngle(place), 1f);
+            frame.Kick(new Vector3(-push.x * 0.5f, -push.y * 0.5f, 1.6f), new Vector3(push.y * 9f, push.x * 9f, 0f));
+            Effects.I.Muzzle(g.Muzzle.position, Air, 1.2f);
+            AudioHub.I.Play(Sfx.Boom, 0.7f, 0.45f * Mathf.Pow(2f, place / 12f * 1.5f));
+        }
+
+        protected override void OnPartDestroyed(Part p)
+        {
+            AudioHub.I.Play(Sfx.WallPass, 1f, 0.4f);
+            foreach (Skeleton.Hinge d in doors) { d.Limp = true; d.Droop = 100f; d.Kick(500f); }
+            tank.Limp = true; tank.Lean = new Vector3(9f, 0f, -13f);
+            tank.Kick(new Vector3(0f, -4f, 0f), new Vector3(60f, 0f, -90f));
+            Vfx.I.Fireball(PartPos(p), 2.2f, Seam);
+            Juice.I.Shake(0.6f);
+        }
+
         protected override void OnLit(Part p, bool open) { if (open) AudioHub.I.Play(Sfx.WallPass, 0.8f, 0.6f); }
-        protected override void OnHalved() { foreach (MeshRenderer j in jackets) j.sharedMaterial = Skins.Of(Surface.Plate, new Color(0.34f, 0.09f, 0.07f), 1.7f, 0.9f); }
+
+        /// <summary>Half gone: every barrel glows at the hoops, and two shutters and a brake hang loose.</summary>
+        protected override void OnHalved()
+        {
+            Material hot = Skins.Of(Surface.Plate, new Color(0.34f, 0.09f, 0.05f), 2f, 0.9f, new Color(0.8f, 0.14f, 0.03f));
+            foreach (Gun g in guns)
+                foreach (MeshRenderer r in g.Slide.GetComponentsInChildren<MeshRenderer>()) if (r.sharedMaterial == bronze) r.sharedMaterial = hot;
+            for (int k = 0; k < 2; k++) { vanes[3 + k * 6].Limp = true; vanes[3 + k * 6].Droop = 64f; }
+            brakes[2].Limp = true; brakes[2].Droop = 26f;
+        }
 
         protected override void Pose(float dt)
         {
             bool dying = State == St.Dying, open = stuck.Open(Core) && !dying;
             Around.Fade(backlight, CurrentZ - Z);
             if (!dying) CoreOpen = !chamber.Alive && open;
-            at -= turning * dt;
-            float shudder = open ? 2.5f * Mathf.Sin(FightTime * 60f) : 0f;
-            wheel.localRotation = Quaternion.Euler(0f, 0f, at + shudder);
-            turbine.localRotation = Quaternion.Euler(0f, 0f, at * 2.2f + shudder * 1.6f);
-            breath = Mathf.Lerp(breath, open ? 1.6f : 0.95f + 0.12f * Mathf.Sin(at * 0.07f), 1f - Mathf.Exp(-dt * 8f));
-            for (int i = 0; i < shells.Length; i++) if (shells[i] != null) shells[i].localPosition = new Vector3(0f, (i - 2f) * R * 0.09f * breath + (i > 1 ? 1f : -1f) * (open ? 0.5f : 0f), 0f);
-            for (int i = 0; i < 12; i++)
+            drum.Tick(turnTo + (jammed ? 1.4f * Mathf.Sin(FightTime * 47f) * Mathf.PerlinNoise(FightTime * 3f, 1f) : 0f), 3.4f, 0.55f, dt);
+            wheel.localRotation = Quaternion.Euler(0f, 0f, drum.At);
+            tip = Mathf.MoveTowards(tip, 0f, dt * 1.6f);
+            spun += dt * (jammed ? 60f : 210f + 260f * breath);
+            turbine.localRotation = Quaternion.Euler(0f, 0f, -spun);
+            if (!dying) frame.Lean = new Vector3(-3f * breath + 2.5f * tip, 0f, 0f);
+            // The chamber fills through the sequence, strains while she is stuck, and sags when it is spent.
+            swell = Mathf.MoveTowards(swell, open ? 1f : jammed ? 0.8f : breath > 0f ? 0.6f : 0.15f, dt * (open ? 2.5f : 0.7f));
+            for (int k = 0; k < bands.Length; k++)
+                bands[k].localScale = Vector3.one * (1f + 0.05f * swell + (open ? 0.018f * Mathf.Sin(FightTime * 21f - k) : 0f)) + Vector3.forward * 0.12f * swell;
+            foreach (Skeleton.Hinge d in doors) d.Aim = open ? 96f : 5f * swell;
+            for (int k = 0; k < Vanes; k++) vanes[k].Aim = breath > 0f ? 68f : 8f + 12f * tip + 3f * Mathf.Sin(FightTime * 1.4f - k * 0.4f);
+            for (int i = 0; i < 4; i++) brakes[i].Aim = (i < 2 ? -1f : 1f) * (4f + 20f * tip + 12f * breath);
+            foreach (Gun g in guns)
             {
-                blown[i] = Mathf.MoveTowards(blown[i], 0f, dt * 2f);
-                if (State != St.Intro) Look.Fade(mouths[i], Air * (0.55f + 1.9f * blown[i]), Color.black, 0.999f);
-                if (!dying) barrels[i].localPosition = barrels[i].localRotation * new Vector3(-0.8f * blown[i], 0f, 0f);
+                g.Fired = Mathf.MoveTowards(g.Fired, 0f, dt * 2.4f);
+                if (g.Charge > 0f) g.Charge = Mathf.Min(1f, g.Charge + dt / Warned);
+                g.Kick.Tick(-0.35f * g.Charge * g.Charge, 2.6f, 0.75f, dt);
+                g.Slide.localPosition = new Vector3(0f, 0f, 1.6f + Mathf.Clamp(g.Kick.At, -1.2f, 0.15f));
+                if (State != St.Intro) Look.Fade(g.Glow, Color.Lerp(Air * (0.25f + 0.9f * g.Charge), Seam * 2f, g.Fired), Color.black, 0.999f);
             }
         }
 
-        /// <summary>The pressure goes out of it in one long falling note: barrel after barrel bursts away, the wheel grinds to a
-        /// stop, goes over backward and blows apart.</summary>
+        /// <summary>The pressure goes out of her in one long falling note: gun after gun is torn off the ring, it grinds to a stop, the
+        /// chamber drops away, and the hull goes down by the bow and folds behind it.</summary>
         protected override IEnumerator Die()
         {
-            turning = 110f;
+            jammed = false;
+            foreach (Gun g in guns) g.Charge = 0f;
             for (int k = 0; k < 12; k++)
             {
                 float spent = k / 11f;
-                turning = Mathf.Lerp(110f, 8f, spent);
+                turnTo -= Mathf.Lerp(40f, 6f, spent);
                 AudioHub.I.Play(Sfx.WallPass, 0.9f, Mathf.Lerp(1f, 0.3f, spent));
                 AudioHub.I.Play(Sfx.Boom, 0.7f, Mathf.Lerp(1.1f, 0.5f, spent));
-                StartCoroutine(Shed(k * 5 % 12));
-                if (k % 3 == 0) Vfx.I.Fireball(CentrePos + new Vector3(0f, -R * 0.75f, -1f), 1.2f, Seam);
+                Tear(guns[k * 5 % 12]);
+                if (k == 5) { Vfx.I.Fireball(tank.T.position, 2.4f, Seam); Bones.Shed(tank.T, new Vector3(0.6f, -2f, -1f), 3f); }
+                if (k % 3 == 2) { int v = k / 3; brakes[v].Limp = true; brakes[v].Droop = v < 2 ? -34f : 34f; }
                 Juice.I.Shake(0.2f);
                 yield return Wait(Mathf.Lerp(0.26f, 0.12f, spent));
             }
-            turning = 0f;
             AudioHub.I.Play(Sfx.WallPass, 1f, 0.22f);
             backlight.gameObject.SetActive(false);
-            for (float t = 0f; t < 1.1f; t += Time.deltaTime)
+            foreach (Skeleton.Hinge v in vanes) { v.Limp = true; v.Droop = 70f; }
+            for (float t = 0f, next = 0f; t < 1.3f; t += Time.deltaTime)
             {
-                transform.rotation = Quaternion.Euler(-62f * t * t, 0f, 6f * t);
-                BodyAngle = Beneath; BodyOut = 0.9f * t * t;
+                transform.rotation = Quaternion.Euler(24f * t * t, 0f, -9f * t);
+                BodyAngle = Beneath; BodyOut = 0.55f * t * t;
+                if (t >= next) { next += 0.25f; Vfx.I.Fireball(CentrePos + new Vector3(Random.Range(-3f, 3f), Random.Range(-0.5f, 2.5f), 2f), 1.5f, Seam); AudioHub.I.Play(Sfx.Boom, 0.6f, 0.6f); }
                 yield return null;
             }
-            Blast(6f);
+            Blast(6.5f);
         }
 
-        /// <summary>A barrel torn off its mounting, tumbling away and going up.</summary>
-        IEnumerator Shed(int i)
+        /// <summary>A gun torn off its mounting, tumbling away.</summary>
+        void Tear(Gun g)
         {
-            if (gone[i]) yield break;
-            gone[i] = true;
-            blown[i] = 1f;
-            Vector3 root = barrels[i].position + barrels[i].right * R * 0.7f;
-            Vfx.I.Fireball(root, 1.3f, i % 2 == 0 ? Seam : Air);
-            Vector3 v = barrels[i].right * 7f + new Vector3(0f, 1f, -2f);
-            float life = 0.55f + 0.25f * Forms.Hash(i, 3);
-            for (float t = 0f; t < life; t += Time.deltaTime)
-            {
-                v += Vector3.down * 8f * Time.deltaTime;
-                barrels[i].position += v * Time.deltaTime;
-                barrels[i].Rotate(0f, 0f, (i % 2 == 0 ? 40f : -40f) * Time.deltaTime);
-                yield return null;
-            }
-            Vector3 at = jackets[i].bounds.center;
-            Vfx.I.Fireball(at, 0.9f, Seam);
-            Breakup.I.Wreck(barrels[i], at, v * 0.5f, 1f, 1.5f, 0.4f, 8);
+            if (g.Gone) return;
+            g.Gone = true;
+            Vfx.I.Fireball(g.Mount.position, 1.3f, Seam);
+            Bones.Shed(g.Mount, g.Mount.forward * 5f + (g.Mount.position - CentrePos).normalized * 3f + Vector3.up);
         }
     }
 
-    /// <summary>The look of a barrel's blast: torn air, twisting as it comes, with broken rock carried in it. The kit's column
-    /// still does the work, and still shows its own thin thread of light for the warning.</summary>
-    sealed class AirBlast : MonoBehaviour
+    /// <summary>
+    /// One barrel's blast: a hard column of torn air from its muzzle to its place on the ring, twisting as it comes, with broken rock carried
+    /// in it. A thread of light and the mark on the ring say where it will be. It kills as far out as a wing tip could reach the rock in it,
+    /// so a ship that is clear of the column is clear of all that is drawn.
+    /// </summary>
+    public sealed class AirColumn : Standing
     {
-        static Mesh gust;
-        Transform tube, outer, inner;
-        MeshRenderer thread;
-        readonly Transform[] chips = new Transform[14];
+        const float Wide = 1.2f, Wing = 1.35f, Chip = 0.3f;       // half the column, half the ship, and the largest of the rock, metres
+        static Mesh gust, thin;
+        System.Func<Vector3> muzzle;
+        float angle;
+        Transform line, outer, inner, thread;
+        MeshRenderer mark;
+        readonly Transform[] chips = new Transform[16];
 
-        public static void Dress(Downpour column, Color color)
+        public static AirColumn Create(Transform parent, System.Func<Vector3> muzzle, float angle, float warn, float hold, Color color)
         {
-            var b = column.gameObject.AddComponent<AirBlast>();
-            foreach (MeshRenderer r in column.GetComponentsInChildren<MeshRenderer>())
-            {
-                if (r.name == "Tube") { b.tube = r.transform; b.thread = r; }
-                if (r.name == "Surge") r.enabled = false;
-            }
-            if (gust == null) gust = Gust();
-            b.outer = MeshKit.Child(b.tube, "Gust", gust, Look.Halo(color, 1.5f), Vector3.zero, Vector3.zero).transform;
-            b.inner = MeshKit.Child(b.tube, "Gust", gust, Look.Halo(Color.white, 1.3f), Vector3.zero, Vector3.zero).transform;
-            for (int i = 0; i < b.chips.Length; i++)
-                b.chips[i] = MeshKit.Child(b.tube, "Chip", MeshKit.Octa(0.09f, 0.14f, 0.07f), Skins.Of(Surface.Rock, new Color(0.3f, 0.26f, 0.36f), 1f, 0.1f), Vector3.zero, Vector3.zero).transform;
-            b.LateUpdate();
+            AirColumn c = New<AirColumn>(parent, "Air Column", warn, hold, true);
+            c.angle = Tunnel.Wrap(angle); c.muzzle = muzzle;
+            if (gust == null) { gust = Gust(); thin = MeshKit.Prism(8, 1f, 1f); }
+            c.line = Smith.Node(c.transform, "Line");
+            c.outer = MeshKit.Child(c.line, "Gust", gust, Look.Halo(color, 1.5f), Vector3.zero, Vector3.zero).transform;
+            c.inner = MeshKit.Child(c.line, "Gust", gust, Look.Halo(Color.white, 1.3f), Vector3.zero, Vector3.zero).transform;
+            c.thread = MeshKit.Child(c.line, "Thread", thin, Look.Glow(color, 1.5f), new Vector3(0f, 0f, 0.5f), Vector3.zero).transform;
+            Material rock = Skins.Of(Surface.Rock, new Color(0.3f, 0.26f, 0.36f), 1f, 0.1f);
+            for (int i = 0; i < c.chips.Length; i++) c.chips[i] = MeshKit.Child(c.transform, "Rock", MeshKit.Octa(0.13f, 0.2f, 0.1f), rock, Vector3.zero, Vector3.zero).transform;
+            c.mark = Mark(c.transform, angle, Wide / Tunnel.RingRadius);
+            c.Draw(0f);
+            return c;
         }
 
-        void LateUpdate()
+        protected override bool Covers(Vector2 p, float hull, float at)
+            => (p - new Vector2(Mathf.Cos(angle), Mathf.Sin(angle))).magnitude < (Wide + Wing - HullHalf) / Tunnel.RingRadius + hull;
+
+        // The gust meshes are every column's; only the mark is this one's own.
+        protected override void OnDestroy() => MeshKit.ReleaseOwned(mark.gameObject);
+
+        protected override void Draw(float dt)
         {
-            bool blowing = tube.localScale.x > 0.25f;
-            thread.enabled = false;      // the rock it carries is what is solid in it
-            outer.gameObject.SetActive(blowing);
-            inner.gameObject.SetActive(blowing);
-            outer.localRotation = Quaternion.Euler(0f, 0f, Time.time * 420f);
-            inner.localRotation = Quaternion.Euler(0f, 0f, Time.time * 700f + 90f);
-            inner.localScale = new Vector3(0.6f, 0.6f, 1f);
-            float along = tube.lossyScale.z, wide = Mathf.Max(0.01f, tube.lossyScale.x);
+            Vector3 from = muzzle(), way = Tunnel.Ring(angle) + new Vector3(0f, 0f, -1f) - from;
+            line.localPosition = from;
+            line.localRotation = Quaternion.LookRotation(way);
+            line.localScale = new Vector3(1f, 1f, way.magnitude);
+            bool warning = Age < WarnTime;
+            thread.gameObject.SetActive(warning);
+            mark.enabled = warning && Blink;
+            float seen = 0.02f + 0.07f * Warned01 * Warned01;
+            thread.localScale = new Vector3(seen, seen, 1f);
+            float w = warning ? 0f : Live ? Mathf.Lerp(0.4f, 1f, (Age - WarnTime) / 0.06f) : 1f - Left01;
+            outer.gameObject.SetActive(w > 0f);
+            inner.gameObject.SetActive(w > 0f);
+            outer.localRotation = Quaternion.Euler(0f, 0f, Age * 420f);
+            inner.localRotation = Quaternion.Euler(0f, 0f, Age * 700f + 90f);
+            outer.localScale = new Vector3(Wide * w, Wide * w, 1f);
+            inner.localScale = new Vector3(Wide * 0.6f * w, Wide * 0.6f * w, 1f);
             for (int i = 0; i < chips.Length; i++)
             {
-                chips[i].gameObject.SetActive(blowing);
-                float k = Mathf.Repeat(Time.time * (1.5f + Forms.Hash(i, 3)) + Forms.Hash(i, 1), 1f), a = i * 2.4f + Time.time * 9f, r = Mathf.Lerp(0.2f, 0.72f, k) * (0.4f + 0.6f * Forms.Hash(i, 2));
-                chips[i].localPosition = new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, k);
-                chips[i].localScale = new Vector3(1f / wide, 1f / wide, 1f / Mathf.Max(0.01f, along)) * (1f + 1.1f * Forms.Hash(i, 4));
+                chips[i].gameObject.SetActive(Live);
+                if (!Live) continue;
+                float k = Mathf.Repeat(Age * (1.5f + Forms.Hash(i, 3)) + Forms.Hash(i, 1), 1f), a = i * 2.4f + Age * 9f, r = (Wide - Chip) * Mathf.Lerp(0.35f, 1f, k) * Mathf.Sqrt(Forms.Hash(i, 2));
+                chips[i].localPosition = from + way * k + line.localRotation * new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, 0f);
+                chips[i].localRotation = Quaternion.Euler(Age * 300f + i * 40f, Age * 220f, i * 70f);
+                chips[i].localScale = Vector3.one * (0.8f + 0.7f * Forms.Hash(i, 4));
             }
         }
 
@@ -1135,132 +1610,258 @@ namespace StarGyre
     }
 
     /// <summary>
-    /// Stage 40: a vast creature like a bell of glowing mist, ribbed and clawed inside, with one great eye and long trailing
-    /// threads. It tells you which way to go in Holt's voice. While its eye is gold it means it, and the gold can be broken;
-    /// when the eye flickers blue it is lying, so go the other way.
+    /// Stage 40: a deep survey ship, long lost, that has been listening since you left. She lies broadside to you under an armoured listening
+    /// dome of hoops and hinged panes, four heavy cable booms with jointed grabs slung from her keel, and her core in a bay on her flank
+    /// behind upright shutters. She tells you which way to go in Holt's voice, and swings her two leading booms that way. When she means it
+    /// the shutters stand open on gold, and the gold can be broken; when the lamps along the hoops flicker blue she is lying, so go the
+    /// other way.
     /// </summary>
     public sealed class Mimic : KitBoss
     {
-        static readonly Color Mist = new Color(0.5f, 0.42f, 0.95f), Pale = new Color(0.75f, 0.68f, 1f), Flesh = new Color(0.2f, 0.15f, 0.29f), Bone = new Color(0.44f, 0.38f, 0.5f), Gold = new Color(1f, 0.66f, 0.12f), Blue = new Color(0.08f, 0.3f, 1f);
-        const int Threads = 9, Links = 6;
-        const float Left = Mathf.PI, Right = 0f, Up = Mathf.PI * 0.5f, Down = -Mathf.PI * 0.5f;
-        readonly Transform[] threads = new Transform[Threads * Links], hands = new Transform[3], lids = new Transform[2];
-        readonly List<Transform> ribs = new List<Transform>();
-        readonly List<MeshRenderer> skins = new List<MeshRenderer>();
-        Transform bell, lie, pupil, backlight;
-        Timed eye;
-        bool lying, telling;
-        float said, point, wide = 0.4f, dark = 1f, heave = 1f;
-        int told;
+        static readonly Color Pale = new Color(0.75f, 0.72f, 1f), Gold = new Color(1f, 0.62f, 0.1f), Blue = new Color(0.08f, 0.3f, 1f), Drive = new Color(0.45f, 0.5f, 1f);
+        const int Hoops = 6, Across = 7, Booms = 4, Links = 9, Louvres = 7;
+        const float Left = Mathf.PI, Right = 0f, Up = Mathf.PI * 0.5f, Down = -Mathf.PI * 0.5f, Cable = 0.92f, Size = 1.2f;
 
-        protected override Surface Made => Surface.Hide;
-        protected override float Uptime => 0.24f;
+        /// <summary>A plate of the dome, hinged on the hoop ahead of it.</summary>
+        sealed class Pane { public Skeleton.Hinge Lift; public int Bay, Row; public bool Gone; }
+
+        readonly List<Pane> panes = new List<Pane>();
+        readonly MeshRenderer[] lamps = new MeshRenderer[Hoops];
+        readonly Transform[] hoops = new Transform[Hoops], drives = new Transform[2];
+        readonly Skeleton.Chain[] booms = new Skeleton.Chain[Booms];
+        readonly Skeleton.Hinge[] shutters = new Skeleton.Hinge[Louvres], claws = new Skeleton.Hinge[Booms * 3];
+        readonly Skeleton.Turret[] dishes = new Skeleton.Turret[2];
+        Skeleton.Float frame;
+        Transform ship, bay, backlight;
+        Material pale, steel, dark, brass, calm, truth, lieLight, unlit;
+        Timed bared;
+        bool lying, telling;
+        float said, point, spoke, surge;
+        int told, lit = -1;
+
+        protected override float Uptime => 0.33f;
         protected override bool HullTurns => false;
+
+        // ---------------------------------------------------------------- the ship
 
         protected override void Build()
         {
             Body.Radius = R * 0.7f;
-            bell = NewNode("Bell");
-            backlight = Around.Backlight(bell, Mist, 0.55f, R * 3.8f);
-            // Skins of mist one inside another: crown, shoulder, waist and a flaring skirt.
-            for (int k = 0; k < 3; k++)
+            pale = Smith.Plate(new Color(0.4f, 0.41f, 0.47f), 3f);
+            steel = Smith.Plate(new Color(0.24f, 0.255f, 0.34f), 2.6f);
+            dark = Smith.Plate(new Color(0.115f, 0.115f, 0.16f), 2.2f);
+            brass = Smith.Plate(new Color(0.36f, 0.27f, 0.15f), 1.8f);
+            calm = Look.Glow(Pale, 0.8f); truth = Look.Glow(Gold, 1.6f); lieLight = Look.Glow(Blue, 2.6f); unlit = Look.Lit(new Color(0.03f, 0.03f, 0.045f));
+            backlight = Around.Backlight(Hull, new Color(0.5f, 0.45f, 0.95f), 0.5f, R * 4f);
+            ship = Smith.Node(Hull, "Survey Ship", new Vector3(0f, 0.7f, 1f));
+            // Her nose is this node's +z: she lies across you, bow to the left and a little nearer, her deck tipped to show the dome.
+            Vector3 nose = new Vector3(-0.8f, -0.09f, -0.6f).normalized;
+            ship.localRotation = Quaternion.LookRotation(nose, new Vector3(0f, 1f, -0.22f));
+            ship.localScale = Vector3.one * Size;
+            BuildHull();
+            BuildDome();
+            BuildBay();
+            for (int i = 0; i < Booms; i++) BuildBoom(i);
+            for (int i = 0; i < 2; i++) BuildDish(i);
+            frame = Bones.Hang(ship, 0.45f, 0.7f);
+            frame.Breath = 0.16f; frame.Roll = 0.9f;
+            Guard(bared = new Timed(3f), Core);
+        }
+
+        void BuildHull()
+        {
+            Transform h = Smith.Node(ship, "Hull");
+            if (!Smith.Ship(h, "VoidWhale", 7, Livery.Grey, 18f, 1.6f, 1.7f))
             {
-                float s = R * (1f - 0.15f * k);
-                var line = new[] { V(0.02f, 0.93f), V(0.3f, 0.88f), V(0.53f, 0.74f), V(0.67f, 0.54f), V(0.74f, 0.3f), V(0.77f, 0.04f), V(0.82f, -0.2f), V(0.93f, -0.42f), V(1.02f, -0.6f), V(0.95f, -0.72f), V(0.84f, -0.66f) };
-                for (int i = 0; i < line.Length; i++) line[i] *= s;
-                skins.Add(MeshKit.Child(bell, "Mist", Smith.Membrane(line, 44, 0.5f, 11 - 2 * k, 0.05f), Look.Halo(Color.Lerp(Mist, Pale, k * 0.4f), 1.5f - 0.3f * k), new Vector3(0f, 0f, 0.3f), Vector3.zero).GetComponent<MeshRenderer>());
+                Smith.Of("VoidWhale_Main_Body", steel).Fill(4.6f, 2.6f, 13f).Put(h);
+                Smith.Of("VoidWhale_Main_End", pale).Fill(4.2f, 2.4f, 4f).Put(h, new Vector3(0f, 0f, 7.4f));
+                Smith.Of("VoidWhale_Parts_Bridge", dark).Fill(3f, 1.3f, 2.4f).Put(h, new Vector3(0f, 1.8f, 5f));
+                Kitbash.Join(h);
             }
-            BuildInside();
-            BuildEye();
-            var bead = Look.Glow(Pale, 1.1f);
-            Material strand = Smith.Hide(Flesh * 1.7f, 1.4f);
-            for (int k = 0; k < Links; k++)
+            // The keel the booms hang from, and two drives strapped to her quarters to carry it all.
+            Transform k = Smith.Node(ship, "Keel");
+            Smith.Bit(k, "Beam", Foundry.Hull("mimic keel beam", Smith.Rib(-6f, 0.6f, 0.4f, 0.12f), Smith.Rib(-5.2f, 1.3f, 0.9f, 0.28f), Smith.Rib(5.4f, 1.3f, 0.9f, 0.28f), Smith.Rib(6.6f, 0.6f, 0.4f, 0.12f)), dark, new Vector3(0f, -1.55f, 0f));
+            for (int i = 0; i < 7; i++) Smith.Of("StriderOx_Support", i % 2 == 0 ? steel : brass).Fill(2.2f, 0.7f, 0.8f).Put(k, new Vector3(0f, -1.3f, -4.8f + 1.6f * i));
+            for (int s = -1; s <= 1; s += 2)
             {
-                float ra = 0.3f * (1f - k / (float)Links) + 0.03f, rb = k == Links - 1 ? 0f : 0.3f * (1f - (k + 1f) / Links) + 0.03f, half = R * (k == Links - 1 ? 0.2f : 0.125f);
-                var s = new Sculpt();
-                s.Tube(new[] { new Vector3(0f, half, 0f), new Vector3(0f, 0f, 0f), new Vector3(0f, -half, 0f) }, new[] { ra, (ra + rb) * 0.42f, rb }, 6);       // waisted at each joint
-                for (int e = -1; e <= 1; e += 2) s.Thorn(new Vector3(e * ra * 0.6f, half * 0.6f, 0f), new Vector3(e * (0.5f - 0.06f * k), -0.12f, 0f), new Vector3(-e * 0.05f, -0.3f, 0f), 0.1f - 0.01f * k);
-                Mesh link = s.Done("thread");
-                for (int i = 0; i < Threads; i++)
+                Smith.Of("GalacticLeopard_Parts_Thruster", steel).Fill(1.9f, 1.9f, 4.6f).Put(k, new Vector3(s * 3.3f, 0.5f, -6.4f));
+                Smith.Of("GalacticLeopard_Parts_Fender", pale).Fill(1.5f, 0.9f, 3.4f).Mirror(s < 0).Put(k, new Vector3(s * 3.4f, 1.35f, -6f));
+                Smith.Of("VoidWhale_Parts_Arm", dark).Fill(0.8f, 0.7f, 3.2f).Put(k, new Vector3(s * 2.1f, 0.2f, -5f), new Vector3(0f, s * 58f, 0f));
+                for (int e = 0; e < 3; e++) Smith.Bit(k, "Conduit", Foundry.Rod("mimic conduit" + s + e, 7, 0.13f, 0.13f, new Vector3(s * (0.7f + 0.25f * e), -1.3f, 5f - e), new Vector3(s * (1.5f + 0.25f * e), -1f, 3f - e), new Vector3(s * (1.5f + 0.25f * e), -1f, -3f - e * 0.5f), new Vector3(s * 0.8f, -1.3f, -5f)), e == 1 ? brass : dark);
+            }
+            Kitbash.Join(k);
+            for (int i = 0; i < 2; i++) drives[i] = Exhaust.Make(ship, 0.62f, 4.2f, Drive, new Vector3((i * 2 - 1) * 3.3f, 0.5f, -8.7f), Quaternion.identity);
+        }
+
+        /// <summary>A place on the dome, over her from side to side; round is 0 at her right gunwale and PI at her left.</summary>
+        static Vector3 On(float round, float z, float grow = 0f)
+        {
+            float u = (z - 0.2f) / 7.4f, big = Mathf.Sqrt(Mathf.Max(0.08f, 1f - u * u));
+            return new Vector3(Mathf.Cos(round) * (4.1f * big + grow), 0.2f + Mathf.Sin(round) * (4.3f * big + grow), z);
+        }
+        static float HoopAt(int h) => 5.6f - 2.15f * h;
+        static float RowAt(float row) => Mathf.Lerp(0.1f, Mathf.PI - 0.1f, row / Across);
+
+        /// <summary>The listening dome: six hoops standing on her gunwales, a strip of lamps along each, and between them plates that lift
+        /// on hinges, a bay after a bay. Some are long gone, and she can be seen through the gaps.</summary>
+        void BuildDome()
+        {
+            for (int h = 0; h < Hoops; h++)
+            {
+                float z = HoopAt(h);
+                Transform t = hoops[h] = Smith.Node(ship, "Hoop");
+                var path = new Vector3[13]; var strip = new Vector3[13];
+                for (int k = 0; k < 13; k++) { float a = k * Mathf.PI / 12f; path[k] = On(a, z); strip[k] = On(a, z + 0.02f, 0.27f); }
+                Smith.Bit(t, "Bow", Foundry.Rod("mimic hoop" + h, 8, 0.24f, 0.24f, path), pale);
+                for (int k = 0; k <= Across; k++)
                 {
-                    Transform t = threads[i * Links + k] = Smith.Node(bell, "Thread");
-                    MeshKit.Child(t, "Link", link, strand, Vector3.zero, Vector3.zero);
-                    MeshKit.Child(t, "Light", MeshKit.Octa(0.1f, 0.24f, 0.1f), bead, new Vector3(0f, half * 0.5f, -ra * 0.85f), Vector3.zero);
+                    Vector3 at = On(RowAt(k), z), outward = (On(RowAt(k), z, 1f) - at).normalized;
+                    Smith.Of("StriderOx_Cover", k % 2 == 0 ? brass : dark).Fill(0.62f, 0.4f, 0.9f).Put(t, at + outward * 0.14f, Quaternion.LookRotation(Vector3.forward, outward).eulerAngles);
                 }
+                for (int s = -1; s <= 1; s += 2) Smith.Of("CraizanStar_TurretBase", steel).Fill(0.95f, 1f, 1.2f).Put(t, On(s > 0 ? 0f : Mathf.PI, z) + new Vector3(0f, -0.25f, 0f));
+                Transform lamp = Smith.Bit(t, "Lamps", Foundry.Rod("mimic lamps" + h, 5, 0.07f, 0.07f, strip), calm);
+                lamps[h] = lamp.GetComponent<MeshRenderer>();
+                Kitbash.Join(t, lamp);
             }
-            // Three barbs that lean out the way it says.
-            var barb = new Sculpt();
-            for (int s = -1; s <= 1; s += 2) barb.Tube(new[] { new Vector3(0.6f, 0f, 0f), new Vector3(-0.1f, 0.42f * s, 0f), new Vector3(-1f, 1.05f * s, 0f) }, new[] { 0.03f, 0.2f, 0f }, 4);
-            Mesh barbM = barb.Done("beckon");
-            for (int i = 0; i < 3; i++) { hands[i] = NewNode("Beckon"); MeshKit.Child(hands[i], "Barb", barbM, Look.Glow(Pale, 1.8f), Vector3.zero, Vector3.zero); }
-            Guard(eye = new Timed(3f), Core);
+            for (int b = 0; b < Hoops - 1; b++)
+                for (int r = 0; r < Across; r++)
+                {
+                    if ((b * 5 + r * 3) % 9 == 4 || r >= Across - 2 && b < 2) continue;        // lost: her own side shows through
+                    int bay0 = b, row = r;
+                    float z0 = HoopAt(b) - 0.22f, z1 = HoopAt(b + 1) + 0.3f, mid = RowAt(r + 0.5f);
+                    Vector3 hinge = On(mid, z0, 0.12f), outward = (On(mid, z0, 1f) - On(mid, z0)).normalized;
+                    Transform p = Smith.Node(ship, "Pane", hinge);
+                    p.localRotation = Quaternion.LookRotation(Vector3.back, outward);       // hung from its forward edge, its back outward
+                    Quaternion inv = Quaternion.Inverse(p.localRotation);
+                    Vector3 At(float u, float v) => inv * (On(RowAt(row + 0.07f + 0.86f * v), Mathf.Lerp(z0, z1, u), 0.12f) - hinge);
+                    Smith.Bit(p, "Plate", Slab($"mimic pane{b} {r}", 3, 3, At, 0.1f), (b + r) % 3 == 0 ? pale : steel);
+                    // Ribbed and framed, as a radome's plates are.
+                    Vector3 lift = Vector3.up * 0.09f;
+                    Smith.Bit(p, "Frame", Foundry.Merge($"mimic pane frame{b} {r}",
+                        (Foundry.Rod($"mimic pf a{bay0}{r}", 4, 0.07f, 0.07f, At(0.04f, 0.03f) + lift, At(0.96f, 0.03f) + lift), Matrix4x4.identity),
+                        (Foundry.Rod($"mimic pf b{bay0}{r}", 4, 0.07f, 0.07f, At(0.04f, 0.97f) + lift, At(0.96f, 0.97f) + lift), Matrix4x4.identity),
+                        (Foundry.Rod($"mimic pf c{bay0}{r}", 4, 0.06f, 0.06f, At(0.05f, 0.05f) + lift, At(0.95f, 0.95f) + lift), Matrix4x4.identity),
+                        (Foundry.Rod($"mimic pf d{bay0}{r}", 4, 0.09f, 0.09f, At(0.97f, 0.03f) + lift, At(0.97f, 0.97f) + lift), Matrix4x4.identity)), dark);
+                    Kitbash.Join(p);
+                    panes.Add(new Pane { Bay = b, Row = r, Lift = Bones.Bend(p, Vector3.left, -3f, 75f, 1.7f, 0.65f) });
+                }
         }
 
-        static Vector2 V(float x, float y) => new Vector2(x, y);
-
-        void BuildInside()
+        /// <summary>A bent plate with a thickness, outward along +y.</summary>
+        static Mesh Slab(string key, int nu, int nv, System.Func<float, float, Vector3> at, float thick) => MeshKit.Keep("slab " + key, () =>
         {
-            // Eight ribs from the crown, out along the skin and down past the skirt to hooks; the mass they hold behind the eye.
-            Material bone = Smith.Hide(Bone, 1.8f), flesh = Smith.Hide(Flesh, 2.4f);
-            for (int k = 0; k < 8; k++)
+            var k = new MeshKit();
+            Vector3 d = Vector3.up * thick;
+            Vector3 P(int i, int j) => at(i / (float)nu, j / (float)nv);
+            for (int i = 0; i < nu; i++)
+                for (int j = 0; j < nv; j++)
+                {
+                    k.Quad(P(i, j) + d, P(i + 1, j) + d, P(i + 1, j + 1) + d, P(i, j + 1) + d, Vector3.up);
+                    k.Quad(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), Vector3.down);
+                }
+            for (int i = 0; i < nu; i++) { k.Quad(P(i, 0), P(i + 1, 0), P(i + 1, 0) + d, P(i, 0) + d, P(i, 0) - P(i, 1)); k.Quad(P(i, nv), P(i + 1, nv), P(i + 1, nv) + d, P(i, nv) + d, P(i, nv) - P(i, nv - 1)); }
+            for (int j = 0; j < nv; j++) { k.Quad(P(0, j), P(0, j + 1), P(0, j + 1) + d, P(0, j) + d, P(0, j) - P(1, j)); k.Quad(P(nu, j), P(nu, j + 1), P(nu, j + 1) + d, P(nu, j) + d, P(nu, j) - P(nu - 1, j)); }
+            return k.Build("slab");
+        });
+
+        /// <summary>The core bay, a long armoured housing on the flank she shows you: three upright cells behind seven steel louvres.</summary>
+        void BuildBay()
+        {
+            bay = Smith.Node(ship, "Core Bay");
+            bay.localRotation = Quaternion.Inverse(ship.localRotation) * Quaternion.Euler(6f, 14f, 0f);      // squared up to you, near enough
+            bay.localPosition = Quaternion.Inverse(ship.localRotation) * new Vector3(0.4f, -2.1f, -4.5f);
+            Transform t = Smith.Node(bay, "Housing");
+            Smith.Bit(t, "Back", Foundry.Hull("mimic bay back", Smith.Rib(0.55f, 5.4f, 2f, 0.5f), Smith.Rib(1.2f, 5.8f, 2.4f, 0.6f), Smith.Rib(3f, 4.4f, 1.8f, 0.5f)), steel);
+            for (int s = -1; s <= 1; s += 2)
             {
-                float x = (k - 3.5f) / 3.5f, out1 = Mathf.Sin(x * 1.35f) / Mathf.Sin(1.35f), z = -R * 0.4f * Mathf.Cos(x * 1.45f);
-                if (k == 3 || k == 4) z = R * 0.3f;          // the middle two go down its back, clear of the eye
-                var rib = new Sculpt();
-                rib.Tube(new[] { new Vector3(out1 * R * 0.1f, R * 0.88f, z * 0.3f), new Vector3(out1 * R * 0.42f, R * 0.72f, z * 0.7f), new Vector3(out1 * R * 0.68f, R * 0.3f, z * 0.95f), new Vector3(out1 * R * 0.76f, -R * 0.16f, z), new Vector3(out1 * R * 0.95f, -R * 0.55f, z * 1.1f), new Vector3(out1 * R * 1.0f, -R * 0.82f, z * 1.05f), new Vector3(out1 * R * 0.86f, -R * 1.04f, z * 0.9f) },
-                    new[] { 0.1f, 0.2f, 0.24f, 0.24f, 0.3f, 0.2f, 0f }, 6);
-                for (int i = 0; i < 3; i++) rib.Thorn(new Vector3(out1 * R * (0.72f + 0.03f * i), R * (0.2f - 0.22f * i), z), new Vector3(Mathf.Sign(x) * R * 0.09f, -R * 0.03f, -0.2f), new Vector3(0f, -R * 0.07f, 0f), 0.14f);
-                ribs.Add(Forms.Put(bell, "Rib", rib, bone));
+                Smith.Bit(t, "Sill", Foundry.Hull("mimic bay sill", Smith.Rib(-0.55f, 5f, 0.34f, 0.12f), Smith.Rib(-0.2f, 5.9f, 0.62f, 0.2f), Smith.Rib(0.9f, 5.7f, 0.6f, 0.2f)), pale, new Vector3(0f, s * 1.18f, 0f));
+                Smith.Bit(t, "Jamb", Foundry.Hull("mimic bay jamb", Smith.Rib(-0.45f, 0.5f, 1.9f, 0.16f), Smith.Rib(0f, 0.85f, 2.4f, 0.26f), Smith.Rib(1f, 0.8f, 2.3f, 0.24f)), dark, new Vector3(s * 2.75f, 0f, 0f));
+                Smith.Of("SpaceExcalibur_Armor_01", steel).Fill(0.5f, 1.8f, 2.6f).Mirror(s < 0).Put(t, new Vector3(s * 3.15f, 0f, 1.2f), new Vector3(0f, 180f, 0f));
+                for (int k = 0; k < 6; k++) Smith.Bit(t, "Bolt", MeshKit.Ico(0.09f, 0), brass, new Vector3((k - 2.5f) * 0.95f, s * 1.18f, -0.5f));
             }
-            var mass = new Sculpt();
-            mass.Lump(new Vector3(0f, R * 0.06f, 0.4f), new Vector3(R * 0.42f, R * 0.44f, R * 0.22f), Quaternion.identity, 0.09f, 12, 8);
-            for (int k = 0; k < 9; k++) { float a = 0.5f + k * 0.62f; mass.Lump(new Vector3(Mathf.Cos(a) * R * 0.32f, R * 0.08f + Mathf.Sin(a) * R * 0.33f, -0.1f), new Vector3(R * 0.13f, R * 0.12f, R * 0.12f), Quaternion.identity, 0.12f, 7, 5); }
-            for (int k = 0; k < 5; k++) mass.Tube(new[] { new Vector3((k - 2) * R * 0.12f, -R * 0.3f, 0f), new Vector3((k - 2) * R * 0.16f, -R * 0.52f, -0.2f), new Vector3((k - 2) * R * 0.13f, -R * 0.78f, 0f) }, new[] { 0.42f, 0.26f, 0f }, 6);
-            ribs.Add(Forms.Put(bell, "Mass", mass, flesh));
+            Smith.Bit(t, "Well", MeshKit.Box(new Vector3(5f, 1.8f, 0.1f)), unlit, new Vector3(0f, 0f, 0.58f));
+            Kitbash.Join(t);
+            Heart("Core", 100, Gold, 0.3f, -2f);
+            Ride(Core, Smith.Node(bay, "Core Seat", new Vector3(0f, 0f, 0.2f)));
+            for (int c = -1; c <= 1; c++)
+            {
+                Lamp(Core.T, Foundry.Rod("mimic cell", 10, 0.44f * Size, 0.44f * Size, new Vector3(0f, -0.72f * Size, 0f), new Vector3(0f, 0.72f * Size, 0f)), new Vector3(c * 1.55f * Size, 0f, 0f));
+                for (int e = -1; e <= 1; e++) Smith.Bit(bay, "Cage", Foundry.Rod("mimic cage", 6, 0.07f, 0.07f, new Vector3(-0.5f, 0f, 0.1f), new Vector3(0f, 0f, -0.36f), new Vector3(0.5f, 0f, 0.1f)), brass, new Vector3(c * 1.55f, e * 0.42f, 0.1f));
+            }
+            for (int i = 0; i < Louvres; i++)
+            {
+                Transform l = Smith.Node(bay, "Louvre", new Vector3((i - (Louvres - 1) * 0.5f) * 0.71f, 0f, -0.46f));
+                Smith.Bit(l, "Blade", Foundry.Hull("mimic louvre", Smith.Rib(-0.09f, 0.6f, 1.62f, 0.08f), Smith.Rib(0.02f, 0.76f, 1.74f, 0.1f), Smith.Rib(0.09f, 0.6f, 1.62f, 0.08f)), i % 2 == 0 ? pale : steel);
+                Smith.Bit(l, "Spine", Foundry.Rod("mimic louvre spine", 6, 0.08f, 0.08f, new Vector3(0f, -0.86f, 0f), new Vector3(0f, 0.86f, 0f)), dark);
+                Kitbash.Join(l);
+                shutters[i] = Bones.Bend(l, Vector3.up, -4f, 88f, 2.4f, 0.7f);
+            }
         }
 
-        void BuildEye()
+        /// <summary>A cable boom from a turntable on her keel: nine lengths of armoured cable, collared at each joint, and a three-fingered
+        /// grab. The first two are the heaviest, and are what she points with.</summary>
+        void BuildBoom(int i)
         {
-            Heart("Eye", 100, Gold, R * 0.24f, -2.1f);
-            Core.T.localScale = new Vector3(1.2f, 1f, 0.5f);
-            Transform socket = Smith.Node(bell, "Socket");
-            Sculpt rim = new Sculpt(), teeth = new Sculpt();
-            const int n = 14;
-            for (int k = 0; k < n; k++)
+            bool lead = i < 2;
+            float z = lead ? 4.4f - 8.4f * i : 1.8f - 3.4f * (i - 2), big = lead ? 1f : 0.74f;
+            Transform root = Smith.Node(ship, "Boom", new Vector3(0f, -1.95f, z));
+            root.rotation = Quaternion.LookRotation(new Vector3(0.28f, -1f, -0.25f), Vector3.back);
+            Smith.Of("VoidWhale_Parts_TurretLink", brass).Fill(1.7f * big, 0.8f, 1.7f * big).Put(root, Vector3.zero, new Vector3(90f, 0f, 0f));
+            var l = new Transform[Links];
+            for (int k = 0; k < Links; k++) l[k] = Smith.Node(k == 0 ? root : l[k - 1], "Length", k == 0 ? Vector3.zero : new Vector3(0f, 0f, Cable * big));
+            for (int k = Links - 1; k >= 0; k--)
             {
-                Vector3 On(float a, float r, float z) => new Vector3(Mathf.Cos(a) * R * r * 1.2f, Mathf.Sin(a) * R * r, z);
-                float a0 = k * Tunnel.TwoPi / n, a1 = (k + 1.1f) * Tunnel.TwoPi / n;
-                rim.Wedge(On(a0, 0.31f, -1.8f), On(a1, 0.31f, -1.8f), R * 0.06f, R * 0.055f, 0.7f, 0.62f);
-                teeth.Thorn(On(a0, 0.29f, -2.5f), On(a0 + 0.12f, 0.33f, -2.7f) - On(a0, 0.29f, -2.5f) + Around.At(a0, R * 0.1f), Around.At(a0 + 1.3f, R * 0.06f, -0.2f), 0.2f);        // lashes of bone, raked round
+                float w = (0.86f - 0.045f * k) * big, len = Cable * big;
+                Smith.Bit(l[k], "Cable", Foundry.Rod("mimic cable" + k + big, 8, w * 0.27f, w * 0.26f, new Vector3(0f, 0f, -0.1f), new Vector3(0f, 0f, len + 0.1f)), dark);
+                Smith.Of("VoidWhale_Parts_Cylinder", k % 2 == 0 ? steel : pale).Fill(w * 0.86f, len * 0.62f, w * 0.86f).Put(l[k], new Vector3(0f, 0f, len * 0.5f), new Vector3(90f, 0f, 0f));
+                Smith.Bit(l[k], "Collar", Foundry.Lathe("mimic collar" + k + big, 10, new Vector2(-0.12f, w * 0.34f), new Vector2(-0.07f, w * 0.52f), new Vector2(0.07f, w * 0.52f), new Vector2(0.12f, w * 0.34f)), brass);
+                for (int s = -1; s <= 1; s += 2) Smith.Bit(l[k], "Hose", Foundry.Rod("mimic boom hose" + s + k + big, 5, 0.06f, 0.06f, new Vector3(s * w * 0.42f, 0f, 0f), new Vector3(s * w * 0.62f, 0f, len * 0.5f), new Vector3(s * w * 0.4f, 0f, len)), dark);
+                if (k < Links - 1) { Kitbash.Join(l[k], l[k + 1]); continue; }
+                // The grab: a wrist block and three fingers of two bones, padded inside.
+                Transform grab = Smith.Node(l[k], "Grab", new Vector3(0f, 0f, len));
+                grab.localScale = Vector3.one * big;
+                Transform palm = Smith.Node(grab, "Palm");
+                Smith.Bit(palm, "Block", Foundry.Hull("mimic palm", Smith.Rib(-0.3f, 0.6f, 0.6f, 0.18f), Smith.Rib(0.05f, 1.15f, 1.15f, 0.36f), Smith.Rib(0.45f, 0.95f, 0.95f, 0.3f)), steel);
+                Kitbash.Join(palm);
+                for (int f = 0; f < 3; f++)
+                {
+                    Transform hub = Smith.Node(grab, "Knuckle");
+                    hub.localRotation = Quaternion.Euler(0f, 0f, 90f + 120f * f);
+                    Transform c = Smith.Node(hub, "Finger", new Vector3(0.42f, 0f, 0.35f));
+                    Smith.Of("StriderOx_Arm", pale).Fill(0.36f, 0.4f, 1.1f).Put(c, new Vector3(0.24f, 0f, 0.42f), new Vector3(0f, 28f, 90f));
+                    Smith.Bit(c, "Tip", Foundry.Hull("mimic finger", Smith.Rib(0f, 0.34f, 0.44f, 0.1f), Smith.Rib(0.6f, 0.26f, 0.36f, 0.08f), Smith.Rib(1.2f, 0.08f, 0.14f, 0.02f)), dark, new Vector3(0.5f, 0f, 0.85f), new Vector3(0f, -24f, 0f));
+                    Kitbash.Join(c);
+                    claws[i * 3 + f] = Bones.Bend(c, Vector3.up, -22f, 46f, 2.2f, 0.65f);
+                }
+                Kitbash.Join(l[k], grab);
             }
-            Forms.Put(socket, "Rim", rim, Smith.Hide(Flesh * 1.5f, 1.6f));
-            Forms.Put(socket, "Lashes", teeth, Smith.Hide(Bone * 1.15f, 1.4f));
-            for (int s = 0; s < 2; s++)
-            {
-                var lid = new Sculpt();
-                lid.Lump(Vector3.zero, new Vector3(R * 0.36f, R * 0.17f, 0.95f), Quaternion.identity, 0.03f, 12, 6);
-                lids[s] = Forms.Put(socket, "Lid", lid, Smith.Hide(Flesh * 1.25f, 1.6f));
-            }
-            pupil = MeshKit.Child(socket, "Pupil", MeshKit.Octa(R * 0.035f, R * 0.19f, 0.2f), Look.Lit(new Color(0.01f, 0.01f, 0.02f)), new Vector3(0f, 0f, -3.05f), Vector3.zero).transform;
-            // The iris: dark strands in toward the pupil, over gold and blue alike.
-            var iris = new Sculpt();
-            for (int k = 0; k < 26; k++)
-            {
-                float a = k * Tunnel.TwoPi / 26f, r = 0.09f + 0.05f * Forms.Hash(k, 6);
-                iris.Tube(new[] { new Vector3(Mathf.Cos(a) * R * 0.27f, Mathf.Sin(a) * R * 0.225f, -2.92f), new Vector3(Mathf.Cos(a + 0.05f) * R * r * 1.2f, Mathf.Sin(a + 0.05f) * R * r, -3.06f) }, new[] { 0.085f, 0f }, 4);
-            }
-            iris.Tube(new[] { new Vector3(0f, R * 0.2f, -3f), new Vector3(0f, 0f, -3f), new Vector3(0f, -R * 0.2f, -3f) }, new[] { 0f, 0.42f, 0f }, 8, 0.2f);
-            Forms.Put(socket, "Iris", iris, Look.Lit(new Color(0.1f, 0.05f, 0.03f)));
-            lie = MeshKit.Child(socket, "Lie", MeshKit.Prism(18, R * 0.245f, 0.12f), Look.Glow(Blue, 2.4f), new Vector3(0f, 0f, -2.95f), Vector3.zero).transform;
-            lie.localScale = new Vector3(1.2f, 1f, 1f);
+            booms[i] = Bones.String(l, lead ? 1.7f : 1.3f, 0.85f, 0.06f);
+            booms[i].Swim = new Vector3(1.2f, 0.9f, 0f); booms[i].Beats = 0.14f; booms[i].Waves = 0.5f;
         }
+
+        /// <summary>A listening dish on a mount, that turns to keep you in it: one at her bow, one on her stern.</summary>
+        void BuildDish(int i)
+        {
+            Transform seat = Smith.Node(ship, "Dish Seat", i == 0 ? new Vector3(-0.6f, 1.1f, 7.4f) : new Vector3(-0.6f, 1.5f, -7.2f));
+            seat.rotation = Quaternion.LookRotation(Vector3.back);
+            Smith.Of("CraizanStar_TurretBase", dark).Fill(0.8f, 0.8f, 0.8f).Put(seat, new Vector3(0f, -0.3f, 0f));
+            Transform mount = Smith.Node(seat, "Mount", new Vector3(0f, 0.2f, 0f)), dish = Smith.Node(mount, "Dish", new Vector3(0f, 0.7f, 0f));
+            Smith.Of("Bridge_TurretNeck", brass).Fill(0.5f, 0.8f, 0.5f).Put(mount, new Vector3(0f, 0.3f, 0f));
+            Smith.Bit(dish, "Bowl", Foundry.Lathe("mimic dish", 16, new Vector2(-0.25f, 0f), new Vector2(-0.12f, 0.5f), new Vector2(0.28f, 1.25f), new Vector2(0.34f, 1.25f), new Vector2(-0.02f, 0.5f), new Vector2(-0.12f, 0f)), pale);
+            Smith.Bit(dish, "Horn", Foundry.Rod("mimic dish horn", 6, 0.05f, 0.12f, new Vector3(0f, 0f, -0.1f), new Vector3(0f, 0f, 0.8f)), dark);
+            for (int k = 0; k < 3; k++) Smith.Bit(dish, "Stay", Foundry.Rod("mimic dish stay" + k, 4, 0.03f, 0.03f, Around.At(k * 2.09f + 0.5f, 1.1f, 0.24f), new Vector3(0f, 0f, 0.8f)), dark);
+            Kitbash.Join(dish);
+            dishes[i] = Bones.Gun(mount, dish, 75f, 60f, 60f, 70f);
+        }
+
+        // ---------------------------------------------------------------- the fight
 
         protected override IEnumerator Round()
         {
             // One lie and one truth, in either order; halved, a second lie. The first thing it ever says is true.
             int count = Halved ? 3 : 2, truth = told == 0 ? 0 : Random.Range(0, count);
             for (int i = 0; i < count; i++) yield return Tell(i != truth);
-            // Between times its threads let go of a few lights, that come and look for you.
+            // Between times her grabs let go of a few lights, that come and look for you.
             int n = Halved ? 3 : 2;
             for (int i = 0; i < n; i++) { Seek(Down + (i - (n - 1) * 0.5f) * 0.7f, Pale, 10f, 1.7f, 3); yield return Wait(0.5f); }
             yield return AimedBurst(() => CentrePos + new Vector3(0f, -R * 0.6f, -1f), Halved ? 4 : 3, 0.2f, 14f);
@@ -1283,9 +1884,9 @@ namespace StarGyre
             G.ShowBanner("", Words(said, twisted), 1.9f);
             AudioHub.I.Play(Sfx.Ping, 0.7f, lieToo ? 0.5f : 0.62f);
             const float warn = 2.05f, hold = 0.55f;
-            if (!lieToo) eye.Show(warn + hold + (Halved ? 1.1f : 1.6f)); else eye.Hide();
+            if (!lieToo) bared.Show(warn + hold + (Halved ? 1.1f : 1.6f)); else bared.Hide();
             float deadly = lieToo ? said : said + Mathf.PI;
-            var b = MistWall.Create(G.HazardRoot, deadly, Z - 1f, warn, hold, lieToo ? new Color(0.13f, 0.2f, 0.52f) : new Color(0.27f, 0.23f, 0.42f));
+            var b = PlateWall.Create(G.HazardRoot, deadly, Z - 1f, warn, hold);
             G.AddHazard(b);
             // Halved, the ring itself leans the way it wants you.
             if (Halved) Lean(said, 1.3f, warn, Pale);
@@ -1304,136 +1905,170 @@ namespace StarGyre
         }
 
         protected override void OnLit(Part p, bool open) { if (open) AudioHub.I.Play(Sfx.PowerUp, 0.35f, 0.5f); }
-        protected override void OnHalved() { for (int k = 0; k < skins.Count; k++) skins[k].sharedMaterial = Look.Halo(new Color(0.95f, 0.25f, 0.5f), 1.4f - 0.28f * k); }
+
+        /// <summary>Half gone: her drives burn unevenly, a run of plates is stripped off the dome, and one trailing boom hangs dead.</summary>
+        protected override void OnHalved()
+        {
+            booms[3].Limp = true;
+            int n = 0;
+            foreach (Pane p in panes) if (!p.Gone && p.Bay == 2 && n < 4) { n++; Strip(p); }
+            Vfx.I.Fireball(hoops[2].TransformPoint(On(2f, HoopAt(2))), 2f, Gold);
+            calm = Look.Glow(new Color(0.95f, 0.3f, 0.55f), 0.9f);
+            lit = -1;
+        }
+
+        void Strip(Pane p)
+        {
+            p.Gone = true;
+            Vector3 way = p.Lift.T.up;
+            Vfx.I.Fireball(p.Lift.T.position, 0.8f, Gold);
+            Bones.Shed(p.Lift.T, way * 4f + new Vector3(0f, 1f, -1f), 2.2f);
+        }
 
         protected override void Pose(float dt)
         {
-            float t = Time.time;
             bool dying = State == St.Dying;
-            if (!dying) CoreOpen = eye.Open(Core);
+            if (!dying) CoreOpen = bared.Open(Core);
             Around.Fade(backlight, CurrentZ - Z);
-            // The mist adds its light, so nothing hides it far off: it comes up as the body arrives.
-            float here = Mathf.Clamp01(1f - (CurrentZ - Z) / 30f) * dark;
-            foreach (MeshRenderer m in skins) Look.Fade(m, m.sharedMaterial.GetColor("_BaseColor"), Color.black, Mathf.Min(0.999f, here * (0.85f + 0.15f * Mathf.Sin(t * 2.1f))));
-            lie.gameObject.SetActive(lying && !dying && Mathf.Sin(t * 23f) + 0.6f * Mathf.Sin(t * 37f) > -0.5f);
-            wide = Mathf.MoveTowards(wide, dying ? 1.2f : CoreOpen || lying ? 1f : 0.35f, dt * 5f);
-            for (int s = 0; s < 2; s++) lids[s].localPosition = new Vector3(0f, (s * 2 - 1) * R * (0.12f + 0.2f * wide), -2.35f);
-            float look = Mathf.Cos(G.Player.Angle), high = Mathf.Sin(G.Player.Angle);
-            pupil.localPosition = new Vector3(look * R * 0.07f, high * R * 0.04f, -3.12f);
-            if (!dying) bell.localRotation = Quaternion.Euler(0f, 0f, 5f * Mathf.Sin(t * 0.9f));
-            bell.localScale = new Vector3(1f + 0.035f * heave * Mathf.Sin(t * 1.7f * heave), 1f - 0.035f * heave * Mathf.Sin(t * 1.7f * heave), 1f);
-            for (int i = 0; i < Threads; i++)
+            spoke = telling ? spoke + dt : 0f;
+            point = Mathf.MoveTowards(point, telling && !dying ? 1f : 0f, dt * 1.6f);
+            float ease = Tunnel.EaseInOut(point), sx = Mathf.Cos(said), sy = Mathf.Sin(said);
+            if (!dying)
             {
-                Vector3 at = new Vector3((i - 4) * R * 0.2f, -R * 0.6f, 0.2f);
-                for (int k = 0; k < Links; k++)
+                frame.Lean = Quaternion.Inverse(ship.localRotation) * new Vector3(-4f * sy * ease, 0f, -6f * sx * ease);
+                frame.Shift = new Vector3(sx * 0.4f * ease, sy * 0.3f * ease, 0f);
+            }
+            PoseLamps(dying);
+            for (int i = 0; i < Louvres; i++) shutters[i].Aim = CoreOpen || dying ? 86f : 0f;
+            foreach (Pane p in panes)
+            {
+                if (p.Gone) continue;
+                // The plates lift in a run from bow to stern as she speaks, stand a little open while she listens, and close.
+                float run = telling ? Mathf.Clamp01(1f - Mathf.Abs(spoke - 0.12f - p.Bay * 0.13f - Mathf.Abs(p.Row - 3f) * 0.03f) / 0.3f) : 0f;
+                p.Lift.Aim = 2f + 3f * Mathf.Max(0f, Mathf.Sin(FightTime * 0.7f - p.Bay * 0.5f)) + 34f * run + (CoreOpen ? 12f : 0f) + (dying ? 22f : 0f);
+            }
+            surge = Mathf.MoveTowards(surge, telling ? 1f : 0.55f, dt * 1.5f);
+            for (int i = 0; i < 2; i++)
+            {
+                if (PlayerReady) dishes[i].Track(G.Player.Position);
+                float miss = Halved && i == 0 ? Mathf.PerlinNoise(FightTime * 6f, 3f) : 1f;
+                drives[i].localScale = new Vector3(1f, 1f, dying ? 0.15f : surge * miss);
+            }
+            for (int i = 0; i < Booms; i++)
+            {
+                bool lead = i < 2;
+                float s = i == 0 ? 1f : -1f;
+                // At rest all four trail toward her stern, as cables do from a ship under way, their grabs half shut.
+                booms[i].Bend = lead ? new Vector3(-18f, Mathf.Lerp(i == 0 ? -22f : -46f, 0f, ease), 0f) : new Vector3(-14f + 4f * Mathf.Sin(FightTime * 0.5f + i), (i == 2 ? -30f : -38f) - 16f * sx * ease, 0f);
+                if (lead && point > 0f && !booms[i].Limp)
                 {
-                    float a = (3f + 5f * k) * Mathf.Sin(t * 1.3f * heave - k * 0.55f + i * 0.7f) * Mathf.Deg2Rad + (telling ? 0.1f * k * Mathf.Cos(said) : 0f);
-                    Vector3 d = new Vector3(Mathf.Sin(a), -Mathf.Cos(a), 0f) * R * 0.23f;
-                    Transform l = threads[i * Links + k];
-                    l.localPosition = at + d * (k == Links - 1 ? 0.8f : 0.5f);
-                    l.localRotation = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg);
-                    at += d;
+                    var side = new Vector3(-sy, sx, 0f) * (s * 1.1f);
+                    booms[i].Reach(CentrePos + new Vector3(sx, sy, 0f) * R * 1.45f + side + Vector3.back * 3f, 0.8f * ease);
                 }
+                for (int f = 0; f < 3; f++) claws[i * 3 + f].Aim = lead ? Mathf.Lerp(-8f, -20f, ease) + (dying ? 40f : 0f) : 14f + 5f * Mathf.Sin(FightTime * 0.8f + i);
             }
-            point = Mathf.MoveTowards(point, telling && !dying ? 1f : 0f, dt * 5f);
-            for (int i = 0; i < 3; i++)
-            {
-                float reach = R * (0.78f + 0.24f * i + 0.1f * Mathf.Sin(t * 7f - i));
-                hands[i].localPosition = new Vector3(Mathf.Cos(said) * reach, Mathf.Sin(said) * reach, -3.4f);
-                hands[i].localRotation = Quaternion.Euler(0f, 0f, said * Mathf.Rad2Deg);
-                hands[i].localScale = Vector3.one * point;
-            }
+        }
+
+        /// <summary>The lamps on the hoops: calm between times, gold with the truth, and with a lie a hard uneven flicker of blue.</summary>
+        void PoseLamps(bool dying)
+        {
+            float t = Time.time;
+            bool flicker = Mathf.Sin(t * 23f) + 0.6f * Mathf.Sin(t * 37f) > -0.5f;
+            int now = dying ? 3 : lying ? flicker ? 2 : 3 : CoreOpen ? 1 : 0;
+            if (now == lit) return;
+            lit = now;
+            Material m = now == 0 ? calm : now == 1 ? truth : now == 2 ? lieLight : unlit;
+            foreach (MeshRenderer r in lamps) if (r != null) r.sharedMaterial = m;
         }
 
         static readonly string[] Learned = { "\"Kestrel.\"", "\"Captain Varga.\"", "\"Holt.\"", "\"Ines...\"" };
 
-        /// <summary>The eye goes dark. The voice runs through the names it has learned, slower each time, while the threads and the
-        /// ribs burst one after another; it stops, and the rest goes.</summary>
+        /// <summary>The core gutters. The voice runs through the names it has learned, slower each time, while the plates of the dome are
+        /// thrown off and the booms go dead one after another; it stops, she goes down by the bow, and the rest goes.</summary>
         protected override IEnumerator Die()
         {
-            telling = false;
-            heave = 2.6f;
-            MeshRenderer pane = Core.T.GetComponentInChildren<MeshRenderer>();
+            telling = lying = false;
+            MeshRenderer[] cells = Core.T.GetComponentsInChildren<MeshRenderer>();
             float[] pause = { 0.55f, 0.75f, 0.95f, 1.2f };
             int burst = 0;
             for (int n = 0; n < Learned.Length; n++)
             {
                 G.ShowBanner("", Learned[n], pause[n] + 0.1f);
                 AudioHub.I.Play(Sfx.Ping, 0.8f, 0.6f - 0.09f * n);
-                float next = 0.1f;
+                booms[n].Limp = true;
+                float next = 0.05f;
                 for (float t = 0f; t < pause[n]; t += Time.deltaTime)
                 {
                     float gone = (n + t / pause[n]) / Learned.Length;
-                    Look.Fade(pane, Gold * (2.2f * Mathf.Clamp01(1f - gone * 1.3f)) + new Color(0.03f, 0.03f, 0.06f), Color.black, 0.999f);
-                    dark = 1f - 0.45f * gone;
-                    if (t > next && burst < 9)
+                    foreach (MeshRenderer c in cells) if (c != null) Look.Fade(c, Gold * (2.2f * Mathf.Clamp01(1f - gone * 1.25f)) + new Color(0.03f, 0.03f, 0.06f), Color.black, 0.999f);
+                    frame.Lean = new Vector3(13f * gone * gone, 0f, 9f * gone);
+                    frame.Shift = new Vector3(0f, -1.6f * gone * gone, 0f);
+                    if (t > next)
                     {
-                        next += 0.36f;
-                        // A thread tears away from its root down, or a rib goes.
-                        int i = burst * 4 % Threads;
-                        for (int k = 0; k < Links; k++) Breakup.I.Wreck(threads[i * Links + k], CentrePos, Vector3.down * 2f, 0.8f, 1.6f, 0.25f, 3, 0.5f);
-                        Vfx.I.Fireball(threads[i * Links].position, 1.4f, burst % 2 == 0 ? Mist : Gold);
-                        if (burst % 2 == 1 && burst / 2 < 4)
+                        next += 0.17f;
+                        for (int k = 0; k < panes.Count; k++) { Pane p = panes[(burst * 7 + k) % panes.Count]; if (!p.Gone) { Strip(p); break; } }
+                        if (burst % 4 == 3 && burst / 4 < Hoops)
                         {
-                            Transform rib = ribs[burst / 2 % 2 == 0 ? burst / 2 : 7 - burst / 2];
-                            Vector3 at = rib.GetComponent<MeshRenderer>().bounds.center;
-                            Vfx.I.Fireball(at, 1.6f, Mist);
-                            Breakup.I.Wreck(rib, CentrePos, Vector3.zero, 1f, 1.8f, 0.5f, 8, 0.6f);
+                            Transform h = hoops[burst / 4];
+                            Vector3 at = h.TransformPoint(On(1.6f, HoopAt(burst / 4)));
+                            Vfx.I.Fireball(at, 1.8f, Gold);
+                            Breakup.I.Wreck(h, CentrePos, Vector3.up, 1f, 1.8f, 0.5f, 10, 0.6f);
                         }
-                        AudioHub.I.Play(Sfx.Boom, 0.6f, 0.9f - 0.05f * burst);
-                        Juice.I.Shake(0.2f);
+                        AudioHub.I.Play(Sfx.Boom, 0.6f, 0.9f - 0.025f * burst);
+                        Juice.I.Shake(0.18f);
                         burst++;
                     }
                     yield return null;
                 }
             }
-            heave = 0.4f;
-            for (float t = 0f; t < 0.7f; t += Time.deltaTime) { dark = 0.55f * (1f - t / 0.7f); yield return null; }       // silence
+            for (float t = 0f; t < 0.8f; t += Time.deltaTime) { frame.Lean = new Vector3(13f + 16f * t, 0f, 9f + 10f * t); yield return null; }       // silence
             backlight.gameObject.SetActive(false);
             Blast(6.5f);
-            Vfx.I.Fireball(CentrePos + new Vector3(-R * 0.4f, R * 0.3f, 0f), 3f, Mist);
-            Vfx.I.Fireball(CentrePos + new Vector3(R * 0.45f, -R * 0.2f, 0f), 2.6f, Mist);
+            Vfx.I.Fireball(CentrePos + new Vector3(-R * 0.7f, 0f, -1f), 3f, Gold);
+            Vfx.I.Fireball(CentrePos + new Vector3(R * 0.7f, R * 0.1f, 1f), 2.8f, Drive);
         }
     }
 
     /// <summary>
-    /// What comes down on the wrong half of the ring when the Mimic has spoken: its mist gone hard, a crescent of jagged
-    /// crystal rolling out of the bell. It isn't seen until its last half second, because by then you have been told.
+    /// What comes down on the wrong half of the ring when the Mimic has spoken: a run of her dome's armoured plates, sent out edge to edge
+    /// across it. It isn't seen until its last half second, because by then you have been told.
     /// </summary>
-    public sealed class MistWall : Standing
+    public sealed class PlateWall : Standing
     {
         const float Half = 1.62f, Seen = 0.75f;
+        const int Plates = 11;
+        const float Turn = (Half - 0.12f) / Plates * Mathf.Rad2Deg;
         float angle, fromZ;
         Transform model;
+        readonly Transform[] plates = new Transform[Plates];
 
-        public static MistWall Create(Transform parent, float angle, float fromZ, float warn, float hold, Color color)
+        public static PlateWall Create(Transform parent, float angle, float fromZ, float warn, float hold)
         {
-            MistWall b = New<MistWall>(parent, "Mist Wall", warn, hold, true);
+            PlateWall b = New<PlateWall>(parent, "Plate Wall", warn, hold, true);
             b.angle = Tunnel.Wrap(angle); b.fromZ = fromZ;
             b.model = Smith.Node(b.transform, "Model");
             b.model.localRotation = Quaternion.Euler(0f, 0f, angle * Mathf.Rad2Deg);
-            Sculpt mass = new Sculpt(), shards = new Sculpt(), hot = new Sculpt();
-            const int n = 15;
-            for (int i = 0; i < n; i++)
+            Material pale = Smith.Plate(new Color(0.44f, 0.45f, 0.54f), 3f), steel = Smith.Plate(new Color(0.27f, 0.29f, 0.38f), 2.6f), dark = Smith.Plate(new Color(0.14f, 0.14f, 0.2f), 2.2f);
+            Material hot = Look.Glow(new Color(1f, 0.14f, 0.12f), 2.2f);
+            // Each is a bent slab, a slice of the ring wide, with a frame, a spine and a lit leading edge: sized in ring radii.
+            const float w = (Half - 0.12f) / Plates;
+            Vector3 P(float side, float r, float z) => new Vector3(Mathf.Cos(side * w) * r, Mathf.Sin(side * w) * r, z);
+            Mesh slab = Foundry.Sheet("plate wall slab", 4, 4, (u, v) => P(Mathf.Lerp(-0.93f, 0.93f, u), Mathf.Lerp(0.66f, 1.36f, v), 0.05f * Mathf.Abs(u * 2f - 1f) + 0.06f * (v - 0.4f)), (u, v) => 0.035f);
+            Mesh frame = Foundry.Merge("plate wall frame",
+                (Foundry.Rod("plate wall side a", 5, 0.018f, 0.018f, P(-0.9f, 0.67f, 0.02f), P(-0.9f, 1.36f, 0.06f)), Matrix4x4.identity),
+                (Foundry.Rod("plate wall side b", 5, 0.018f, 0.018f, P(0.9f, 0.67f, 0.02f), P(0.9f, 1.36f, 0.06f)), Matrix4x4.identity),
+                (Foundry.Rod("plate wall spine", 6, 0.028f, 0.02f, P(0f, 0.64f, -0.05f), P(0f, 1f, -0.03f), P(0f, 1.4f, 0.02f)), Matrix4x4.identity),
+                (Foundry.Rod("plate wall brace a", 5, 0.014f, 0.014f, P(-0.88f, 0.98f, 0.03f), P(0f, 0.8f, -0.02f), P(0.88f, 0.98f, 0.03f)), Matrix4x4.identity),
+                (Foundry.Rod("plate wall brace b", 5, 0.014f, 0.014f, P(-0.88f, 1.24f, 0.05f), P(0f, 1.1f, 0f), P(0.88f, 1.24f, 0.05f)), Matrix4x4.identity));
+            Mesh edge = Foundry.Rod("plate wall edge", 4, 0.011f, 0.011f, P(-0.9f, 0.665f, 0.015f), P(0f, 0.655f, -0.03f), P(0.9f, 0.665f, 0.015f));
+            for (int i = 0; i < Plates; i++)
             {
-                float a = ((i + 0.5f) / n * 2f - 1f) * (Half - 0.17f), h = Forms.Hash(i, 3), g = Forms.Hash(i, 8);
-                mass.Lump(Around.At(a, 1.0f + 0.05f * (h - 0.5f), 0.02f), new Vector3(0.24f, 0.15f, 0.17f), Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg), 0.2f, 6, 4);
-                for (int k = 0; k < 3; k++)          // blades of it, in toward the middle, out, and at you
-                {
-                    float at = a + (k - 1) * 0.06f, reach = k == 0 ? -0.36f - 0.06f * h : k == 1 ? 0.42f + 0.2f * g : 0.2f;
-                    Vector3 root = Around.At(at, 1f, -0.05f), tip = Around.At(at + 0.08f * (g - 0.5f), 1f + reach, k == 2 ? -0.42f : -0.12f);
-                    shards.Tube(new[] { root, Vector3.Lerp(root, tip, 0.4f), tip }, new[] { 0.075f, 0.062f, 0f }, 5);
-                    if (k < 2) hot.Tube(new[] { Vector3.Lerp(root, tip, 0.15f) + Vector3.back * 0.075f, Vector3.Lerp(root, tip, 0.5f) + Vector3.back * 0.06f, tip + Vector3.back * 0.01f }, new[] { 0.012f, 0.014f, 0f }, 4);
-                }
+                Transform t = b.plates[i] = Smith.Node(b.model, "Plate");
+                t.localRotation = Quaternion.Euler(0f, 0f, (i * 2 + 1 - Plates) * Turn);
+                Smith.Bit(t, "Slab", slab, i % 3 == 1 ? pale : steel);
+                Smith.Bit(t, "Frame", frame, dark);
+                Smith.Bit(t, "Edge", edge, hot);
             }
-            for (int s = -1; s <= 1; s += 2)         // where it ends
-            {
-                Vector3 In(float r) => new Vector3(Mathf.Cos(Half) * r, s * Mathf.Sin(Half) * r, -0.12f);
-                hot.Tube(new[] { In(0.58f), In(1f), In(1.42f) }, new[] { 0f, 0.028f, 0f }, 4);
-            }
-            Forms.Put(b.model, "Mist", mass, Skins.Grown(Surface.Ice, color, 0.5f, 0.12f, color * 0.6f));
-            Forms.Put(b.model, "Shards", shards, Skins.Grown(Surface.Ice, Color.Lerp(color, Color.white, 0.15f), 0.4f, 0.2f, color));
-            Forms.Put(b.model, "Edge", hot, Look.Glow(new Color(1f, 0.14f, 0.12f), 2.2f));
             b.Draw(0f);
             return b;
         }
@@ -1447,6 +2082,13 @@ namespace StarGyre
             float z = Left01 > 0f ? -14f * Left01 * Left01 : fromZ * (1f - k * k);
             model.localPosition = new Vector3(0f, 0f, z);
             model.localScale = Vector3.one * Tunnel.ConeRadius(Mathf.Max(0f, z)) * Mathf.Clamp01(k * 3f);
+            // They come out tumbling together and lock flat, the middle ones first.
+            for (int i = 0; i < Plates; i++)
+            {
+                float late = Mathf.Abs(i - (Plates - 1) * 0.5f) * 0.03f, open = 1f - Tunnel.EaseOut(Mathf.Clamp01((k - late) * 1.25f));
+                plates[i].localPosition = new Vector3(0f, 0f, 0.5f * open * (i % 2));
+                plates[i].localRotation = Quaternion.Euler(0f, 0f, (i * 2 + 1 - Plates) * Turn) * Quaternion.Euler(70f * open, 0f, 0f);
+            }
         }
 
         protected override void OnStrike() { AudioHub.I.Play(Sfx.BigBoom, 0.5f, 0.6f); Juice.I.Shake(0.3f); }
