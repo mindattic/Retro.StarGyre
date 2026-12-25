@@ -234,7 +234,7 @@ namespace StarGyre
         /// <summary>A two-figure number painted on a plate: right and up as the reader sees them.</summary>
         static void Digits(Sculpt on, int number, Vector3 at, Vector3 right, Vector3 up, float tall)
         {
-            float u = tall * 0.25f, thick = tall * 0.075f;
+            float u = tall * 0.25f, thick = tall * 0.045f;
             Vector3 toward = Vector3.Cross(right, up);
             if (Mathf.Abs(toward.x) > 0.5f) toward = Vector3.left; else toward = Vector3.back;
             for (int d = 0; d < 2; d++)
@@ -246,7 +246,7 @@ namespace StarGyre
                     if ((Strokes[figure] >> s & 1) == 0) continue;
                     Vector3 a = mid + right * (Stroke[s].x * u * 0.9f) + up * (Stroke[s].y * u), b = mid + right * (Stroke[s].z * u * 0.9f) + up * (Stroke[s].w * u);
                     Vector3 along = (b - a).normalized, wide = Vector3.Cross(along, toward) * thick;
-                    a += along * thick * 1.3f; b -= along * thick * 1.3f;       // a stencil's bridges
+                    a += along * thick * 0.7f; b -= along * thick * 0.7f;       // a stencil's bridges
                     on.Face(a - wide, a + wide, b + wide, b - wide, toward);
                 }
             }
@@ -540,8 +540,8 @@ namespace StarGyre
         {
             nine = Node("Cell Nine", Vector3.zero);
             var tone = new Material[4];
-            for (int i = 0; i < 4; i++) { float how = 0.2f + i * 0.2f; tone[i] = Distant(t => Color.Lerp(t.Fog * 0.6f, t.Rock, how)); }
-            Material glass = Distant(t => Color.Lerp(t.Rock, Color.white, 0.35f) * 0.95f), hot = Distant(t => Color.Lerp(t.Accent, Color.white, 0.55f) * 1.9f), warm = Distant(t => t.Accent * 1.05f), dim = Distant(t => t.Accent * 0.45f), black = Distant(t => t.Fog * 0.22f);
+            for (int i = 0; i < 4; i++) { float how = 0.05f + i * 0.1f; tone[i] = Distant(t => Color.Lerp(t.Fog * 0.6f, t.Rock, how)); }
+            Material glass = Distant(t => Color.Lerp(t.Rock, Color.white, 0.2f) * 0.62f), hot = Distant(t => Color.Lerp(t.Accent, Color.white, 0.55f) * 1.9f), warm = Distant(t => t.Accent * 1.05f), dim = Distant(t => t.Accent * 0.45f), black = Distant(t => t.Fog * 0.22f);
             var steels = new[] { new MeshKit(), new MeshKit(), new MeshKit(), new MeshKit() };
             MeshKit shards = new MeshKit(), lights = new MeshKit(), inner = new MeshKit(), depths = new MeshKit(), shape = new MeshKit();
             void Lit(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 outward)
@@ -679,7 +679,7 @@ namespace StarGyre
             base.Dress(t);
             own = Color.Lerp(t.Rock, t.Fog, 0.35f) * 0.36f;
             light = Color.Lerp(t.Rock, Color.white, 0.5f);
-            vapour = Color.Lerp(t.Fog * 1.6f, t.Rock, 0.35f);
+            vapour = Color.Lerp(t.Fog * 1.6f, t.Rock, 0.5f);
             violet = t.Accent;
             nextOut = 2f;
             for (int i = 0; i < Bays; i++) outAt[i] = backAt[i] = -99f;
@@ -715,7 +715,7 @@ namespace StarGyre
             for (int i = 0; i < Bays; i++)
             {
                 float on = Burning(i);
-                Color c = light * (1.7f * on + 0.05f), w = light * (0.13f * on), e = own * (0.06f + 0.4f * on);
+                Color c = light * (1.7f * on + 0.05f), w = light * (0.13f * on * (1f - Ease(85f, 140f, bays[i].Pos.z))), e = own * (0.06f + 0.4f * on);
                 c.a = w.a = e.a = 1f;
                 lamp[i].SetColor(BaseId, c);
                 wash[i].SetColor(BaseId, w);
@@ -731,9 +731,9 @@ namespace StarGyre
                 it.Pos.x = fallFrom[i].x + Mathf.Sign(fallFrom[i].x) * 0.5f * u * fallFrom[i].z;
                 it.Pos.y = fallFrom[i].y - 7f * u * (0.35f + 0.65f * u);
                 it.T.localScale = new Vector3(size, size * 1.25f, 1f);
-                Veil(it, 0.5f * Mathf.Sin(u * Mathf.PI));
+                Veil(it, 0.75f * Mathf.Sin(u * Mathf.PI));
             }
-            for (int i = 0; i < lying.Count; i++) Veil(lying[i], 0.34f + 0.1f * Mathf.Sin(Clock * 0.4f + i * 2f));
+            for (int i = 0; i < lying.Count; i++) Veil(lying[i], 0.55f + 0.12f * Mathf.Sin(Clock * 0.4f + i * 2f));
             for (int i = 0; i < glints.Count; i++) glints[i].T.localScale = Vector3.one * (glintSize[i] * Mathf.Pow(0.5f + 0.5f * Mathf.Sin(Clock * (2f + i % 5 * 0.6f) + i * 1.7f), 3f));
 
             foreach (Item it in Items)
