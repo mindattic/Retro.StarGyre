@@ -88,7 +88,7 @@ def plate():
     def split(x, y, w, d, depth):
         if depth == 0 or min(w, d) < 48 or (depth < 3 and r.random() < .22):
             t = r.random()
-            tone[y:y + d, x:x + w] = .40 + .22 * t
+            tone[y:y + d, x:x + w] = .475 + .07 * t      # neighbours close in tone: any more and a hull reads as a chequerboard (RSG-T267)
             h[y:y + d, x:x + w] = .5 + .12 * r.random()
             for k, dark in ((0, .30), (1, .12)):
                 tone[y + k, x:x + w] -= dark; tone[y:y + d, x + k] -= dark
@@ -99,10 +99,10 @@ def plate():
                     for py in (y + 7, y + d - 7): h[py:py + 2, px:px + 2] = .9; tone[py:py + 2, px:px + 2] += .14
             if r.random() < .22 and w >= 60 and d >= 40:
                 gy, gx = y + d // 2, x + 14
-                tone[gy - 7:gy + 7, gx:x + w - 14] -= .22; h[gy - 7:gy + 7, gx:x + w - 14] = .2
+                tone[gy - 7:gy + 7, gx:x + w - 14] -= .19; h[gy - 7:gy + 7, gx:x + w - 14] = .2
                 for px in range(gx + 4, x + w - 20, 11): glow[gy - 3:gy + 3, px:px + 6] = .5 + .5 * r.random()
             elif r.random() < .25 and w >= 40 and d >= 40:
-                for py in range(y + 10, y + d - 10, 6): tone[py:py + 3, x + 10:x + w - 10] -= .2; h[py:py + 3, x + 10:x + w - 10] = .25
+                for py in range(y + 10, y + d - 10, 6): tone[py:py + 3, x + 10:x + w - 10] -= .15; h[py:py + 3, x + 10:x + w - 10] = .25
             return
         if w > d: a = int(w * r.choice([.33, .5, .62])) // 8 * 8; split(x, y, a, d, depth - 1); split(x + a, y, w - a, d, depth - 1)
         else: a = int(d * r.choice([.33, .5, .62])) // 8 * 8; split(x, y, w, a, depth - 1); split(x, y + a, w, d - a, depth - 1)
