@@ -41,15 +41,16 @@ namespace StarGyre
         }
         readonly Dictionary<bool, Set> sets = new Dictionary<bool, Set>();
         Set now;
-        Material tar, stone, pale, steel, dark, rust, stripe, armour, lamp, dash, cold, warm, red, ray;
+        Material tar, patch, stone, pale, steel, dark, rust, stripe, armour, lamp, dash, cold, warm, red, ray;
         Color sodium, chill;
 
         protected override void Raise()
         {
             // The one palette serves both: the lamps are the accent under the lid, and what little warmth there is without it.
-            tar = Solid(t => t.Rock * 0.3f, 0.08f, Surface.Stone, 11f);
-            stone = Solid(t => t.Rock * 0.46f, 0.08f, Surface.Stone, 10f);
-            pale = Solid(t => Color.Lerp(t.Rock, t.Accent, 0.1f) * 0.6f, 0.1f, Surface.Stone, 7f);
+            tar = Finish.On(Solid(t => t.Rock * 0.3f, 0.08f, Surface.Stone, 9f), Finish.Kind.Asphalt, 0.5f);
+            patch = Finish.On(Solid(t => t.Rock * 0.21f, 0.06f, Surface.Stone, 7f), Finish.Kind.Asphalt, 0.55f);
+            stone = Finish.On(Solid(t => t.Rock * 0.46f, 0.08f, Surface.Stone, 14f), Finish.Kind.Concrete, 0.2f);
+            pale = Finish.On(Solid(t => Color.Lerp(t.Rock, t.Accent, 0.1f) * 0.58f, 0.1f, Surface.Stone, 11f), Finish.Kind.Concrete, 0.2f);
             steel = Solid(t => t.Rock * 0.5f, 0.08f, Surface.Plate, 5f);
             dark = Solid(t => Color.Lerp(t.Rock, t.Background, 0.55f) * 0.5f, 0.06f, Surface.Plate, 4f);
             rust = Solid(t => Color.Lerp(t.Rock, new Color(0.5f, 0.24f, 0.12f), 0.5f) * 0.5f, 0.08f, Surface.Plate, 5f);
@@ -206,6 +207,25 @@ namespace StarGyre
                     Mark(paint, s * 25.6f, i * 11f, 0.12f, 4f);
                     Mark(edge, s * 12.9f, i * 11f, 0.1f, 9.6f);
                 }
+            // The road is laid in slabs under its tar: a joint across every half bay, the seam between lanes, and places dug up and filled.
+            var joint = new MeshKit();
+            var fill = new MeshKit();
+            void Lay(MeshKit k, float x, float z, float wide, float run, float up)
+            {
+                // The road is crowned, so it goes down in two halves.
+                float Y(float at) => Mathf.Lerp(-14.2f, Road, Mathf.Abs(at) / 13.3f) + up;
+                float a = x - wide, b = x + wide, mid = a < 0f && b > 0f ? 0f : x;
+                k.Quad(new Vector3(a, Y(a), z), new Vector3(mid, Y(mid), z), new Vector3(mid, Y(mid), z + run), new Vector3(a, Y(a), z + run), Vector3.up);
+                k.Quad(new Vector3(mid, Y(mid), z), new Vector3(b, Y(b), z), new Vector3(b, Y(b), z + run), new Vector3(mid, Y(mid), z + run), Vector3.up);
+            }
+            for (int i = 0; i < 10; i++)
+            {
+                Lay(joint, 0f, i * 11f + 7.4f, 13f, 0.16f, 0.03f);
+                for (int s = -1; s <= 1; s += 2) Lay(joint, s * 4.1f, i * 11f, 0.05f, 11f, 0.025f);
+                if (i % 3 != 1) Lay(fill, (Hash(i, 90) - 0.5f) * 19f, i * 11f + 8f * Hash(i, 91), 0.9f + 1.4f * Hash(i, 92), 2.4f + 5f * Hash(i, 93), 0.02f);
+            }
+            Put(d, "Road Joints", joint, dark);
+            Put(d, "Road Patches", fill, patch);
             Put(d, "Lane Marks", paint, dash);
             Put(d, "Edge Lines", edge, lamp);
             // The ends of the slots: a deep beam across, its lip striped, and a pair of chutes where the deck above drains through.

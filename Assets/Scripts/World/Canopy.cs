@@ -76,44 +76,70 @@ namespace StarGyre
                 for (int k = 0; k < sides; k++) Tri(ring[n - 1, k], ring[n - 1, (k + 1) % sides], p[n - 1], p[n - 1] - p[n - 2]);
             }
 
-            /// <summary>A rounded mass, rough, with leaves standing out all over it.</summary>
-            public void Crown(Vector3 c, Vector3 size, int leaves, float leaf, int around = 9, int down = 5)
+            /// <summary>
+            /// A crown: small leaves in sprays, laid over each other like shingles on a mass of several rounded boughs, the light coming
+            /// through the outer ones and the gaps between them dark.
+            /// </summary>
+            public void Crown(Vector3 c, Vector3 size, int sprays, float leaf, int around = 9, int down = 5)
             {
+                const int boughs = 9, blades = 5;
+                var bough = new Vector3[boughs];
+                for (int i = 0; i < boughs; i++)
+                {
+                    float y = 0.95f - 1.3f * (i + 0.5f) / boughs, b = i * 2.39996f + Random.value, w = Mathf.Sqrt(1f - y * y);
+                    bough[i] = new Vector3(w * Mathf.Cos(b), y, w * Mathf.Sin(b));
+                }
+                float Out(Vector3 way)
+                {
+                    float best = 0f;
+                    foreach (Vector3 b in bough) best = Mathf.Max(best, Mathf.Clamp01((Vector3.Dot(way, b) - 0.72f) / 0.28f));
+                    return 0.78f + 0.2f * Mathf.Sqrt(best);
+                }
+                // The dark inside.
                 var v = new Vector3[down + 1, around];
                 for (int i = 0; i <= down; i++)
                     for (int k = 0; k < around; k++)
                     {
-                        float a = i * Mathf.PI / down, b = (k + i % 2 * 0.5f) * Tunnel.TwoPi / around, j = i == 0 || i == down ? 0.9f : Random.Range(0.8f, 0.98f);
-                        v[i, k] = c + Vector3.Scale(new Vector3(Mathf.Sin(a) * Mathf.Cos(b), Mathf.Cos(a), Mathf.Sin(a) * Mathf.Sin(b)) * j, size);
+                        float a = i * Mathf.PI / down, b = (k + i % 2 * 0.5f) * Tunnel.TwoPi / around;
+                        var way = new Vector3(Mathf.Sin(a) * Mathf.Cos(b), Mathf.Cos(a), Mathf.Sin(a) * Mathf.Sin(b));
+                        v[i, k] = c + Vector3.Scale(way * (Out(way) * 0.86f), size);
                     }
                 for (int i = 0; i < down; i++)
                     for (int k = 0; k < around; k++)
                     {
                         int m = (k + 1) % around;
                         Vector3 p = v[i, k], q = v[i, m], s = v[i + 1, i % 2 == 0 ? k : m], t = v[i + 1, m], u = v[i, i % 2 == 0 ? m : k];
-                        if (i > 0) Tri(p, q, s, (p + q + s) / 3f - c);
-                        if (i < down - 1) Tri(v[i + 1, k], t, u, (v[i + 1, k] + t + u) / 3f - c);
+                        if (i > 0) Put(0, p, q, s, (p + q + s) / 3f - c);
+                        if (i < down - 1) Put(0, v[i + 1, k], t, u, (v[i + 1, k] + t + u) / 3f - c);
                     }
-                for (int i = 0; i < leaves; i++)
+                leaf *= 0.62f;
+                for (int i = 0; i < sprays; i++)
                 {
                     // Spread evenly from the top round to a little below the widest part.
-                    float y = 1f - 1.35f * (i + 0.5f) / leaves, b = i * 2.39996f, w = Mathf.Sqrt(1f - y * y);
-                    Vector3 way = (new Vector3(w * Mathf.Cos(b), y, w * Mathf.Sin(b)) + Random.insideUnitSphere * 0.22f).normalized;
-                    Leaf(c + Vector3.Scale(way, size) * Random.Range(0.88f, 1.02f), way, leaf * Random.Range(0.7f, 1.25f));
+                    float y = 1f - 1.35f * (i + 0.5f) / sprays, b = i * 2.39996f, w = Mathf.Sqrt(1f - y * y);
+                    Vector3 way = (new Vector3(w * Mathf.Cos(b), y, w * Mathf.Sin(b)) + Random.insideUnitSphere * 0.14f).normalized;
+                    Vector3 at = c + Vector3.Scale(way * Out(way), size), side = Vector3.Cross(way, Mathf.Abs(way.y) > 0.9f ? Vector3.right : Vector3.up).normalized, low = Vector3.Cross(side, way);
+                    if (low.y > 0f) low = -low;
+                    float grown = leaf * Random.Range(0.75f, 1.2f), turn = Random.Range(-0.5f, 0.5f);
+                    for (int k = 0; k < blades; k++)
+                    {
+                        // A fan hanging down the slope, the middle blade lowest and on top.
+                        float a = turn + (k - 2) * 0.62f, layer = Mathf.Abs(k - 2);
+                        Vector3 along = (low * Mathf.Cos(a) + side * Mathf.Sin(a) + way * (0.34f - 0.12f * layer)).normalized;
+                        Leaf(at - way * (0.1f * layer * grown), along, way, grown * (1.05f - 0.14f * layer), layer > 1.5f ? -1 : 0);
+                    }
                 }
             }
 
-            /// <summary>A spray of leaf, folded along its rib, its tip drooping.</summary>
-            void Leaf(Vector3 at, Vector3 way, float size)
+            /// <summary>One leaf, folded along its rib, broad below the middle and coming to a point; both halves take one tone.</summary>
+            void Leaf(Vector3 root, Vector3 along, Vector3 way, float size, int deeper)
             {
-                Vector3 along = Vector3.ProjectOnPlane(Random.onUnitSphere + Vector3.down * 0.7f, way).normalized, across = Vector3.Cross(way, along);
-                Vector3 root = at - along * size * 0.8f, tip = at + along * size * 1.15f - way * size * 0.18f, mid = at + way * size * 0.2f;
-                for (int s = -1; s <= 1; s += 2)
-                {
-                    Vector3 edge = at + across * (s * size * 0.52f) - way * size * 0.08f;
-                    Tri(root, mid, edge, way);
-                    Tri(mid, tip, edge, way);
-                }
+                Vector3 across = Vector3.Cross(way, along).normalized, face = Vector3.Cross(along, across).normalized;
+                if (Vector3.Dot(face, way) < 0f) face = -face;
+                Vector3 tip = root + along * size * 1.5f - way * size * 0.22f, wide = root + along * size * 0.6f - face * size * 0.1f, edge = across * size * 0.36f;
+                int tone = Mathf.Clamp(pick((face + way * 0.6f + Random.insideUnitSphere * 0.35f).normalized) + deeper, 0, kits.Length - 1);
+                Put(tone, root, tip, wide + edge, way);
+                Put(tone, root, tip, wide - edge, way);
             }
 
             public void On(Transform t, string name, Material[] mats)
@@ -150,8 +176,8 @@ namespace StarGyre
             };
             leaf = new[]
             {
-                Solid(t => Green(t) * 0.55f, 0.12f), Solid(t => Color.Lerp(Green(t), t.Accent, 0.06f), 0.12f),
-                Solid(t => Color.Lerp(Green(t), t.Accent, 0.24f) * 1.05f, 0.2f), Solid(t => Color.Lerp(Green(t), t.Accent, 0.55f), 0.34f)
+                Solid(t => Green(t) * 0.36f, 0.08f), Solid(t => Color.Lerp(Green(t), t.Accent, 0.06f), 0.12f),
+                Solid(t => Color.Lerp(Green(t), t.Accent, 0.24f) * 1.02f, 0.3f), Solid(t => Color.Lerp(Green(t), t.Accent, 0.5f), 0.55f)      // the sun comes through these
             };
             fungus = Solid(t => Color.Lerp(t.Rock, t.Accent, 0.4f) * 0.75f, 0.22f, Surface.Hide, 3f);
             plank = Solid(t => t.Rock * 0.7f, 0.12f);
