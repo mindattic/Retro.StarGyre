@@ -24,6 +24,7 @@ namespace StarGyre
 
         public static void SetPlace(Theme t)
         {
+            if (t.Stage == 63 || t.Stage == 64 || t.Stage == 86) { Room = t.Stage == 86 ? 24f : 12f; return; }     // moored ships and machinery stand close to these lanes (RSG-T279)
             Biome biome = Biomes.Of(t);
             if (biome != null) { Room = biome.Room; return; }
             switch (t.Scenery)
