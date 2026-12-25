@@ -4,14 +4,14 @@ All 46 bosses of the campaign as they stood on 24 December 2026, put through the
 the owner's rule in [BOSS_KIT.md](BOSS_KIT.md): does a stranger know what it is, is it built of many parts, does it move like the real thing. Worst first.
 "Keep" may still want the small thing named. The ticket is the one that will do it.
 
-38 to rebuild, 8 to keep. Judged from stills in sequence, not from play.
+37 to rebuild, 9 to keep. Judged from stills in sequence, not from play.
 
 | # | Stage | Boss | Verdict | Why | Ticket |
 |---|---|---|---|---|---|
 | 1 | 3 | HOLLOW MAW (also 38) | Rebuild | a green ball with a lit ball in it and loose cones round it; no jaw to speak of, no body | RSG-T205 |
 | 2 | 1 | RELAY WARDEN (also 11) | Rebuild | a flat disc with a glowing ball; the "turret pods" are plain orange lumps on sticks | RSG-T204 |
 | 3 | 10 | GATE ENGINE | Rebuild | a flat ring and a white ball; the teeth are yellow dashes, nothing turns on anything | RSG-T204 |
-| 4 | 88 | THUNDERHEAD | Rebuild | a heap of plain blue lumps that says neither storm nor creature | RSG-T206 |
+| 4 | 88 | THUNDERHEAD | Keep | rebuilt as a storm drake with beating sail wings, a tracking head and five charged spines | RSG-T206 |
 | 5 | 70 | CITADEL CORE | Rebuild | a small white ball on four grey bars with specks floating round it; tiny in the ring | RSG-T204 |
 | 6 | 82 | HIGHWAY KING | Rebuild | meant to be a police dreadnought as wide as the road; it is a purple polygon with a vent on it | RSG-T206 |
 | 7 | 93 | KALEIDOSCOPE | Rebuild | flat coloured triangles round a hub; nothing has depth or a joint | RSG-T203 |

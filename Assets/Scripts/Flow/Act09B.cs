@@ -32,6 +32,7 @@ namespace StarGyre
         {
             BossCatalog.Add<Pursuer>(86, "laps the ring and leaves its slipstream standing behind it as a solid wall of light");
             BossCatalog.Add<Hydra>(87, "five cannon-headed necks; the power of each one broken goes into the beams of the rest");
+            BossCatalog.Add<Thunderhead>(88, "calls a bolt down on you through one of its spines, then all of them in a star, and beats up a wind with its wings");
         }
 
         static HazardStep Do(float delay, Func<Game, Hazard> make) => new HazardStep().Add(delay, make);

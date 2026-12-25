@@ -162,7 +162,7 @@ namespace StarGyre
             l.Add(new WaveStep(new WaveSpec { Pattern = "665555665555665555", Streams = 4, SpinTurns = 1.9f, TwoRings = true, DiveEvery = 1.5f, FireEvery = 1.85f, ShotSpeed = 19f, FireWhileEntering = true, TimeLimit = 30f }));
             l.Add(new PowerUpStep(22f, 3f));
             l.Add(new BannerStep("WARNING", "The storm opens its eye", 2.4f));
-            l.Add(new BossStep(() => new GameObject("Thunderhead").AddComponent<Thunderhead>()));
+            l.Add(new BossStep(BossCatalog.For(88)));
             return l;
         }
 
