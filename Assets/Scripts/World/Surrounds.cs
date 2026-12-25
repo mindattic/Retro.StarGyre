@@ -26,6 +26,8 @@ namespace StarGyre
         {
             Biome biome = Biomes.Of(t);
             if (biome != null) return biome.Round;
+            if (t.Scenery == Scenery.Cavern && Biomes.Owned(t.Stage)) return new Place { Banks = 30, Thick = 0.3f, Size = 26f };      // it brings its own rock (RSG-T270)
+            if (t.Scenery == Scenery.City && t.Stage == 85 && Biomes.Owned(85)) return new Place { Banks = 34, Thick = 0.28f, Size = 42f, Tint = 0.3f, From = 195f, To = 345f };      // it hangs over a drop, with no ground (RSG-T273)
             switch (t.Scenery)
             {
                 case Scenery.None: return new Place { Banks = 22, Thick = 0.16f, Size = 52f, Tint = 0.5f };
