@@ -27,7 +27,7 @@ namespace StarGyre
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void RegisterBosses()
         {
-            BossCatalog.Add<LockGate>(24, "a lock gate that drops its door and lets a load of crushed hulls tumble round the ring");
+            BossCatalog.Add<Ironjaw>(24, "an assault carrier that drops its bow door and lets a load of crushed hulls tumble round the ring");
             BossCatalog.Add<Carrion>(25, "two bone claws that slide round the ring from the far side and meet where you are");
             BossCatalog.Add<CormorantRearmed>(26, "folds its vanes, dives on your slice and drags you half round the ring by the hull");
         }

@@ -29,7 +29,7 @@ namespace StarGyre
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void RegisterBosses()
         {
-            BossCatalog.Add<DrownedBell>(21, "a swinging bell whose every sonar pulse floods the ring higher, until you have only the top of it");
+            BossCatalog.Add<Fathom>(21, "a drowned submarine whose every sonar pulse floods the ring higher, until you have only the top of it");
             BossCatalog.Add<Spineback>(22, "swells until its spines fill the ring, and draws them in one slice at a time");
             BossCatalog.Add<Mantle>(23, "closes its web right round the ring and leaves one long slit of light that wanders");
         }

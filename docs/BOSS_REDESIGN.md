@@ -522,7 +522,7 @@ Both bodies are finished and in the game, but one is a bell and one is a lock ga
 
 ### 21 THE SPILL: THE DROWNED BELL becomes THE FATHOM
 
-Redesigned. Drowned attack submarine, sonar still live.
+**Done (RSG-T213).** Redesigned. Drowned attack submarine, sonar still live.
 
 - **Name:** THE FATHOM
 - **Subtitle:** Drowned warship. The sonar is still live.
@@ -534,7 +534,7 @@ Redesigned. Drowned attack submarine, sonar still live.
 
 ### 24 SUNKEN CAUSEWAY: THE CROSSING becomes IRONJAW
 
-Redesigned. Submerged assault carrier with a jawed bow.
+**Done (RSG-T213).** Redesigned. Submerged assault carrier with a jawed bow.
 
 - **Name:** IRONJAW
 - **Subtitle:** It takes a toll in ships (unchanged)

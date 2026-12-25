@@ -74,10 +74,10 @@ It cannot be destroyed without collapsing the Gyre on every world inside it. It 
 
 | # | Stage | Boss | What the boss is |
 |---|---|---|---|
-| 21 | THE SPILL | THE DROWNED BELL | Pressure hull haunted by a sonar weapon |
+| 21 | THE SPILL | THE FATHOM | Drowned attack submarine, sonar still live |
 | 22 | REEF RUN | SPINEBACK | Venomous armoured reef beast |
 | 23 | THE KELP SHAFT | THE MANTLE | Colour-shifting giant cephalopod |
-| 24 | SUNKEN CAUSEWAY | THE CROSSING | Submerged gate machine that takes a toll in ships |
+| 24 | SUNKEN CAUSEWAY | IRONJAW | Submerged assault carrier with a jawed bow |
 | 25 | WHALEFALL | THE CARRION | Scavenger swarm wearing a skeleton |
 | 26 | THE NARROW SEA | THE CORMORANT, REARMED | Dray, desperate |
 | 27 | TIDEFALL (built) | THE GREAT MOUTH | Leviathan |

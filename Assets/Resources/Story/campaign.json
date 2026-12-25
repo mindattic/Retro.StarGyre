@@ -1671,12 +1671,12 @@
    "hazardIdea": "Waves curl right over inside the pipe; ride under the curl or roll across before it closes.",
    "moment": "A refugee flotilla passes upside down across the far wall of water, running lights on, signalling to you.",
    "boss": {
-    "name": "THE DROWNED BELL",
-    "subtitle": "Pressure hull. The sonar is still live.",
-    "body": "A corroded deep-sea pressure hull shaped like a bell, crusted with growth, a green sonar emitter swinging inside it.",
+    "name": "THE FATHOM",
+    "subtitle": "Drowned warship. The sonar is still live.",
+    "body": "A corroded deep-sea attack submarine crusted with growth, its bow armour hinged open in four plates, a green sonar emitter swinging on a gimbal inside.",
     "signature": "Each sonar pulse floods the lower part of the ring higher; the water is solid to you until it drains.",
-    "weakPoint": "The emitter swings clear of the rim at the top of each pulse.",
-    "death": "It cracks from rim to crown, floods with light and implodes."
+    "weakPoint": "The emitter swings clear of the bow plates at the top of each pulse.",
+    "death": "It cracks from bow to stern, floods with light and implodes."
    },
    "lines": [
     {
@@ -1890,12 +1890,12 @@
    "hazardIdea": "Causeway spans cross the tunnel, some with a section missing; the light on each marks which half is open: green for clear, red for solid.",
    "moment": "You take the flooded transit tunnel at full speed, lit only by your own engines, past rows of stalled vehicles.",
    "boss": {
-    "name": "THE CROSSING",
+    "name": "IRONJAW",
     "subtitle": "It takes a toll in ships",
-    "body": "A colossal rust-red lock gate standing on end, a hinged door like a jaw, two round signal lights above it.",
-    "signature": "Drops its door and releases a load of crushed hulls that bounce and tumble round the ring.",
+    "body": "A rust-red assault carrier wedged across the causeway, its whole bow one armoured door hinged like a jaw, a signal lamp either side, loading arms within.",
+    "signature": "Drops its bow door and releases a load of crushed hulls that bounce and tumble round the ring.",
     "weakPoint": "The holding bay is lit and empty for a few seconds after each load.",
-    "death": "The door falls off its hinges and the last hulls drag the machine down after them."
+    "death": "The bow door falls off its hinges and the last hulls drag the carrier down after them."
    },
    "lines": [
     {
@@ -1936,7 +1936,7 @@
     {
      "cue": "bossDown",
      "speaker": "krill",
-     "text": "You killed the Crossing? It took two of my ships. And the crews."
+     "text": "You killed Ironjaw? It took two of my ships. And the crews."
     },
     {
      "cue": "hurt",
@@ -6779,10 +6779,10 @@
    "boss": {
     "name": "THUNDERHEAD",
     "subtitle": "It tracks movement",
-    "body": "A boiling cloud with five charged rods standing out of it like a crown and a blue-white heart.",
-    "signature": "Drops a bolt where you are, then fans of bolts with room between, and leans on you with the wind.",
-    "weakPoint": "Break the rods and the heart has nowhere to put its charge.",
-    "death": "The charge goes out of it all at once, and there is nothing left of it but rain."
+    "body": "A storm drake as long as the cloud front, ragged sail wings, five charged spines standing behind its head, lightning in its hide, a blue-white heart.",
+    "signature": "Drops a bolt where you are, then fans of bolts with room between, and leans on you with the wind of its wings.",
+    "weakPoint": "Break the spines and the heart has nowhere to put its charge.",
+    "death": "The charge goes out of it all at once, its wings tear away to cloud, and there is nothing left of it but rain."
    },
    "lines": [
     {
@@ -6813,7 +6813,7 @@
     {
      "cue": "boss",
      "speaker": "tolly",
-     "text": "Five rods on it, all charged. It's seen me."
+     "text": "Five spines on it, all charged. It's seen me."
     },
     {
      "cue": "bossHalf",
