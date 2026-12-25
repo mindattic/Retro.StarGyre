@@ -151,6 +151,7 @@ namespace StarGyre
                     Part(rim, "Floor", MeshKit.Prism(9, 0.74f, 0.1f), Stone[0], new Vector3(0f, 0f, 0.27f), Vector3.zero, Vector3.one);
                 }
                 giants[i] = Stream(g, Vector3.zero, new Vector3(1.5f, 4f, 2f));
+                giants[i].Restless = true;
                 giants[i].Pos.z = Back + (i + 0.6f) * Span / GiantCount;
                 Side(giants[i]);
             }

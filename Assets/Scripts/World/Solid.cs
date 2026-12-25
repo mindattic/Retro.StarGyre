@@ -39,7 +39,8 @@ namespace StarGyre
         static float listAt = -9f;
         static Theme listed;
 
-        static bool IsSolid(Material m) => m != null && m.renderQueue < 2500 && (m.shader.name.EndsWith("/Lit") || m.shader.name == "StarGyre/Skin");
+        internal static bool IsBent(Material m) => m.HasProperty(BentId) && m.GetFloat(BentId) > 0.5f;
+        internal static bool IsSolid(Material m) => m != null && m.renderQueue < 2500 && (m.shader.name.EndsWith("/Lit") || m.shader.name == "StarGyre/Skin");
 
         static Shape ShapeOf(Mesh mesh)
         {

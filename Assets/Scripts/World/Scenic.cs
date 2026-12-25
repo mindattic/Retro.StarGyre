@@ -10,18 +10,23 @@ namespace StarGyre
     /// </summary>
     public abstract class Scenic : MonoBehaviour
     {
-        protected const float Back = Tunnel.CameraZ - 14f, Front = 190f, Span = Front - Back;
+        protected internal const float Back = Tunnel.CameraZ - 14f, Front = 190f, Span = Front - Back;
 
-        protected sealed class Item
+        protected internal sealed class Item
         {
             public Transform T;
             public Vector3 Pos, Spin;
             public float Mul = 1f;
+            /// <summary>For its far shape (RSG-T216): since when it has been where it is, and whether it comes back somewhere else.</summary>
+            public float Born = -9f;
+            public bool Restless;
+            internal FarShapes.Piece[] Pieces;
         }
 
         protected Railscape Rail;
         protected readonly List<Item> Items = new List<Item>();
         protected float Clock;
+        internal IReadOnlyList<Item> Streamed => Items;
 
         public void Init(Railscape rail)
         {
@@ -59,7 +64,7 @@ namespace StarGyre
         public void Show(bool on)
         {
             gameObject.SetActive(on);
-            if (on) { Clock = 0f; Dress(Rail.CurrentTheme); }
+            if (on) { Clock = 0f; Dress(Rail.CurrentTheme); FarShapes.Showing(this); }
         }
 
         public void Tick(float dt, float speed)
@@ -75,7 +80,7 @@ namespace StarGyre
             foreach (Item it in Items)
             {
                 it.Pos.z -= speed * it.Mul * dt;
-                if (it.Pos.z < Back) { it.Pos.z += Span; Wrapped(it); }
+                if (it.Pos.z < Back) { it.Pos.z += Span; if (it.Restless) it.Born = Time.time; Wrapped(it); }
                 else if (it.Pos.z > Front) { it.Pos.z -= Span; Wrapped(it); }
                 it.T.localPosition = it.Pos + Rail.Bend(Mathf.Min(it.Pos.z, 200f));
                 if (it.Spin != Vector3.zero) it.T.Rotate(it.Spin * dt, Space.Self);
