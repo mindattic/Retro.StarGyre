@@ -8,7 +8,7 @@ namespace StarGyre
     /// whichever end they leave, plus landmarks that hold still far ahead. Scenery never collides, so all of it stays
     /// well outside the ring and is kept dim beside the red-edged things that do.
     /// </summary>
-    public abstract class Scenic : MonoBehaviour
+    public abstract partial class Scenic : MonoBehaviour
     {
         protected internal const float Back = Tunnel.CameraZ - 14f, Front = 190f, Span = Front - Back;
 
@@ -20,6 +20,8 @@ namespace StarGyre
             /// <summary>For its far shape (RSG-T216): since when it has been where it is, and whether it comes back somewhere else.</summary>
             public float Born = -9f;
             public bool Restless;
+            /// <summary>The district it belongs to, or null (RSG-T252).</summary>
+            internal District Home;
             internal FarShapes.Piece[] Pieces;
         }
 
@@ -64,13 +66,14 @@ namespace StarGyre
         public void Show(bool on)
         {
             gameObject.SetActive(on);
-            if (on) { Clock = 0f; Dress(Rail.CurrentTheme); FarShapes.Showing(this); }
+            if (on) { Clock = 0f; Dress(Rail.CurrentTheme); StandIn(); FarShapes.Showing(this); }
         }
 
         public void Tick(float dt, float speed)
         {
             Clock += dt;
-            Theme t = Rail.CurrentTheme;
+            if (run != null) Travel(dt, speed);
+            Theme t = Air(Rail.CurrentTheme);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = t.Fog;
@@ -80,18 +83,24 @@ namespace StarGyre
             foreach (Item it in Items)
             {
                 it.Pos.z -= speed * it.Mul * dt;
-                if (it.Pos.z < Back) { it.Pos.z += Span; if (it.Restless) it.Born = Time.time; Wrapped(it); }
-                else if (it.Pos.z > Front) { it.Pos.z -= Span; Wrapped(it); }
+                if (it.Pos.z < Back) { it.Pos.z += Span; if (it.Restless) it.Born = Time.time; Round(it); }
+                else if (it.Pos.z > Front) { it.Pos.z -= Span; Round(it); }
                 it.T.localPosition = it.Pos + Rail.Bend(Mathf.Min(it.Pos.z, 200f));
                 if (it.Spin != Vector3.zero) it.T.Rotate(it.Spin * dt, Space.Self);
             }
             Frame(dt, speed);
         }
 
+        void Round(Item it)
+        {
+            if (it.Home != null) it.T.gameObject.SetActive(Shows(it.Home, it.Pos.z));
+            Wrapped(it);
+        }
+
         protected Item Stream(Transform t, Vector3 pos, Vector3 spin = default, float mul = 1f)
         {
             t.SetParent(transform, false);
-            var it = new Item { T = t, Pos = pos, Spin = spin, Mul = mul };
+            var it = new Item { T = t, Pos = pos, Spin = spin, Mul = mul, Home = making };
             Items.Add(it);
             return it;
         }

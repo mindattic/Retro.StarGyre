@@ -25,6 +25,8 @@ namespace StarGyre
         public float RailBend = 1f;
         public float RailSwoop;     // 0 a gentle rail; 1 a roller coaster (RSG-T56)
         public float FogStart = 40f, FogEnd = 135f;
+
+        public Theme Copy() => (Theme)MemberwiseClone();
     }
 
     /// <summary>

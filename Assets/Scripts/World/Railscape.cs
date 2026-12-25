@@ -16,7 +16,8 @@ namespace StarGyre
     public enum Scenery { None, Battle, Ocean, Cavern, Gut, Rig, Graveyard, Nebula, Ice, Lava, Jungle, Facility, Labyrinth, Clockwork, City, Storm, Prisms, BlackHole, Canyon, Asteroids, AsteroidCanyon,
                            Bridges, Antennas, RingPlane, Reef, Bones, Cathedral, Dunes, Tollway, Spindle, Amber,
                            WarTrench, SlotCanyon, Canopy, Underpass, SaltCliffs, StoneRiver, ScrapGorge, CableGorge, Basalt, ColdStore, TransmitterNave, CaptiveStar,
-                           Flywheel, BearingRace, StormSea, Foundry }
+                           Flywheel, BearingRace, StormSea, Foundry,
+                           SignalPlain, Crevasse, Geode, Sump }
 
     /// <summary>
     /// The ride on a rail (RSG-T52): instead of concentric rings, space itself streams past - drifting dust, rocks
@@ -99,6 +100,10 @@ namespace StarGyre
 
         public Ocean OceanView => ocean;
         public Theme CurrentTheme => theme;
+        /// <summary>The scenery now shown, when it is one of the Scenic kind.</summary>
+        internal Scenic View => scenic;
+        /// <summary>The banks of fog for a district (RSG-T252): new ones come in under the haze, unless all are to change now.</summary>
+        internal void Air(Surrounds.Place place, bool now) => surrounds.Shift(place, now);
 
         /// <summary>The ocean sector's stage, set by its level steps (RSG-T57).</summary>
         public void SetOceanPhase(OceanPhase p) { if (theme.Scenery == Scenery.Ocean) ocean.SetPhase(p); }

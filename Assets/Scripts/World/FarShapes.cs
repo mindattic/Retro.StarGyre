@@ -101,14 +101,16 @@ namespace StarGyre
         {
             foreach (Scenic.Item it in scenic.Streamed)
             {
-                if (it.T == null || !it.T.gameObject.activeInHierarchy) continue;
+                bool live = it.T != null && it.T.gameObject.activeInHierarchy;
+                if (it.T == null || (!live && it.Home == null)) continue;
                 it.Pieces ??= PiecesOf(it.T);
                 float z = it.Pos.z, how = Mathf.Clamp01((Time.time - it.Born) / Gather);
-                if (z > From && how > 0f) foreach (Piece p in it.Pieces) if (p.R != null && p.R.enabled && p.R.gameObject.activeInHierarchy) Add(p, Vector3.zero, how);
+                if (live && z > From && how > 0f) foreach (Piece p in it.Pieces) if (p.R != null && p.R.enabled && p.R.gameObject.activeInHierarchy) Add(p, Vector3.zero, how);
                 float next = z + Scenic.Span;
-                if (it.Restless || next > To) continue;
+                float past = scenic.Past;
+                if (it.Restless || next > To || past <= 0f || !scenic.Shows(it.Home, next)) continue;       // put away now, it may come round again in its own district
                 Vector3 offset = rail.Bend(Mathf.Min(next, 200f)) - rail.Bend(Mathf.Min(z, 200f)) + new Vector3(0f, 0f, Scenic.Span);
-                foreach (Piece p in it.Pieces) if (p.R != null && p.R.enabled && p.R.gameObject.activeInHierarchy) Add(p, offset, 1f);
+                foreach (Piece p in it.Pieces) if (p.R != null && p.R.enabled && (!live || p.R.gameObject.activeInHierarchy)) Add(p, offset, past);
             }
         }
 

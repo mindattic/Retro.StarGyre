@@ -8,10 +8,11 @@ namespace StarGyre
     /// first from one side and then from the other, until the sky is one crooked thread of light. The light comes down by
     /// bouncing, so the walls glow low down and go dark above. Boulders are wedged in the top of it, arches of rock left
     /// standing across it, and sand runs off its ledges. At the end stands the Keyhole, a tall bright split with the sun in it.
-    /// Stage 8 is red rock with dust blowing through; stage 36 is cut in fine ripples by sound, and every few seconds a note
+    /// Stage 8 is red rock with dust blowing through: past the slot it goes under the rock, through a cavern of worn columns lit by
+    /// holes in its roof, and comes out among the rock towers of the Sinks (RSG-T252). Stage 36 is cut in fine ripples by sound, and every few seconds a note
     /// goes down it and shakes the dust off the walls.
     /// </summary>
-    public sealed class SlotCanyon : Winding
+    public sealed partial class SlotCanyon : Winding
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Register() => Biomes.Add<SlotCanyon>(Scenery.SlotCanyon, new Biome
@@ -27,10 +28,11 @@ namespace StarGyre
         static readonly float[] Strata = { -24f, -19f, -15.5f, -12.5f, -10f, -7.5f, -5f, -2f, 1f, 4f, 7f, 9.5f, 12f, 14.5f, 18f, 22f, 27f, 34f, 44f, 58f, 80f };
 
         sealed class Soft { public Item It; public MeshRenderer R; public float Strength; }
-        sealed class Pour { public Item It; public Transform[] Sheets; public MeshRenderer[] R; public float Drop, Seed; }
+        sealed class Pour { public bool Wet; public Item It; public Transform[] Sheets; public MeshRenderer[] R; public float Drop, Seed; }
         sealed class Set
         {
             public bool Ringing;
+            public District[] Run;
             public readonly List<GameObject> All = new List<GameObject>();
             public readonly List<Soft> Shafts = new List<Soft>(), Dust = new List<Soft>();
             public readonly List<Pour> Pours = new List<Pour>();
@@ -59,19 +61,21 @@ namespace StarGyre
             {
                 sets[ringing] = now = new Set { Ringing = ringing };
                 int first = transform.childCount;
-                Carve();
+                if (ringing) { Carve(); Keyhole(); }
+                else now.Run = Course();
                 for (int i = first; i < transform.childCount; i++) now.All.Add(transform.GetChild(i).gameObject);
             }
             foreach (Set s in sets.Values) foreach (GameObject g in s.All) g.SetActive(s == now);
+            Take(now.Run, t);
             base.Dress(t);
             sand = Color.Lerp(t.Rock, t.Accent, 0.5f);
-            dust = Color.Lerp(t.Rock, t.Accent, 0.25f) * 0.8f;
+            dust = Dusty(t);
             sun = Color.Lerp(t.Accent, Color.white, 0.2f);
         }
 
-        void Carve()
+        /// <summary>The rock's six tones, dark to light, in the colours of whichever district is being made.</summary>
+        void Palette(float tile)
         {
-            float tile = now.Ringing ? 7f : 17f;
             Material Tone(System.Func<Theme, Color> mix, float glow)
             {
                 Material m = Solid(mix, glow, Surface.Sand, tile);
@@ -85,6 +89,11 @@ namespace StarGyre
                 Tone(t => Color.Lerp(t.Rock, t.Accent, 0.08f) * 0.66f, 0.16f), Tone(t => Color.Lerp(t.Rock, t.Accent, 0.2f) * 0.76f, 0.24f), Tone(t => Color.Lerp(t.Rock, t.Accent, 0.36f) * 0.82f, 0.34f)
             };
             now.Thread = Shine(t => Color.Lerp(t.Accent, Color.white, 0.25f) * 1.1f);
+        }
+
+        void Carve()
+        {
+            Palette(now.Ringing ? 7f : 17f);
             Walls();
             for (int i = 0; i < 12; i++) Fin(i);
             for (int i = 0; i < 3; i++) Arch(i);
@@ -93,7 +102,6 @@ namespace StarGyre
             for (int i = 0; i < 14; i++) Boulders(i);
             for (int i = 0; i < 9; i++) Shaft(i);
             Drift();
-            Keyhole();
         }
 
         // ---------------------------------------------------------------- the shape of it
@@ -366,7 +374,7 @@ namespace StarGyre
         static float Split(float y) => (4.2f * Mathf.Sin(y * 0.085f - 0.6f) + 1.6f * Mathf.Sin(y * 0.23f)) * Ease(-2f, 22f, y);
 
         /// <summary>The end of the last bend, seen as the light leaves it: rock that glows by the split and goes dark away from it.</summary>
-        void Keyhole()
+        Transform Keyhole()
         {
             Transform end = now.End = Node("Keyhole", Vector3.zero);
             var tone = new Material[Tones];
@@ -416,6 +424,7 @@ namespace StarGyre
             MeshKit.Child(end, "Stones", stones.Done("stones"), tone[0], Vector3.zero, Vector3.zero);
             now.Sun = Part(end, "Sun", Look.HaloCard, ray, new Vector3(0f, -6f, -3f), Vector3.zero, new Vector3(46f, 56f, 1f)).GetComponent<MeshRenderer>();
             now.Beam = Part(end, "Standing Sun", Look.HaloCard, ray, new Vector3(1.5f, 8f, -4f), new Vector3(0f, 0f, -9f), new Vector3(11f, 84f, 1f)).GetComponent<MeshRenderer>();
+            return end;
         }
 
         // ---------------------------------------------------------------- motion
@@ -427,8 +436,8 @@ namespace StarGyre
 
         protected override void Live(float dt, float speed)
         {
-            foreach (Soft s in now.Shafts) Look.Fade(s.R, sun * (s.Strength * Seen(s.It.Pos.z)), Color.black, 0.999f);
-            foreach (Soft s in now.Dust) Tint(s.R, dust, s.Strength * Seen(s.It.Pos.z));
+            foreach (Soft s in now.Shafts) Look.Fade(s.R, Sun(s.It.Home) * (s.Strength * Seen(s.It.Pos.z)), Color.black, 0.999f);
+            foreach (Soft s in now.Dust) Tint(s.R, s.It.Home == null ? dust : Dusty(s.It.Home.Seen), s.Strength * Seen(s.It.Pos.z));
             foreach (Pour p in now.Pours)
             {
                 float seen = Seen(p.It.Pos.z);
@@ -439,9 +448,10 @@ namespace StarGyre
                     Vector3 at = p.Sheets[k].localPosition;
                     p.Sheets[k].localPosition = new Vector3(at.x, Bed + 1.6f + p.Drop * (1f - down), at.z);
                     p.Sheets[k].localScale = new Vector3(0.75f + 0.8f * t, 3.2f + 2.6f * t, 1f);
-                    Tint(p.R[k], sand, 0.62f * seen * Ease(0f, 0.12f, t) * (1f - Ease(0.7f, 1f, t)));
+                    Tint(p.R[k], p.Wet ? Wet(p.It.Home.Seen) : sand, (p.Wet ? 0.4f : 0.62f) * seen * Ease(0f, 0.12f, t) * (1f - Ease(0.7f, 1f, t)));
                 }
             }
+            if (now.Run != null) { Beyond(); return; }
             Horizon(now.End, FarOff);
             Look.Fade(now.Sun, sun * 0.3f, Color.black, 0.999f);
             Look.Fade(now.Beam, sun * 0.42f, Color.black, 0.999f);

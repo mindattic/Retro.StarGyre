@@ -65,7 +65,7 @@ namespace StarGyre
         sealed class Land { public readonly List<Transform> Pieces = new List<Transform>(); public GameObject Root; public Material M; }
         readonly Dictionary<(Scenery, Place), Land> lands = new Dictionary<(Scenery, Place), Land>();
         Land land;
-        Place place;
+        Place place, air;         // air: whose banks of fog drift by, the place's own or a district's
         Railscape rail;
         float gone;
 
@@ -77,7 +77,7 @@ namespace StarGyre
 
         public void SetTheme(Theme t)
         {
-            place = For(t);
+            place = air = For(t);
             if (land != null) land.Root.SetActive(false);
             land = null;
             if (place.Ground.HasValue)
@@ -92,6 +92,13 @@ namespace StarGyre
                 land.M.SetColor(LightColor, t.Accent * place.Lights);
             }
             for (int i = 0; i < BankCount; i++) Drift(i, Random.Range(Near, FarBank));
+        }
+
+        /// <summary>Another district's banks (RSG-T252); null for the place's own.</summary>
+        public void Shift(Place p, bool now)
+        {
+            air = p ?? place;
+            if (now) for (int i = 0; i < BankCount; i++) Drift(i, Random.Range(Near, FarBank));
         }
 
         /// <summary>Straight pieces of ground laid end to end; the Skin shader bends them along the rail.</summary>
@@ -168,7 +175,7 @@ namespace StarGyre
 
         const int BankCount = 48;
         const float FarBank = 125f;
-        struct Bank { public Vector3 At; public float Half, Turn, Spin, Mul, Strength, Mix; public int Cell; }
+        struct Bank { public Vector3 At; public float Half, Turn, Spin, Mul, Strength, Mix, Thick; public int Cell; }
         readonly Bank[] banks = new Bank[BankCount];
         readonly Vector3[] verts = new Vector3[BankCount * 4];
         readonly Color[] colours = new Color[BankCount * 4];
@@ -198,13 +205,14 @@ namespace StarGyre
 
         void Drift(int i, float z)
         {
-            float half = place.Size * Random.Range(0.35f, 0.7f), a = Random.Range(place.From, place.To) * Mathf.Deg2Rad;
+            float half = air.Size * Random.Range(0.35f, 0.7f), a = Random.Range(air.From, air.To) * Mathf.Deg2Rad;
             // Clear of the ring by the card's own size, so no bank ever hangs over the fight.
             float r = 13f + half * 0.8f + Mathf.Pow(Random.value, 1.6f) * 46f;
             banks[i] = new Bank
             {
                 At = new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, z), Half = half, Turn = Random.Range(-0.35f, 0.35f), Spin = Random.Range(-0.03f, 0.03f),
-                Mul = Random.Range(0.86f, 1f), Strength = Random.Range(0.55f, 1f), Mix = Random.value, Cell = Random.Range(0, 4)
+                Mul = Random.Range(0.86f, 1f), Strength = Random.Range(0.55f, 1f), Mix = Random.value * air.Tint, Cell = Random.Range(0, 4),
+                Thick = i < air.Banks ? Mathf.Min(0.85f, air.Thick * 1.9f) : 0f
             };
             float u = (banks[i].Cell % 2) * 0.5f, w = (banks[i].Cell / 2) * 0.5f;
             int v = i * 4;
@@ -238,9 +246,9 @@ namespace StarGyre
                 Vector3 x = new Vector3(k, s, 0f), y = new Vector3(-s, k, 0f) * 0.8f;
                 int v = i * 4;
                 verts[v] = c - x - y; verts[v + 1] = c + x - y; verts[v + 2] = c + x + y; verts[v + 3] = c - x + y;
-                Color colour = Color.Lerp(basis, t.Accent * (0.35f + fog.maxColorComponent * 0.8f), place.Tint * b.Mix);
+                Color colour = Color.Lerp(basis, t.Accent * (0.35f + fog.maxColorComponent * 0.8f), b.Mix);
                 if (linear) colour = colour.linear;
-                colour.a = i < place.Banks ? Mathf.Min(0.85f, place.Thick * 1.9f) * b.Strength : 0f;
+                colour.a = b.Thick * b.Strength;
                 colours[v] = colours[v + 1] = colours[v + 2] = colours[v + 3] = colour;
             }
             sheet.vertices = verts;

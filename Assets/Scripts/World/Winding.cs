@@ -19,6 +19,9 @@ namespace StarGyre
             public Mesh Mesh;
             public Vector3[] Rest, Now;
             public float Period, Drift, Off;
+            internal District Home;
+            internal GameObject On;
+            internal float[] Lo, Hi;     // how near and how far the face each point belongs to reaches
         }
 
         readonly List<Length> lengths = new List<Length>();
@@ -26,7 +29,7 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- colour
 
-        sealed class Recipe { public Material M; public Func<Theme, Color> Mix; public float Emission = -1f; public bool Far; }
+        sealed class Recipe { public Material M; public Func<Theme, Color> Mix; public float Emission = -1f; public bool Far; public District Home, For; public float Shown; }
         readonly List<Recipe> recipes = new List<Recipe>();
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor"), EmissionColor = Shader.PropertyToID("_EmissionColor");
 
@@ -38,21 +41,28 @@ namespace StarGyre
         /// <summary>A colour for the landmark, seen through the haze as it is given.</summary>
         protected Material Distant(Func<Theme, Color> mix) => Add(new Recipe { M = SkyDome.Landmark(new Material(Look.Glow(Color.white, 1f))), Mix = mix, Far = true });
 
-        Material Add(Recipe r) { recipes.Add(r); return r.M; }
+        Material Add(Recipe r) { r.Home = Making; recipes.Add(r); return r.M; }
 
         protected override void Dress(Theme t)
         {
             base.Dress(t);
-            float fog = Mathf.Clamp(Mathf.InverseLerp(t.FogStart, t.FogEnd, FarOff - Tunnel.CameraZ), 0f, 0.93f);
             foreach (Recipe r in recipes)
             {
-                Color c = r.Mix(t);
-                // The fog will take its share of a far thing, so give it that much more to start with.
-                if (r.Far) for (int i = 0; i < 3; i++) c[i] = Mathf.Max(0f, (c[i] - t.Fog[i] * fog) / (1f - fog));
-                c.a = 1f;
+                Color c = Mixed(r, r.Home?.Seen ?? t);
+                r.Shown = -1f;
                 r.M.SetColor(BaseColor, c);
                 if (r.Emission >= 0f) r.M.SetColor(EmissionColor, c * r.Emission);
             }
+        }
+
+        static Color Mixed(Recipe r, Theme t)
+        {
+            Color c = r.Mix(t);
+            float fog = Mathf.Clamp(Mathf.InverseLerp(t.FogStart, t.FogEnd, FarOff - Tunnel.CameraZ), 0f, 0.93f);
+            // The fog will take its share of a far thing, so give it that much more to start with.
+            if (r.Far) for (int i = 0; i < 3; i++) c[i] = Mathf.Max(0f, (c[i] - t.Fog[i] * fog) / (1f - fog));
+            c.a = 1f;
+            return c;
         }
 
         // ---------------------------------------------------------------- long pieces
@@ -64,7 +74,10 @@ namespace StarGyre
             var l = new Length { Mesh = mesh, Rest = mesh.vertices, Period = period, Drift = drift };
             l.Now = new Vector3[l.Rest.Length];
             mesh.bounds = new Bounds(new Vector3(0f, 0f, 80f), Vector3.one * 700f);
-            Skins.Ride(MeshKit.Make(name, mesh, mat, transform));
+            l.On = MeshKit.Make(name, mesh, mat, transform);
+            l.Home = Making;
+            if (l.Home != null) Faces(l, mesh.triangles);
+            Skins.Ride(l.On);
             lengths.Add(l);
             return l;
         }
@@ -168,17 +181,116 @@ namespace StarGyre
             }
         }
 
+        /// <summary>
+        /// A mass standing right across the way with one hole through it, for a district's gate (RSG-T252). inner(angle, u) is the
+        /// hole's radius, u 0 at its near mouth and 1 at its far one: never under 13.9. outer(angle) is how far its two faces run.
+        /// tone(angle, radius, face) picks each part's material, face -1 near, 0 the hole, 1 far. A mesh for each material.
+        /// </summary>
+        protected static Mesh[] Bore(Func<float, float, float> inner, Func<float, float> outer, float near, float far, int around, float rough, int tones, Func<float, float, int, int> tone)
+        {
+            const int along = 6, rings = 8;
+            var kits = new MeshKit[tones];
+            Vector3 In(int i, int k)
+            {
+                float a = i % around * Tunnel.TwoPi / around, u = k / (float)along, r = inner(a, u);
+                return new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, Mathf.Lerp(near, far, u));
+            }
+            Vector3 On(int i, int j, int face)
+            {
+                float a = i % around * Tunnel.TwoPi / around, r = Mathf.Lerp(inner(a, face < 0 ? 0f : 1f), outer(a), Mathf.Pow(j / (float)rings, 1.5f));
+                float out01 = j == 0 ? 0f : Hash(i % around * 7 + j, 400 + face);
+                return new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, (face < 0 ? near : far) + face * rough * out01);
+            }
+            void Quad(int t, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 way) => (kits[Mathf.Clamp(t, 0, tones - 1)] ??= new MeshKit()).Quad(a, b, c, d, way);
+            for (int i = 0; i < around; i++)
+            {
+                float a = (i + 0.5f) * Tunnel.TwoPi / around;
+                var way = new Vector3(-Mathf.Cos(a), -Mathf.Sin(a), 0f);
+                for (int k = 0; k < along; k++) Quad(tone(a, 14f, 0), In(i, k), In(i + 1, k), In(i + 1, k + 1), In(i, k + 1), way);
+                for (int face = -1; face <= 1; face += 2)
+                    for (int j = 0; j < rings; j++)
+                    {
+                        Vector3 p = On(i, j, face), q = On(i + 1, j + 1, face);
+                        Quad(tone(a, ((Vector2)(p + q)).magnitude * 0.5f, face), p, On(i + 1, j, face), q, On(i, j + 1, face), new Vector3(0f, 0f, face));
+                    }
+            }
+            var made = new Mesh[tones];
+            for (int t = 0; t < tones; t++) if (kits[t] != null) made[t] = kits[t].Build("bore");
+            return made;
+        }
+
         /// <summary>Keep a thing square to the rail as the rail turns.</summary>
         protected Item Aim(Item it) { aimed.Add(new KeyValuePair<Item, Quaternion>(it, it.T.localRotation)); return it; }
 
         /// <summary>The way the rail points at depth z.</summary>
         protected Vector3 Heading(float z) => Rail.Bend(z + 3f) - Rail.Bend(z - 3f) + new Vector3(0f, 0f, 6f);
 
+        static void Faces(Length l, int[] corners)
+        {
+            int n = l.Rest.Length;
+            l.Lo = new float[n]; l.Hi = new float[n];
+            for (int i = 0; i < n; i++) l.Lo[i] = l.Hi[i] = l.Rest[i].z;
+            // Twice, so that the two halves of a four-sided face that share corners agree.
+            for (int pass = 0; pass < 2; pass++)
+                for (int i = 0; i < corners.Length; i += 3)
+                {
+                    int a = corners[i], b = corners[i + 1], c = corners[i + 2];
+                    l.Lo[a] = l.Lo[b] = l.Lo[c] = Mathf.Min(l.Lo[a], Mathf.Min(l.Lo[b], l.Lo[c]));
+                    l.Hi[a] = l.Hi[b] = l.Hi[c] = Mathf.Max(l.Hi[a], Mathf.Max(l.Hi[b], l.Hi[c]));
+                }
+        }
+
+        /// <summary>A long piece of one district, cut off where the district ends (RSG-T252).</summary>
+        void LayCut(Length l)
+        {
+            bool on = Reaches(l.Home, out float from, out float to) && from < Front + l.Period && to > Back;
+            if (l.On.activeSelf != on) l.On.SetActive(on);
+            if (!on) return;
+            float last = float.NaN, at = 0f;
+            Vector3 bend = Vector3.zero, away = new Vector3(0f, -200f, Mathf.Clamp(0f, from, to));
+            Vector3[] rest = l.Rest, now = l.Now;
+            for (int i = 0; i < rest.Length; i++)
+            {
+                if (l.Lo[i] - l.Off >= to || l.Hi[i] - l.Off <= from) { now[i] = away; continue; }
+                Vector3 v = rest[i];
+                if (v.z != last) { last = v.z; at = Mathf.Clamp(v.z - l.Off, from, to); bend = Rail.Bend(at); }
+                now[i] = new Vector3(v.x + bend.x, v.y + bend.y, at);
+            }
+            l.Mesh.SetVertices(now, 0, now.Length, UnityEngine.Rendering.MeshUpdateFlags.DontRecalculateBounds);
+            // Never shorter than what counts as a long piece (FarShapes).
+            float near = Mathf.Max(from, Back - l.Period), far = Mathf.Min(to, Front + l.Period);
+            if (from > near - 1f) far = Mathf.Max(far, near + 130f); else near = Mathf.Min(near, far - 130f);
+            l.Mesh.bounds = new Bounds(new Vector3(0f, 0f, (near + far) * 0.5f), new Vector3(700f, 700f, far - near));
+        }
+
+        /// <summary>The landmarks of districts, sunk in the haze or out of it again.</summary>
+        void Fade()
+        {
+            float fog = Mathf.Clamp(Mathf.InverseLerp(RenderSettings.fogStartDistance, RenderSettings.fogEndDistance, FarOff - Tunnel.CameraZ), 0f, 0.93f);
+            Color lost = RenderSettings.fogColor * (1f + 0.2f / (1f - fog));
+            foreach (Recipe r in recipes)
+            {
+                if (!r.Far) continue;
+                // One that no district owns serves whichever landmark is up.
+                District on = r.Home ?? Marked;
+                if (on.Seen == null) continue;
+                float how = Sight(on);
+                if (how == r.Shown && on == r.For) continue;
+                r.Shown = how;
+                r.For = on;
+                Color c = Color.Lerp(lost, Mixed(r, on.Seen), how);
+                c.a = 1f;
+                r.M.SetColor(BaseColor, c);
+            }
+        }
+
         protected sealed override void Frame(float dt, float speed)
         {
+            if (Stretches != null) Fade();
             foreach (Length l in lengths)
             {
                 l.Off = Mathf.Repeat(l.Off + (speed + l.Drift) * dt, l.Period);
+                if (l.Home != null) { LayCut(l); continue; }
                 float last = float.NaN;
                 Vector3 bend = Vector3.zero;
                 Vector3[] rest = l.Rest, now = l.Now;

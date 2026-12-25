@@ -7,11 +7,12 @@ namespace StarGyre
     /// <summary>
     /// A square-cut fighting trench (RSG-T224), all straight edges and hard corners, with a flat floor and batteries in its
     /// walls. Between the two fronts (stage 12) it is cut stone and timber, sandbagged, shelled and half fallen in, with gunfire
-    /// on the sky and a broken bastion holding one huge gun at the end. On the way to the Citadel it is armour plate: roofed in
+    /// on the sky and a broken bastion holding one huge gun at the end; beyond a breach the walls are gone and it is burning
+    /// craters under a fallen dreadnought, and past those the enemy's steel line in the sleet (RSG-T252). On the way to the Citadel it is armour plate: roofed in
     /// by leaning eaves and squeezed through armoured throats (68), or clean, fast and cut with the names of ships (69). Each
     /// kind is built the first time a stage shows it. One wall is always in the dark.
     /// </summary>
-    public sealed class WarTrench : Winding
+    public sealed partial class WarTrench : Winding
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Register()
@@ -38,6 +39,7 @@ namespace StarGyre
             public readonly List<MeshRenderer> Flashes = new List<MeshRenderer>();
             public Transform End, Barrel;
             public MeshRenderer Muzzle, Core;
+            public District[] Run;
         }
         readonly Dictionary<Mood, Set> sets = new Dictionary<Mood, Set>();
         Set now;
@@ -50,6 +52,12 @@ namespace StarGyre
         Color smoke, spark, accent;
 
         protected override void Raise()
+        {
+            for (int i = 0; i < chase.Length; i++) chase[i] = Shine(t => t.Accent);
+        }
+
+        /// <summary>Every material there is, in the colours of whichever district is being made.</summary>
+        void Paint()
         {
             Color Metal(Theme t) => Color.Lerp(t.Rock, new Color(0.33f, 0.35f, 0.39f), 0.2f);
             Color Clay(Theme t) => Color.Lerp(t.Rock, new Color(0.28f, 0.23f, 0.19f), 0.5f);
@@ -73,7 +81,6 @@ namespace StarGyre
             deep = Solid(t => Metal(t) * 0.36f, 0.05f, Surface.Plate, 12f);
             glow = Shine(t => t.Accent * 1.5f);
             faint = Shine(t => Color.Lerp(t.Fog, t.Accent, 0.45f) * 0.8f);
-            for (int i = 0; i < chase.Length; i++) chase[i] = Shine(t => t.Accent);
         }
 
         protected override void Dress(Theme t)
@@ -83,12 +90,12 @@ namespace StarGyre
             {
                 sets[mood] = now = new Set();
                 int first = transform.childCount;
-                if (mood == Mood.Shelled) Shelled(); else Plated();
-                Smoke();
-                now.End = End(mood == Mood.Shelled);
+                if (mood == Mood.Shelled) now.Run = Course();
+                else { Paint(); Plated(); Smoke(); now.End = End(false); }
                 for (int i = first; i < transform.childCount; i++) now.All.Add(transform.GetChild(i).gameObject);
             }
             foreach (Set s in sets.Values) foreach (GameObject g in s.All) g.SetActive(s == now);
+            Take(now.Run, t);
             base.Dress(t);
             accent = t.Accent;
             smoke = Color.Lerp(t.Fog, t.Rock, 0.45f);
@@ -166,7 +173,7 @@ namespace StarGyre
         /// <summary>A bay of one kind on one side: cut once, and copied wherever it comes again.</summary>
         void Stand(string kind, float side, int bay, Action<Chisel, Transform> cut)
         {
-            string key = $"{mood} {kind} {side}";
+            string key = $"{mood} {Making?.Name} {kind} {side}";
             Transform t;
             if (made.TryGetValue(key, out Transform was)) t = Instantiate(was.gameObject).transform;
             else
@@ -184,8 +191,9 @@ namespace StarGyre
             Transform gun = t.Find("Gun"), car = t.Find("Car");
             if (gun != null) now.Guns.Add(new Gun { T = gun, Rest = gun.localRotation, Seed = bay * 1.7f + side + 1f });
             if (car != null) now.Lifts.Add(new Lift { Car = car, Weight = t.Find("Weight"), Seed = bay * 2.3f + side });
-            Aim(Stream(t, new Vector3(0f, 0f, Back + (bay + 0.5f) * Bay)));
+            Aim(Stream(t, new Vector3(side * back, 0f, Back + (bay + 0.5f) * Bay)));
         }
+        float back;     // how much farther out than usual the bays being made stand
 
         static Transform Mover(Transform on, string name, Vector3 at)
         {
@@ -490,7 +498,8 @@ namespace StarGyre
 
         /// <summary>A throat of armour the ship goes through: eight wedges round the lane, stepped back in three collars, with
         /// the track a partition runs in cut round the middle one.</summary>
-        void Throat(float z)
+        void Throat(float z) => Aim(Stream(Throat(), new Vector3(0f, 0f, z)));
+        Transform Throat()
         {
             Transform b = Node("Throat", Vector3.zero);
             var c = new Chisel(1f);
@@ -515,7 +524,7 @@ namespace StarGyre
                 if (e % 4 == 0) c.Of(plate[lit]).Box(At(20f, 0f, 0f), new Vector3(3f, 36f, 7.6f));
             }
             c.On(b);
-            Aim(Stream(b, new Vector3(0f, 0f, z)));
+            return b;
         }
 
         // ---------------------------------------------------------------- stone and timber: stage 12
@@ -926,15 +935,18 @@ namespace StarGyre
             foreach (var kv in now.Smoke)
             {
                 // Soft things can't be hidden by distance, so they come up from nothing, and thin out as you reach them.
-                Color c = smoke;
+                Theme own = kv.Key.Home?.Seen;
+                Color c = own == null ? smoke : Color.Lerp(own.Fog, own.Rock, 0.45f);
                 c.a = 0.3f * Ease(112f, 70f, kv.Key.Pos.z) * Ease(-12f, 12f, kv.Key.Pos.z);
                 Look.Fade(kv.Value, c, Color.black, 0.999f);
             }
-            Horizon(now.End, FarOff);
+            if (now.Run == null) Horizon(now.End, FarOff); else Burn();
             if (now.Muzzle == null) return;
+            float seen = now.Run == null ? 1f : Sight(now.Run[0]);
+            if (seen <= 0f) return;
 
             // The great gun: a flash, the barrel thrown back at once and run out again slowly.
-            float since = Mathf.Repeat(Clock + 5f, 9f), kick = since < 0.12f ? since / 0.12f : 1f - Ease(0.5f, 3.2f, since), flash = Mathf.Exp(-since * 5f);
+            float since = Mathf.Repeat(Clock + 5f, 9f), kick = since < 0.12f ? since / 0.12f : 1f - Ease(0.5f, 3.2f, since), flash = Mathf.Exp(-since * 5f) * seen;
             now.Barrel.localPosition = new Vector3(-4.5f * kick, 0f, 0f);
             Look.Fade(now.Muzzle, spark * flash * 0.45f, Color.black, 0.999f);
             Look.Fade(now.Core, spark * flash * flash * 2.4f, Color.black, 0.999f);
@@ -943,7 +955,7 @@ namespace StarGyre
             {
                 float beat = 1.7f + 0.6f * i, t = Clock / beat + i * 0.37f, n = Mathf.Floor(t), after = (t - n) * beat;
                 // Often two close together.
-                float v = Hash((int)n, i + 310) < 0.35f ? 0f : (Mathf.Exp(-after * 9f) + 0.7f * Mathf.Exp(-Mathf.Abs(after - 0.22f) * 14f)) * (0.4f + 0.5f * Hash((int)n, i + 320));
+                float v = Hash((int)n, i + 310) < 0.35f ? 0f : (Mathf.Exp(-after * 9f) + 0.7f * Mathf.Exp(-Mathf.Abs(after - 0.22f) * 14f)) * (0.4f + 0.5f * Hash((int)n, i + 320)) * seen;
                 sky += v * 0.16f;
                 Look.Fade(now.Flashes[i], spark * v * 0.5f, Color.black, 0.999f);
             }
