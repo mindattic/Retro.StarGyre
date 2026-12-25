@@ -223,7 +223,7 @@ namespace StarGyre.EditorTools
         static void ApplyPlayerSettings()
         {
             PlayerSettings.companyName = "MindAttic";
-            PlayerSettings.productName = "StarGyre";
+            PlayerSettings.productName = "Star Gyre";
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
             PlayerSettings.defaultScreenWidth = 1280;
             PlayerSettings.defaultScreenHeight = 720;
