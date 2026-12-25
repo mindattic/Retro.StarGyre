@@ -45,14 +45,14 @@ It cannot be destroyed without collapsing the Gyre on every world inside it. It 
 | # | Stage | Boss | What the boss is |
 |---|---|---|---|
 | 1 | OUTER RELAY (built) | RELAY WARDEN | Hijacked defence platform |
-| 2 | BREACH CANYON (built) | BULKHEAD | Rotating fortress door with guns in its arms |
+| 2 | BREACH CANYON (built) | BULKHEAD | Blockade ship moored on end, four jointed gun booms |
 | 3 | SHARD DRIFT (built) | HOLLOW MAW | Asteroid-dwelling predator |
-| 4 | THE BROKEN SPANS (built) | SPANLAYER | Construction machine walling the lane shut |
-| 5 | TETHER FIELD (built) | THE BREAKER | Mining rig swinging demolition masses |
-| 6 | DEAD AIR (built) | THE LATTICE | Eleven linked drones sharing one live current |
+| 4 | THE BROKEN SPANS (built) | SPANLAYER | Fortification ship walling the lane shut with armoured beams |
+| 5 | TETHER FIELD (built) | THE BREAKER | Crewless siege frigate swinging a spiked mass on a chain |
+| 6 | DEAD AIR (built) | THE LATTICE | Eleven attack drones and their lead, sharing one live current |
 | 7 | WRECKERS' GAP | THE CORMORANT | Dray's armed salvage ship |
 | 8 | SERPENT CUT | THE PLOUGH | Bladed lane-clearing engine |
-| 9 | LAST BEACON | THE STALKER | Alien beacon tower that rises on three legs |
+| 9 | LAST BEACON | THE STALKER | Alien war machine on three legs, with a searchlight for a head |
 | 10 | FURNACE GATE (built) | GATE ENGINE | The reactor that seals the way back |
 
 ### Act 2: THE GLASS FRONT. Two fleets fight a forty-year war while both fall.
@@ -60,9 +60,9 @@ It cannot be destroyed without collapsing the Gyre on every world inside it. It 
 | # | Stage | Boss | What the boss is |
 |---|---|---|---|
 | 11 | GLASS FRONT (built) | GLASS MARSHAL | Mirror-armoured Hask flagship |
-| 12 | NO MAN'S CANYON | THE BRISTLE | Spined minelayer |
-| 13 | BROKEN ARCH | THE SAPPER | Tunnelling siege machine |
-| 14 | THE PRISON HULKS | THE GAOLER | Warden ship with chained cell blocks |
+| 12 | NO MAN'S CANYON | THE BRISTLE | Warship turned disc-hulled minelayer |
+| 13 | BROKEN ARCH | THE SAPPER | Tunnelling workship on four gripping legs |
+| 14 | THE PRISON HULKS | THE GAOLER | Prison cruiser towing seven cell hulls |
 | 15 | FLAK CORRIDOR | THE BATTERY | Automated gun fortress, last to cease fire |
 | 16 | SHATTERED MOON | THE MILLSTONES | Two grinding halves of a war moon |
 | 17 | SUPPLY LINE | THE IRONCLAD | Armoured convoy train of linked hulls |
@@ -90,10 +90,10 @@ It cannot be destroyed without collapsing the Gyre on every world inside it. It 
 | # | Stage | Boss | What the boss is |
 |---|---|---|---|
 | 31 | THE PALE SHALLOWS (built) | THE EMBERWING | Vast winged creature that burns its own dust |
-| 32 | THE WATCHING STONES (built) | THE SLEEPER | Buried stone titan that turns the tunnel |
+| 32 | THE WATCHING STONES (built) | THE SLEEPER | Buried war colossus that turns the tunnel |
 | 33 | DREAMING NEBULA (built) | THE ENDLESS WORM | |
-| 34 | THE SWARM (built) | THE SHOAL | Thousands of metal flakes that form shapes |
-| 35 | SPORE DARK (built) | THE BLOOM | Fungal hive with a curtain of spore pods |
+| 34 | THE SWARM (built) | THE SHOAL | Swarm of blade drones that forms shapes |
+| 35 | SPORE DARK (built) | THE BLOOM | Fungal beast with a curtain of spore pods |
 | 36 | RESONANCE CUT (built) | THE RESONATOR | Alien twin-pronged weapon that shatters rock |
 | 37 | LUMEN FALLS (built) | THE WEAVER | Needle-legged predator closing a web |
 | 38 | DEEP HOLLOW (built) | THE OVERSEER | Machine still driving a dead mine |

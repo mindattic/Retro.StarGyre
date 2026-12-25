@@ -245,11 +245,11 @@
    "moment": "The walls close until both wingtips are lit by your own engines, then open on a gulf of stars.",
    "boss": {
     "name": "BULKHEAD",
-    "subtitle": "Fortress door, still under orders",
-    "body": "An armoured column standing upright in the gorge, with four long gun arms, a heavy hub and a signal light on its cap.",
-    "signature": "Ratchets its four arms round in quarter turns, always clockwise, with one loud lock-strike each: move on the strike.",
-    "weakPoint": "The signal light goes green after each full turn and the lock plate slides off the hub.",
-    "death": "The arms spin free, faster and faster, until they tear loose one by one and the column stands bare."
+    "subtitle": "Blockade ship, still under orders",
+    "body": "A heavy blockade ship moored on end in the gorge, four long jointed gun booms turning round its armoured waist, a signal lamp on the command tower above.",
+    "signature": "Ratchets its four gun booms round in quarter turns, always clockwise, with one loud lock-strike each: move on the strike.",
+    "weakPoint": "The signal lamp goes green after each full turn and the armour slides off the reactor at its waist.",
+    "death": "The booms spin free, faster and faster, until they tear loose one by one and the hull stands bare, burning."
    },
    "lines": [
     {
@@ -285,7 +285,7 @@
     {
      "cue": "boss",
      "speaker": "tolly",
-     "text": "Fortress door ahead. The arms are turning, and they're armed."
+     "text": "Blockade ship ahead, moored on end. The booms are turning, and they're armed."
     },
     {
      "cue": "boss",
@@ -295,7 +295,7 @@
     {
      "cue": "bossDown",
      "speaker": "tolly",
-     "text": "The door is open. It was closed against something inside."
+     "text": "The way is open. It was posted to hold something in."
     },
     {
      "cue": "hurt",
@@ -396,11 +396,11 @@
    "moment": "A span you have just flown under tears loose behind you and its lights fall past like tracer.",
    "boss": {
     "name": "SPANLAYER",
-    "subtitle": "Construction machine, active",
-    "body": "A six-legged construction machine: girder legs, a flat armoured body, a hopper of beams on its back, one white work light.",
-    "signature": "Lays girders straight across the ring ahead of you, one chord after another, until only a roll gets through.",
-    "weakPoint": "Its hopper swings open while it reaches for the next beam, with the power core underneath.",
-    "death": "It steps back off the span it is standing on, loses its footing and drags the whole bridge down with it."
+    "subtitle": "Fortification ship, active",
+    "body": "A broad flat-decked fortification ship, four jointed loading booms folded along its sides, a magazine of armoured beams on its back, a low armoured bridge.",
+    "signature": "Lays beams straight across the ring ahead of you, one chord after another, until only a roll gets through.",
+    "weakPoint": "The magazine swings open while a boom reaches in for the next beam, with the power core underneath.",
+    "death": "Its booms lock with the last beam half out; the beam swings back through its own hull and drags it down with the bridge."
    },
    "lines": [
     {
@@ -436,7 +436,7 @@
     {
      "cue": "boss",
      "speaker": "tolly",
-     "text": "It's walling the lane shut. Watch the hopper when it loads."
+     "text": "It's walling the lane shut. Watch the magazine when it loads."
     },
     {
      "cue": "bossDown",
@@ -469,11 +469,11 @@
    "moment": "You come over the crown at tower height, past lit windows with people standing in them, watching you go by.",
    "boss": {
     "name": "THE BREAKER",
-    "subtitle": "Demolition rig, no operator",
-    "body": "A tall drill mast with an iron demolition mass on a chain, wound by an armoured winch with two red lamps.",
-    "signature": "Swings the mass right round the ring, each lap faster, until the chain wraps the mast and unwinds the other way.",
-    "weakPoint": "The winch housing hangs open for the moment when the chain is fully wrapped.",
-    "death": "The mass comes round once more, wraps tight and shears through its own mast."
+    "subtitle": "Siege frigate, no crew",
+    "body": "A squat siege frigate holding station bow-up on four braced engines, an armoured winch turret at its waist, a spiked iron mass on a long chain.",
+    "signature": "Swings the mass right round the ring, each lap faster, until the chain wraps its own hull and unwinds the other way.",
+    "weakPoint": "The winch turret hangs open for the moment when the chain is fully wrapped.",
+    "death": "The mass comes round once more, wraps tight and shears through its own hull."
    },
    "lines": [
     {
@@ -504,7 +504,7 @@
     {
      "cue": "boss",
      "speaker": "tolly",
-     "text": "Their demolition rig is live, and it's swinging at me."
+     "text": "That's a siege frigate, no crew, and it's swinging at me."
     },
     {
      "cue": "bossHalf",
@@ -514,7 +514,7 @@
     {
      "cue": "bossDown",
      "speaker": "tolly",
-     "text": "Rig is down. The colony is intact."
+     "text": "Frigate is down. The colony is intact."
     },
     {
      "cue": "bossDown",
@@ -548,10 +548,10 @@
    "boss": {
     "name": "THE LATTICE",
     "subtitle": "Eleven drones, one current",
-    "body": "A cluster of eleven spherical drones linked by heavy cable, each with a single lamp.",
+    "body": "Eleven wedge-hulled attack drones flying in one locked formation, linked by heavy conducting cable, folding fins, a charge emitter at each nose; the lead drone is larger.",
     "signature": "Current jumps from any drone to any other, drawing live lines across the ring; the two that will discharge glow first.",
-    "weakPoint": "Shoot a drone while it is glowing and it burns out for good; the last one left is the heart.",
-    "death": "Every lamp relights and flickers faster and faster in unison, then all go dark and the cluster falls apart."
+    "weakPoint": "Shoot a drone while its emitter is glowing and it burns out for good; the last one left is the lead drone.",
+    "death": "Every emitter relights and flickers faster and faster in unison, then all go dark and the formation falls apart."
    },
    "lines": [
     {
@@ -777,10 +777,10 @@
    "boss": {
     "name": "THE STALKER",
     "subtitle": "It was never our beacon",
-    "body": "An alien tower on three long jointed legs, with a great lens for a head and a collar of black plates below it.",
+    "body": "An alien war machine on three long many-jointed legs, a hooded armoured head carrying one great searchlight, a collar of black plates below it.",
     "signature": "Turns one broad cone of light round the ring; every mine in the lit slice wakes and explodes.",
-    "weakPoint": "Get behind the beam: the shutter at the back of the lens is thin.",
-    "death": "The lens cracks, and for a second the whole lane is lit from wall to wall."
+    "weakPoint": "Get behind the beam: the shutter at the back of the head is thin.",
+    "death": "The searchlight cracks, and for a second the whole lane is lit from wall to wall. Then its legs fold."
    },
    "lines": [
     {
@@ -1006,10 +1006,10 @@
    "boss": {
     "name": "THE BRISTLE",
     "subtitle": "Concord minelayer",
-    "body": "A wide armoured wheel covered in mine-tipped spines, a grey hub on each side, one slit of light at the bridge.",
+    "body": "A Concord warship standing through the middle of a great armoured disc, telescoping launchers all round the rim with a mine locked on each, a reactor pod under its chin.",
     "signature": "Rolls round the rim of the ring itself, a solid moving wall, and you roll across as it comes by.",
-    "weakPoint": "Every third lap it stops to draw its spines in, and the hub caps open.",
-    "death": "A spine detonates in its socket; it lurches off the rim and breaks up down the trench."
+    "weakPoint": "Every third lap it stops to draw its launchers in, and the armour over its reactor opens.",
+    "death": "A mine detonates in its launcher; it lurches off the rim and breaks up down the trench."
    },
    "lines": [
     {
@@ -1079,9 +1079,9 @@
    "boss": {
     "name": "THE SAPPER",
     "subtitle": "Siege machine, tunnelling",
-    "body": "A six-limbed siege machine clamped under the bridge, a boring head at one end, charges racked along its belly, one round sensor face.",
+    "body": "A heavy workship made over for sieges, clamped by four jointed legs under the bridge, a boring head at its bow, two long arms, charges racked along its belly, a shuttered sensor turret slung beneath.",
     "signature": "Plants charges on the ring in threes that detonate in the order it planted them.",
-    "weakPoint": "Its sensor face opens and glows while it arms the charges, and it cannot shield itself at the same time.",
+    "weakPoint": "Its sensor turret opens and glows while it arms the charges, and it cannot shield itself at the same time.",
     "death": "Its last charge is still clamped in its own limb when the count runs out."
    },
    "lines": [
@@ -1146,11 +1146,11 @@
    "moment": "A row of ports lights up one by one as the prisoners see a ship that isn't a guard.",
    "boss": {
     "name": "THE GAOLER",
-    "subtitle": "Warden ship",
-    "body": "An armoured warden ship with a barred lamp at its prow, trailing seven cell blocks on chains.",
-    "signature": "Drops a cage on you: a wall either side of your ship, and the whole cage moves round the ring with you inside.",
-    "weakPoint": "One chain coupling lights to match the lamp at the prow; shoot that coupling and the cage falls away.",
-    "death": "Its chains release. All down the line the cell doors open and lifeboats launch."
+    "subtitle": "Warden cruiser",
+    "body": "A black high-sterned prison cruiser, armoured ram prow with a signal lamp above it, towing seven armoured cell hulls on jointed couplings that swing behind it.",
+    "signature": "Drops a cage on you: a line of barrier pylons either side of your ship, and the whole cage moves round the ring with you inside.",
+    "weakPoint": "One coupling lights to match the lamp at the prow; shoot that coupling and the cage falls away.",
+    "death": "Its couplings release. All down the line the cell doors open and lifeboats launch."
    },
    "lines": [
     {
@@ -1215,7 +1215,7 @@
    "boss": {
     "name": "THE BATTERY",
     "subtitle": "Unmanned. Never ceased fire.",
-    "body": "A gun fortress built into an asteroid: one colossal barrel, six loading cylinders round the breech, and no living quarters.",
+    "body": "A warship run aground on an asteroid and built into it as a gun fortress: one colossal barrel, six loading cylinders round the breech, and no living quarters.",
     "signature": "Loads with six heavy strikes, then fires one shell that fills half the tunnel. Be in the other half.",
     "weakPoint": "The breech stands open from the first strike to the fifth.",
     "death": "A round goes off in the open breech and the fortress splits along its barrel."
@@ -1286,12 +1286,12 @@
    "hazardIdea": "The two rock faces rise and fall like jaws: fly the groove that opens and roll when it closes.",
    "moment": "The halves come so close that the light goes out, then part on a blaze of open sky.",
    "boss": {
-    "name": "THE MILLSTONES",
+    "name": "THE REDOUBT",
     "subtitle": "Two halves of a war moon",
-    "body": "Two vast armoured discs face to face, spiral grooves cut deep in each, joined by one glowing axle.",
-    "signature": "The discs close on the ring from above and below, and only the carved grooves are deep enough to sit in.",
-    "weakPoint": "When the discs part for the next turn, the axle is bare between them.",
-    "death": "The axle shears, and the halves of the moon drift slowly apart."
+    "body": "A spherical battle station broken in two: armoured hemispheres face to face, deep spiral trenches lined with turrets, joined by a glowing reactor spine.",
+    "signature": "The halves close on the ring from above and below, and only the spiral trenches are deep enough to sit in.",
+    "weakPoint": "When the halves part for the next turn, the reactor spine is bare between them.",
+    "death": "The reactor spine shears, and the halves of the battle station drift slowly apart, burning."
    },
    "lines": [
     {
@@ -1371,7 +1371,7 @@
    "boss": {
     "name": "THE IRONCLAD",
     "subtitle": "Armoured convoy, eight hulls",
-    "body": "A black armoured engine and seven linked hulls curled on a track that runs right round the ring.",
+    "body": "A black armoured lead warship and seven linked hulls, turrets on every one, bending at their couplings round a track that runs right round the ring.",
     "signature": "Laps the ring at a fixed speed; you live in the gaps between its hulls.",
     "weakPoint": "The fuel hull's hatch opens once a lap, always at the top of the ring.",
     "death": "It leaves the track at full speed and carries straight on into the dark."
@@ -1447,12 +1447,12 @@
    "hazardIdea": "Crystal spurs grow out of whichever wall your shots strike, so where you fire decides where you can go.",
    "moment": "You hold your fire, the walls go still, and for ten seconds the canyon returns the exact note of your engine.",
    "boss": {
-    "name": "THE GEODE",
+    "name": "GLASSHEART",
     "subtitle": "It grows back",
-    "body": "A dull grey boulder that splits in halves on a blazing violet hollow with a dark seed at its heart.",
-    "signature": "Sounds a note and grows eight solid crystal spokes from its heart to your ring; shoot out a wall of your cell.",
-    "weakPoint": "The seed can only be hit down the line of a spoke you have broken.",
-    "death": "Its note climbs until it fractures, and every crystal in the canyon shatters after it."
+    "body": "A living crystal beast, eight jointed armoured arms folded shut over it like grey rock, a blazing violet body inside and a dark seed at its heart.",
+    "signature": "Sounds a note and drives eight solid crystal arms from its heart to your ring; shoot out a wall of your cell.",
+    "weakPoint": "The seed can only be hit down the line of an arm you have broken.",
+    "death": "Its note climbs until its arms fracture one by one, and every crystal in the canyon shatters after it."
    },
    "lines": [
     {
@@ -1522,10 +1522,10 @@
    "boss": {
     "name": "THE HOLDOUT",
     "subtitle": "It never received the order",
-    "body": "A siege machine on two braced legs, with a drum-shaped reactor for a body, two hammer arms and a blank armoured face.",
+    "body": "A heavy assault mech on two braced legs, a blank armoured head set low between its shoulders, a shuttered reactor in its chest, two piston-driven hammer arms.",
     "signature": "Strikes out expanding shock rings in strict time; only a roll on the beat lets one pass under you.",
-    "weakPoint": "Hit the reactor face while both hammers are raised.",
-    "death": "The reactor face splits. The hammers fall four more times, slower each time, and stop."
+    "weakPoint": "Hit the chest reactor while both hammers are raised.",
+    "death": "The chest reactor splits. The hammers fall four more times, slower each time, and stop."
    },
    "lines": [
     {
@@ -2506,10 +2506,10 @@
    "boss": {
     "name": "THE SLEEPER",
     "subtitle": "Buried before there were people",
-    "body": "A titan of round boulders curled on its side, overgrown with pale moss, light glowing along the seams of two shut eyes.",
+    "body": "An alien war colossus of carved armour slabs curled on its side, knees to chest, dark machinery between the plates, moss over all, light along its shut visor.",
     "signature": "Turns over, and the whole tunnel turns with it: up is suddenly a quarter turn away.",
-    "weakPoint": "Each time it turns, a gap opens at the back of its neck.",
-    "death": "Its eyes open, look at nothing, and go dark. The stones settle over it again."
+    "weakPoint": "Each time it turns, the plates part at the back of its neck.",
+    "death": "Its visor lights from end to end, sweeps the lane once, and goes dark. The stones settle over it again."
    },
    "lines": [
     {
@@ -2652,10 +2652,10 @@
    "boss": {
     "name": "THE SHOAL",
     "subtitle": "One mind in a million pieces",
-    "body": "A mass of glowing metal flakes that holds a shape for a while: a raptor, then a dart, then a folded blade.",
+    "body": "A swarm of machined blade drones, glowing at the edges, that locks together into one shape after another: a raptor, then a dart, then a folded blade.",
     "signature": "Rebuilds itself into a new shape in front of you, and each shape attacks in its own way.",
-    "weakPoint": "Between shapes it is loose metal, with one red node exposed at the middle.",
-    "death": "The node breaks and every flake scatters at once, cold and dull, back into the dust."
+    "weakPoint": "Between shapes it is a loose swarm, with one red command node exposed at the middle.",
+    "death": "The command node breaks and every drone scatters at once, cold and dull, back into the dust."
    },
    "lines": [
     {
@@ -2720,10 +2720,10 @@
    "boss": {
     "name": "THE BLOOM",
     "subtitle": "The whole asteroid is one organism",
-    "body": "A fungal hive under a drooping cap, long pale gills hanging from it, a slow blinking light deep in the stalk.",
+    "body": "A towering fungal beast on a thick muscular stalk, a ribbed hood that swells and droops, long gills that reach and curl, a light pulsing deep in its throat.",
     "signature": "Lets down a curtain of spore pods all round the ring, with one bare patch walking through it.",
-    "weakPoint": "The light in the stalk can be hit from inside the bare patch.",
-    "death": "The cap slides off the stalk and collapses. New growth starts on it almost at once."
+    "weakPoint": "The light in its throat can be hit from inside the bare patch.",
+    "death": "The hood tears off the stalk and collapses. New growth starts on it almost at once."
    },
    "lines": [
     {
@@ -2759,7 +2759,7 @@
     {
      "cue": "bossHalf",
      "speaker": "bight",
-     "text": "Stay in the gap and fire up the stalk. Don't let it leave you behind."
+     "text": "Stay in the gap and fire up its throat. Don't let it leave you behind."
     },
     {
      "cue": "bossDown",

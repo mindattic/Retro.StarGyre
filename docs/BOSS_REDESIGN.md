@@ -10,7 +10,7 @@ Bosses of stages not built yet are not here: campaign.json already has their new
 
 ### 2 BREACH CANYON: BULKHEAD
 
-Redesigned. Blockade ship moored on end, four gun booms.
+**Done (RSG-T197).** Redesigned. Blockade ship moored on end, four gun booms.
 
 - **Name:** BULKHEAD (unchanged)
 - **Subtitle:** Blockade ship, still under orders
@@ -24,7 +24,7 @@ Redesigned. Blockade ship moored on end, four gun booms.
 
 ### 4 THE BROKEN SPANS: SPANLAYER
 
-Redesigned. Fortification ship laying armoured beams.
+**Done (RSG-T197).** Redesigned. Fortification ship laying armoured beams.
 
 - **Name:** SPANLAYER (unchanged)
 - **Subtitle:** Fortification ship, active
@@ -39,7 +39,7 @@ Redesigned. Fortification ship laying armoured beams.
 
 ### 5 TETHER FIELD: THE BREAKER
 
-Redesigned. Siege frigate swinging a mass on chain.
+**Done (RSG-T198).** Redesigned. Siege frigate swinging a mass on chain.
 
 - **Name:** THE BREAKER (unchanged)
 - **Subtitle:** Siege frigate, no crew
@@ -53,7 +53,7 @@ Redesigned. Siege frigate swinging a mass on chain.
 
 ### 6 DEAD AIR: THE LATTICE
 
-Kept, tightened. Eleven attack drones linked by live cable.
+**Done (RSG-T198).** Kept, tightened. Eleven attack drones linked by live cable.
 
 - **Name:** THE LATTICE (unchanged)
 - **Subtitle:** Eleven drones, one current (unchanged)
@@ -69,7 +69,7 @@ Kept: Dray's armed salvage ship. No text changes.
 
 ### 9 LAST BEACON: THE STALKER
 
-Kept, tightened. Alien tripod war machine with a searchlight.
+**Done (RSG-T198).** Kept, tightened. Alien tripod war machine with a searchlight.
 
 - **Name:** THE STALKER (unchanged)
 - **Subtitle:** It was never our beacon (unchanged)
@@ -83,23 +83,23 @@ Kept, tightened. Alien tripod war machine with a searchlight.
 
 ### 12 NO MAN'S CANYON: THE BRISTLE
 
-Kept, tightened. Disc-hulled minelayer riding the rim.
+**Done (RSG-T199).** Kept, tightened. A Concord warship standing through a mine-laying disc, riding the rim.
 
 - **Name:** THE BRISTLE (unchanged)
 - **Subtitle:** Concord minelayer (unchanged)
-- **Body:** A disc-hulled Concord minelayer standing on edge against the rim, telescoping launch spines all round it with a mine locked on each, a slit bridge at the hub.
+- **Body:** A Concord warship standing through the middle of a great armoured disc, telescoping launchers all round the rim with a mine locked on each, a reactor pod under its chin.
 - **Signature:** Rolls round the rim of the ring itself, a solid moving wall, and you roll across as it comes by. (unchanged)
-- **Weak point:** Every third lap it stops to draw its spines in, and the hub armour opens.
+- **Weak point:** Every third lap it stops to draw its launchers in, and the armour over its reactor opens.
 - **Death:** A mine detonates in its launcher; it lurches off the rim and breaks up down the trench.
 - **Radio:** no changes.
 
 ### 13 BROKEN ARCH: THE SAPPER
 
-Kept, tightened. Six-limbed siege machine with a boring head.
+**Done (RSG-T199).** Kept, tightened. Heavy workship with a boring head, four gripping legs and two arms.
 
 - **Name:** THE SAPPER (unchanged)
 - **Subtitle:** Siege machine, tunnelling (unchanged)
-- **Body:** A six-limbed siege machine clamped under the bridge, a boring head at its bow, charges racked along its belly, a shuttered sensor turret slung beneath.
+- **Body:** A heavy workship made over for sieges, clamped by four jointed legs under the bridge, a boring head at its bow, two long arms, charges racked along its belly, a shuttered sensor turret slung beneath.
 - **Signature:** Plants charges on the ring in threes that detonate in the order it planted them. (unchanged)
 - **Weak point:** Its sensor turret opens and glows while it arms the charges, and it cannot shield itself at the same time.
 - **Death:** Its last charge is still clamped in its own limb when the count runs out. (unchanged)
@@ -107,7 +107,7 @@ Kept, tightened. Six-limbed siege machine with a boring head.
 
 ### 14 THE PRISON HULKS: THE GAOLER
 
-Redesigned. Prison cruiser towing seven cell hulls.
+**Done (RSG-T199).** Redesigned. Prison cruiser towing seven cell hulls.
 
 - **Name:** THE GAOLER (unchanged)
 - **Subtitle:** Warden cruiser
@@ -119,7 +119,7 @@ Redesigned. Prison cruiser towing seven cell hulls.
 
 ### 15 FLAK CORRIDOR: THE BATTERY
 
-Kept: automated gun fortress, one colossal gun. No text changes.
+**Done (RSG-T199).** Kept: automated gun fortress, one colossal gun, now a warship run aground and built into the rock.
 
 ## RSG-T200 (Act02B.cs)
 
