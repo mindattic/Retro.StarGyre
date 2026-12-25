@@ -22,12 +22,14 @@ namespace StarGyre
         const float Period = Span * 0.5f, Roll = 0.46f, SkySlides = 26f;       // how fast a rank comes past, beside the race it rolls on
         const int Rows = 40, Ranks = 5, FarTones = 7;
 
-        sealed class Sphere { public Item It; public Transform Whole, Ball; public Vector3 Home; public Quaternion Rest; public float R, Angle, Seed; public MeshRenderer Cool, Warm; }
+        sealed class Sphere { public Item It; public Transform Whole, Ball; public Vector3 Home; public Quaternion Rest; public float R, Angle, Seed; }
         sealed class Streak { public Item It; public MeshRenderer R; public float X; }
 
         readonly List<Sphere> spheres = new List<Sphere>();
         readonly List<Streak> streaks = new List<Streak>();
         Material mirror, steel, dark, track, bronze, broken, line, oil, spark, ray;
+        readonly Material[] ball = new Material[3];     // what shows: polished, worn, sunk
+        bool polished;
         Transform end, next, sparkAt;
         MeshRenderer sparkGlow, sparkLong, skyline;
         Color cool, warm;
@@ -38,14 +40,24 @@ namespace StarGyre
 
         protected override void Raise()
         {
-            mirror = Solid(t => Color.Lerp(t.Rock, t.Fog, 0.3f) * 0.24f, 0.08f, Surface.Plate, 48f);
-            steel = Solid(t => Color.Lerp(t.Rock, t.Fog, 0.2f) * 0.33f, 0.1f, Surface.Plate, 24f);
+            mirror = Finish.On(Solid(t => Color.Lerp(t.Rock, t.Fog, 0.3f) * 0.26f, 0.08f, Surface.Plate, 34f), Finish.Kind.Steel, 0.7f);
+            steel = Finish.On(Solid(t => Color.Lerp(t.Rock, t.Fog, 0.2f) * 0.34f, 0.1f, Surface.Plate, 26f), Finish.Kind.Steel, 0.6f);
             dark = Solid(t => Color.Lerp(t.Rock, t.Background, 0.65f) * 0.36f, 0.06f, Surface.Plate, 12f);
-            track = Solid(t => t.Rock * 0.46f, 0.16f, Surface.Plate, 48f);
+            track = Finish.On(Solid(t => t.Rock * 0.5f, 0.16f, Surface.Plate, 40f), Finish.Kind.Steel, 0.8f);
             bronze = Solid(t => Color.Lerp(t.Accent, new Color(0.62f, 0.36f, 0.14f), 0.7f) * 0.42f, 0.12f, Surface.Plate, 7f);
             broken = Solid(t => Color.Lerp(t.Accent, new Color(0.8f, 0.5f, 0.22f), 0.6f) * 0.55f, 0.2f, Surface.Rock, 5f);
             line = Shine(t => Color.Lerp(t.Rock, Color.white, 0.2f) * 0.62f);
-            oil = Shine(t => Color.Lerp(t.Fog, t.Rock, 0.4f) * 0.75f);
+            for (int i = 0; i < 3; i++) ball[i] = Finish.Polished();
+            polished = ball[0] != null;
+            oil = Finish.Polished();
+            if (polished)
+            {
+                float[] wear = { 0.38f, 0.8f, 0.9f };
+                for (int i = 0; i < 3; i++) { ball[i].SetFloat("_Wear", wear[i]); ball[i].SetFloat("_Tracks", 0.3f); ball[i].SetVector("_Scratch", new Vector4(95f, 4f, 4f, 0f)); }
+                oil.SetFloat("_Wear", 0f);
+                oil.SetFloat("_LampAt", 0.35f);
+            }
+            else { ball[0] = mirror; ball[1] = track; ball[2] = dark; oil = mirror; }
             ray = Look.Halo(Color.white, 1f);
             Races();
             for (int i = 0; i < Ranks; i++) Rank(i);
@@ -64,7 +76,20 @@ namespace StarGyre
             base.Dress(t);
             cool = Color.Lerp(t.Rock, new Color(0.62f, 0.76f, 1f), 0.5f);
             warm = Color.Lerp(t.Accent, new Color(1f, 0.55f, 0.2f), 0.4f);
+            if (!polished) return;
+            // One steel, more or less of it left bright; and the oil, black but for what it mirrors.
+            Color bare = Color.Lerp(t.Rock, new Color(0.78f, 0.82f, 0.88f), 0.6f);
+            foreach (Material m in new[] { ball[0], ball[1], ball[2], oil })
+            {
+                m.SetColor(BaseColor, bare * (m == ball[2] ? 0.35f : m == oil ? 0.55f : m == ball[1] ? 1f : 0.85f));
+                m.SetColor("_High", Color.Lerp(t.Background, Color.Lerp(t.Fog, t.Rock, 0.35f), 0.75f));
+                m.SetColor("_Low", Color.Lerp(t.Background, t.Rock, 0.2f) * 0.8f);
+                m.SetColor("_Line", cool * 0.95f);
+                m.SetColor("_Lamp", Color.Lerp(cool, Color.white, 0.4f) * 1.15f);
+                m.SetColor("_Ahead", warm * 0.8f);
+            }
         }
+        static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 
         static void Put(Transform on, string name, Sculpt s, Material m) => MeshKit.Child(on, name, s.Done("bearing " + name), m, Vector3.zero, Vector3.zero);
 
@@ -94,10 +119,11 @@ namespace StarGyre
             var score = new MeshKit();
             var film = new MeshKit();
             var slot = new Sculpt();
-            void Strip(MeshKit k, float x, float wide, float z, float run)
+            void Strip(MeshKit k, float x, float wide, float z, float run) => Tongue(k, x, wide, x, wide, z, run);
+            void Tongue(MeshKit k, float x0, float w0, float x1, float w1, float z, float run)
             {
-                float a = x - wide, b = x + wide;
-                k.Quad(new Vector3(a, Race(a) + 0.12f, z), new Vector3(b, Race(b) + 0.12f, z), new Vector3(b, Race(b) + 0.12f, z + run), new Vector3(a, Race(a) + 0.12f, z + run), Vector3.up);
+                Vector3 P(float x, float at) => new Vector3(x, Race(x) + 0.12f, at);
+                k.Quad(P(x0 - w0, z), P(x0 + w0, z), P(x1 + w1, z + run), P(x1 - w1, z + run), Vector3.up);
             }
             for (int i = 0; i < 30; i++)
             {
@@ -108,7 +134,10 @@ namespace StarGyre
             {
                 // Oil lying in long tongues.
                 float x = (Hash(i, 14) * 2f - 1f) * 28f, from = Hash(i, 15) * 60f, run = 26f + 20f * Hash(i, 16);
-                for (int k = 0; k < 8; k++) Strip(film, x + 0.7f * Mathf.Sin(k * 0.8f + i), 1.3f * Mathf.Sin((k + 0.5f) / 8f * Mathf.PI) * (0.6f + Hash(i, 17)), from + k * run / 8f, run / 8f);
+                const int parts = 14;
+                float Mid(float u) => x + 1.1f * Mathf.Sin(u * 5f + i) * u;
+                float Wide(float u) => 1.7f * Mathf.Pow(Mathf.Sin(u * Mathf.PI), 0.7f) * (0.6f + Hash(i, 17)) * (1f + 0.3f * Mathf.Sin(u * 11f + i * 2f));
+                for (int k = 0; k < parts; k++) Tongue(film, Mid(k / (float)parts), Wide(k / (float)parts), Mid((k + 1f) / parts), Wide((k + 1f) / parts), from + k * run / parts, run / parts);
             }
             for (int i = 0; i < 10; i++)
                 for (int s = -1; s <= 1; s += 2)
@@ -242,24 +271,14 @@ namespace StarGyre
         {
             Transform whole = Joint(on, at), ball = Joint(whole, Vector3.zero);
             Mesh[] m = Ball(seed % 3);
-            Material[] with = { seed % 2 == 0 ? mirror : steel, track, dark };
-            for (int k = 0; k < 3; k++) MeshKit.Child(ball, "Sphere", m[k], with[k], Vector3.zero, Vector3.zero, r);
+            for (int k = 0; k < 3; k++) MeshKit.Child(ball, "Sphere", m[k], this.ball[k], Vector3.zero, Vector3.zero, r);
+            // What can be hit: the shell only mirrors, so there is a ball of plain steel just inside it.
+            if (polished) MeshKit.Child(ball, "Sphere Body", MeshKit.Ico(1f, 3), dark, Vector3.zero, Vector3.zero, r * 0.955f);
             // Caps where it was held to be ground, one at each pole.
             for (int s = -1; s <= 1; s += 2)
                 Part(ball, "Pole Cap", new Sculpt().Lathe(new[] { new Vector2(0f, 0.012f), new Vector2(0.09f, 0.012f), new Vector2(0.1f, 0f), new Vector2(0.13f, 0f), new Vector2(0.14f, -0.02f) }, 20, new Vector3(s * 0.995f, 0f, 0f), Quaternion.Euler(0f, 0f, -s * 90f)).Done("bearing cap"), dark, Vector3.zero, Vector3.zero, Vector3.one * r);
             var sphere = new Sphere { It = it, Whole = whole, Ball = ball, Home = at, R = r, Seed = 9f * Hash(seed, 30), Rest = Quaternion.Euler(0f, 24f * (Hash(seed, 31) - 0.5f), 30f * (Hash(seed, 32) - 0.5f)), Angle = 360f * Hash(seed, 33) };
-            // What it reflects stays where it is while the ball turns under it: the cold sky, and the light ahead.
-            var toLane = new Vector3(-at.x, -at.y, 0f).normalized;
-            Vector3 high = (toLane * 0.55f + new Vector3(0f, 0.5f, -0.75f)).normalized, low = (toLane * 0.86f + new Vector3(0f, -0.12f, -0.5f)).normalized;
-            sphere.Cool = Card(high, new Vector2(0.24f, 1.15f));
-            sphere.Warm = Card(low, new Vector2(0.1f, 0.8f));
             spheres.Add(sphere);
-            MeshRenderer Card(Vector3 way, Vector2 size)
-            {
-                Transform c = Part(whole, "Reflection", Look.HaloCard, ray, way * r * 1.012f, Vector3.zero, new Vector3(size.x * r, size.y * r, 1f));
-                c.localRotation = Quaternion.LookRotation(-way, Vector3.ProjectOnPlane(Vector3.up, way));
-                return c.GetComponent<MeshRenderer>();
-            }
         }
 
         /// <summary>One rank: a sphere to each side on the inner race, one overhead against the outer, greater ones beyond, and the cage between.</summary>
@@ -439,9 +458,6 @@ namespace StarGyre
                 s.Ball.localRotation = Quaternion.AngleAxis(s.Home.y > 20f ? -s.Angle : s.Angle, Vector3.right) * s.Rest;
                 float z = s.It.Pos.z + s.Home.z, close = Mathf.Exp(-z * z / 900f);
                 s.Whole.localPosition = s.Home + Vector3.up * (0.05f * close * Mathf.Sin(Clock * 47f + s.Seed));     // the steel hums as it goes by
-                float seen = Seen(z - s.R * 0.6f);
-                Look.Fade(s.Cool, cool * (0.34f * seen), Color.black, 0.999f);
-                Look.Fade(s.Warm, warm * (0.55f * seen), Color.black, 0.999f);
             }
             foreach (Streak s in streaks) Look.Fade(s.R, (Mathf.Abs(s.X) < 12f ? warm : cool) * (0.26f * Seen(s.It.Pos.z)), Color.black, 0.999f);
 

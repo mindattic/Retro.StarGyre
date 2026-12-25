@@ -25,11 +25,11 @@ namespace StarGyre
         }));
 
         const float Period = Span * 0.5f, Cell = Span / 10f;
-        const int Rows = 40, FarTones = 6;
+        const int Rows = 40, FarTones = 6, Heats = 6;
         const float OverRuns = 30f, UnderLags = -16f;       // how much faster and slower than the way the rim goes by
         const float Shaft = -19.6f, Stroke = 2.2f, Beat = 1.7f, Pitch = 9f, ThreadRuns = 5.5f;
 
-        sealed class Soft { public Item It; public MeshRenderer R; public float Strength; }
+        sealed class Soft { public Item It; public MeshRenderer R; public float Strength; public bool Fire; }
         sealed class Turning { public Transform T; public Vector3 Axis; public float Rate; public Quaternion Rest; }
         sealed class Rocker { public Transform Arm, Coupling; public float Side, Phase, Reach; public Vector3 Home; }
         sealed class Set
@@ -45,8 +45,11 @@ namespace StarGyre
         }
         readonly Dictionary<bool, Set> sets = new Dictionary<bool, Set>();
         Set now;
-        Material iron, dark, worn, brass, rust, hazard, lamp, ember, ray;
-        Color gold;
+        Material iron, dark, worn, brass, rust, hazard, lamp, ray;
+        readonly Material[] heat = new Material[Heats];
+        Color gold, blaze;
+        readonly Color[] heatNow = new Color[Heats];
+        static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         float orbit, height = 0.4f;
 
         protected override void Raise()
@@ -58,10 +61,17 @@ namespace StarGyre
             rust = Solid(t => Color.Lerp(t.Rock, new Color(0.42f, 0.18f, 0.08f), 0.55f) * 0.5f, 0.08f, Surface.Plate, 6f);
             hazard = Solid(t => Color.Lerp(t.Accent, Color.white, 0.1f) * 0.4f, 0.1f, Surface.Hazard, 2.4f);
             lamp = Shine(t => Gold(t) * 1.6f);
-            ember = Shine(t => Color.Lerp(t.Accent, new Color(1f, 0.4f, 0.1f), 0.6f) * 0.85f);
+            for (int i = 0; i < Heats; i++) { int tone = i; heat[i] = Shine(t => Heat(t, tone)); }
             ray = Look.Halo(Color.white, 1f);
         }
 
+        /// <summary>A furnace's own light, from soot at the lip to the white of its bed.</summary>
+        static Color Heat(Theme t, int i)
+        {
+            Color fire = Color.Lerp(t.Accent, new Color(1f, 0.36f, 0.07f), 0.65f);
+            float u = i / (Heats - 1f);
+            return Color.Lerp(Color.Lerp(t.Background, fire, 0.12f) * 0.8f, Color.Lerp(fire, new Color(1f, 0.8f, 0.42f), u * u) * (0.35f + 1.05f * u), Mathf.Pow(u, 0.8f));
+        }
         static Color Gold(Theme t) => Color.Lerp(t.Accent, new Color(1f, 0.66f, 0.3f), 0.4f);
 
         protected override void Dress(Theme t)
@@ -77,6 +87,8 @@ namespace StarGyre
             foreach (Set s in sets.Values) foreach (GameObject g in s.All) g.SetActive(s == now);
             base.Dress(t);
             gold = Gold(t);
+            blaze = Heat(t, 3);
+            for (int i = 0; i < Heats; i++) heatNow[i] = Heat(t, i);
         }
 
         // ---------------------------------------------------------------- parts
@@ -352,10 +364,13 @@ namespace StarGyre
         // ================================================================ 73: the governor's hall
 
         const float HallY = 1.5f, HallR = 31f;
+        const int HallSides = 28;
+        /// <summary>Three furnace mouths low down in every bay of the wall.</summary>
+        static bool FurnaceAt(int edge) => edge == 17 || edge == 21 || edge == 25;
 
         void Governor()
         {
-            const int sides = 28;
+            const int sides = HallSides;
             Loft("Hall", Period, Rows, r =>
             {
                 // Hoops every bay stand in from the wall, and between them it is coffered.
@@ -364,11 +379,10 @@ namespace StarGyre
                 var p = new Vector2[sides + 1];
                 for (int i = 0; i <= sides; i++) { float a = i % sides * Tunnel.TwoPi / sides, w = radius + (k > 1 && k < 7 && i % 4 == 0 ? -0.9f : 0f); p[i] = new Vector2(Mathf.Cos(a) * w, HallY + Mathf.Sin(a) * w); }
                 return p;
-            }, new[] { iron, dark, rust, ember }, (r, e) =>
+            }, new[] { iron, dark, rust }, (r, e) =>
             {
                 int k = r % 8;
-                bool low = e > sides * 0.56f && e < sides * 0.94f;
-                return k == 0 || k == 7 ? 0 : k == 1 || k == 6 ? 1 : low && e % 4 == 1 && (k == 3 || k == 4) ? 3 : (e / 4 + r / 8) % 3 == 0 ? 2 : 1;
+                return k == 0 || k == 7 ? 0 : k == 1 || k == 6 ? 1 : FurnaceAt(e) && (k == 3 || k == 4) ? -1 : (e / 4 + r / 8) % 3 == 0 ? 2 : 1;
             }, 1f);
 
             // The spindle: a dark shaft with a thread cut on it, and the thread runs, so you see it turn.
@@ -431,13 +445,103 @@ namespace StarGyre
                 Turn(b, Vector3.right, -side * 22f * 24f / 11f);
                 Stand(t, (i + 0.35f) * Span / 6f);
             }
-            for (int i = 0; i < 10; i++)
-            {
-                Transform t = Node("Furnace Light", Vector3.zero);
-                MeshRenderer r = Halo(t, new Vector3((i % 2 * 2 - 1) * 14f, -26f, 0f), new Vector2(46f, 24f));
-                Light(Stand(t, (i + 0.5f) * Span / 10f), r, 0.3f);
-            }
+            Furnaces();
+            for (int i = 0; i < 10; i++) FurnaceLight(i);
             Masses();
+        }
+
+        /// <summary>A point of the wall by edge, how far along it, how deep behind it and how far down the hall.</summary>
+        static Vector3 Wall(int edge, float u, float deep, float z)
+        {
+            const float w = HallR + 0.6f;
+            float a = edge * Tunnel.TwoPi / HallSides, b = (edge + 1f) * Tunnel.TwoPi / HallSides, mid = (a + b) * 0.5f;
+            Vector2 p = Vector2.LerpUnclamped(new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * w, new Vector2(Mathf.Cos(b), Mathf.Sin(b)) * w, u) + new Vector2(Mathf.Cos(mid), Mathf.Sin(mid)) * deep;
+            return new Vector3(p.x, HallY + p.y, z);
+        }
+
+        /// <summary>The furnaces: each a deep mouth let into the wall, sooted at the lip and hotter all the way down to a bed of coals, behind a cast grate.</summary>
+        void Furnaces()
+        {
+            const float step = Period / Rows, run = step * 2f;
+            float[] down = { 0f, 0.35f, 0.9f, 1.7f, 2.7f, 3.8f };
+            Transform d = Node("Furnace", Vector3.zero);
+            var k = new MeshKit[Heats];
+            for (int i = 0; i < Heats; i++) k[i] = new MeshKit();
+            var grate = new Sculpt();
+            var frame = new Sculpt();
+            for (int bay = 0; bay < Rows / 8; bay++)
+                for (int e = 0; e < HallSides; e++)
+                {
+                    if (!FurnaceAt(e)) continue;
+                    float z = (bay * 8 + 3) * step;
+                    int seed = bay * HallSides + e;
+                    Vector3 P(float u, float v, float deep) => Wall(e, u, deep, z + v * run);
+                    Vector3 middle = P(0.5f, 0.5f, 2f), into = (P(0.5f, 0.5f, 1f) - P(0.5f, 0.5f, 0f)).normalized;
+                    // The flue narrows as it goes in, each course of it hotter than the last.
+                    for (int c = 0; c + 1 < down.Length; c++)
+                    {
+                        float a = 0.05f * c, b = 0.05f * (c + 1);
+                        Vector3[] near = { P(a, a, down[c]), P(1f - a, a, down[c]), P(1f - a, 1f - a, down[c]), P(a, 1f - a, down[c]) }, far = { P(b, b, down[c + 1]), P(1f - b, b, down[c + 1]), P(1f - b, 1f - b, down[c + 1]), P(b, 1f - b, down[c + 1]) };
+                        for (int s = 0; s < 4; s++) { int n = (s + 1) % 4; k[c].Quad(near[s], near[n], far[n], far[s], middle - (near[s] + far[n]) * 0.5f); }
+                    }
+                    // The coals: heaped, the cracks between them hottest.
+                    const int across = 7, along = 6;
+                    Vector3 Coal(int i, int j) => P(Mathf.Lerp(0.25f, 0.75f, i / (float)across), Mathf.Lerp(0.25f, 0.75f, j / (float)along), 3.8f - (i > 0 && i < across && j > 0 && j < along ? 0.9f * Hash(seed * 11 + i, j + 70) : 0f));
+                    for (int i = 0; i < across; i++)
+                        for (int j = 0; j < along; j++)
+                        {
+                            float how = Hash(seed * 7 + i, j + 71);
+                            k[how > 0.72f ? 5 : how > 0.3f ? 4 : 3].Tri(Coal(i, j), Coal(i + 1, j), Coal(i + 1, j + 1), -into);
+                            k[how > 0.55f ? 5 : 4].Tri(Coal(i, j), Coal(i + 1, j + 1), Coal(i, j + 1), -into);
+                        }
+                    // Bars bowed a little into the hall, two rails holding them, and a heavy bolted frame.
+                    for (int i = 1; i <= 8; i++)
+                    {
+                        float u = i / 9f;
+                        grate.Beam(P(u, -0.02f, 0.3f), P(u, 0.5f, -0.05f), 0.24f).Beam(P(u, 0.5f, -0.05f), P(u, 1.02f, 0.3f), 0.24f);
+                    }
+                    for (int i = 1; i <= 2; i++) grate.Beam(P(-0.01f, i / 3f, 0.16f), P(1.01f, i / 3f, 0.16f), 0.34f);
+                    Vector3[] lip = { P(-0.03f, -0.04f, -0.12f), P(1.03f, -0.04f, -0.12f), P(1.03f, 1.04f, -0.12f), P(-0.03f, 1.04f, -0.12f) };
+                    for (int s = 0; s < 4; s++)
+                    {
+                        Vector3 a = lip[s], b = lip[(s + 1) % 4];
+                        frame.Beam(a, b, 0.7f);
+                        for (int q = 0; q < 4; q++) frame.Box(Vector3.Lerp(a, b, (q + 0.5f) / 4f) - into * 0.4f, Vector3.one * 0.26f, Quaternion.LookRotation(into));
+                    }
+                }
+            for (int i = 0; i < Heats; i++) MeshKit.Child(d, "Heat", k[i].Build("furnace heat"), heat[i], Vector3.zero, Vector3.zero);
+            Put(d, "Grates", grate, dark);
+            Put(d, "Furnace Frames", frame, iron);
+            Strew(d, Period);
+        }
+
+        /// <summary>What the furnaces of one bay throw out: a glow in each mouth, light up the sides of the hoops before and after it, and warmth in the air.</summary>
+        void FurnaceLight(int i)
+        {
+            Transform t = Node("Furnace Light", Vector3.zero);
+            const float step = Period / Rows, bay = step * 8f;
+            var mouths = new List<CombineInstance>();
+            var spills = new List<CombineInstance>();
+            for (int e = 0; e < HallSides; e++)
+            {
+                if (!FurnaceAt(e)) continue;
+                Vector3 into = (Wall(e, 0.5f, 1f, 0f) - Wall(e, 0.5f, 0f, 0f)).normalized;
+                CombineInstance Lying(float deep, float z, float wide, float along) => new CombineInstance { mesh = Look.HaloCard, transform = Matrix4x4.TRS(Wall(e, 0.5f, deep, z), Quaternion.LookRotation(into, Vector3.forward), new Vector3(wide, along, 1f)) };
+                mouths.Add(Lying(-0.8f, 0f, 12f, 10f));
+                // On the wall either side of the mouth, and then on the hoops that stand in from it.
+                foreach (int s in new[] { -1, 1 }) { spills.Add(Lying(-2.2f, s * step * 2.5f, 12f, 7f)); spills.Add(Lying(-3.4f, s * bay * 0.5f, 11f, 7f)); }
+            }
+            MeshRenderer Joined(string name, List<CombineInstance> all)
+            {
+                var m = new Mesh { name = name };
+                m.CombineMeshes(all.ToArray(), true, true);
+                return MeshKit.Child(t, name, m, ray, Vector3.zero, Vector3.zero).GetComponent<MeshRenderer>();
+            }
+            MeshRenderer mouth = Joined("Furnace Mouths", mouths), spill = Joined("Furnace Spill", spills), air = Halo(t, new Vector3((i % 2 * 2 - 1) * 14f, -26f, 0f), new Vector2(46f, 24f));
+            Item it = Stand(t, i * bay + step * 4f);
+            now.Lights.Add(new Soft { It = it, R = mouth, Strength = 0.5f, Fire = true });
+            now.Lights.Add(new Soft { It = it, R = spill, Strength = 0.42f, Fire = true });
+            Light(it, air, 0.24f);
         }
 
         /// <summary>A rocker on the wall with its hand on the rod, and the coupling it pulls by.</summary>
@@ -583,7 +687,10 @@ namespace StarGyre
 
         protected override void Live(float dt, float speed)
         {
-            foreach (Soft s in now.Lights) Look.Fade(s.R, gold * (s.Strength * Seen(s.It.Pos.z)), Color.black, 0.999f);
+            float flicker = 1f + 0.09f * Mathf.Sin(Clock * 6.1f) * Mathf.Sin(Clock * 2.3f) + 0.05f * Mathf.Sin(Clock * 13.7f);
+            foreach (Soft s in now.Lights) Look.Fade(s.R, s.Fire ? blaze * (s.Strength * flicker * Seen(s.It.Pos.z)) : gold * (s.Strength * Seen(s.It.Pos.z)), Color.black, 0.999f);
+            // The beds of the furnaces breathe, each heat in its own time.
+            if (now.Hall) for (int i = 2; i < Heats; i++) { Color c = heatNow[i] * (1f + 0.12f * Mathf.Sin(Clock * (1.1f + 0.4f * i) + i * 2f)); c.a = 1f; heat[i].SetColor(BaseColor, c); }
             foreach (Turning t in now.Turns) t.T.localRotation = Quaternion.AngleAxis(Mathf.Repeat(t.Rate * Clock, 360f), t.Axis) * t.Rest;
             Horizon(now.End, FarOff);
             if (!now.Hall)
