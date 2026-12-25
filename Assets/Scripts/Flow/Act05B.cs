@@ -15,10 +15,10 @@ namespace StarGyre
             switch (number)
             {
                 // 46  CALDERA, boss PYROCLAST (hand-made already, in Levels; a case here would replace it)
-                // 47  THE OBSIDIAN STAIR, boss THE BELLOWS
+                case 47: return ObsidianShaft.Level();
                 // 48  VERDANCE, boss THORNMOTHER (hand-made already, in Levels; a case here would replace it)
-                // 49  CANOPY ROAD, boss THE STRANGLER
-                // 50  THE WEATHERCOCK, boss THE WEATHERCOCK
+                case 49: return CanopyRoad.Level();
+                case 50: return StormMast.Level();
                 default: return null;
             }
         }
@@ -27,6 +27,9 @@ namespace StarGyre
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void RegisterBosses()
         {
+            BossCatalog.Add<Typhon>(50, "swings a boom to a quarter of the ring, lights it, fills it with lightning and leaves it burning, iced over or dark");
+            BossCatalog.Add<Strangler>(49, "sets barbed limbs over the ring and drives them through as bars; shot young they come off, left to harden they stay for good");
+            BossCatalog.Add<BlackDwarf>(47, "draws every ember in to its caged core, then blows them out as a ring of fire with one cool slice behind a seam in its ribs");
             BossCatalog.Add<Thornmother>(48, "a jaw on a limb as long as the tunnel gapes, picks your lane, and lunges out to snap shut on it");
             BossCatalog.Add<Pyroclast>(46, "a vent on its shell swells white and lobs arcing bombs that leave burning pools on the ring");
         }
