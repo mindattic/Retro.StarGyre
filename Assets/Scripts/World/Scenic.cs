@@ -317,14 +317,21 @@ namespace StarGyre
             for (int i = 0; i < 70; i++)
                 rain.Add(Stream("Rain", MeshKit.Box(Vector3.one), drop, Around(AnyAngle, Random.Range(10f, 15f), AnyZ), Vector3.zero, new Vector3(0.05f, 0.05f, Random.Range(3f, 6f)), default, Random.Range(2.2f, 3f)));
             eye = Node("Eye", Vector3.zero);
-            for (int i = 0; i < 5; i++)
-                Part(eye, "Swirl", MeshKit.Arc(0.5f, 0.64f, i * 1.257f, 2.1f, 20, 0.03f), Look.Glow(new Color(0.35f, 0.6f, 0.95f), 0.55f + i * 0.08f), new Vector3(0f, 0f, i * 2f), Vector3.zero, Vector3.one * (16f + i * 9f));
+            // The eye is cloud (RSG-T248): three long arms winding in on a pale light, each card drawn out along its arm.
+            Material pale = Look.Cloud(new Color(0.1f, 0.17f, 0.3f, 0.55f), true), dim = Look.Cloud(new Color(0.045f, 0.075f, 0.16f, 0.6f), true);
+            for (int arm = 0; arm < 3; arm++)
+                for (int k = 0; k < 20; k++)
+                {
+                    float a = arm * Tunnel.TwoPi / 3f + k * 0.27f, r = 5f + k * 1.75f, size = 3.2f + k * 0.5f;
+                    Part(eye, "Swirl", Look.CloudCard(arm + k), k < 8 ? pale : dim, Around(a, r, k * 0.15f), new Vector3(0f, 0f, a * Mathf.Rad2Deg + 68f), new Vector3(size * 2f, size * 0.95f, 1f));
+                }
+            for (int k = 0; k < 3; k++) Part(eye, "Heart", Look.CloudCard(k), pale, new Vector3(0f, 0f, -0.5f), new Vector3(0f, 0f, k * 120f), Vector3.one * (6f + k * 2f));
         }
 
         protected override void Frame(float dt, float speed)
         {
             Horizon(eye, 125f);
-            eye.Rotate(0f, 0f, 38f * dt, Space.Self);
+            eye.Rotate(0f, 0f, 9f * dt, Space.Self);
             next -= dt;
             if (next <= 0f)
             {

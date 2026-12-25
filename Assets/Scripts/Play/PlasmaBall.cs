@@ -20,17 +20,17 @@ namespace StarGyre
             var b = go.AddComponent<PlasmaBall>();
             if (gas == null)
             {
-                gas = Look.Cloud(new Color(1.5f, 1.5f, 1.5f, 1f), true);
+                gas = Look.Cloud(new Color(0.8f, 1.15f, 1.7f, 1f), true);
                 gas.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent + 1;
-                light = Look.Particle(2.3f);
-                glow = Look.Particle(0.8f);
+                light = Look.Particle(1.9f);
+                glow = Look.Particle(1f);
             }
             Color white = new Color(0.86f, 0.96f, 1f), sky = new Color(0.3f, 0.66f, 1f), blue = new Color(0.1f, 0.3f, 1f), deep = new Color(0.16f, 0.1f, 0.8f);
             b.all = new[]
             {
-                b.Part("Glow", glow, 16f, 0.34f, 2.5f, 3.3f, 0.05f, 0f, sky, blue, deep, 0.34f, 0),
-                b.Part("Gas", gas, 60f, 0.26f, 0.9f, 1.55f, 0.2f, 1.5f, white, sky, blue, 0.85f, 1),
-                b.Part("Heart", light, 46f, 0.12f, 0.45f, 0.85f, 0.09f, 0.4f, Color.white, white, sky, 0.8f, 2),
+                b.Part("Glow", glow, 18f, 0.34f, 3f, 4.1f, 0.05f, 0f, blue, blue, deep, 0.5f, 0),
+                b.Part("Gas", gas, 60f, 0.28f, 1.1f, 1.9f, 0.24f, 1.6f, sky, blue, deep, 0.9f, 1),
+                b.Part("Heart", light, 40f, 0.12f, 0.35f, 0.65f, 0.09f, 0.4f, Color.white, white, sky, 0.8f, 2),
                 b.Part("Threads", light, 34f, 0.13f, 0.06f, 0.12f, 0.3f, 7f, Color.white, sky, blue, 1f, 3),
             };
             return b;

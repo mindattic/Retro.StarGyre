@@ -35,7 +35,7 @@ Shader "StarGyre/Aurora"
                 Varyings o;
                 float t = _Time.y, u = v.uv.x * 6.2832 + _Seed * 2.4;
                 float3 p = v.positionOS.xyz;
-                p.x += sin(u * 2.0 + t * 0.21) * 16 + sin(u * 5.0 - t * 0.33) * 7;
+                p.x += sin(u * 2.0 + t * 0.21) * 12 + sin(u * 5.0 - t * 0.33) * 3.5;
                 p.z += cos(u * 2.0 + t * 0.21) * 22 + cos(u * 5.0 - t * 0.33) * 9;
                 p.y += sin(u * 1.3 + t * 0.17) * 9 + sin(u * 3.1 - t * 0.26) * 4;
                 o.positionCS = TransformObjectToHClip(p);
