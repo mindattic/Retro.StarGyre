@@ -72,7 +72,12 @@ namespace StarGyre
         void Carve()
         {
             float tile = now.Ringing ? 7f : 17f;
-            Material Tone(System.Func<Theme, Color> mix, float glow) => Solid(mix, glow, Surface.Sand, tile);
+            Material Tone(System.Func<Theme, Color> mix, float glow)
+            {
+                Material m = Solid(mix, glow, Surface.Sand, tile);
+                m.SetFloat("_Calm", 3.5f);      // fine ridges would shimmer far off
+                return m;
+            }
             // Dark at the rim, warmer and lighter toward the foot, where the light collects.
             now.Rock = new[]
             {
@@ -134,34 +139,39 @@ namespace StarGyre
                     var p = new Vector2[Strata.Length];
                     for (int i = 0; i < p.Length; i++) { float y = Beds(Strata[i], r * step, side); p[i] = new Vector2(Face(side, y, r * step), y); }
                     return p;
-                }, now.Rock, (r, e) =>
-                {
-                    float y = (Strata[e] + Strata[e + 1]) * 0.5f, light = y < 0f ? 4f : Mathf.Lerp(4f, 0.3f, Mathf.InverseLerp(0f, 34f, y));
-                    if (e == Strata.Length - 2) light = 2.4f;      // the rim is out in the sun
-                    light += now.Ringing ? (e % 2 == 0 ? 0.8f : -0.9f) : 2.2f * (Hash(e, s + 3) - 0.55f);
-                    return Mathf.Clamp(Mathf.RoundToInt(light), 0, Tones - 1);
-                }, side);
+                }, now.Rock, (r, e) => Shade(e, side), side);
                 Smooth(made);
                 now.Wall = made[0];
             }
-            // Sand along the bed, banked up against the walls and rippled across.
+            // The bed, banked up against the walls: the same beds of rock worn flat, their edges winding along it.
+            int[] worn = now.Ringing ? new[] { 2, 1, 3, 2, 4, 2, 3, 4, 2, 5, 3, 4, 2, 3, 1, 2 } : new[] { 2, 3, 4, 4, 3, 4, 5, 4, 3, 4, 4, 3, 4, 5, 3, 2 };
             Smooth(Loft("Sand", Period, Rows, r =>
             {
                 float z = r * step, u = z / Period * Tunnel.TwoPi, left = Face(-1f, Bed, z) - 1.5f, right = Face(1f, Bed, z) + 1.5f;
-                var p = new Vector2[13];
-                for (int i = 0; i < 13; i++)
+                var p = new Vector2[17];
+                for (int i = 0; i < 17; i++)
                 {
-                    float k = i / 6f - 1f, x = Mathf.Lerp(left, right, i / 12f);
+                    float k = i / 8f - 1f, wind = 1.6f * Mathf.Sin(u * 2f + i * 0.8f) + 1.1f * Mathf.Sin(u * 5f - i * 0.6f) + 1.2f * (Hash(i, 12) - 0.5f);
+                    float x = Mathf.Lerp(left, right, i / 16f) + wind * Mathf.Min(1f, 2.5f * (1f - Mathf.Abs(k)));
                     p[i] = new Vector2(x, Bed + 3.4f * k * k * k * k + 0.55f * Mathf.Sin(u * 7f + x * 0.35f) + 0.7f * Mathf.Sin(u * 2f + k * 2f));
                 }
                 return p;
-            }, now.Rock, (r, e) => e == 0 || e == 11 ? 2 : (r + e / 3) % 3 == 0 ? 3 : 4, 1f));
+            }, now.Rock, (r, e) => worn[e], 1f));
             // The thread of sky.
             Loft("Sky", Period, Rows, r =>
             {
                 float at = Lean(80f, r * step), wide = 2.2f + 1.2f * Hash(r, 11);
                 return new[] { new Vector2(at - wide, 82f), new Vector2(at + wide, 82f) };
             }, new[] { now.Thread }, (r, e) => 0, -1f);
+        }
+
+        /// <summary>How light a bed of the wall is, by which bed it is: the lower the lighter.</summary>
+        int Shade(int bed, float side)
+        {
+            float y = (Strata[bed] + Strata[bed + 1]) * 0.5f, light = y < 0f ? 4f : Mathf.Lerp(4f, 0.3f, Mathf.InverseLerp(0f, 34f, y));
+            if (bed == Strata.Length - 2) light = 2.4f;      // the rim is out in the sun
+            light += now.Ringing ? (bed % 2 == 0 ? 0.8f : -0.9f) : 2.2f * (Hash(bed, (int)side + 3) - 0.55f);
+            return Mathf.Clamp(Mathf.RoundToInt(light), 0, Tones - 1);
         }
 
         /// <summary>Round off a surface: every corner shared by several faces is lit as one.</summary>
@@ -201,21 +211,40 @@ namespace StarGyre
         {
             float side = i % 2 * 2f - 1f, z = (i + 0.3f + 0.4f * Hash(i, 20)) * Span / 12f, wide = 3.2f + 1.8f * Hash(i, 21);
             Transform f = Node("Fin", Vector3.zero);
-            void Run(float from, float to, int n, int tone)
+            const int around = 14;
+            int n = Strata.Length;
+            var p = new Vector3[n];
+            var thick = new float[n];
+            for (int k = 0; k < n; k++)
             {
-                var p = new Vector3[n];
-                var thick = new float[n];
-                for (int k = 0; k < n; k++)
-                {
-                    float y = Mathf.Lerp(from, to, k / (n - 1f)), r = wide * (1f + 0.22f * Mathf.Sin(y * 0.23f + i)) * (y > 40f ? 0.7f : 1f), x = Mathf.Abs(Face(side, y, Mathf.Repeat(z, Period)));
-                    // Its nose stands out of the wall, but no nearer the ring than the wall may.
-                    if (Mathf.Abs(y) < Open + 1f) x = Mathf.Max(x - 0.4f, Mathf.Sqrt(Mathf.Max(0f, Open * Open - y * y)) - 0.2f + r);
-                    p[k] = new Vector3(y > Open + 1f ? Face(side, y, Mathf.Repeat(z, Period)) + side * r * 0.3f : side * x, y, 0f);
-                    thick[k] = r;
-                }
-                Rock(f, new Sculpt().Tube(p, thick, 10, 1.25f), tone);
+                float y = Beds(Strata[k], Mathf.Repeat(z, Period), side), r = wide * (1f + 0.22f * Mathf.Sin(y * 0.23f + i)) * (y > 40f ? 0.7f : 1f), x = Mathf.Abs(Face(side, y, Mathf.Repeat(z, Period)));
+                // Its nose stands out of the wall, but no nearer the ring than the wall may.
+                if (Mathf.Abs(y) < Open + 1f) x = Mathf.Max(x - 0.4f, Mathf.Sqrt(Mathf.Max(0f, Open * Open - y * y)) - 0.2f + r);
+                p[k] = new Vector3(y > Open + 1f ? Face(side, y, Mathf.Repeat(z, Period)) + side * r * 0.3f : side * x, y, 0f);
+                thick[k] = r;
             }
-            Run(-23f, 4f, 9, 4); Run(3f, 19f, 6, 2); Run(18f, 62f, 9, 1);
+            Mesh whole = new Sculpt().Tube(p, thick, around, 1.25f).Done("fin");
+            Smooth(whole);
+            // The wall's own beds run on through it: the tube is made ring by ring, so each one is a stretch of the mesh.
+            Vector3[] v = whole.vertices, face = whole.normals;
+            var at = new List<Vector3>[Tones];
+            var lit = new List<Vector3>[Tones];
+            for (int k = 0; k < v.Length; k++)
+            {
+                int tone = Shade(Mathf.Min(k / (around * 6), n - 2), side);
+                (at[tone] ??= new List<Vector3>()).Add(v[k]);
+                (lit[tone] ??= new List<Vector3>()).Add(face[k]);
+            }
+            Destroy(whole);
+            for (int tone = 0; tone < Tones; tone++)
+            {
+                if (at[tone] == null) continue;
+                var turn = new int[at[tone].Count];
+                for (int k = 0; k < turn.Length; k++) turn[k] = k;
+                var m = new Mesh { name = "fin" };
+                m.SetVertices(at[tone]); m.SetNormals(lit[tone]); m.SetTriangles(turn, 0); m.RecalculateBounds();
+                MeshKit.Child(f, "Rock", m, now.Rock[tone], Vector3.zero, Vector3.zero);
+            }
             Aim(Stream(f, new Vector3(0f, 0f, Back + z)));
         }
 
@@ -371,7 +400,7 @@ namespace StarGyre
                     for (int c = 0; c + 1 < off.Length; c++)
                     {
                         // Strongest round the chamber, and one side takes more of it than the other.
-                        float y = foot + (r + 0.5f) * step, near = Mathf.Exp(-off[c] / (y < 6f ? 9f : 4f)), lit = near * (side > 0 ? 1.05f : 0.72f) + 0.16f * (Hash(r, side + 84) - 0.5f);
+                        float y = foot + (r + 0.5f) * step, near = Mathf.Exp(-off[c] / (y < 6f ? 9f : 4f)), lit = near * (side > 0 ? 1.05f : 0.72f) + 0.08f * (Hash(r, side + 84) - 0.5f);
                         rock[Mathf.Clamp((int)(lit * Tones), 0, Tones - 1)].Quad(P(side, r, c), P(side, r, c + 1), P(side, r + 1, c + 1), P(side, r + 1, c), Vector3.back);
                     }
                 float y0 = foot + r * step, y1 = y0 + step, mid = (y0 + y1) * 0.5f;

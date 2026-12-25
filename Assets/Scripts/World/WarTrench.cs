@@ -37,7 +37,7 @@ namespace StarGyre
             public readonly List<KeyValuePair<Item, MeshRenderer>> Smoke = new List<KeyValuePair<Item, MeshRenderer>>();
             public readonly List<MeshRenderer> Flashes = new List<MeshRenderer>();
             public Transform End, Barrel;
-            public MeshRenderer Muzzle;
+            public MeshRenderer Muzzle, Core;
         }
         readonly Dictionary<Mood, Set> sets = new Dictionary<Mood, Set>();
         Set now;
@@ -45,7 +45,7 @@ namespace StarGyre
 
         // The first of each pair is the wall in the dark, on the left.
         readonly Material[] plate = new Material[2], dark = new Material[2], trim = new Material[2], stone = new Material[2], block = new Material[2];
-        Material iron, hollow, hazard, glow, faint, wood, bag, mud, deep, earth;
+        Material iron, hollow, hazard, glow, faint, wood, bag, brass, mud, deep, earth;
         readonly Material[] chase = new Material[5];
         Color smoke, spark, accent;
 
@@ -67,6 +67,7 @@ namespace StarGyre
             hazard = Solid(t => Color.Lerp(t.Accent, new Color(0.6f, 0.45f, 0.15f), 0.6f) * 0.42f, 0.1f, Surface.Hazard, 2.6f);
             wood = Solid(t => Color.Lerp(t.Rock, new Color(0.4f, 0.27f, 0.16f), 0.6f) * 0.55f, 0.06f);
             bag = Solid(t => Color.Lerp(t.Rock, new Color(0.55f, 0.5f, 0.4f), 0.65f) * 0.6f, 0.07f);
+            brass = Solid(t => Color.Lerp(t.Rock, new Color(0.5f, 0.34f, 0.14f), 0.75f) * 0.6f, 0.06f);
             mud = Solid(t => Clay(t) * 0.5f, 0.05f, Surface.Rock, 11f);
             earth = Solid(t => Clay(t) * 0.3f, 0.05f, Surface.Rock, 11f);
             deep = Solid(t => Metal(t) * 0.36f, 0.05f, Surface.Plate, 12f);
@@ -648,7 +649,9 @@ namespace StarGyre
             Buttress(c); Lining(c, 17, -7f, -2.4f, 14f); Wire(c, 20.4f, 23f, -9f, 11f); Bags(c, 18.6f, 20.4f, -8f, 11f, 3, 43);
             int i = c.Side;
             // A doorway in the wall's foot between props, with the light of someone still inside.
-            c.Box(hollow, 19.9f, -13f, 4f, 0.5f, 10f, 5f).Box(faint, 19.6f, -13.6f, 4.8f, 0.1f, 5f, 1.6f);
+            c.Box(hollow, 19.9f, -13f, 4f, 0.5f, 10f, 5f).Box(faint, 19.55f, -9.2f, 4f, 0.1f, 0.22f, 3.8f);
+            // A lantern on a hook inside, and the blanket hung across half of it.
+            c.Bar(iron, 19.2f, -7.8f, 4.6f, 19.2f, -10f, 4.6f, 0.08f).Box(glow, 19.2f, -10.4f, 4.6f, 0.36f, 0.6f, 0.36f).Box(iron, 19.2f, -10f, 4.6f, 0.56f, 0.14f, 0.56f).Box(bag, 19.4f, -13.4f, 2.7f, 0.14f, 8.6f, 2.2f, 1.5f);
             for (int k = -1; k <= 1; k += 2) c.Box(wood, 18.4f, -13f, 4f + k * 3f, 1f, 11.4f, 1f, k * 0.6f);
             c.Box(wood, 18.3f, -7.2f, 4f, 1.4f, 1.2f, 8.4f).Box(iron, 17.4f, -6.2f, 4f, 3.6f, 0.2f, 8.8f, -14f);
             Bags(c, 17.4f, -18.4f, -1.6f, 0.8f, 5, 51); Bags(c, 17.4f, -18.4f, 7.6f, 10.6f, 5, 57); Bags(c, 18f, -5.6f, 0f, 8f, 3, 61);
@@ -743,7 +746,7 @@ namespace StarGyre
                 {
                     var at = new Vector3(side * (9f + 3f * Hash(i, k + 200)), -18.2f + 0.3f * (k % 3), -4f + k * 0.8f);
                     Vector3 d = Quaternion.Euler(0f, 360f * Hash(i, k + 210), 8f) * new Vector3(1.2f, 0f, 0f);
-                    c.Of(trim[1]).Tube(new[] { at - d, at + d }, new[] { 0.32f, 0.28f }, 7);
+                    c.Of(brass).Tube(new[] { at - d, at + d }, new[] { 0.32f, 0.28f }, 7);
                 }
             c.On(t);
             Aim(Stream(t, new Vector3(0f, 0f, Back + (i + 0.5f) * Bay)));
@@ -801,7 +804,7 @@ namespace StarGyre
             for (int i = 0; i < tones; i++)
             {
                 float u = i / (tones - 1f);
-                paint[i] = Distant(t => Color.Lerp(Color.Lerp(t.Background, t.Fog, 0.25f), Color.Lerp(t.Fog, t.Rock, 0.75f), u) * (0.75f + 0.35f * u));
+                paint[i] = Distant(t => Color.Lerp(Color.Lerp(t.Background, t.Fog, 0.25f), Color.Lerp(t.Fog, t.Rock, broken ? 0.75f : 0.95f), u) * (0.75f + 0.35f * u) * (broken ? 1f : 1.3f));
             }
             paint[tones] = Distant(t => t.Accent * 1.15f);
             paint[tones + 1] = Distant(t => Color.Lerp(t.Fog, t.Accent, 0.4f));
@@ -839,7 +842,8 @@ namespace StarGyre
             cradle.Box(new Vector3(4f, 21f, -13f), new Vector3(9f, 6f, 1f), Quaternion.Euler(0f, 0f, 8f)).Beam(new Vector3(-5f, 19f, -13f), new Vector3(0f, 29f, -13f), 1.4f).Beam(new Vector3(11f, 18f, -13f), new Vector3(6f, 25f, -13f), 1.6f).Box(new Vector3(2f, 17.5f, -13f), new Vector3(20f, 1.4f, 1f));
             Part(end, "Cradle", cradle.Done("cradle"), paint[1], Vector3.zero, Vector3.zero, Vector3.one);
             Material light = Look.Halo(Color.white, 1f);
-            now.Muzzle = Part(now.Barrel, "Muzzle Flash", Look.HaloCard, light, new Vector3(34f, 0f, -1f), Vector3.zero, Vector3.one * 26f).GetComponent<MeshRenderer>();
+            now.Muzzle = Part(now.Barrel, "Muzzle Flash", Look.HaloCard, light, new Vector3(34f, 0f, -1f), Vector3.zero, new Vector3(46f, 34f, 1f)).GetComponent<MeshRenderer>();
+            now.Core = Part(now.Barrel, "Muzzle Core", Look.HaloCard, light, new Vector3(35f, 0f, -1.5f), Vector3.zero, new Vector3(17f, 8f, 1f)).GetComponent<MeshRenderer>();
             // Guns firing beyond the parapets.
             foreach (float x in new[] { -34f, 27f, -14f, 40f, 12f })
                 now.Flashes.Add(Part(end, "Gunfire", Look.HaloCard, light, new Vector3(x, 21f + 0.1f * x, 12f), Vector3.zero, new Vector3(44f, 30f, 1f)).GetComponent<MeshRenderer>());
@@ -932,7 +936,8 @@ namespace StarGyre
             // The great gun: a flash, the barrel thrown back at once and run out again slowly.
             float since = Mathf.Repeat(Clock + 5f, 9f), kick = since < 0.12f ? since / 0.12f : 1f - Ease(0.5f, 3.2f, since), flash = Mathf.Exp(-since * 5f);
             now.Barrel.localPosition = new Vector3(-4.5f * kick, 0f, 0f);
-            Look.Fade(now.Muzzle, spark * flash * 1.3f, Color.black, 0.999f);
+            Look.Fade(now.Muzzle, spark * flash * 0.45f, Color.black, 0.999f);
+            Look.Fade(now.Core, spark * flash * flash * 2.4f, Color.black, 0.999f);
             float sky = flash * 0.5f;
             for (int i = 0; i < now.Flashes.Count; i++)
             {

@@ -18,6 +18,7 @@ Shader "StarGyre/Skin"
         _Ride ("1: a strip that slides along the rail", Float) = 0
         _Bent ("1: built straight, bent along the rail here", Float) = 0
         _Dim ("Fade in from the dark", Float) = 1
+        _Calm ("Steps of blur a fine pattern gains far off", Float) = 0
     }
     SubShader
     {
@@ -26,7 +27,7 @@ Shader "StarGyre/Skin"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseColor, _EmissionColor, _LightColor;
-            float _Tile, _Relief, _Gloss, _ByScale, _Upright, _Ride, _Bent, _Dim;
+            float _Tile, _Relief, _Gloss, _ByScale, _Upright, _Ride, _Bent, _Dim, _Calm;
         CBUFFER_END
 
         // Railscape's path. Strips whose points are moved along it every frame have it undone for the pattern, which then
@@ -91,21 +92,22 @@ Shader "StarGyre/Skin"
                 return o;
             }
 
-            float3 Bump(float2 uv) { float3 n = SAMPLE_TEXTURE2D(_Bumps, sampler_Bumps, uv).xyz * 2 - 1; return float3(n.xy * _Relief, n.z); }
+            float3 Bump(float2 uv, float soft) { float3 n = SAMPLE_TEXTURE2D_BIAS(_Bumps, sampler_Bumps, uv, soft).xyz * 2 - 1; return float3(n.xy * _Relief, n.z); }
 
             half4 Frag(Varyings i) : SV_Target
             {
                 float3 n = normalize(i.normal);
                 float3 w = pow(abs(n), 6);
                 w /= w.x + w.y + w.z;
+                float eye = -TransformWorldToView(i.positionWS).z, soft = _Calm * saturate((eye - 28) / 70);
                 float2 ux = i.at.zy, uy = i.at.xz, uz = i.at.xy;
                 float side = 1 - w.y * _Upright;
-                half4 p = SAMPLE_TEXTURE2D(_Pattern, sampler_Pattern, ux) * w.x
-                        + SAMPLE_TEXTURE2D(_Pattern, sampler_Pattern, uy) * w.y
-                        + SAMPLE_TEXTURE2D(_Pattern, sampler_Pattern, uz) * w.z;
+                half4 p = SAMPLE_TEXTURE2D_BIAS(_Pattern, sampler_Pattern, ux, soft) * w.x
+                        + SAMPLE_TEXTURE2D_BIAS(_Pattern, sampler_Pattern, uy, soft) * w.y
+                        + SAMPLE_TEXTURE2D_BIAS(_Pattern, sampler_Pattern, uz, soft) * w.z;
                 p = lerp(half4(0.42, 0.42, 0.42, 0), p, side);
                 // Each side's bumps lean its own axes; the result is brought to the world by the model's turn.
-                float3 bx = Bump(ux), by = Bump(uy), bz = Bump(uz);
+                float3 bx = Bump(ux, soft), by = Bump(uy, soft), bz = Bump(uz, soft);
                 float3 lean = float3(0, bx.y, bx.x) * w.x + float3(by.x, 0, by.y) * w.y + float3(bz.xy, 0) * w.z;
                 float3 leanWS = mul((float3x3)GetObjectToWorldMatrix(), lean);
                 float len = length(leanWS);
@@ -124,7 +126,6 @@ Shader "StarGyre/Skin"
                 half3 c = colour * light + spec * lerp(half3(1, 1, 1), _BaseColor.rgb, 0.5) * _Dim;
                 c += _EmissionColor.rgb * (p.rgb * 2) + _LightColor.rgb * p.a * _Dim;
 
-                float eye = -TransformWorldToView(i.positionWS).z;
                 float fog = saturate(eye * unity_FogParams.z + unity_FogParams.w);      // the game only uses linear fog
                 c = lerp(unity_FogColor.rgb, c, fog);
                 return half4(c, 1);

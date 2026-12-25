@@ -553,7 +553,7 @@ namespace StarGyre
             return new Vector2(side * (30f + 4f * (n % 3)), (n % 2 == 0 ? 1f : -1f) * 2.5f);
         }
 
-        /// <summary>Serpent Cut: a mining station built into the gorge wall, tier on tier of lit windows over a hoist, or a ship that hit the wall.</summary>
+        /// <summary>Serpent Cut: an old survey rig on the gorge wall, landing over landing on rusted braces with a hoist, or a ship that hit the wall.</summary>
         public static Vector2 Cliffworks(Transform on, int n, float side)
         {
             if (n % 3 == 2)
@@ -564,11 +564,10 @@ namespace StarGyre
                 WreckFire.On(on, new Vector3(-side * 2f, 3.5f, -2f), 14f);
                 return new Vector2(side * 11f, -20.5f);
             }
-            Sculpt block = new Sculpt(), rust = new Sculpt(), lights = new Sculpt();
+            Sculpt rust = new Sculpt(), lights = new Sculpt();
             for (int i = 0; i < 6; i++)
             {
                 float y = (i - 2.5f) * 4.1f, z = (i * 5 % 3 - 1) * 4f, deep = 13f + 2.5f * (i * 7 % 3);
-                block.Box(new Vector3(side * (deep * 0.5f - 2f - (i % 2)), y, z), new Vector3(deep, 3.6f, 9f + 2f * (i % 3)));
                 rust.Box(new Vector3(side * (deep * 0.5f - 2.4f - (i % 2)), y + 2f, z), new Vector3(deep + 0.6f, 0.4f, 10f + 2f * (i % 3)));
                 rust.Beam(new Vector3(-side * (1.6f + i % 2), y - 1.8f, z - 4f), new Vector3(side * 5f, y - 5f, z - 4f), 0.5f);
                 lights.Box(new Vector3(-side * (2.3f + i % 2), y + 2.4f, z - 5f), new Vector3(0.4f, 0.4f, 0.4f));
@@ -578,7 +577,6 @@ namespace StarGyre
             rust.Beam(new Vector3(-side * 4.6f, 15f, 7f), new Vector3(-side * 4.6f, -6f, 7f), 0.14f).Box(new Vector3(-side * 4.6f, -7f, 7f), new Vector3(1.8f, 2.4f, 1.8f));
             for (int i = 0; i < 5; i++) rust.Tube(new[] { new Vector3(-side * 1.6f, -18f + i * 0.2f, -7f - i), new Vector3(-side * 1.8f, 0f, -7.3f - i), new Vector3(-side * 1.2f, 12f, -7f - i) }, new[] { 0.35f, 0.35f, 0.35f }, 6);
             lights.Box(new Vector3(-side * 4.6f, -5.6f, 6f), new Vector3(1.2f, 0.25f, 0.2f)).Box(new Vector3(-side * 5f, 15.6f, 7f), new Vector3(0.6f, 0.6f, 0.6f));
-            Forms.Put(on, "Station", block, Skins.Of(Surface.Windows, new Color(0.2f, 0.13f, 0.11f), 7f, 0.05f, new Color(1f, 0.6f, 0.25f) * 1.1f));
             Forms.Put(on, "Steelwork", rust, Skins.Of(Surface.Plate, new Color(0.3f, 0.15f, 0.1f), 2.5f, 0.05f));
             Forms.Put(on, "Lamps", lights, Look.Glow(new Color(1f, 0.55f, 0.18f), 2f));
             return new Vector2(side * 18.5f, 1f + 3f * (n % 2));
