@@ -9,7 +9,7 @@ namespace StarGyre
 {
     /// <summary>
     /// One kind of enemy attacking on its own (RSG-T249), the kinds registered in Foes:
-    ///   -foeView Lancer (or Lancer,Homer or all)   with -god, and -shots DIR -shotEvery 9999 for pictures; then it quits by itself
+    ///   -foeView Lancer (or Lancer,Homer or all, or Jammer+Lancer together)   with -god, and -shots DIR -shotEvery 9999 for pictures; then it quits by itself
     ///   -viewEvery S      seconds between pictures (default 0.4)
     ///   -viewFor S        how long to watch each one (default 14)
     ///   -viewFar M        how far off the close camera is (default 9)
@@ -75,7 +75,7 @@ namespace StarGyre
             {
                 foreach (string name in names)
                 {
-                    if (Foes.Of(name) == null) continue;
+                    if (Foes.Of(name.Split('+')[0]) == null) continue;
                     Game.I.StartPlace(new LevelDef { Name = name, Subtitle = "", Theme = look }, stage - 1);
                     yield return View(name);
                     if (Game.I.State != Game.Mode.Playing) yield break;
@@ -97,7 +97,7 @@ namespace StarGyre
         IEnumerator View(string name)
         {
             Game g = Game.I;
-            Coroutine wave = g.StartCoroutine(g.RunWave(new WaveSpec { Pattern = "", Also = name, TimeLimit = watch, FireEvery = 2.8f, From = EntryFrom.Behind }));
+            Coroutine wave = g.StartCoroutine(g.RunWave(new WaveSpec { Pattern = "", Also = name.Replace('+', ' '), TimeLimit = watch, FireEvery = 2.8f, From = EntryFrom.Behind }));
             float next = 0f;
             int taken = 0, pieces = 0;
             for (float t = 0f; t < watch + 2.5f && g.State == Game.Mode.Playing; t += Time.deltaTime)
