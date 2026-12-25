@@ -9,8 +9,10 @@ namespace StarGyre
         Whale, Angler, Germ, Bug, Leech, Pincer, Claw, Crane, Turret, Scrap,
         Frost, Glacier, Ember, Magmite, Wasp, Spore, Sentry, Mech, Guard, Mine,
         // Sectors 16-20 (RSG-T91)
-        Cog, Welder, Racer, Enforcer, Wisp, Hulk, Prism, Mirror, Shade, Herald
+        Cog, Welder, Racer, Enforcer, Wisp, Hulk, Prism, Mirror, Shade, Herald,
         // The order is the sprite atlas's: tools/make_sprites.py draws them in this order. Add at the end.
+        // The kinds with a model and an attack of their own aren't listed here: they are all Styled, and Foes.cs has them by name (RSG-T249).
+        Styled = 1000
     }
 
     /// <summary>
@@ -141,10 +143,11 @@ namespace StarGyre
 
         public void Leave()
         {
-            if (State == Phase.Leave) return;
+            if (State == Phase.Leave || (Style != null && !Style.LetGo())) return;
             State = Phase.Leave;
             t = 0f;
             diveFrom = transform.position;
+            strayed = Style != null ? diveFrom - Tunnel.Point(Tunnel.AngleOf(diveFrom), diveFrom.z) : Vector3.zero;
         }
 
         // ---------------------------------------------------------------- behaviour
@@ -153,6 +156,7 @@ namespace StarGyre
 
         Vector3 HoldPos()
         {
+            if (Style != null) return Style.Station();
             float rot = Wave != null ? Wave.FormationRot : 0f;
             float breathe = Wave != null ? Wave.Breath : 0f;
             float wobble = role == EnemyKind.Weaver ? Mathf.Sin(holdT * 3.2f + SlotAngle * 3f) * 0.22f : 0f;
@@ -201,6 +205,7 @@ namespace StarGyre
                 }
                 case Phase.Hold:
                 {
+                    if (Style != null) { Style.Step(dt); if (Dead) return; break; }
                     if (Kind == EnemyKind.Satellite || Kind == EnemyKind.SatelliteCore)
                     {
                         transform.position = Tunnel.Point(SlotAngle + Mathf.Sin(holdT * 0.9f) * 0.25f, SlotZ);
@@ -234,13 +239,14 @@ namespace StarGyre
                     float u = Mathf.Clamp01(t / 1.4f);
                     float ang = Tunnel.AngleOf(diveFrom) + u * 2.2f;
                     float z = Mathf.Lerp(diveFrom.z, Entries.Walled ? Tunnel.FarZ + 8f : 55f, u * u);
-                    transform.position = Tunnel.Point(ang, z) + (Entries.Walled ? Vector3.zero : Tunnel.Ring(ang) * (11f * u * u * u));   // off to the side and gone
+                    transform.position = Tunnel.Point(ang, z) + (Entries.Walled ? Vector3.zero : Tunnel.Ring(ang) * (11f * u * u * u))   // off to the side and gone
+                                         + strayed * (1f - u);
                     if (u >= 1f) { Despawn(); return; }
                     break;
                 }
             }
 
-            Animate(dt);
+            if (Style != null) AnimateStyled(dt); else Animate(dt);
             TickArrival(dt);
 
             // Running into one is the end of both of you, whatever it was doing and rolling or not (RSG-T88).
@@ -271,7 +277,7 @@ namespace StarGyre
         /// <summary>Start a dive from the formation at the player's current angle.</summary>
         public bool TryDive(Game game)
         {
-            if (State != Phase.Hold || Dead) return false;
+            if (State != Phase.Hold || Dead || Style != null) return false;
             diveFrom = transform.position;
             diveFromAngle = Tunnel.AngleOf(diveFrom);
             diveAngle = game.Player.Alive ? game.Player.Angle : diveFromAngle;
@@ -299,6 +305,7 @@ namespace StarGyre
         void Die(Game game, bool byPlayer)
         {
             Dead = true;
+            Style?.End();
             // It comes apart where it was, still moving the way it was going, and its pieces go off in turn (RSG-T177).
             bool big = role == EnemyKind.Bruiser;
             ShowFlash(false);
@@ -323,6 +330,7 @@ namespace StarGyre
         public void Despawn()
         {
             Dead = true;
+            Style?.End();
             Destroy(gameObject);
         }
     }

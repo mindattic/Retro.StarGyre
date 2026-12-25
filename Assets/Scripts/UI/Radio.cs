@@ -102,7 +102,7 @@ namespace StarGyre
             bool ring = false, hazard = false;
             foreach (Hazard h in g.HazardsView)
             {
-                if (h == null || h.Dead || h is PowerUp) continue;
+                if (h == null || h.Dead || h is PowerUp || h.Thrown) continue;
                 if (h is LifeRing) ring = true;
                 else if (!(h is Asteroid || h is Crystal) || g.Progress01 > 0.3f) hazard = true;
             }

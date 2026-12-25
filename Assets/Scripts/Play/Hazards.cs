@@ -7,6 +7,8 @@ namespace StarGyre
     public sealed class WaveSpec
     {
         public string Pattern = "DDDDDDDD";
+        /// <summary>Kinds that come with it by name, with spaces between: "Lancer Lancer Flanker" (Foes.cs, RSG-T249).</summary>
+        public string Also = "";
         public int Streams = 2;
         public float SpawnGap = 0.14f;
         public float SpinTurns = 1.1f;
@@ -92,6 +94,8 @@ namespace StarGyre
     public abstract class Hazard : MonoBehaviour
     {
         public bool Dead { get; protected set; }
+        /// <summary>An enemy's weapon and not the stage's own hazard, so the radio's line about that isn't about this.</summary>
+        public virtual bool Thrown => false;
         public abstract void Tick(float dt, Game game);
         /// <summary>True if the shot is stopped here.</summary>
         public abstract bool ShotHits(float angle, float prevZ, float z, Vector3 a, Vector3 b, int damage, Game game);

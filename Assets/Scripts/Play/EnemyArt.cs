@@ -221,7 +221,7 @@ namespace StarGyre
         void ShowFlash(bool on)
         {
             if (on && Kind == EnemyKind.Shade) spriteR.SetPropertyBlock(null);
-            spriteR.sharedMaterial = on ? SpriteKit.Flash : SpriteKit.Normal;
+            if (spriteR != null) spriteR.sharedMaterial = on ? SpriteKit.Flash : SpriteKit.Normal;
             for (int i = 0; i < renderers.Length; i++) renderers[i].sharedMaterial = on ? Look.Flash : baseMats[i];
         }
 
