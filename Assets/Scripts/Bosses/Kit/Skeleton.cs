@@ -318,7 +318,7 @@ namespace StarGyre
             => Add(new Float { RestAt = on.localPosition, Rest = on.localRotation, Hz = hz, Damp = damp }, on);
 
         /// <summary>Each link must already be a child of the one before.</summary>
-        public Chain String(Transform[] links, float hz = 1.4f, float damp = 0.4f, float drag = 0.5f)
+        public Chain String(Transform[] links, float hz = 2.2f, float damp = 0.8f, float drag = 0.1f)
         {
             var c = new Chain { Links = links, Rests = new Quaternion[links.Length], Was = new Quaternion[links.Length], S = new Spring3[links.Length], Hz = hz, Damp = damp, Drag = drag };
             for (int i = 0; i < links.Length; i++) { c.Rests[i] = links[i].localRotation; c.Was[i] = links[i].parent.rotation; }

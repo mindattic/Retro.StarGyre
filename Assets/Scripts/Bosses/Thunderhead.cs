@@ -43,6 +43,9 @@ namespace StarGyre
         Skeleton.Chain neck, tail;
         Skeleton.Hinge jaw;
         Transform trunk, head, throat;
+        Quaternion gaze = Quaternion.identity;
+        float stance, stanceRate;
+        bool gazing;
         Material hide, plate, bone, sail, charge;
         float gape, flap, arcIn;
         int arcFrom;
@@ -142,8 +145,9 @@ namespace StarGyre
                 Kitbash.Join(l);
                 on = l;
             }
-            neck = Bones.String(links, 1.1f, 0.4f, 0.4f);
-            neck.Swim = P(2.5f, 5f, 0f); neck.Beats = 0.22f; neck.Waves = 0.5f;
+            // A neck that holds its head up (RSG-T238): firm, well damped, hardly dragged by the body, breathing rather than swaying.
+            neck = Bones.String(links, 2.5f, 0.85f, 0.08f);
+            neck.Swim = P(1.6f, 1.1f, 0f); neck.Beats = 0.18f; neck.Waves = 0.3f;
             BuildHead(on);
         }
 
@@ -337,15 +341,23 @@ namespace StarGyre
                 w.Elbow.Aim = 4f - late * 10f + gust.Mix(0f, 14f, -12f);
                 for (int k = 0; k < Fingers; k++) w.Finger[k].Aim = Mathf.Sin(flap - 1f - k * 0.3f) * 6f + gust.Mix(0f, -9f * k, 4f * k) + Mathf.Sin(FightTime * 11f + k * 2f) * 0.8f;
             }
-            neck.Bend = P(gust.Mix(0f, -34f, 26f) + call.Mix(0f, -26f, 14f), Mathf.Sin(FightTime * 0.8f) * 44f, 0f);
+            Vector3 mark = PlayerReady ? G.Player.Position : CentrePos + Vector3.back * 17f;
+            // The neck leans the way it is looking and stays there; it gives a little under each beat so that the head doesn't.
+            stance = Mathf.SmoothDamp(stance, Mathf.Clamp(trunk.InverseTransformPoint(mark).x / 7f, -1f, 1f), ref stanceRate, 0.55f, 4f, Mathf.Max(dt, 0.0001f));
+            neck.Bend = P(gust.Mix(0f, -34f, 26f) + call.Mix(0f, -26f, 14f) - beat * 5f, stance * -30f, 0f);
             for (int i = 0; i < 2; i++)
             {
                 float s = i == 0 ? -1f : 1f;
                 arms[i].Reach = P(s * (2.7f + gust.Mix(0f, 0.7f, -0.6f)), -4.1f + 0.3f * Mathf.Sin(FightTime * 1.1f + i * 2f), -1.7f - call.Mix(0f, 0f, 0.8f));
                 for (int k = 0; k < 4; k++) claws[i][k].Aim = 14f + 16f * Mathf.Sin(FightTime * 1.7f - k * 0.5f + i) + gust.Mix(0f, -25f, 30f);
             }
-            Vector3 mark = PlayerReady ? G.Player.Position : CentrePos + Vector3.back * 17f;
-            head.rotation = Quaternion.Slerp(head.rotation, Quaternion.LookRotation(mark - head.position, trunk.up), 1f - Mathf.Exp(-5f * dt));
+            // The eyes are fixed on you and the head is steady in the air while the body heaves beneath it, but it is always on its neck:
+            // never turned further from it than a real one could be.
+            Quaternion held = head.parent.rotation;
+            if (!gazing) { gaze = held; gazing = true; }
+            gaze = Quaternion.Slerp(gaze, Quaternion.RotateTowards(held, Quaternion.LookRotation(mark - head.position, trunk.up), 48f), 1f - Mathf.Exp(-6f * dt));
+            gaze = Quaternion.RotateTowards(held, gaze, 56f);
+            head.rotation = gaze;
         }
 
         /// <summary>One arc that jumps from crest to crest, or, with them gone, from the heart to a stump.</summary>
@@ -374,7 +386,7 @@ namespace StarGyre
         {
             foreach (Spine n in spines) if (n.Part == p) { n.Root.Limp = true; n.Root.Droop = 20f; n.Heat = 0f; }
             Bones.Jolt(1.2f);
-            neck.Crack(P(-220f, Random.Range(-160f, 160f), 0f));
+            neck.Crack(P(-260f, Random.Range(-70f, 70f), 0f));
             if (AnyPartAlive) return;
             CoreOpen = true;
             AudioHub.I.Play(Sfx.BigBoom, 0.8f, 1.5f);

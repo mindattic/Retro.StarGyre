@@ -810,7 +810,7 @@ namespace StarGyre
                 on = l;
             }
             BuildHead(n, on);
-            n.Chain = Bones.String(n.Link, 1.05f, 0.42f, 0.22f);
+            n.Chain = Bones.String(n.Link, 2f, 0.78f, 0.08f);
 
             n.Part = WeakPoint("Cannon Head", n.Angle, 0.33f, 10, Lit, 1.05f, -3f, 1f);
             Lamp(n.Part.T, Foundry.Lathe("hydra lamp", 8, new Vector2(0.72f, 1f), new Vector2(0.78f, 1.13f), new Vector2(0.94f, 1.13f), new Vector2(1f, 1f)), Vector3.zero);
@@ -972,8 +972,8 @@ namespace StarGyre
             // They weave one after another like a nest of snakes; to fire, one curls back on itself, opens and whips out at you.
             float shut = heads.Left > 0f ? 1f : 0f, toYou = Tunnel.Delta(n.Angle, G.Player.Angle), strike = n.Shot.Mix(0f, 1f, -1f), over = heads.Last ? 1f : 0f;
             n.Chain.Bend = new Vector3(10f * Mathf.Sin(t * 0.8f + i * 1.3f) + 62f * Mathf.Max(0f, strike) - 34f * Mathf.Max(0f, -strike) + shut * 22f + over * 6f * Mathf.Sin(t * 21f), Mathf.Clamp(toYou, -1f, 1f) * 26f * (0.4f + n.Shot.Draw), 0f);
-            n.Chain.Swim = new Vector3(2.2f, 4.2f, 0f) * (1f - 0.7f * n.Shot.Draw);
-            n.Chain.Beats = 0.32f + 0.05f * broken; n.Chain.Waves = 0.7f;
+            n.Chain.Swim = new Vector3(1.6f, 2.2f, 0f) * (1f - 0.8f * n.Shot.Draw);
+            n.Chain.Beats = 0.2f + 0.03f * broken; n.Chain.Waves = 0.5f;
             n.Nod.Aim = -24f * n.Shot.Draw + 14f * n.Shot.Blow + 5f * Mathf.Sin(t * 1.3f + i * 2f);
             for (int k = 0; k < Jaws; k++) n.Jaw[k].Aim = n.Shot.Mix(9f + 4f * Mathf.Sin(t * 2.1f + i) - over * 14f, -30f, -58f) + shut * 8f;
         }
