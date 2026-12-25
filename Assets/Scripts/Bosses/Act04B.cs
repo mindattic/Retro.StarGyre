@@ -258,7 +258,7 @@ namespace StarGyre
                 turnTo = way * (i % 2 == 0 ? 0.3f : -0.3f);
                 core.Show(1.35f);
                 AudioHub.I.Play(Sfx.Warning, 0.55f, 0.4f + 0.06f * i);
-                yield return Until(Put(Hum.Create(G.HazardRoot, still, warn, hold, Halved ? way * 0.7f : 0f, Ice)), warn + hold + 0.12f, warn);
+                yield return Until(Put(Hum.Create(G.HazardRoot, still, warn, hold, Halved ? way * 0.7f : 0f, Ice)), warn + hold + 0.24f, warn);
                 way = -way;
             }
             turnTo = 0f;
@@ -418,12 +418,15 @@ namespace StarGyre
 
     /// <summary>
     /// The Resonator's note on the ring: a standing wave. It shakes hardest half way between its four still places and not at
-    /// all in them; what shakes is solid. With a slide, the still places move while it sounds.
+    /// all in them; what shakes is solid. It is only marked on the ring until its blades come up out of the deep, on the beat.
+    /// With a slide, the still places move while it sounds.
     /// </summary>
     public sealed class Hum : Standing
     {
         const int Bars = 88;
-        const float Calm = 0.6f, Quarter = Mathf.PI * 0.5f;     // still enough to fly in below this
+        const float Calm = 0.72f, Quarter = Mathf.PI * 0.5f, FromZ = 14f;     // still enough to fly in below this; how deep the blades wait
+        const float Wing = 0.125f;       // how far the drawn ship and half a blade reach past the hull, in radians of the ring
+        readonly MeshRenderer[] marks = new MeshRenderer[4];
         readonly Transform[] bars = new Transform[Bars];
         readonly MeshRenderer[] skins = new MeshRenderer[Bars];
         float at, slide;
@@ -440,6 +443,7 @@ namespace StarGyre
                 h.bars[i] = MeshKit.Child(h.transform, "Blade", Blade, steel, Vector3.zero, new Vector3(0f, 0f, i * 360f / Bars)).transform;
                 h.skins[i] = Smith.Bit(h.bars[i], "Edge", Edge, Look.Glow(color, 1.5f)).GetComponent<MeshRenderer>();
             }
+            for (int i = 0; i < 4; i++) h.marks[i] = Mark(h.transform, still + (i + 0.5f) * Quarter, Quarter * 0.5f - Mathf.Asin(Calm) * 0.5f);
             h.Draw(0f);
             return h;
         }
@@ -456,24 +460,28 @@ namespace StarGyre
         protected override bool Covers(Vector2 p, float hull, float t)
         {
             float a = Mathf.Atan2(p.y, p.x);
-            return p.magnitude > 0.72f && (Shake(a - hull * 0.5f, t) > Calm || Shake(a + hull * 0.5f, t) > Calm);
+            return p.magnitude > 0.72f && (Shake(a - hull - Wing, t) > Calm || Shake(a + hull + Wing, t) > Calm);
         }
 
-        public override float LaneAt(float angle) => Age >= LiveTo ? float.NaN : Still(Age + 0.1f) + Mathf.Round(Tunnel.Delta(Still(Age + 0.1f), angle) / Quarter) * Quarter;
+        protected override float LiveFrom => WarnTime - 0.06f;      // when the blades reach the ship's nose
+
+        public override float LaneAt(float angle) => Age >= LiveTo + Leave * 0.5f ? float.NaN : Still(Age + 0.1f) + Mathf.Round(Tunnel.Delta(Still(Age + 0.1f), angle) / Quarter) * Quarter;
 
         protected override void Draw(float dt)
         {
             if (Live && !loud) { loud = true; foreach (MeshRenderer m in skins) m.sharedMaterial = Look.Glow(new Color(1f, 0.16f, 0.1f), 2.4f); }
-            float grown = Live ? 1f : Age < WarnTime ? 0.18f + 0.3f * Warned01 : 1f - Left01;
+            foreach (MeshRenderer m in marks) m.enabled = Age < WarnTime;
+            // Nothing solid is on the ring until it can kill: they hang in the deep, rush up on the beat, and fly on past.
+            float k4 = Mathf.Pow(Warned01, 4f), z = Left01 > 0f ? -14f * Left01 * Left01 : FromZ * (1f - k4), wide = Tunnel.ConeRadius(Mathf.Max(0f, z)) / Tunnel.RingRadius;
             for (int i = 0; i < Bars; i++)
             {
                 float a = i * Tunnel.TwoPi / Bars, k = Mathf.Clamp01((Shake(a, Age) - Calm) / (1f - Calm));
-                bool on = k > 0.02f && grown > 0.02f;
+                bool on = k > 0.02f;
                 if (bars[i].gameObject.activeSelf != on) bars[i].gameObject.SetActive(on);
                 if (!on) continue;
-                float jump = Mathf.Sin(Age * 70f + (i % 2) * Mathf.PI) * k * grown;
-                bars[i].localPosition = Tunnel.Ring(a) * (1f + 0.07f * jump);
-                bars[i].localScale = new Vector3(0.25f + 2.1f * k * grown, 0.7f + 0.5f * grown, 1f);
+                float jump = Mathf.Sin(Age * 70f + (i % 2) * Mathf.PI) * k;
+                bars[i].localPosition = Tunnel.Ring(a) * (wide * (1f + 0.07f * jump)) + new Vector3(0f, 0f, z);
+                bars[i].localScale = new Vector3(0.25f + 2.1f * k, 1.2f, 1f) * wide;
             }
         }
 
@@ -1034,7 +1042,7 @@ namespace StarGyre
                 float k = Mathf.Clamp01((age - n.Born) / 0.25f);
                 n.T.localPosition = Tunnel.Ring(n.Angle) / Tunnel.RingRadius * r + new Vector3(0f, 0f, z);
                 n.T.localRotation = Quaternion.Euler(0f, 0f, n.Angle * Mathf.Rad2Deg);
-                n.T.localScale = Vector3.one * (n.Up ? k * 1f : 0f);
+                n.T.localScale = Vector3.one * (n.Up ? k * (knots.Count > 6 ? 0.75f : 0.92f) : 0f);
             }
             foreach (Strand s in strands)
             {
@@ -2072,6 +2080,8 @@ namespace StarGyre
             b.Draw(0f);
             return b;
         }
+
+        protected override float LiveFrom => WarnTime - 0.06f;      // when the plates reach the ship's nose
 
         protected override bool Covers(Vector2 p, float hull, float at) => p.magnitude > 0.6f && Mathf.Abs(Tunnel.Delta(angle, Mathf.Atan2(p.y, p.x))) < Half + hull;
 
