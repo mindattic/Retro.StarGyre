@@ -42,7 +42,7 @@ namespace StarGyre
         static LevelDef TheSpill()
         {
             LevelDef l = StageKit.Open(21);
-            l.Theme.Scenery = Scenery.None;         // the water is the place: a pipe of it, wound round open space
+            l.Theme.Scenery = Scenery.Reef;         // the place is the stage's own: World/SpillStretches.cs
             l.Theme.Tunnel = Color.black;
             l.Theme.Background = new Color(0.02f, 0.07f, 0.1f);
             l.Theme.Fog = new Color(0.06f, 0.25f, 0.32f);
@@ -52,8 +52,7 @@ namespace StarGyre
             Hazard Waves(Game g, params (float from, float to, int way, int rows)[] waves) => CurlingWave.Create(g, waves);
             const float Far = Mathf.PI;
 
-            l.Add(Show(g => WaterPipe.Create(g)));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "WWAWWAWWAWWA", Streams = 2, SpinTurns = 1.4f, EnterTime = 2.7f, DiveEvery = 2.5f, FireEvery = 3.4f, ShotSpeed = 15f, TimeLimit = 14f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "WWAWWAWWAWWA", Also = "Strafer", Streams = 2, SpinTurns = 1.4f, EnterTime = 2.7f, DiveEvery = 2.5f, FireEvery = 3.4f, ShotSpeed = 15f, TimeLimit = 14f }));
             l.Add(new BannerStep("", "Wave breaking - ride under the curl", 2.2f));
             l.Add(Do(0.1f, g => Waves(g, (0f, 0.3f, 1, 24))));
             l.Add(new BannerStep("", "It closes the rest of the ring - get across before it does", 2f));
@@ -65,7 +64,7 @@ namespace StarGyre
             StageKit.Breather(l, "Slack water - free points", 1.7f);
             l.Add(new BannerStep("", "A whole set coming through", 1.6f));
             l.Add(Do(0.1f, g => Waves(g, (0.5f, 1.3f, 1, 24), (1.3f + Far, 0.5f + Far, -1, 24), (0.5f, 1.5f, 1, 26), (2.6f, 3.6f, 1, 26))));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "BAWCBAWCBAWCBA", Streams = 4, SpinTurns = 1.6f, TwoRings = true, EnterTime = 2.6f, FormationSpin = 0.33f, DiveEvery = 2.1f, FireEvery = 2.5f, ShotSpeed = 16f, TimeLimit = 18f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "BAWCBAWCBAWCBA", Also = "PackLeader", Streams = 4, SpinTurns = 1.6f, TwoRings = true, EnterTime = 2.6f, FormationSpin = 0.33f, DiveEvery = 2.1f, FireEvery = 2.5f, ShotSpeed = 16f, TimeLimit = 18f }));
             StageKit.BossFight(l, 21, "Pressure hull ahead - its sonar is still live");
             return l;
         }
@@ -84,13 +83,13 @@ namespace StarGyre
             Hazard Heads(Game g, float every, params string[] rows) => CoralFists.Create(g, every, rows);
 
             l.Add(Show(g => Drift.Create(g, Drift.Kind.Reef)));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "PPLPPLPPLPPL", Streams = 3, SpinTurns = -1.4f, EnterTime = 2.7f, DiveEvery = 2.4f, FireEvery = 3.3f, ShotSpeed = 15f, TimeLimit = 14f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "PPLPPLPPLPPL", Also = "Sniper", Streams = 3, SpinTurns = -1.4f, EnterTime = 2.7f, DiveEvery = 2.4f, FireEvery = 3.3f, ShotSpeed = 15f, TimeLimit = 14f }));
             l.Add(new BannerStep("", "The coral is opening and shutting - pass where it has just opened", 2.5f));
             l.Add(Do(0.1f, g => Heads(g, 2f, "-x-o", "x-ox", "oxx-")));
             l.Add(new BannerStep("", "Shoot a shut one and it breaks", 1.8f));
             l.Add(new TogetherStep(
                 Do(0.6f, g => Heads(g, 1.8f, "xoxx", "xxox", "oxxo", "xxxo", "xoxx", "xxox")),
-                new WaveStep(new WaveSpec { Pattern = "LPPLPPLPP", Streams = 3, SpinTurns = 1.4f, EnterTime = 2.8f, FormationSpin = 0.26f, DiveEvery = 2.6f, FireEvery = 3.2f, ShotSpeed = 15f, TimeLimit = 14f })));
+                new WaveStep(new WaveSpec { Pattern = "LPPLPPLPP", Also = "Swarm", Streams = 3, SpinTurns = 1.4f, EnterTime = 2.8f, FormationSpin = 0.26f, DiveEvery = 2.6f, FireEvery = 3.2f, ShotSpeed = 15f, TimeLimit = 14f })));
             // The moment: the reef spawns, and every spark of it is alive.
             l.Add(new BannerStep("", "Lights in the water - thousands", 1.8f));
             l.Add(Show(g => Spawning.Create(g), 14f));
@@ -107,7 +106,7 @@ namespace StarGyre
         static LevelDef TheKelpShaft()
         {
             LevelDef l = StageKit.Open(23);
-            l.Theme.Scenery = Scenery.None;         // up a well of kelp toward what light there is
+            l.Theme.Scenery = Scenery.Reef;         // the place is the stage's own: World/KelpStretches.cs
             l.Theme.Tunnel = Color.black;
             l.Theme.Background = new Color(0.02f, 0.085f, 0.06f);
             l.Theme.Fog = new Color(0.07f, 0.25f, 0.16f);
@@ -118,13 +117,13 @@ namespace StarGyre
             // Curtains in time with one another: how far apart, how far the swell carries the opening, how fast, and where each hangs.
             Hazard Curtains(Game g, float every, float reach, float beat, params float[] at) => KelpCurtains.Create(g, every, reach, beat, at);
 
-            l.Add(Show(g => { KelpShaft.Create(g); Drift.Create(g, Drift.Kind.Kelp); }));
+            l.Add(Show(g => Drift.Create(g, Drift.Kind.Kelp)));
             l.Add(new WaveStep(new WaveSpec { Pattern = "LLLLLLLLLL", Streams = 2, SpinTurns = 1.2f, EnterTime = 3f, DiveEvery = 2.6f, FireEvery = 3.6f, ShotSpeed = 14f, TimeLimit = 14f }));
             l.Add(new BannerStep("", "The kelp moves as one - follow the opening round", 2.4f));
             l.Add(Do(0.1f, g => Curtains(g, 0.95f, 0.55f, 5.2f, 0f, 0f, 0.1f, 0.2f, 0.3f)));
             l.Add(new TogetherStep(
                 Do(0.8f, g => Curtains(g, 0.85f, 0.8f, 4.6f, 0f, 0.3f, 0.6f, 0.9f, 1.2f, 1.5f, 1.8f, 2.1f)),
-                new WaveStep(new WaveSpec { Pattern = "LALLALLAL", Streams = 3, SpinTurns = -1.2f, EnterTime = 3f, FormationSpin = 0.22f, DiveEvery = 2.7f, FireEvery = 3.2f, ShotSpeed = 14.5f, TimeLimit = 15f })));
+                new WaveStep(new WaveSpec { Pattern = "LALLALLAL", Also = "NetCaster", Streams = 3, SpinTurns = -1.2f, EnterTime = 3f, FormationSpin = 0.22f, DiveEvery = 2.7f, FireEvery = 3.2f, ShotSpeed = 14.5f, TimeLimit = 15f })));
             // The moment: something goes over, and for five seconds there is no light.
             l.Add(Show(g => Passing.Create(g), 13f));
             StageKit.Breather(l, "Light again - free points", 1.4f);
@@ -1015,7 +1014,7 @@ namespace StarGyre
 
         public static void Create(Game g) { live = Begin<KelpShaft>(g, "Kelp Shaft"); live.Raise(); }
         /// <summary>0 as it always is; 1 with something between you and the light.</summary>
-        public static void Shade(float k) { if (live != null) live.wantDim = k; }
+        public static void Shade(float k) { KelpStretches.Dim = k; if (live != null) live.wantDim = k; }
 
         void Raise()
         {

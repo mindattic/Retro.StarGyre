@@ -85,10 +85,10 @@ namespace StarGyre
             }
         }
 
-        static Vector3 Hinge(int side) => new Vector3(side * 2f, SpineRadius - 1.2f, 0f);
+        internal static Vector3 Hinge(int side) => new Vector3(side * 2f, SpineRadius - 1.2f, 0f);
 
         /// <summary>One vertebra, its hole along z and its fin outward along y: a waisted drum, two wings and a raked fin.</summary>
-        static Mesh Vertebra(float len, bool whole)
+        internal static Mesh Vertebra(float len, bool whole)
         {
             var s = new Sculpt();
             float h = len * 0.41f;
@@ -123,7 +123,7 @@ namespace StarGyre
             return new Vector3(side * Mathf.Cos(a) * r, Mathf.Sin(a) * r, -5f * Mathf.Sin(u * 2.4f) * u) - Hinge(side);
         }
 
-        static Mesh Rib(int kind, int side, out Mesh lights, out Mesh shells)
+        internal static Mesh Rib(int kind, int side, out Mesh lights, out Mesh shells)
         {
             float end = kind == 0 ? 1f : kind == 1 ? 0.8f : kind == 2 ? 0.52f : 0.3f;
             bool snapped = kind >= 2;

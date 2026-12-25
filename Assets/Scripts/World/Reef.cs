@@ -99,7 +99,7 @@ namespace StarGyre
         // ---------------------------------------------------------------- coral
 
         /// <summary>The solids of one piece of reef, sorted by what they are painted with: the bed, the five hues, the glow.</summary>
-        sealed class Colony
+        internal sealed class Colony
         {
             public readonly Sculpt Bed = new Sculpt(), Glow = new Sculpt();
             public readonly Sculpt[] Hue = { new Sculpt(), new Sculpt(), new Sculpt(), new Sculpt(), new Sculpt() };
@@ -198,7 +198,7 @@ namespace StarGyre
             return c.Done(tall ? "canyon" : "sea-floor", true);
         }
 
-        static void Plant(Colony c, int kind, Vector3 at, Vector3 up, float size)
+        internal static void Plant(Colony c, int kind, Vector3 at, Vector3 up, float size)
         {
             switch (kind % 5)
             {
@@ -209,7 +209,7 @@ namespace StarGyre
             }
         }
 
-        static void Staghorn(Colony c, Vector3 at, Vector3 up, float size, int hue)
+        internal static void Staghorn(Colony c, Vector3 at, Vector3 up, float size, int hue)
         {
             for (int i = 0; i < 3; i++) Branch(c, hue, at, (up + Random.insideUnitSphere * 0.75f).normalized, up, size * 0.4f, size * 0.062f, 3);
         }
@@ -226,7 +226,7 @@ namespace StarGyre
         }
 
         /// <summary>A sea fan: ribs spreading from one stem in a single plane, laced together, seen face on.</summary>
-        static void Fan(Colony c, Vector3 at, Vector3 up, float size, int hue)
+        internal static void Fan(Colony c, Vector3 at, Vector3 up, float size, int hue)
         {
             Vector3 side = Quaternion.AngleAxis(Random.Range(-35f, 35f), up) * Vector3.Cross(up, Vector3.forward).normalized, thin = Vector3.Cross(side, up);
             const int ribs = 13, rows = 9;
@@ -251,7 +251,7 @@ namespace StarGyre
             c.Hue[hue].Tube(new[] { at - up, at + up * size * 0.22f }, new[] { size * 0.06f, size * 0.035f }, 5);
         }
 
-        static void Tables(Colony c, Vector3 at, Vector3 up, float size, int hue)
+        internal static void Tables(Colony c, Vector3 at, Vector3 up, float size, int hue)
         {
             int tiers = Random.Range(2, 5);
             Vector3 p = at;
@@ -271,7 +271,7 @@ namespace StarGyre
             }
         }
 
-        static void Tubes(Colony c, Vector3 at, Vector3 up, float size, int hue)
+        internal static void Tubes(Colony c, Vector3 at, Vector3 up, float size, int hue)
         {
             int n = Random.Range(5, 9);
             for (int i = 0; i < n; i++)

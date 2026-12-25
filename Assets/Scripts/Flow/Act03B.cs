@@ -51,7 +51,7 @@ namespace StarGyre
             Hazard Spans(Game g, params (float after, float open, bool twin)[] list) => CausewaySpans.Create(g, list);
 
             l.Add(Show(g => { Haze.Over(g, l.Theme.Fog, 38f, 170f, 0.6f); Silt.Create(g, new Color(0.45f, 0.7f, 0.72f), new Color(0.07f, 0.17f, 0.19f), 15f); }));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "SSQSSQSSQSSQ", Streams = 3, SpinTurns = 1.4f, EnterTime = 2.7f, DiveEvery = 2.4f, FireEvery = 3.2f, ShotSpeed = 15f, TimeLimit = 14f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "SSQSSQSSQSSQ", Also = "BomberWing", Streams = 3, SpinTurns = 1.4f, EnterTime = 2.7f, DiveEvery = 2.4f, FireEvery = 3.2f, ShotSpeed = 15f, TimeLimit = 14f }));
             l.Add(new BannerStep("", "Causeway across the lane - green side is open", 2.3f));
             l.Add(Do(0.1f, g => Spans(g, (0f, 0f, false), (2.3f, Far, false), (2.3f, Quarter, false))));
             l.Add(new BannerStep("", "Double deck - take the slot with the green light", 2f));
@@ -80,20 +80,20 @@ namespace StarGyre
             Hazard Bars(Game g, params (float after, float open, int kind)[] list) => RibCage.Create(g, list);
             const int R = RibCage.Ribs, V = RibCage.Vertebra, C = RibCage.Choked;
 
-            l.Add(Show(g => { Haze.Over(g, l.Theme.Fog, 38f, 170f, 0.6f); Silt.Create(g, new Color(0.5f, 0.85f, 0.95f), new Color(0.05f, 0.13f, 0.17f), 15f); }));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "LLLLLLLLLL", Streams = 2, SpinTurns = 1.3f, EnterTime = 2.9f, DiveEvery = 2.4f, FireEvery = 99f, TimeLimit = 14f }));
+            l.Add(Show(g => { Haze.Over(g, l.Theme.Fog, 38f, 170f, 0f); Silt.Create(g, new Color(0.5f, 0.85f, 0.95f), new Color(0.05f, 0.13f, 0.17f), 15f); }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "LLLLLLLLLL", Also = "Burrower", Streams = 2, SpinTurns = 1.3f, EnterTime = 2.9f, DiveEvery = 2.4f, FireEvery = 99f, TimeLimit = 14f }));
             l.Add(new BannerStep("", "Ribs closing from both sides - stay clear of the bars", 2.3f));
             l.Add(Do(0.1f, g => Bars(g, (0f, 0f, R), (1.5f, 0.45f, R), (1.5f, 0.9f, R), (1.7f, 1.35f, R))));
             l.Add(new BannerStep("", "The spine - each gap has turned a little further", 2f));
             l.Add(Do(0.1f, g => Bars(g, (0f, 0f, V), (1.1f, 0.55f, V), (1.1f, 1.1f, V), (1.1f, 1.65f, V), (1.1f, 2.2f, V), (1.8f, 2.2f + Quarter, R), (1.5f, 2.6f + Quarter, R))));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "ULLULLULLULL", Streams = 3, SpinTurns = -1.4f, EnterTime = 2.8f, FormationSpin = 0.26f, DiveEvery = 2.2f, FireEvery = 3f, ShotSpeed = 14.5f, TimeLimit = 15f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "ULLULLULLULL", Also = "Decoy", Streams = 3, SpinTurns = -1.4f, EnterTime = 2.8f, FormationSpin = 0.26f, DiveEvery = 2.2f, FireEvery = 3f, ShotSpeed = 14.5f, TimeLimit = 15f }));
             // The moment: the cage opens out into the skull, and the way on is through an eye.
             l.Add(new BannerStep("", "The ribs are opening out - that is the skull", 1.8f));
             l.Add(Show(g => SkullPassage.Create(g), 10.5f));
             StageKit.Breather(l, "Clear water - free points", -1.6f);
             l.Add(new BannerStep("", "Growths in some of the gaps - shoot them out or go round", 2f));
             l.Add(Do(0.1f, g => Bars(g, (0f, 0f, C), (1.35f, -0.5f, V), (1.05f, -1f, V), (1.25f, -1.5f, C), (1.5f, -1.5f, R), (1.3f, -1f, R), (1.5f, -0.4f, C), (1.1f, 0.2f, V), (1.05f, 0.8f, V), (1.05f, 1.4f, V), (1.3f, 1.4f, R))));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "ULEULEULEULEUL", Streams = 4, SpinTurns = 1.5f, TwoRings = true, EnterTime = 2.7f, FormationSpin = 0.3f, DiveEvery = 2f, FireEvery = 2.6f, ShotSpeed = 15.5f, TimeLimit = 17f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "ULEULEULEULEUL", Also = "RepairTender Minelayer", Streams = 4, SpinTurns = 1.5f, TwoRings = true, EnterTime = 2.7f, FormationSpin = 0.3f, DiveEvery = 2f, FireEvery = 2.6f, ShotSpeed = 15.5f, TimeLimit = 17f }));
             StageKit.BossFight(l, 25, "Something is moving inside the bones");
             return l;
         }
@@ -113,7 +113,7 @@ namespace StarGyre
             const int One = Spouts.One, Two = Spouts.Two, Rock = Spouts.Fangs;
 
             l.Add(Show(g => { SeaGorge.Create(g); Silt.Create(g, new Color(0.7f, 0.95f, 0.95f), new Color(0.08f, 0.24f, 0.27f), 12f); }));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "AASAASAASAAS", Streams = 3, SpinTurns = 1.5f, EnterTime = 2.5f, DiveEvery = 2.2f, FireEvery = 3f, ShotSpeed = 15.5f, TimeLimit = 13f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "AASAASAASAAS", Also = "WallCrawler", Streams = 3, SpinTurns = 1.5f, EnterTime = 2.5f, DiveEvery = 2.2f, FireEvery = 3f, ShotSpeed = 15.5f, TimeLimit = 13f }));
             l.Add(new BannerStep("", "Waterspouts, wandering - watch which way they lean", 2.2f));
             l.Add(Do(0.1f, g => Water(g, (0f, One, 0f, 5f, 0.6f), (1.8f, One, 4f, 4f, 2.2f), (1.8f, One, -4f, 4f, 3.6f))));
             l.Add(new BannerStep("", "Rock both sides - break through or go round", 1.8f));
