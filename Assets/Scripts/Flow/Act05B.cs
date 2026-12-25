@@ -27,6 +27,7 @@ namespace StarGyre
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void RegisterBosses()
         {
+            BossCatalog.Add<Thornmother>(48, "a jaw on a limb as long as the tunnel gapes, picks your lane, and lunges out to snap shut on it");
             BossCatalog.Add<Pyroclast>(46, "a vent on its shell swells white and lobs arcing bombs that leave burning pools on the ring");
         }
     }

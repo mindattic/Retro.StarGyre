@@ -570,11 +570,12 @@ namespace StarGyre
             if (index < 0 || index >= Count) return null;
             int number = index + 1;
             LevelDef l = Acts[index / 5](number);
-            if (l != null) return l;
+            if (l != null) { Biomes.Settle(l.Theme, number); return l; }
             l = Sector(Campaign.StageAt(number)?.existing ?? 0);
             if (l == null) return null;
             for (int i = 0; i < l.Steps.Count; i++)
                 if (l.Steps[i] is BossStep) l.Steps[i] = new BossStep(BossCatalog.For(number));
+            Biomes.Settle(l.Theme, number);
             return l;
         }
 
@@ -709,7 +710,7 @@ namespace StarGyre
                 .Add(2.6f, g => BarGate.Door(g.HazardRoot, 2, 27f, -0.6f, new Color(1f, 0.6f, 0.2f)))
                 .Add(2.5f, g => BarGate.Door(g.HazardRoot, 3, 27f, 0.5f, new Color(1f, 0.6f, 0.2f))));
             l.Add(new WaveStep(new WaveSpec { Pattern = "WWWWGGGGBBBBWWWWGGGG", Streams = 4, SpinTurns = 1.8f, TwoRings = true, DiveEvery = 1.7f, FireEvery = 2.0f, ShotSpeed = 18f, FireWhileEntering = true, TimeLimit = 30f }));
-            l.Add(new BossStep(() => new GameObject("Gate Engine").AddComponent<GateEngine>()));
+            l.Add(new BossStep(BossCatalog.For(10)));
             return l;
         }
 
@@ -793,7 +794,7 @@ namespace StarGyre
             l.Add(new WaveStep(new WaveSpec { Pattern = "BDDDBDDDBDDDBDDDBDDD", Streams = 4, SpinTurns = 1.2f, TwoRings = true, DiveEvery = 1.9f, FireEvery = 2.3f, ShotSpeed = 16f, FireWhileEntering = true, TimeLimit = 28f }));
             l.Add(new PowerUpStep(22f, 3f));
             l.Add(new BannerStep("WARNING", "Hask flagship ahead - mirror armour", 2.4f));
-            l.Add(new BossStep(() => new GameObject("Relay Warden").AddComponent<RelayWarden>()));
+            l.Add(new BossStep(BossCatalog.For(11)));
             return l;
         }
 
@@ -955,7 +956,7 @@ namespace StarGyre
                 new WaveStep(new WaveSpec { Pattern = "CCRRCCRR", Streams = 2, SpinTurns = -1.4f, TwoRings = true, HoldZ = 13f, DiveEvery = 2.8f, FireEvery = 2.1f, ShotSpeed = 17f, FireWhileEntering = true, TimeLimit = 26f })));
             l.Add(new PowerUpStep(22f, 3f));
             l.Add(new BannerStep("WARNING", "A supertanker, burning", 2.4f));
-            l.Add(new BossStep(() => new GameObject("Oil Tanker").AddComponent<OilTanker>()));
+            l.Add(new BossStep(BossCatalog.For(29)));
             l.Add(new AscentStep(GraveyardTheme()));
             return l;
         }
@@ -998,7 +999,7 @@ namespace StarGyre
             l.Add(new WaveStep(new WaveSpec { Pattern = "TTSSTTSSTTSSTTSSTT", Streams = 4, SpinTurns = 1.7f, TwoRings = true, DiveEvery = 1.75f, FireEvery = 2.1f, ShotSpeed = 17.5f, FireWhileEntering = true, TimeLimit = 30f }));
             l.Add(new PowerUpStep(22f, 3f));
             l.Add(new BannerStep("WARNING", "Something is salvaging the wrecks", 2.4f));
-            l.Add(new BossStep(() => new GameObject("Wrecker").AddComponent<Wrecker>()));
+            l.Add(new BossStep(BossCatalog.For(30)));
             return l;
         }
 
@@ -1048,7 +1049,7 @@ namespace StarGyre
         }
 
         /// <summary>
-        /// Stage 38: down a winding cavern lit by crystals, its roof and floor closing in; ends at the Hollow Maw.
+        /// Stage 38: down a winding cavern lit by crystals, its roof and floor closing in; ends at the Overseer.
         /// RSG-T79 - the cave-in: rockfalls from roof and floor taught one at a time, loose rock with weavers in it,
         /// then the cavern collapsing - falls from every side and right on top of you.
         /// </summary>
@@ -1094,7 +1095,7 @@ namespace StarGyre
             l.Add(new WaveStep(new WaveSpec { Pattern = "WWWWGGGGBBBBWWWWGGGG", Streams = 4, SpinTurns = -1.8f, TwoRings = true, DiveEvery = 1.65f, FireEvery = 1.95f, ShotSpeed = 18f, FireWhileEntering = true, TimeLimit = 30f }));
             l.Add(new PowerUpStep(22f, 3f));
             l.Add(new BannerStep("WARNING", "Something stirs at the bottom", 2.4f));
-            l.Add(new BossStep(() => new GameObject("Hollow Maw").AddComponent<HollowMaw>()));
+            l.Add(new BossStep(BossCatalog.For(38)));
             return l;
         }
 
@@ -1283,7 +1284,7 @@ namespace StarGyre
                 new WaveStep(new WaveSpec { Pattern = "JJJJJJJJ", Streams = 4, SpinTurns = -1.9f, HoldZ = 13f, DiveEvery = 2.4f, FireEvery = 99f, TimeLimit = 28f })));
             l.Add(new PowerUpStep(22f, 3f));
             l.Add(new BannerStep("WARNING", "Large organism in the canopy", 2.4f));
-            l.Add(new BossStep(() => new GameObject("Thornmother").AddComponent<Thornmother>()));
+            l.Add(new BossStep(BossCatalog.For(48)));
             return l;
         }
 
@@ -1344,7 +1345,7 @@ namespace StarGyre
             l.Add(new WaveStep(new WaveSpec { Pattern = "KKNNNNKKNNNNKKNNNN", Streams = 4, SpinTurns = 1.7f, TwoRings = true, DiveEvery = 1.5f, FireEvery = 1.85f, ShotSpeed = 19f, FireWhileEntering = true, TimeLimit = 30f }));
             l.Add(new PowerUpStep(22f, 3f));
             l.Add(new BannerStep("WARNING", "Intruder alert", 2.4f));
-            l.Add(new BossStep(() => new GameObject("The Warden").AddComponent<FacilityBoss>()));
+            l.Add(new BossStep(BossCatalog.For(53)));
             return l;
         }
 
@@ -1414,7 +1415,7 @@ namespace StarGyre
             l.Add(new WaveStep(new WaveSpec { Pattern = "XXQQQQXXQQQQXXQQQQ", Streams = 4, SpinTurns = 1.8f, TwoRings = true, DiveEvery = 1.45f, FireEvery = 1.8f, ShotSpeed = 19.5f, FireWhileEntering = true, TimeLimit = 30f }));
             l.Add(new PowerUpStep(22f, 3f));
             l.Add(new BannerStep("WARNING", "The core is waking", 2.4f));
-            l.Add(new BossStep(() => new GameObject("Citadel Core").AddComponent<CitadelCore>()));
+            l.Add(new BossStep(BossCatalog.For(70)));
             return l;
         }
 

@@ -21,7 +21,7 @@ namespace StarGyre
             {
                 case 36: return ResonanceCut();
                 case 37: return LumenFalls();
-                // 38  DEEP HOLLOW, boss THE OVERSEER (hand-made already, in Levels; a case here would replace it)
+                // 38  DEEP HOLLOW, boss THE OVERSEER (the stage is in Levels; a case here would replace it)
                 case 39: return Pipes();
                 case 40: return Lull();
                 default: return null;
@@ -34,6 +34,7 @@ namespace StarGyre
         {
             BossCatalog.Add<Resonator>(36, "a hum that shakes all the ring but four still places");
             BossCatalog.Add<Weaver>(37, "a web tied knot by knot, then drawn tight through the ring");
+            BossCatalog.Add<Overseer>(38, "two cracks run round the gallery from each blow, and the roof falls where they meet");
             BossCatalog.Add<Howler>(39, "twelve barrels firing solid air round the ring in sequence");
             BossCatalog.Add<Mimic>(40, "a voice that says which way to go, and sometimes lies");
         }
@@ -82,7 +83,7 @@ namespace StarGyre
                     .Add(3f, g => Obstacles.Crossed(g.HazardRoot, steel, 35f, g.Player.Angle, 0.9f, 0.06f, 0.35f))));
             l.Add(new TogetherStep(
                 Do(1.5f, g => Say(g, 12f, 0.8f, 2.6f)),
-                new WaveStep(new WaveSpec { Pattern = "6W556W556W556W55", Streams = 4, SpinTurns = 1.7f, TwoRings = true, FormationSpin = 0.35f, DiveEvery = 1.7f, FireEvery = 2.1f, ShotSpeed = 17.5f, TimeLimit = 20f })));
+                new WaveStep(new WaveSpec { Pattern = "6W556W556W556W55", Also = "Lancer Lancer ShieldBearer", Streams = 4, SpinTurns = 1.7f, TwoRings = true, FormationSpin = 0.35f, DiveEvery = 1.7f, FireEvery = 2.1f, ShotSpeed = 17.5f, TimeLimit = 20f })));
             StageKit.BossFight(l, 36, "Weapon resonance ahead - find the still points");
             return l;
         }
@@ -281,7 +282,7 @@ namespace StarGyre
             l.Add(Do(0.1f, g => Drive(g, Twice, 0.42f, 34f)));
             l.Add(new TogetherStep(
                 Do(1.2f, g => Drive(g, new[] { 2, -1, 5, -1, 2, -1, 6, -1, 2, -1, 3, -1, 1 }, 0.75f, 34f)),
-                new WaveStep(new WaveSpec { Pattern = "1G11G11G11G1", Streams = 3, SpinTurns = -1.5f, TwoRings = true, FormationSpin = 0.35f, DiveEvery = 2f, FireEvery = 2.3f, ShotSpeed = 16.5f, TimeLimit = 17f })));
+                new WaveStep(new WaveSpec { Pattern = "1G11G11G11G1", Also = "Charger Homer", Streams = 3, SpinTurns = -1.5f, TwoRings = true, FormationSpin = 0.35f, DiveEvery = 2f, FireEvery = 2.3f, ShotSpeed = 16.5f, TimeLimit = 17f })));
             // The moment: round the long bend every column in the canyon is striking the same signal.
             l.Add(new BannerStep("", "Every column - the same signal", 1.5f));
             l.Add(Do(0.1f, g => Drive(g, Surge, 0.4f, 36f, true)));
@@ -292,7 +293,7 @@ namespace StarGyre
                 .Add(5.4f, g => Obstacles.Columns(g.HazardRoot, basalt, 36f, 0.16f, 0.7f, 0.5f, 0.24f, PlaceAngle(0), PlaceAngle(1), PlaceAngle(2), PlaceAngle(3), PlaceAngle(4)))
                 .Add(2.3f, g => Obstacles.Columns(g.HazardRoot, basalt, 36f, 0.16f, 0.7f, 0.5f, 0.24f, PlaceAngle(7), PlaceAngle(6), PlaceAngle(5), PlaceAngle(4), PlaceAngle(3)))
                 .Add(2.2f, g => Drive(g, new[] { 2, 2, 5, 3, 3, 6, 5, 4, 3, 2 }, 0.55f, 38f)));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "2G112G112G112G11", Streams = 4, SpinTurns = 1.8f, TwoRings = true, FormationSpin = 0.4f, DiveEvery = 1.7f, FireEvery = 2f, ShotSpeed = 18f, FireWhileEntering = true, TimeLimit = 20f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "2G112G112G112G11", Also = "Tether Minelayer", Streams = 4, SpinTurns = 1.8f, TwoRings = true, FormationSpin = 0.4f, DiveEvery = 1.7f, FireEvery = 2f, ShotSpeed = 18f, FireWhileEntering = true, TimeLimit = 20f }));
             StageKit.BossFight(l, 39, "Pressure building ahead - it fires in sequence");
             return l;
         }
