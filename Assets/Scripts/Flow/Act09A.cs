@@ -53,7 +53,7 @@ namespace StarGyre
             l.Add(new WaveStep(new WaveSpec { Pattern = "QQ3QQ3QQ3QQ3", Streams = 2, SpinTurns = 1.4f, EnterTime = 2.6f, DiveEvery = 2.2f, FireEvery = 2.6f, ShotSpeed = 17f, TimeLimit = 15f }));
             l.Add(new BannerStep("", "Docking arms - green is leaving, red is coming in", 2.3f));
             l.Add(Do(0.1f, g => Arms(g, 2.7f, "Lr1", "Rr1", "Lg1 Rr0")));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "3Q33Q33Q33Q3", Streams = 3, SpinTurns = -1.6f, EnterTime = 2.5f, FormationSpin = 0.34f, DiveEvery = 1.9f, FireEvery = 2.4f, ShotSpeed = 17.5f, TimeLimit = 16f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "3Q33Q33Q33Q3", Also = "Decoy", Streams = 3, SpinTurns = -1.6f, EnterTime = 2.5f, FormationSpin = 0.34f, DiveEvery = 1.9f, FireEvery = 2.4f, ShotSpeed = 17.5f, TimeLimit = 16f }));
             l.Add(new BannerStep("", "Both berths are working - and that cargo breaks", 2f));
             l.Add(new TogetherStep(
                 Do(0.4f, g => Arms(g, 2.35f, "Lr1 Rg1", "Lg2 Rr2", "Lr0 Rr0", "Rr1 Lg1", "Lr2 Rr0", "Lg1 Rr1")),
@@ -63,7 +63,7 @@ namespace StarGyre
             StageKit.Breather(l, "The outer berths are empty - free points", 1.7f);
             l.Add(new BannerStep("", "Everything is coming in at once", 1.8f));
             l.Add(Do(0.1f, g => Arms(g, 2.2f, "Lr1 Rg1", "Rr1 Lg2", "Lr1 Rg0", "Lr2 Rr2", "Rr1 Lg1", "Lr0 Rr0", "Lr1 Rg1", "Rr1 Lg1")));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "4Q3Q4Q3Q4Q3Q4Q3Q", Streams = 4, SpinTurns = 1.7f, TwoRings = true, EnterTime = 2.5f, FormationSpin = 0.4f, DiveEvery = 1.7f, FireEvery = 2f, ShotSpeed = 18f, TimeLimit = 20f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "4Q3Q4Q3Q4Q3Q4Q3Q", Also = "RepairTender Charger", Streams = 4, SpinTurns = 1.7f, TwoRings = true, EnterTime = 2.5f, FormationSpin = 0.4f, DiveEvery = 1.7f, FireEvery = 2f, ShotSpeed = 18f, TimeLimit = 20f }));
             StageKit.BossFight(l, 81, "Harbour guns are tracking you");
             return l;
         }
@@ -92,7 +92,7 @@ namespace StarGyre
             StageKit.Breather(l, "Between timetables - free points", -1.7f);
             l.Add(new BannerStep("", "Rush hour, a hundred bridges deep", 1.8f));
             l.Add(Do(0.1f, g => Lines(g, 2.15f, "0Lx", "0Rx", "5Ru -5Lo", "s2", "-3Lx", "3Rx", "5Lu -5Ro", "0Lx", "0Rx")));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "NUSUNUSUNUSUNUSU", Streams = 4, SpinTurns = -1.8f, TwoRings = true, EnterTime = 2.5f, FormationSpin = 0.42f, DiveEvery = 1.7f, FireEvery = 2f, ShotSpeed = 18f, TimeLimit = 20f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "NUSUNUSUNUSUNUSU", Also = "Jammer Flanker", Streams = 4, SpinTurns = -1.8f, TwoRings = true, EnterTime = 2.5f, FormationSpin = 0.42f, DiveEvery = 1.7f, FireEvery = 2f, ShotSpeed = 18f, TimeLimit = 20f }));
             StageKit.BossFight(l, 83, "Heavy contact - it is coming out from between the towers");
             return l;
         }
@@ -111,7 +111,7 @@ namespace StarGyre
             l.Add(new WaveStep(new WaveSpec { Pattern = "6SS6SS6SS", Streams = 3, SpinTurns = 1.4f, EnterTime = 2.6f, DiveEvery = 2.2f, FireEvery = 2.6f, ShotSpeed = 17f, TimeLimit = 15f }));
             l.Add(new BannerStep("", "Girders and live wires down across the way", 2.2f));
             l.Add(Do(0.1f, g => Fallen(g, 2.4f, "G,4,0", "G,-4,20", "W,0,-35 W,5,-35", "G,-4,90")));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "SS6SS6SS6SS6", Streams = 3, SpinTurns = -1.6f, EnterTime = 2.5f, FormationSpin = 0.34f, DiveEvery = 1.9f, FireEvery = 2.4f, ShotSpeed = 17.5f, TimeLimit = 16f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "SS6SS6SS6SS6", Also = "Phalanx", Streams = 3, SpinTurns = -1.6f, EnterTime = 2.5f, FormationSpin = 0.34f, DiveEvery = 1.9f, FireEvery = 2.4f, ShotSpeed = 17.5f, TimeLimit = 16f }));
             l.Add(new BannerStep("", "Salvage barges in the gaps - they can be shot down", 2f));
             l.Add(new TogetherStep(
                 Do(0.4f, g => Fallen(g, 2.3f, "G,5,15 B,L,-2", "W,-3,60 W,3,60", "G,-5,-15 B,R,3", "B,L,3 B,R,-4", "G,0,70", "G,5,-20 W,-4,-20")),
@@ -121,7 +121,7 @@ namespace StarGyre
             StageKit.Breather(l, "Slack water in the wreck - free points", 1.7f);
             l.Add(new BannerStep("", "The rest of it is still coming down", 1.8f));
             l.Add(Do(0.1f, g => Fallen(g, 2.1f, "G,5,10 G,-5,10", "B,R,2 W,-5,0", "G,0,-60", "W,-4,30 W,4,30", "G,-5,0 B,L,3", "G,5,80 G,-5,80", "B,L,-3 B,R,4", "G,0,35")));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "6S6S6S6S6S6S6S", Streams = 4, SpinTurns = 1.7f, TwoRings = true, EnterTime = 2.5f, FormationSpin = 0.4f, DiveEvery = 1.7f, FireEvery = 2f, ShotSpeed = 18f, TimeLimit = 20f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "6S6S6S6S6S6S6S", Also = "Spinner", Streams = 4, SpinTurns = 1.7f, TwoRings = true, EnterTime = 2.5f, FormationSpin = 0.4f, DiveEvery = 1.7f, FireEvery = 2f, ShotSpeed = 18f, TimeLimit = 20f }));
             StageKit.BossFight(l, 84, "Something black is stripping the wreck");
             return l;
         }
@@ -132,7 +132,7 @@ namespace StarGyre
         {
             LevelDef l = StageKit.Open(85);
             Theme open = StageKit.ThemeOf(Campaign.StageAt(85));
-            open.Scenery = Scenery.None; open.StarSpeed = 34f; open.FogStart = 60f; open.FogEnd = 300f;
+            open.Scenery = Biomes.Owned(85) ? Scenery.Antennas : Scenery.None; open.StarSpeed = 34f; open.FogStart = 60f; open.FogEnd = 300f;
             open.Background = new Color(0.02f, 0.03f, 0.085f); open.Fog = new Color(0.05f, 0.08f, 0.19f);
             // A bar to a row: T a tower, leaning in from L or R to so far short of the middle and so many degrees; C a cable car, on the fourth count.
             Hazard Wires(Game g, float every, params string[] rows) => LeaningTowers.Create(g, every, rows);
@@ -149,7 +149,7 @@ namespace StarGyre
             l.Add(new TogetherStep(
                 Do(0.2f, g => Wires(g, 1.45f, "T,L,3,14 T,R,3,14", "T,R,1,-18", "T,L,1,18", "C,L,2", "T,R,3,-16 T,L,3,-16", "T,L,1,10", "T,R,1,-10", "C,R,-2", "T,L,2,22", "T,R,2,-22", "T,L,3,8 T,R,3,8", "C,L,1")),
                 new WaveStep(new WaveSpec { Pattern = "3J3J3J", Streams = 2, SpinTurns = 1.4f, EnterTime = 2.7f, FormationSpin = 0.3f, DiveEvery = 2.8f, FireEvery = 3f, ShotSpeed = 17.5f, TimeLimit = 15f })));
-            l.Add(new WaveStep(new WaveSpec { Pattern = "J3J4J3J4J3J4J3J4", Streams = 4, SpinTurns = 1.9f, TwoRings = true, EnterTime = 2.4f, FormationSpin = 0.44f, DiveEvery = 1.6f, FireEvery = 1.9f, ShotSpeed = 18.5f, TimeLimit = 20f }));
+            l.Add(new WaveStep(new WaveSpec { Pattern = "J3J4J3J4J3J4J3J4", Also = "PackLeader Homer", Streams = 4, SpinTurns = 1.9f, TwoRings = true, EnterTime = 2.4f, FormationSpin = 0.44f, DiveEvery = 1.6f, FireEvery = 1.9f, ShotSpeed = 18.5f, TimeLimit = 20f }));
             StageKit.BossFight(l, 85, "Contact, no silhouette - do not trust what you see");
             return l;
         }
@@ -1453,6 +1453,7 @@ namespace StarGyre
                 {
                     // Inside, with nothing to be seen but the light at the end: outside it is another place now.
                     out_ = true; left = Age;
+                    if (Biomes.Owned(85)) G.Level.Theme = open;
                     G.SwitchTheme(open);
                     city.gameObject.SetActive(true);
                 }
