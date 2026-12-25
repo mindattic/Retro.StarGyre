@@ -290,7 +290,7 @@ Redesigned. Double-ended warship that fights in reverse.
 
 ### 95 THE BRIDGE THAT WASN'T: THE GATEKEEPER
 
-Redesigned. Lone sentinel mech with a gravity lance.
+**Done (RSG-T214).** Redesigned. Lone sentinel mech with a gravity lance. Its fields below are not yet copied into campaign.json and STORY.md.
 
 - **Name:** THE GATEKEEPER (unchanged)
 - **Subtitle:** Its watch was never relieved (unchanged)

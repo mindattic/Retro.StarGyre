@@ -45,7 +45,7 @@ the owner's rule in [BOSS_KIT.md](BOSS_KIT.md): does a stranger know what it is,
 | 35 | 9 | THE STALKER | Rebuild | a clear walker on tall legs, but thin on detail and the legs scarcely step | RSG-T198 |
 | 36 | 15 | THE BATTERY | Rebuild | reads as a great gun at once; barrel and breech need finer parts and recoil | RSG-T199 |
 | 37 | 19 | THE HOLDOUT | Rebuild | a clear war machine with real arms; the plain round belly and box fists let it down | RSG-T200 |
-| 38 | 95 | THE GATEKEEPER | Rebuild | a fine tall figure with arm and crank, but too dark to see and stiff at the waist | RSG-T203 |
+| 38 | 95 | THE GATEKEEPER | Keep | rebuilt as a pale sentinel mech with a gravity lance on a drifting pier | RSG-T214 |
 | 39 | 92 | KESTREL, EARLIER | Keep | reads at once as a ghostly fighter; wants moving flaps and vanes, not a new body | RSG-T203 |
 | 40 | 40 | THE MIMIC | Keep | a clear, lit jellyfish with a lidded eye and trailing threads | RSG-T202 |
 | 41 | 35 | THE BLOOM | Keep | a grown fungus tree with hanging spores; could sway more | RSG-T201 |
