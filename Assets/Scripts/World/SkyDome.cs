@@ -107,7 +107,13 @@ namespace StarGyre
         /// <summary>The same for a material of the scenery's own, without making a copy, so it still takes each stage's palette.</summary>
         public static Material Keep(Material m) { m.renderQueue = LandmarkQueue; return m; }
 
-        public static Material Landmark(Material m) => m.renderQueue == LandmarkQueue ? m : new Material(m) { renderQueue = LandmarkQueue };
+        public static Material Landmark(Material m)
+        {
+            if (m.renderQueue == LandmarkQueue) return m;
+            m = new Material(m) { renderQueue = LandmarkQueue };
+            if (m.HasProperty("_CameraFadeParams")) m.SetVector("_CameraFadeParams", new Vector4(-1f, 1f, 0f, 0f));     // no distance dims it
+            return m;
+        }
 
         /// <summary>The shipped vertex-colour material (made by the build script) set to draw behind everything.</summary>
         static Material MakeMaterial()
@@ -204,10 +210,13 @@ namespace StarGyre
                         ? Color.Lerp(horizon, bg, Smooth(t / 0.5f))
                         : Color.Lerp(bg, top, Smooth(Mathf.Clamp01((t - 0.5f) / 1.1f)));
                 }
-                else baseCol = Color.Lerp(horizon, bottom, Smooth(Mathf.Clamp01(-t / 0.55f)));
+                else if (space) baseCol = Color.Lerp(horizon, bottom, Smooth(Mathf.Clamp01(-t / 0.55f)));
+                // The ground, and the foot of the walls, go into the distance here: mist of the fog's own colour, and only well below
+                // that the dark (RSG-T287). Otherwise the floor seems to stop short and what stands on it hangs over a pit.
+                else baseCol = Color.Lerp(Color.Lerp(horizon, fog, Smooth(Mathf.Clamp01(-t / 0.14f))), bottom, Smooth(Mathf.Clamp01((-t - 0.42f) / 0.7f)));
 
-                // A tight bright line at the horizon inside a wide soft one.
-                float g = Mathf.Exp(-(t * t) / (0.045f * 0.045f)) * 0.9f + Mathf.Exp(-(t * t) / (0.22f * 0.22f)) * 0.45f;
+                // The haze is brightest at the horizon, over a wide soft band. No sharp line in it: that read as a beam across the way (RSG-T287).
+                float g = space ? Mathf.Exp(-(t * t) / (0.1f * 0.1f)) * 0.3f + Mathf.Exp(-(t * t) / (0.26f * 0.26f)) * 0.4f : Mathf.Exp(-(t * t) / (0.34f * 0.34f)) * 0.5f;
                 baseCol += glow * g;
 
                 // Haze bands, evenly spaced in the bunched row space, so they thin out towards the horizon like layers

@@ -12,7 +12,7 @@ namespace StarGyre
     {
         static Material litBase, litEmissiveBase, glowBase;
         static readonly Dictionary<long, Material> cache = new Dictionary<long, Material>();
-        static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+        static readonly int BaseColor = Shader.PropertyToID("_BaseColor"), CameraFade = Shader.PropertyToID("_CameraFadeParams");
         static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor"), Dim = Shader.PropertyToID("_Dim");
 
         static void Ensure()
@@ -88,6 +88,7 @@ namespace StarGyre
                 softDot.Apply(false, true);
             }
             m.SetTexture("_BaseMap", softDot);
+            m.SetVector(CameraFade, new Vector4(SkyDome.VeilEnd, 1f / (SkyDome.VeilStart - SkyDome.VeilEnd), 0f, 0f));      // it goes into the haze where solid things do
             m.SetColor(BaseColor, new Color(intensity, intensity, intensity, 1f));
             return m;
         }

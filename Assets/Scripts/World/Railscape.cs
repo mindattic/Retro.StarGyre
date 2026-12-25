@@ -260,7 +260,6 @@ namespace StarGyre
             labyrinth.transform.SetParent(transform, false);
             labyrinth.Init(this);
             labyrinth.Show(false);
-            FarShapes.Create(this);
         }
 
         public void SetTheme(Theme t)
