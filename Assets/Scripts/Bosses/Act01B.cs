@@ -826,7 +826,7 @@ namespace StarGyre
     /// </summary>
     public sealed class Stalker : KitBoss
     {
-        static readonly Color Black = new Color(0.115f, 0.125f, 0.16f), Slate = new Color(0.2f, 0.225f, 0.28f), Light = new Color(1f, 0.9f, 0.62f), Burnt = new Color(1f, 0.45f, 0.14f), Seam = new Color(0.1f, 0.75f, 1f);
+        static readonly Color Black = new Color(0.055f, 0.06f, 0.08f), Slate = new Color(0.1f, 0.11f, 0.14f), Rust = new Color(0.34f, 0.095f, 0.045f), Light = new Color(1f, 0.9f, 0.62f), Burnt = new Color(1f, 0.45f, 0.14f), Seam = new Color(0.1f, 0.75f, 1f);
         const float Half = 0.42f, BackHalf = 1.35f, Tilt = 32f;
 
         /// <summary>Open while the light is up, and only to shots from behind it.</summary>
@@ -910,7 +910,7 @@ namespace StarGyre
                 float z = 0.15f, l = 0.4f + 0.09f * (i % 2);
                 Vector3 a = new Vector3(-0.055f, 0f, -z), b = new Vector3(0.055f, 0f, -z), c = new Vector3(0.1f, -l * 0.42f, -z - 0.13f), d = new Vector3(-0.1f, -l * 0.42f, -z - 0.13f), e = new Vector3(0f, -l, -z - 0.17f), top = new Vector3(0f, -0.02f, -z - 0.05f), mid = new Vector3(0f, -l * 0.42f, -z - 0.19f);
                 var p = new Sculpt().Sheet(a * r, top * r, mid * r, d * r).Sheet(top * r, b * r, c * r, mid * r).Sheet(d * r, mid * r, e * r, e * r).Sheet(mid * r, c * r, e * r, e * r);
-                Forms.Put(t, "Plate", p, Plated(i % 2 == 0 ? Slate : Black * 1.3f, r));
+                Forms.Put(t, "Plate", p, Plated(i % 2 == 0 ? Slate : Rust, r));
             }
             return all;
         }
@@ -927,7 +927,7 @@ namespace StarGyre
             Transform g = MeshKit.Child(bowl, "Glass", MeshKit.Ico(0.315f * r, 3), Look.Lit(Light, 0.3f), new Vector3(0.05f * r, 0f, 0f), Vector3.zero).transform;
             g.localScale = new Vector3(0.5f, 1f, 1f);
             glass = g.GetComponent<MeshRenderer>();
-            Sculpt ribs = new Sculpt(), crown = new Sculpt();
+            Sculpt ribs = new Sculpt(), crown = new Sculpt(), brow = new Sculpt();
             for (int i = 0; i < 10; i++)
             {
                 Quaternion q = Quaternion.Euler(i * 36f, 0f, 0f);
@@ -935,9 +935,11 @@ namespace StarGyre
                 ribs.Sheet(q * new Vector3(0.17f, 0.37f, -0.09f) * r, q * new Vector3(0.17f, 0.37f, 0.09f) * r, q * new Vector3(0.225f, 0.2f, 0.035f) * r, q * new Vector3(0.225f, 0.21f, -0.05f) * r);
                 ribs.Tube(new[] { q * new Vector3(0.14f, 0.4f, 0f) * r, q * new Vector3(-0.02f, 0.39f, 0f) * r, q * new Vector3(-0.17f, 0.28f, 0f) * r, q * new Vector3(-0.29f, 0.1f, 0f) * r }, new[] { 0.022f * r, 0.024f * r, 0.02f * r, 0.012f * r }, 5);
 if ((q * Vector3.up).z < -0.5f) continue;
-                crown.Box(q * new Vector3(0.1f, 0.445f, 0f) * r, new Vector3(0.36f, 0.05f, 0.27f) * r, q * Quaternion.Euler(0f, 0f, 7f)).Box(q * new Vector3(0.36f, 0.475f, 0f) * r, new Vector3(0.26f, 0.035f, 0.21f) * r, q * Quaternion.Euler(0f, 0f, 3f)).Box(q * new Vector3(-0.13f, 0.385f, 0f) * r, new Vector3(0.2f, 0.05f, 0.2f) * r, q * Quaternion.Euler(0f, 0f, 33f));
+                crown.Box(q * new Vector3(0.1f, 0.445f, 0f) * r, new Vector3(0.36f, 0.05f, 0.27f) * r, q * Quaternion.Euler(0f, 0f, 7f)).Box(q * new Vector3(-0.13f, 0.385f, 0f) * r, new Vector3(0.2f, 0.05f, 0.2f) * r, q * Quaternion.Euler(0f, 0f, 33f));
+                brow.Box(q * new Vector3(0.36f, 0.475f, 0f) * r, new Vector3(0.26f, 0.035f, 0.21f) * r, q * Quaternion.Euler(0f, 0f, 3f));
             }
             Forms.Put(bowl, "Iris", ribs, Plated(Slate, r));
+            Forms.Put(bowl, "Brow", brow, Plated(Rust, r));
             Forms.Put(bowl, "Hood", crown, Plated(Slate * 1.2f, r));
         }
 
@@ -961,15 +963,16 @@ if ((q * Vector3.up).z < -0.5f) continue;
             Forms.Put(hip, "Vein", vein, lit);
 
             knee = Node(hip, "Knee", V(Thigh, 0f));
-            Sculpt shin = new Sculpt(), greave = new Sculpt(), thread = new Sculpt();
+            Sculpt shin = new Sculpt(), greave = new Sculpt(), guard = new Sculpt(), thread = new Sculpt();
             // A round joint with its pin, and a guard over it.
             shin.Tube(new[] { V(0f, 0f, -0.09f), V(0f, 0f, 0.09f) }, F(0.085f, 0.085f), 10).Tube(new[] { V(0f, 0f, -0.115f), V(0f, 0f, 0.115f) }, F(0.04f, 0.04f), 8).Tube(new[] { Vector3.zero, V(0.35f, 0.03f), V(0.75f, 0.01f), V(Shin, 0f) }, F(0.05f, 0.06f, 0.045f, 0.036f), 6);
-            greave.Box(V(-0.05f, 0.095f), V(0.2f, 0.045f, 0.16f), Quaternion.Euler(0f, 0f, 24f));
+            guard.Box(V(-0.05f, 0.095f), V(0.2f, 0.045f, 0.16f), Quaternion.Euler(0f, 0f, 24f));
             for (int k = 0; k < 4; k++) greave.Box(V(0.2f + 0.19f * k, 0.062f - 0.007f * k), V(0.24f, 0.04f, 0.14f - 0.016f * k), Quaternion.Euler(0f, 0f, 8f)).Box(V(0.22f + 0.19f * k, 0f, -0.062f + 0.005f * k), V(0.19f, 0.085f, 0.025f), Quaternion.Euler(0f, 6f, 0f));
             shin.Tube(new[] { V(0.12f, -0.08f), V(0.66f, -0.055f) }, F(0.022f, 0.022f), 6).Tube(new[] { V(0.4f, -0.068f), V(0.98f, -0.045f) }, F(0.012f, 0.012f), 6);
             thread.Beam(V(0.1f, 0.03f, -0.08f), V(0.92f, 0.02f, -0.056f), 0.01f * r);
             Forms.Put(knee, "Shin", shin, bones);
             Forms.Put(knee, "Greaves", greave, plates);
+            Forms.Put(knee, "Knee Guard", guard, Plated(Rust, r));
             Forms.Put(knee, "Vein", thread, lit);
 
             ankle = Node(knee, "Ankle", V(Shin, 0f));
@@ -1052,7 +1055,7 @@ if ((q * Vector3.up).z < -0.5f) continue;
         protected override void Build()
         {
             Body.Radius = R * 0.5f;
-            backlight = Around.Backlight(Hull, new Color(0.34f, 0.44f, 0.62f), 0.34f, R * 3.6f);
+            backlight = Around.Backlight(Hull, new Color(0.36f, 0.48f, 0.72f), 0.46f, R * 3.6f);
             tower = Node(Hull, "Tower", Vector3.zero);
             Trunk(tower, R);
             collar = Collar(tower, R);
@@ -1065,14 +1068,16 @@ if ((q * Vector3.up).z < -0.5f) continue;
                 float k = i * 2 - 1;
                 Transform door = Node(bowl, "Lamp Door", new Vector3(0.3f, k * 0.385f, -0.02f) * R);
                 var leaf = new Sculpt().Box(new Vector3(0.18f, k * 0.02f, 0f) * R, new Vector3(0.36f, 0.045f, 0.46f) * R).Box(new Vector3(0.17f, k * 0.055f, 0f) * R, new Vector3(0.22f, 0.03f, 0.3f) * R).Box(new Vector3(0f, 0f, 0f), new Vector3(0.07f, 0.08f, 0.5f) * R);
-                for (int n = -1; n <= 1; n++) leaf.Box(new Vector3(0.18f, k * 0.075f, n * 0.13f) * R, new Vector3(0.3f, 0.02f, 0.03f) * R);
+                var ribs = new Sculpt();
+                for (int n = -1; n <= 1; n++) ribs.Box(new Vector3(0.18f, k * 0.075f, n * 0.13f) * R, new Vector3(0.3f, 0.02f, 0.03f) * R);
                 Forms.Put(door, "Leaf", leaf, Plated(Slate * 1.15f, R));
+                Forms.Put(door, "Ribs", ribs, Plated(Rust, R));
                 doors[i] = Bones.Bend(door, Vector3.forward * -k, -14f, 100f, 2f, 0.65f);
                 doors[i].Snap(88f);
             }
             // The back of it: a shutter box with three thin slats over the light inside.
             var box = new Sculpt();
-            for (int s = -1; s <= 1; s += 2) box.Box(new Vector3(-0.36f, s * 0.255f, -0.16f) * R, new Vector3(0.24f, 0.05f, 0.3f) * R, Quaternion.Euler(0f, 0f, s * 8f)).Tube(new[] { new Vector3(-0.42f, s * 0.26f, -0.16f) * R, new Vector3(-0.56f, s * 0.33f, -0.18f) * R, new Vector3(-0.72f, s * 0.3f, -0.2f) * R }, new[] { 0.035f * R, 0.025f * R, 0f }, 5);
+            for (int s = -1; s <= 1; s += 2) box.Box(new Vector3(-0.36f, s * 0.255f, -0.16f) * R, new Vector3(0.24f, 0.05f, 0.3f) * R, Quaternion.Euler(0f, 0f, s * 8f)).Tube(new[] { new Vector3(-0.42f, s * 0.26f, -0.16f) * R, new Vector3(-0.5f, s * 0.285f, -0.17f) * R, new Vector3(-0.57f, s * 0.27f, -0.18f) * R }, new[] { 0.035f * R, 0.025f * R, 0f }, 5);
             box.Box(new Vector3(-0.27f, 0f, -0.12f) * R, new Vector3(0.05f, 0.5f, 0.26f) * R);
             Forms.Put(head, "Shutter Box", box, Plated(Slate, R));
             for (int i = 0; i < 3; i++)

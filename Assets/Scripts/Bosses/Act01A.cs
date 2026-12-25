@@ -21,7 +21,7 @@ namespace StarGyre
         const int Links = 26, Coils = 5;
 
         Transform hull, aft, fore, turret, trolley, drum, ball, shackle, weight, weightShackle, wounds, jibEnd, backlight;
-        readonly Transform[] chain = new Transform[Links], strap = new Transform[9], coils = new Transform[Coils], flames = new Transform[4];
+        readonly Transform[] chain = new Transform[Links], strap = new Transform[5], coils = new Transform[Coils], flames = new Transform[4];
         readonly Skeleton.Hinge[] doors = new Skeleton.Hinge[2], pods = new Skeleton.Hinge[4];
         readonly List<Transform> loose = new List<Transform>();
         Skeleton.Float ship;
@@ -154,7 +154,7 @@ namespace StarGyre
             Drydock.Armour(visor, 2f, 0.9f, 0.26f, Vector3.zero, Vector3.zero, mid, dark, dark);
             MeshKit.Child(visor, "Slit", MeshKit.Box(V(1.3f, 0.07f, 0.05f)), Look.Glow(Red, 1.2f), V(0f, -0.05f, -0.36f), Vector3.zero);
             // Jib, with a sheave at its head.
-            Transform jib = Drydock.Node(fore, "Jib", V(2.1f, 0.6f, 6.1f));
+            Transform jib = Drydock.Node(fore, "Jib", V(2.9f, 0.6f, 6.1f));
             jib.localRotation = Quaternion.LookRotation(V(0.86f, 0.25f, 0.35f), Vector3.up);
             Steel("Hangars_BeamCorner").Fill(0.7f, 0.9f, 3f).Pivot(0f, 0f, -0.9f).Put(jib);
             MeshKit.Child(jib, "Sheave", Foundry.Lathe("breaker sheave", 16, new Vector2(-0.3f, 0f), new Vector2(-0.3f, 0.65f), new Vector2(-0.12f, 0.45f), new Vector2(0.12f, 0.45f), new Vector2(0.3f, 0.65f), new Vector2(0.3f, 0f)), dark, V(0f, 0f, 2.9f), V(0f, 90f, 0f));
@@ -201,7 +201,7 @@ namespace StarGyre
             }
             MeshKit.Child(fix, "Dark", MeshKit.Box(V(3.6f, 2.8f, 0.1f)), Look.Lit(new Color(0.02f, 0.02f, 0.022f)), V(0f, 0f, 0.1f), Vector3.zero);
             Kitbash.Join(fix);
-            drum = Drydock.Node(turret, "Drum", V(0f, 0f, -0.55f));
+            drum = Drydock.Node(turret, "Drum", V(0f, 0f, -0.2f));
             MeshKit.Child(drum, "Barrel", Foundry.Lathe("breaker drum", 14, new Vector2(-1.65f, 0f), new Vector2(-1.65f, 1.15f), new Vector2(-1.4f, 1.15f), new Vector2(-1.4f, 0.8f), new Vector2(1.4f, 0.8f), new Vector2(1.4f, 1.15f), new Vector2(1.65f, 1.15f), new Vector2(1.65f, 0f)), dark, Vector3.zero, V(0f, 90f, 0f));
             for (int i = 0; i < 40; i++)
             {
@@ -216,8 +216,8 @@ namespace StarGyre
             Kitbash.Join(trolley);
 
             Core = new Part { Name = "Winch", T = Drydock.Node(turret, "Winch Core", V(0f, 0f, -1.1f)), Hp = 66, Max = 66, Color = Go, Size = 2.2f };
-            Lamp(Core.T, MeshKit.Ico(0.62f, 1), Vector3.zero);
-            for (int i = 0; i < 4; i++) Lamp(Core.T, MeshKit.Box(V(0.26f, 1.9f, 0.18f)), V((i - 1.5f) * 0.8f, 0f, 0.05f));
+            Lamp(Core.T, MeshKit.Prism(10, 0.6f, 0.2f), V(0f, 0f, -0.42f));
+            for (int i = 0; i < 4; i++) Lamp(Core.T, MeshKit.Box(V(0.26f, 1.9f, 0.18f)), V((i - 1.5f) * 0.8f, 0f, -0.3f));
             for (int i = 0; i < 2; i++)
             {
                 float s = i * 2 - 1;
@@ -235,7 +235,7 @@ namespace StarGyre
         /// <summary>A brake pod at the shoulder of the hull, its red lamp under a hood. A weak point's own +Y points at the middle, so it rides a node instead.</summary>
         void BuildBrake(int k)
         {
-            Transform on = Drydock.Node(hull, "Brake", V(k * 4.15f, 2.5f, -1.4f));
+            Transform on = Drydock.Node(hull, "Brake", V(k * 4.15f, 1.6f, -1.4f));
             Part p = WeakPoint(k < 0 ? "Left Brake" : "Right Brake", k < 0 ? Mathf.PI - 0.5f : 0.5f, 0.38f, 19, Red, 0.72f, -1.4f);
             Ride(p, on);
             Steel("VoidWhale_Parts_Buffer").Fill(1.8f, 1.8f, 2.4f).Put(p.T, V(0f, 0f, 0.9f), V(0f, 180f, 0f));
@@ -245,7 +245,7 @@ namespace StarGyre
             Lamp(p.T, MeshKit.Box(V(0.9f, 0.1f, 0.1f)), V(0f, -0.98f, -0.45f));
             // The arm it sits on stays when it is shot away.
             Transform arm = Drydock.Node(hull, "Brake Arm", V(k * 2.4f, 1.6f, 0f));
-            arm.localRotation = Quaternion.LookRotation(V(k * 1.7f, 0.9f, -0.2f), Vector3.up);
+            arm.localRotation = Quaternion.LookRotation(V(k * 1.7f, 0.05f, -0.2f), Vector3.up);
             Steel("StriderOx_Arm").Fill(0.8f, 1.1f, 2.6f).Pivot(0f, 0f, -0.8f).Mirror(k < 0).Put(arm);
         }
 
@@ -282,7 +282,7 @@ namespace StarGyre
 
         // Where the two hang when nothing swings them.
         Vector3 Rest => new Vector3(-R * 0.72f, -R * 0.92f, CurrentZ - 2.4f);
-        Vector3 WeightRest => jibEnd.position + new Vector3(0.1f, -R * 0.62f, -0.4f);
+        Vector3 WeightRest => jibEnd.position + new Vector3(0.3f, -R * 0.44f, -0.4f);
 
         // ---------------------------------------------------------------- the fight
 
@@ -598,7 +598,7 @@ namespace StarGyre
     public sealed class Lattice : KitBoss
     {
         const int Rim = 11, Sag = 6;
-        static readonly Color Steel = new Color(0.5f, 0.56f, 0.68f), Dark = new Color(0.12f, 0.13f, 0.16f), Spark = new Color(1f, 0.55f, 0.22f), Current = new Color(1f, 0.2f, 0.03f);
+        static readonly Color Steel = new Color(1f, 1.1f, 1.3f), Dark = new Color(0.12f, 0.13f, 0.16f), Spark = new Color(1f, 0.55f, 0.22f), Current = new Color(1f, 0.2f, 0.03f);
 
         /// <summary>Open while it glows.</summary>
         sealed class Glowing : Lock
@@ -643,7 +643,7 @@ namespace StarGyre
         {
             Body.Radius = R * 0.3f;
             line = new Glowing();
-            backlight = Around.Backlight(NewNode("Light"), new Color(0.34f, 0.44f, 0.66f), 0.26f, R * 3.6f);
+            backlight = Around.Backlight(NewNode("Light"), new Color(0.42f, 0.58f, 0.9f), 0.5f, R * 3.8f);
             for (int i = 0; i < Rim; i++)
             {
                 float a = Mathf.PI * 0.5f + i * Tunnel.TwoPi / Rim;
@@ -666,7 +666,7 @@ namespace StarGyre
             leadBody = Bones.Hang(lead.T, 1.1f, 0.8f);
             leadBody.Breath = 0.06f; leadBody.Roll = 0.5f;
             Guard(line, Core);
-            cold = Drydock.Paint(new Color(0.2f, 0.1f, 0.075f), 0.08f);
+            cold = Drydock.Paint(new Color(0.5f, 0.24f, 0.13f), 0.16f);
             hot = Look.Glow(Spark, 1.3f);
             // Ribbed conductor, a metre long, with a clamp at the joint.
             Mesh lay = Foundry.Lathe("lattice cable", 8, new Vector2(-0.52f, 0f), new Vector2(-0.52f, 0.19f), new Vector2(-0.4f, 0.19f), new Vector2(-0.4f, 0.12f), new Vector2(-0.06f, 0.12f), new Vector2(0f, 0.15f), new Vector2(0.06f, 0.12f), new Vector2(0.52f, 0.12f), new Vector2(0.52f, 0f));
@@ -679,9 +679,10 @@ namespace StarGyre
         /// </summary>
         Craft Drone(Transform on, float size, bool burnt)
         {
-            Color hide = burnt ? new Color(0.13f, 0.12f, 0.13f) : Steel, iron = burnt ? new Color(0.1f, 0.1f, 0.11f) : new Color(0.32f, 0.35f, 0.42f);
-            Material plate = Drydock.Paint(burnt ? new Color(0.055f, 0.05f, 0.052f) : new Color(0.2f, 0.23f, 0.3f)), dark = Drydock.Paint(new Color(0.05f, 0.052f, 0.06f)), mark = Drydock.Paint(burnt ? new Color(0.08f, 0.05f, 0.04f) : new Color(0.44f, 0.17f, 0.07f));
+            Color hide = burnt ? new Color(0.13f, 0.12f, 0.13f) : Steel, iron = burnt ? new Color(0.1f, 0.1f, 0.11f) : new Color(0.7f, 0.76f, 0.9f);
+            Material plate = Drydock.Paint(burnt ? new Color(0.055f, 0.05f, 0.052f) : new Color(0.4f, 0.47f, 0.62f), burnt ? 0.05f : 0.2f), dark = Drydock.Paint(burnt ? new Color(0.05f, 0.052f, 0.06f) : new Color(0.13f, 0.15f, 0.2f)), mark = Drydock.Paint(burnt ? new Color(0.08f, 0.05f, 0.04f) : new Color(0.9f, 0.34f, 0.1f), burnt ? 0.05f : 0.35f);
             var c = new Craft();
+            var burns = new List<Transform>();
             Transform t = c.T = Drydock.Node(on, "Drone", new Vector3(0f, 0.35f, 0f) * size);
             t.localRotation = Quaternion.LookRotation(new Vector3(0f, -0.84f, -0.54f), Vector3.back);
             t.localScale = Vector3.one * size;
@@ -693,7 +694,13 @@ namespace StarGyre
             {
                 bool left = k < 0;
                 Drydock.Part("StarSparrow_Thruster", iron).Fill(0.6f, 0.6f, 0.95f).Mirror(left).Put(t, new Vector3(k * 0.55f, 0.12f, -1.35f));
-                if (!burnt) Drydock.Flame(t, 0.17f, 0.7f, new Color(0.3f, 0.6f, 1f), new Vector3(k * 0.55f, 0.12f, -1.75f));
+                if (!burnt)
+                {
+                    burns.Add(Drydock.Flame(t, 0.2f, 1.1f, new Color(0.3f, 0.6f, 1f), new Vector3(k * 0.55f, 0.12f, -1.75f)));
+                    // Running lights down the edge of the wedge, and a lit panel beside the spine.
+                    MeshKit.Child(t, "Edge Light", MeshKit.Box(new Vector3(0.07f, 0.07f, 1.35f)), Look.Glow(new Color(0.45f, 0.75f, 1f), 1.3f), new Vector3(k * 0.79f, 0.17f, -0.22f), new Vector3(0f, k * -16f, 0f));
+                    for (int n = 0; n < 3; n++) MeshKit.Child(t, "Lit Panel", MeshKit.Box(new Vector3(0.16f, 0.05f, 0.2f)), Look.Glow(new Color(0.6f, 0.85f, 1f), 1f), new Vector3(k * 0.32f, 0.5f - 0.03f * n, -0.75f + 0.42f * n), Vector3.zero);
+                }
                 Drydock.Hull(t, "Cheek", dark, new Vector3(k * 0.62f, 0.16f, 0.35f), new Vector3(0f, k * -20f, 0f), Drydock.Rib(-0.6f, 0.22f, 0.34f, 0.06f), Drydock.Rib(0.7f, 0.12f, 0.2f, 0.04f));
                 // The emitter: a prong each side of the lamp.
                 MeshKit.Child(t, "Prong", Foundry.Rod("lattice prong" + k, 5, 0.12f, 0.04f, new Vector3(k * 0.2f, 0f, 1.1f), new Vector3(k * 0.42f, 0.04f, 1.5f), new Vector3(k * 0.4f, 0.04f, 1.95f), new Vector3(k * 0.2f, 0.04f, 2.2f)), Drydock.Paint(iron * 0.8f), Vector3.zero, Vector3.zero);
@@ -724,18 +731,18 @@ namespace StarGyre
                 if (!burnt) c.Fins[i] = Bones.Bend(fins[i], Vector3.up * -k, -4f, 74f, 2.6f, 0.62f);
                 else fins[i].localRotation *= Quaternion.Euler(0f, -k * 24f * i, 0f);
             }
-            var keep = new List<Transform> { c.Nose, c.Tail };
+            var keep = new List<Transform>(burns) { c.Nose, c.Tail };
             foreach (Transform f in fins) if (f != null) keep.Add(f);
             Kitbash.Join(t, keep.ToArray());
             return c;
         }
 
-        /// <summary>A drone's charge: a hot core behind six slits.</summary>
+        /// <summary>A drone's charge: a hot bead between two bars, caught in the prongs of its nose.</summary>
         static Mesh Eye(float r)
         {
             var s = new Sculpt();
-            s.Lump(Vector3.zero, new Vector3(r * 0.42f, r * 0.42f, r * 0.3f), Quaternion.identity, 0f, 8, 4);
-            for (int k = 0; k < 6; k++) { float a = k * Mathf.PI / 3f; s.Box(Forge.Polar(a, r * 0.72f), new Vector3(r * 0.3f, r * 0.16f, 0.16f), Forge.Turn(a * Mathf.Rad2Deg)); }
+            s.Lump(Vector3.zero, new Vector3(r * 0.4f, r * 0.56f, r * 0.34f), Quaternion.identity, 0f, 8, 5);
+            for (int k = -1; k <= 1; k += 2) s.Box(new Vector3(k * r * 0.66f, 0f, 0f), new Vector3(r * 0.14f, r * 1.1f, 0.18f), Forge.Turn(k * 10f));
             return s.Done("eye");
         }
 
