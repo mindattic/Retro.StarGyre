@@ -72,7 +72,7 @@ namespace StarGyre
             Transform g = Node("Roof Fall", Vector3.zero);
             // The cliff the river went in under, darker toward the hole.
             Face(g, Bore((a, u) => 14.6f + 3.4f * Mathf.Abs(Mathf.Sin(a * 2.5f + 0.7f)) + 4f * Mathf.Abs(u - 0.5f), a => 95f, -15f, 13f, 48, 5f, Tones,
-                (a, r, face) => face == 0 ? 1 : Mathf.Clamp((int)(1f + r * 0.045f - 1.6f * Mathf.Sin(a) + 1.6f * Hash((int)(a * 7.6f), (int)(r * 0.3f))), 0, 4)));
+                (a, r, face) => face == 0 ? 1 : r < 19f ? 1 : r < 34f ? 2 : 3));
             // What came down: boulders as big as houses, heaped round the hole and leaning on one another.
             var s = new[] { new Sculpt(), new Sculpt(), new Sculpt() };
             for (int i = 0; i < 26; i++)
@@ -106,7 +106,7 @@ namespace StarGyre
             const int n = 27;
             Vector2 P(int i, float z)
             {
-                float u = z / Period * Tunnel.TwoPi, a = Mathf.Lerp(218f, -38f, i / (n - 1f)) * Mathf.Deg2Rad;
+                float u = z / Period * Tunnel.TwoPi, a = (Mathf.Lerp(218f, -38f, i / (n - 1f)) + (i == 0 || i == n - 1 ? 0f : 3.4f * Mathf.Sin(u * 2f + i * 0.7f) + 1.8f * Mathf.Sin(u * 5f - i))) * Mathf.Deg2Rad;
                 // Broad, and low in the roof: scoop over scoop where the water turned.
                 float x = Mathf.Cos(a) * (25.5f + 3f * Mathf.Sin(u + 0.6f) + 2f * Mathf.Sin(u * 3f)), y = Mathf.Sin(a) * (a > 0f && a < Mathf.PI ? 20.5f + 2f * Mathf.Sin(u * 2f + 1f) + 5f * Hole(z) : 27f);
                 float scoop = 2.4f * Mathf.Abs(Mathf.Sin(a * 3.5f + 1.2f * Mathf.Sin(u * 2f) + u)) + 0.9f * Mathf.Sin(u * 7f + a * 5f);
@@ -124,13 +124,14 @@ namespace StarGyre
             {
                 float a = Mathf.Lerp(218f, -38f, (e + 0.5f) / (n - 1f)), up = Mathf.Sin(a * Mathf.Deg2Rad), light = Hole((r + 0.5f) * step);
                 if (light > 0.62f && Mathf.Abs(a - 90f) < 17f) return -1;       // open to the sky
-                // Light comes in at the holes and dies away from them; the water throws a little of it on the feet of the walls.
-                return Mathf.Clamp(Mathf.RoundToInt(0.4f + 3.4f * light * (0.5f + 0.5f * up) + (up < -0.25f ? 1.3f : 0f) + 1.5f * (Hash(e, r / 3 + 440) - 0.4f)), 0, Tones - 1);
+                // One tone to a bed, all along it: the water throws its light on the feet of the walls, and the roof has least.
+                return Mathf.Clamp(Mathf.RoundToInt(1.6f - 1.5f * up + 1.3f * (Hash(e, 440) - 0.5f)), 0, Tones - 2);
             }, -1f));
             Loft("Daylight", Period, VaultRows, r => new[] { new Vector2(-13f, 36f), new Vector2(13f, 36f) }, new[] { now.Thread }, (r, e) => Hole((r + 0.5f) * step) > 0.4f ? 0 : -1, -1f);
 
-            // The river, standing black between low banks.
-            Material water = Solid(t => Color.Lerp(t.Background, t.Accent, 0.1f), 0.35f);
+            // The river, still, between low banks, with what light there is lying on it.
+            Material water = Solid(t => Color.Lerp(t.Background, t.Accent, 0.17f), 0.55f);
+            int[] shore = { 2, 3, 2, 1, 2, 3, 3, 2, 1, 2, 3 };
             Smooth(Loft("Bank", Period, VaultRows, r =>
             {
                 float u = r * step / Period * Tunnel.TwoPi;
@@ -141,7 +142,7 @@ namespace StarGyre
                     p[i] = new Vector2(x + 1.2f * Mathf.Sin(u * 3f + i), -21.6f + 3.2f * Ease(7f, 17f, from) + 0.35f * Mathf.Sin(u * 7f + i * 2f));
                 }
                 return p;
-            }, now.Rock, (r, e) => Mathf.Clamp(1 + (int)(2.4f * Hole((r + 0.5f) * step)) + (Hash(e, r / 2 + 445) > 0.6f ? 1 : 0), 0, 4), 1f));
+            }, now.Rock, (r, e) => shore[e], 1f));
             Loft("Water", Period, 18, r => new[] { new Vector2(-16f, -20.3f), new Vector2(0f, -20.25f), new Vector2(16f, -20.3f) }, new[] { water }, (r, e) => 0, 1f);
 
             for (int i = 0; i < 16; i++) Column(i);
@@ -211,10 +212,12 @@ namespace StarGyre
         {
             Transform t = Node("Skylight", Vector3.zero);
             Transform beam = Part(t, "Beam", Look.HaloCard, ray, new Vector3(-1f, 4f, 0f), new Vector3(0f, 0f, -5f), new Vector3(17f, 62f, 1f));
-            Transform pool = Part(t, "Pool", Look.HaloCard, ray, new Vector3(1.6f, -19.4f, 0f), new Vector3(90f, 0f, 0f), new Vector3(20f, 15f, 1f));
+            Transform pool = Part(t, "Pool", Look.HaloCard, ray, new Vector3(1.6f, -19.4f, 0f), new Vector3(90f, 0f, 0f), new Vector3(24f, 30f, 1f));
+            Transform sheen = Part(t, "Sheen", Look.HaloCard, ray, new Vector3(0f, -19.9f, 0f), new Vector3(90f, 0f, 0f), new Vector3(9f, 78f, 1f));
             Item it = Aim(Stream(t, new Vector3(0f, 0f, Back + z)));
             now.Shafts.Add(new Soft { It = it, R = beam.GetComponent<MeshRenderer>(), Strength = 0.13f });
-            now.Shafts.Add(new Soft { It = it, R = pool.GetComponent<MeshRenderer>(), Strength = 0.3f });
+            now.Shafts.Add(new Soft { It = it, R = pool.GetComponent<MeshRenderer>(), Strength = 0.42f });
+            now.Shafts.Add(new Soft { It = it, R = sheen.GetComponent<MeshRenderer>(), Strength = 0.26f });
         }
 
         /// <summary>The landmark of the Undercut: the roof broken through, and daylight standing on a hill of what fell.</summary>
@@ -247,7 +250,7 @@ namespace StarGyre
                 {
                     Vector3 mid = (On(i, j) + On(i + 1, j + 1)) * 0.5f;
                     // Strongest at the lip, and in a cone below it.
-                    float under = mid.y < 25f ? Mathf.Exp(-Mathf.Abs(mid.x) / (9f + 0.35f * (25f - mid.y))) : 0f, lit = 0.85f * Mathf.Exp(-(j + 0.3f) * 0.9f) + 0.5f * under + 0.16f * (Hash(i, j + 503) - 0.5f);
+                    float under = mid.y < 25f ? Mathf.Exp(-Mathf.Abs(mid.x) / (9f + 0.35f * (25f - mid.y))) : 0f, lit = 0.85f * Mathf.Exp(-(j + 0.3f) * 0.9f) + 0.5f * under + 0.04f * Mathf.Sin(i * 1.3f + j);
                     if (j == 0 && Mathf.Sin((i + 0.5f) * Tunnel.TwoPi / around) < 0.3f) edge.Quad(On(i, j), On(i + 1, j), On(i + 1, j + 1), On(i, j + 1), Vector3.back);
                     else rock[Mathf.Clamp((int)(lit * Tones), 0, Tones - 1)].Quad(On(i, j), On(i + 1, j), On(i + 1, j + 1), On(i, j + 1), Vector3.back);
                 }
@@ -270,7 +273,7 @@ namespace StarGyre
             for (int i = 0; i < Tones; i++) MeshKit.Child(end, "Rock", rock[i].Build("oculus rock"), tone[i], Vector3.zero, Vector3.zero);
             MeshKit.Child(end, "Sky", sky.Build("oculus sky"), day, Vector3.zero, Vector3.zero);
             MeshKit.Child(end, "Lip", edge.Build("oculus lip"), rim, Vector3.zero, Vector3.zero);
-            for (int i = 0; i < 3; i++) MeshKit.Child(end, "Hill", hill[i].Done("hill"), tone[1 + i * 2], Vector3.zero, Vector3.zero);
+            for (int i = 0; i < 3; i++) MeshKit.Child(end, "Hill", hill[i].Done("hill"), tone[i == 0 ? 0 : i + 1], Vector3.zero, Vector3.zero);
             MeshKit.Child(end, "Columns", dark.Done("columns"), tone[0], Vector3.zero, Vector3.zero);
             oculus = Part(end, "Standing Light", Look.HaloCard, ray, new Vector3(0f, 6f, -5f), Vector3.zero, new Vector3(34f, 74f, 1f)).GetComponent<MeshRenderer>();
             return end;
@@ -282,9 +285,8 @@ namespace StarGyre
         {
             Transform g = Node("Cave Mouth", Vector3.zero);
             // Flaring toward the day, with a heavy brow, in beds that show on the hole's sides and on the cliff.
-            Face(g, Bore((a, u) => 14.8f + 2.2f * Mathf.Abs(Mathf.Sin(a * 1.5f + 0.4f + u)) + 7f * u * u * (1.2f + Mathf.Cos(a) * Mathf.Cos(a)), a => 92f, -13f, 17f, 48, 4f, Tones,
-                (a, r, face) => face < 0 ? Mathf.Clamp((int)(2.4f * Hash((int)(a * 7.6f), 520) - r * 0.02f), 0, 2)
-                    : Mathf.Clamp(2 + (int)(3f * Hash(Mathf.FloorToInt((Mathf.Sin(a) * r + 60f) / 4.5f), 521)), 0, Tones - 1)));
+            Face(g, Bore((a, u) => 14.8f + 2.2f * Mathf.Abs(Mathf.Sin(a * 1.5f + 0.4f + u)) + 1.5f * Mathf.Abs(Mathf.Sin(a * 4f + 2.6f * u)) + 1.1f * Hash(Mathf.RoundToInt(a * 7.6f), 519) + 7f * u * u * (1.2f + Mathf.Cos(a) * Mathf.Cos(a)), a => 92f, -13f, 17f, 48, 4f, Tones,
+                (a, r, face) => face < 0 ? (r < 20f ? 2 : 1) : face == 0 ? 2 : r < 24f ? 3 : r < 40f ? 4 : 3));
             // Blocks off the brow, lying under it.
             var s = new Sculpt();
             for (int i = 0; i < 11; i++)
@@ -330,7 +332,8 @@ namespace StarGyre
                     return tread ? (side > 0f ? 5 : 4) : Mathf.Clamp((side > 0f ? 1 : 2) + (int)(2.6f * Hash(e, (int)side + 530)), 0, 4);
                 }, side));
             }
-            // The floor: hard pan with sand in long low waves across it.
+            // The floor: hard pan in worn beds winding down it, with sand in long low waves across.
+            int[] pan = { 3, 4, 4, 3, 4, 5, 4, 3, 4, 4, 5, 4, 3, 4, 3, 4, 4, 3 };
             Smooth(Loft("Pan", Period, rows, r =>
             {
                 float u = r * step / Period * Tunnel.TwoPi;
@@ -338,10 +341,11 @@ namespace StarGyre
                 for (int i = 0; i < 19; i++)
                 {
                     float x = (i - 9f) * 3.9f;
-                    p[i] = new Vector2(x, -21.4f + 0.9f * Mathf.Sin(u * 9f + x * 0.16f) + 0.7f * Mathf.Sin(u * 4f - x * 0.1f) + 0.0022f * x * x);
+                    float wind = (1.7f * Mathf.Sin(u * 2f + i * 0.8f) + 1.2f * Mathf.Sin(u * 5f - i * 0.6f)) * (i == 0 || i == 18 ? 0f : 1f);
+                    p[i] = new Vector2(x + wind, -21.4f + 0.9f * Mathf.Sin(u * 9f + x * 0.16f) + 0.7f * Mathf.Sin(u * 4f - x * 0.1f) + 0.0022f * x * x);
                 }
                 return p;
-            }, now.Rock, (r, e) => Mathf.Clamp(3 + (int)(2.7f * Hash(e / 2, (r + e) / 3 + 540)) - (r % 5 == 0 ? 1 : 0), 2, 5), 1f));
+            }, now.Rock, (r, e) => pan[e], 1f));
 
             for (int i = 0; i < 18; i++) Towers(i);
             for (int i = 0; i < 6; i++) Drums(i);
@@ -408,27 +412,27 @@ namespace StarGyre
             for (int i = 0; i < 5; i++)
             {
                 float u = i / 4f;
-                tone[i] = Distant(t => Color.Lerp(Color.Lerp(t.Background, t.Rock, 0.35f), Color.Lerp(t.Rock, t.Accent, 0.55f), u) * (0.75f + 0.35f * u));
+                tone[i] = Distant(t => Color.Lerp(Color.Lerp(t.Background, t.Rock, 0.3f), t.Rock, u) * (0.5f + 0.18f * u));
             }
             Material far = Distant(t => Color.Lerp(t.Fog, t.Rock, 0.22f)), farther = Distant(t => t.Fog * 1.18f);
             var part = new MeshKit[5];
             for (int i = 0; i < 5; i++) part[i] = new MeshKit();
-            Span2(-9f, 17f, 44f, 6.5f, 0); Span2(24f, 12f, 29f, 5f, 1);
+            Span2(-9f, 17f, 42f, 9f, 0); Span2(25f, 11f, 27f, 7f, 1);
             void Span2(float cx, float half, float high, float thick, int seed)
             {
                 const int n = 26;
                 Vector3 On(int k, float across)
                 {
-                    float a = Mathf.PI * (1f - k / (float)n), foot = Mathf.Pow(1f - Mathf.Sin(a), 2f), wide = thick * (0.8f + 1.1f * foot) + 0.9f * (Hash(k, seed + 590) - 0.5f);
-                    float rx = half + across * wide, ry = high + across * thick * 0.8f;
+                    float a = Mathf.PI * (1f - k / (float)n), foot = Mathf.Pow(1f - Mathf.Sin(a), 2f), wide = thick * (0.8f + 1.1f * foot) + 1.8f * (Hash(k, seed + 590) - 0.5f) * across + 1.3f * Mathf.Sin(a * 3f + seed) * across;
+                    float worn = 0.8f * Mathf.Sin(a * 5f + seed * 2f) + 0.9f * (Hash(k, seed + 592) - 0.5f), rx = half + worn + across * wide, ry = high + worn + across * wide * 0.9f;
                     return new Vector3(cx + Mathf.Cos(a) * rx * (1f + 0.12f * foot), -24f + Mathf.Pow(Mathf.Max(0f, Mathf.Sin(a)), 0.7f) * ry, 0.6f * across + seed);
                 }
                 for (int k = 0; k < n; k++)
                     for (int c = 0; c < 4; c++)
                     {
                         float a0 = c / 4f, a1 = (c + 1) / 4f;
-                        // Lit from behind and to the right: its inner edge catches the sun, the rest is in its own shade.
-                        int t = Mathf.Clamp((c == 0 ? 3 : 1) + (k > n / 2 ? 0 : 1) - (c == 3 ? 1 : 0) + (Hash(k, c + 594) > 0.72f ? 1 : 0), 0, 4);
+                        // In its own shade, bed over bed; the under side takes a little light from the ground, the right leg from the sky.
+                        int bed = Mathf.FloorToInt((On(k, 0.5f).y + 24f) / 4.2f), t = Mathf.Clamp(1 + (c == 0 ? 1 : 0) + (k > n / 2 ? 1 : 0) + (Hash(bed, seed + 594) > 0.55f ? 1 : 0) - (c == 3 ? 1 : 0), 0, 4);
                         part[t].Quad(On(k, a0), On(k + 1, a0), On(k + 1, a1), On(k, a1), Vector3.back);
                     }
             }

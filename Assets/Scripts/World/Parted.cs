@@ -280,34 +280,6 @@ namespace StarGyre
             Smooth(m);
         }
 
-        /// <summary>
-        /// An unlit mesh with its shading painted in: each face takes a tone by how it is turned to the sun. For landmarks, which
-        /// stand beyond the reach of the light, and for reflections, which must not be solid.
-        /// </summary>
-        protected static void Relief(Transform on, Mesh from, Material[] tones, Vector3 sun, float dim = 0f)
-        {
-            foreach (var p in Shaded(from, tones, sun, dim)) MeshKit.Child(on, from.name, p.Value, p.Key, Vector3.zero, Vector3.zero);
-        }
-
-        protected static List<KeyValuePair<Material, Mesh>> Shaded(Mesh from, Material[] tones, Vector3 sun, float dim = 0f)
-        {
-            Vector3[] v = from.vertices;
-            int[] t = from.triangles;
-            var kits = new MeshKit[tones.Length];
-            sun = sun.normalized;
-            for (int i = 0; i < t.Length; i += 3)
-            {
-                Vector3 a = v[t[i]], b = v[t[i + 1]], c = v[t[i + 2]], n = Vector3.Cross(b - a, c - a);
-                if (n.sqrMagnitude < 1e-10f) continue;
-                float lit = 0.5f + 0.5f * Vector3.Dot(n.normalized, sun) - dim;
-                int k = Mathf.Clamp((int)(lit * tones.Length), 0, tones.Length - 1);
-                (kits[k] ?? (kits[k] = new MeshKit())).Tri(a, b, c, n);
-            }
-            var parts = new List<KeyValuePair<Material, Mesh>>();
-            for (int k = 0; k < kits.Length; k++) if (kits[k] != null) parts.Add(new KeyValuePair<Material, Mesh>(tones[k], kits[k].Build(from.name)));
-            return parts;
-        }
-
         /// <summary>The same mesh upside down under a level, as still water shows it.</summary>
         protected static Mesh Mirrored(Mesh from, float level)
         {

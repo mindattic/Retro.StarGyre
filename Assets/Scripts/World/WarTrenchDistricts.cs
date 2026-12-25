@@ -129,7 +129,7 @@ namespace StarGyre
                 float all = 0f;
                 for (int i = 0; i < 6; i++)
                 {
-                    float at = (i % 2 * 2 - 1) * (4f + 6f * Hash(i, 650)), dz = Mathf.Repeat(z - (i + 0.5f) * Period / 6f + Period * 0.5f, Period) - Period * 0.5f, d = new Vector2(x - at, dz).magnitude / (6f + 3f * Hash(i, 651));
+                    float at = (i % 2 * 2 - 1) * (4f + 6f * Hash(i, 650)), dz = Mathf.Repeat(z - (i + 0.5f) * Period / 6f + Period * 0.5f, Period) - Period * 0.5f, way = Mathf.Atan2(dz, x - at), d = new Vector2(x - at, dz).magnitude / ((6f + 3f * Hash(i, 651)) * (1f + 0.16f * Mathf.Sin(way * 3f + i) + 0.11f * Mathf.Sin(way * 5f - i * 2f)));
                     all += d < 1f ? -3.4f * (1f - d * d) : d < 1.5f ? 1.1f * (1.5f - d) * 2f : 0f;
                 }
                 return all;
@@ -140,8 +140,8 @@ namespace StarGyre
                 for (int i = 0; i < 14; i++) { float x = (i - 6.5f) * 3.1f; p[i] = new Vector2(x, Mathf.Min(-17.2f, Floor - 0.9f + Pit(x, r * Period / 40f) + 0.6f * Hash(r, i + 652))); }
                 return p;
             }, new[] { mud, earth }, (r, e) => Hash(r, e + 653) > 0.55f ? 0 : 1, 1f);
-            Material water = Solid(t => Color.Lerp(t.Background, t.Accent, 0.12f), 0.5f);
-            Loft("Water", Period, 10, r => new[] { new Vector2(-15f, -21.4f), new Vector2(15f, -21.4f) }, new[] { water }, (r, e) => 0, 1f);
+            Material water = Solid(t => t.Background * 0.3f, 0.05f);
+            Loft("Water", Period, 10, r => new[] { new Vector2(-15f, -22.1f), new Vector2(15f, -22.1f) }, new[] { water }, (r, e) => 0, 1f);
 
             for (int s = -1; s <= 1; s += 2)
                 for (int b = 0; b < Bays; b++)
@@ -258,88 +258,163 @@ namespace StarGyre
             fires.Add(f);
         }
 
-        /// <summary>The landmark of the Craters: a dreadnought down by the head across the skyline, her back broken, burning in the break.</summary>
+        /// <summary>The landmark of the Craters: a dreadnought down across the skyline with her back broken, both ends of her in the air.
+        /// By the break her plating is gone, and the frames, the decks and the snapped keel stand out against the fires in her.</summary>
         Transform Dreadnought()
         {
             Transform end = Node("Fallen Dreadnought", Vector3.zero);
-            const int tones = 5;
-            var paint = new Material[tones + 2];
+            const int tones = 7;
+            var paint = new Material[tones];
             for (int i = 0; i < tones; i++)
             {
                 float u = i / (tones - 1f);
-                paint[i] = Distant(t => Color.Lerp(Color.Lerp(t.Background, t.Fog, 0.3f), Color.Lerp(t.Rock, t.Accent, 0.3f), u) * (0.6f + 0.35f * u));
+                paint[i] = Distant(t => Color.Lerp(t.Background * 0.32f, Color.Lerp(t.Rock, t.Accent, 0.12f) * 0.56f, Mathf.Pow(u, 1.5f)));
             }
-            paint[tones] = Distant(t => t.Accent * 1.5f);
-            paint[tones + 1] = Distant(t => Color.Lerp(t.Fog, t.Accent, 0.4f));
-            var cut = new Sculpt[tones + 2];
-            for (int i = 0; i < cut.Length; i++) cut[i] = new Sculpt();
-            // Bow to the left and under; the after part stands higher and leans the other way.
-            Half(new Vector3(-20f, 9f, 0f), Quaternion.Euler(0f, 0f, 17f), -31f, 17f, true);
-            Half(new Vector3(21f, 16f, 2f), Quaternion.Euler(0f, 0f, -7f), -15f, 33f, false);
+            Material black = Distant(t => t.Background * 0.22f), ember = Distant(t => Color.Lerp(t.Background, t.Accent, 0.42f) * 0.85f), lit = Distant(t => t.Accent * 1.3f);
+            Sculpt steel = new Sculpt(), bones = new Sculpt(), core = new Sculpt(), fire = new Sculpt(), ports = new Sculpt();
 
-            void Half(Vector3 o, Quaternion q, float x0, float x1, bool bow)
+            // One side of a section, deck to keel: how high and how far toward you, in halves of her depth and her beam.
+            var section = new[]
             {
-                Vector3 P(float x, float y, float z) => o + q * new Vector3(x, y, z);
-                // Half her depth amidships, drawn in to a ram forward and a square stern aft.
-                float Depth(float x) => 8.6f * (bow ? Mathf.Pow(Mathf.InverseLerp(x0 - 1f, x0 + 25f, x), 0.6f) : 1f - 0.22f * Mathf.InverseLerp(x1 - 14f, x1, x));
-                const int parts = 15;
-                for (int n = 0; n < parts; n++)
+                new Vector2(1f, 0f), new Vector2(0.94f, 0.72f), new Vector2(0.62f, 0.86f), new Vector2(0.56f, 1f), new Vector2(0.02f, 1.04f), new Vector2(-0.06f, 0.9f), new Vector2(-0.55f, 0.66f), new Vector2(-0.9f, 0.26f), new Vector2(-1f, 0f)
+            };
+            Quaternion turned = Quaternion.Euler(0f, -21f, 0f);
+            // s runs from the break outward, so the bow half goes off to the left and the after half to the right.
+            Half(new Vector3(-6.5f, 3f, 0f), -1f, 19f, 58f); Half(new Vector3(6.5f, 4.5f, 0f), 1f, 13f, 47f);
+
+            void Half(Vector3 o, float dir, float pitch, float length)
+            {
+                bool bow = dir < 0f;
+                Quaternion q = turned * Quaternion.Euler(0f, 0f, dir * pitch);
+                Vector3 P(float s, float y, float z) => o + q * new Vector3(dir * s, y, z);
+                // Deep amidships; a long clipper bow with a ram, or a full stern.
+                float Deep(float s) { float u = s / length; return 8.6f * (bow ? Mathf.Sqrt(Mathf.Max(0.004f, 1f - Mathf.Pow(u, 3.4f))) : 1f - 0.2f * Ease(0.6f, 1f, u)); }
+                float Beam(float s) { float u = s / length; return 7.4f * (bow ? Mathf.Max(0.05f, 1f - Mathf.Pow(u, 2.1f)) : 1f - 0.25f * Ease(0.7f, 1f, u)); }
+                // The forefoot rakes: she is longer at the deck than at the keel.
+                Vector3 On(float s, int k, float swell = 1f, float side = -1f)
                 {
-                    float xa = Mathf.Lerp(x0, x1, n / (float)parts), xb = Mathf.Lerp(x0, x1, (n + 1f) / parts) - 0.16f, da = Depth(xa), db = Depth(xb);
-                    bool torn = bow ? n > parts - 3 : n < 2;
-                    // Four strakes: the armour belt stands out, the turn of the hull takes the firelight from below.
-                    float[] cuts = { 1f, 0.42f, 0.1f, -0.5f, -1f };
-                    int[] tone = { 2, 1, 3, 4 };
-                    for (int k = 0; k < 4; k++)
-                    {
-                        if (torn && Hash(n * 5 + k, bow ? 700 : 701) > 0.55f) { cut[tones + 1].Face(P(xa, da * cuts[k + 1], 0.6f), P(xb, db * cuts[k + 1], 0.6f), P(xb, db * cuts[k], 0.6f), P(xa, da * cuts[k], 0.6f), Vector3.back); continue; }
-                        float outA = k == 1 || k == 2 ? -1.2f : 0f;
-                        cut[Mathf.Clamp(tone[k] - (Hash(n, k + 702) > 0.7f ? 1 : 0), 0, 4)].Face(P(xa, da * cuts[k + 1], outA), P(xb, db * cuts[k + 1], outA), P(xb, db * cuts[k] - 0.12f, outA), P(xa, da * cuts[k] - 0.12f, outA), Vector3.back);
-                    }
-                    if (n % 2 == 0 && !torn && da > 5f) cut[0].Box(P((xa + xb) * 0.5f, da * 0.68f, -0.2f), new Vector3(1.1f, 0.7f, 0.2f), q);
-                    if (Hash(n, 703) > 0.8f) cut[tones].Box(P((xa + xb) * 0.5f, da * 0.7f, -0.3f), new Vector3(1.2f, 0.5f, 0.2f), q);
+                    Vector2 c = section[k];
+                    float rake = bow ? 5f * (c.x + 0.2f) * Ease(0.6f, 1f, s / length) : 0f, lift = bow ? 2.4f * Ease(0.35f, 1f, s / length) * Mathf.Max(0f, c.x) : 0f;
+                    return P(s + rake, c.x * Deep(s) * swell + lift, side * c.y * Beam(s) * swell);
                 }
+                const int stations = 26;
+                float step = length / stations;
+                for (int n = 0; n < stations; n++)
+                {
+                    float a = n * step, b = a + step - 0.14f, u = a / length;
+                    for (int k = 0; k + 1 < section.Length; k++)
+                    {
+                        // Torn away by the break, less and less as you go from it, and never the armour belt first.
+                        float torn = 1.25f - u * 3.4f - (k == 3 ? 0.25f : 0f);
+                        if (Hash(n * 9 + k, bow ? 700 : 701) < torn) continue;
+                        float proud = 1f + 0.012f * (Hash(n / 2, k + 702) > 0.5f ? 1f : 0f);
+                        Vector3 p = On(a, k, proud), r = On(b, k + 1, proud);
+                        steel.Face(p, On(b, k, proud), r, On(a, k + 1, proud), (p + r) * 0.5f - P((a + b) * 0.5f, 0f, 0f));
+                        if (k == 0) steel.Face(On(a, 0), On(b, 0), On(b, 1, 1f, 1f), On(a, 1, 1f, 1f), q * Vector3.up);
+                        if (u > 0.3f) core.Face(On(a, k, 0.97f), On(b + 0.14f, k, 0.97f), On(b + 0.14f, k + 1, 0.97f), On(a, k + 1, 0.97f), (p + r) * 0.5f - P((a + b) * 0.5f, 0f, 0f));
+                    }
+                    // Casemates along the belt, and a few scuttles with fire behind them.
+                    if (u > 0.36f && n % 3 == 0 && Beam(a) > 3f) { Vector3 at = Vector3.Lerp(On(a, 3), On(a, 4), 0.35f); core.Box(at, new Vector3(1.9f, 1.3f, 0.7f), q); steel.Beam(at, at + q * new Vector3(dir * 1.8f, 0.3f, -2.4f), 0.4f); }
+                    if (u > 0.3f && Hash(n, bow ? 703 : 704) > 0.55f) ports.Box(Vector3.Lerp(On(a, 1), On(a, 2), 0.6f), new Vector3(0.8f, 0.3f, 0.3f), q);
+                }
+
+                // Her frames, both sides of them, wherever the plating may be gone.
+                for (int n = 0; n < 13; n++)
+                {
+                    float s = n * step * 0.75f, spread = 1f + (n < 3 ? 0.05f * (3 - n) : 0f), stop = n < 5 ? 0.35f + 0.65f * Hash(n, bow ? 705 : 706) : 1f;
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        // From the keel up: those nearest the break end short.
+                        int last = section.Length - 1, many = Mathf.Max(4, Mathf.RoundToInt(last * stop)) + 1;
+                        var p = new Vector3[many];
+                        var r = new float[many];
+                        for (int k = 0; k < many; k++) { p[k] = On(s + (n < 5 ? -0.12f * k * Hash(n, k + 707) : 0f), last - k, 0.95f * spread, side); r[k] = 0.42f; }
+                        bones.Tube(p, r, 5);
+                    }
+                }
+                foreach (int k in new[] { 2, 4, 6 }) bones.Beam(On(-1.5f - k * 0.3f, k, 0.95f), On(length * 0.36f, k, 0.95f), 0.34f);
+                // Decks, broken off at different lengths, and what burns between them.
+                for (int k = 0; k < 4; k++)
+                {
+                    float y = 5.6f - 3.7f * k, from = -2.6f * Hash(k, bow ? 708 : 709), to = length * 0.36f, wide = 5.6f - 0.7f * Mathf.Abs(k - 1);
+                    steel.Box((P(from, y, 0f) + P(to, y, 0f)) * 0.5f, new Vector3(to - from, 0.45f, wide * 2f), q);
+                    for (int n = 0; n < 5; n++) steel.Box(P(from + 1f + n * 3.6f, y - 1.8f, -wide * 0.5f), new Vector3(0.4f, 3.3f, 0.4f), q);
+                }
+                fire.Face(P(0.5f, -6.5f, 2.6f), P(length * 0.33f, -5f, 2.6f), P(length * 0.33f, 4.4f, 2.6f), P(0.5f, 5f, 2.6f), Vector3.back);
+                // The keel, thicker than anything else in her: sprung upward on one side of the break and hanging on the other.
+                Vector3[] spine = bow
+                    ? new[] { P(length * 0.8f, -Deep(length * 0.8f), 0f), P(length * 0.3f, -8.7f, -0.4f), P(1f, -8.4f, -0.6f), P(-3f, -6.4f, -0.8f), P(-5.2f, -2.8f, -1f), P(-6f, -0.4f, -1f) }
+                    : new[] { P(length * 0.9f, -7f, 0f), P(length * 0.3f, -8.7f, -0.4f), P(1f, -8.8f, -0.6f), P(-2.6f, -10f, -0.8f), P(-4.4f, -12.4f, -1f) };
+                var thick = new float[spine.Length];
+                for (int k = 0; k < thick.Length; k++) thick[k] = 1.15f;
+                bones.Tube(spine, thick, 6);
+                for (int k = 0; k < 4; k++) { Vector3 at = Vector3.Lerp(spine[spine.Length - 2], spine[spine.Length - 1], 0.4f + 0.2f * k); bones.Beam(at, at + q * new Vector3(-dir * (1f + Hash(k, 710)), 1.6f * (Hash(k, 711) - 0.3f), -0.4f), 0.3f); }
+
                 if (bow)
                 {
-                    // Two turrets, the fore one's guns thrown up.
-                    Turret(P(-8f, Depth(-8f) + 1.3f, -0.6f), q, 34f); Turret(P(3f, Depth(3f) + 2.4f, -0.6f), q, 9f);
-                    cut[1].Box(P(3f, Depth(3f) + 0.6f, 0f), new Vector3(8f, 1.6f, 1f), q);
+                    // Two triple turrets, stepped, each on its barbette; the after one's guns have dropped.
+                    Turret(24f, 1.2f, 1.6f); Turret(34f, 0f, 9f);
+                    steel.Tube(new[] { P(47f, Deep(47f) + 1.4f, 0f), P(47.4f, Deep(47f) + 7f, 0f) }, new[] { 0.24f, 0.08f }, 5);
                     return;
                 }
-                // Her bridge: storeys set back one on another, a slit in each; funnels, and a tripod mast gone at the top.
-                float y = 8f;
-                for (int n = 0; n < 6; n++)
+                // The conning tower: three blocks of raked armour, one long slit in each, a director on top and one bent mast.
+                Wedge(15.5f, 8.4f, 15f, 5.2f, 5.6f, 0.78f); Wedge(14.6f, 13.6f, 9.6f, 4.2f, 4.2f, 0.72f); Wedge(14.2f, 17.8f, 5.6f, 2.4f, 2.8f, 0.8f);
+                steel.Box(P(14.2f, 21f, 0f), new Vector3(8.4f, 1f, 1.4f), q).Tube(new[] { P(15f, 20f, 0f), P(15.4f, 26f, 0f), P(17.6f, 29.6f, 0f) }, new[] { 0.42f, 0.3f, 0.1f }, 6);
+                for (int k = 0; k < 2; k++) { float s = 26.5f + 5.4f * k; steel.Tube(new[] { P(s, 8f, 0f), P(s + 1f, 13.2f - k, 0f), P(s + 1.1f, 13.7f - k, 0f) }, new[] { 2.1f, 1.8f, 2.1f }, 10); }
+                Turret(40f, 0f, -4f);
+                // Her drives: three great bells, and the fins that carried them.
+                for (int k = 0; k < 3; k++)
                 {
-                    float w = 12f - 1.7f * n, h = n == 5 ? 1.6f : 3f, x = -5f + 0.5f * n;
-                    cut[1 + n % 2].Box(P(x, y + h * 0.5f, 0.3f * n), new Vector3(w, h - 0.2f, 1f), q);
-                    cut[3].Box(P(x, y + h - 0.2f, 0.3f * n - 0.5f), new Vector3(w + 0.8f, 0.4f, 1.2f), q);
-                    cut[0].Box(P(x, y + h * 0.55f, 0.3f * n - 0.6f), new Vector3(w * 0.8f, 0.6f, 0.2f), q);
-                    y += h;
+                    float y = 4.6f - 4.6f * k;
+                    steel.Tube(new[] { P(length - 1f, y, -0.6f), P(length + 1.4f, y, -0.6f), P(length + 2.2f, y, -0.6f), P(length + 5.4f, y, -0.6f) }, new[] { 2f, 1.5f, 1.6f, 2.5f }, 12);
                 }
-                for (int k = -1; k <= 1; k++) cut[2].Beam(P(-3f + k * 2.2f, y - 1f, 0.6f), P(-3f + k * 0.5f, y + 8f, 0.6f), 0.4f);
-                cut[2].Beam(P(-3.6f, y + 8f, 0.6f), P(1.5f, y + 10.6f, 0.6f), 0.34f);
-                for (int k = 0; k < 2; k++) cut[k + 1].Tube(new[] { P(7f + k * 6.4f, 7f, 1f), P(7.6f + k * 6.4f, 16f - 3f * k, 1f), P(7.6f + k * 6.4f, 16.6f - 3f * k, 1f) }, new[] { 2.3f, 2f, 2.4f }, 10);
-                Turret(P(21f, Depth(21f) + 1.3f, -0.6f), Quaternion.Euler(0f, 180f, 0f) * Quaternion.Inverse(q), 14f);
-                // Her drives, dead, open to the sky.
-                for (int k = 0; k < 3; k++) cut[1].Tube(new[] { P(x1 - 2f, 4.6f - 4.6f * k, 0f), P(x1 + 2.4f, 4.6f - 4.6f * k, 0f), P(x1 + 3.6f, 4.6f - 4.6f * k, 0f) }, new[] { 1.7f, 1.6f, 2.1f }, 10);
+                steel.Face(P(length - 9f, 7f, 0f), P(length + 1f, 7f, 0f), P(length + 6f, 17f, 0f), P(length + 1f, 17f, 0f), new Vector3(0f, 0f, -1f));
+
+                void Wedge(float s, float y, float along, float high, float deep, float top)
+                {
+                    Vector3 C(float x, float up, float z) { float w = Mathf.Lerp(1f, top, up); return P(s + x * along * 0.5f * w, y + up * high, z * deep * w); }
+                    steel.Face(C(-1f, 0f, -1f), C(1f, 0f, -1f), C(1f, 1f, -1f), C(-1f, 1f, -1f), q * Vector3.back).Face(C(-1f, 1f, -1f), C(1f, 1f, -1f), C(1f, 1f, 1f), C(-1f, 1f, 1f), q * Vector3.up);
+                    foreach (float x in new[] { -1f, 1f }) steel.Face(C(x, 0f, -1f), C(x, 0f, 1f), C(x, 1f, 1f), C(x, 1f, -1f), q * new Vector3(dir * x, 0f, 0f));
+                    core.Face(C(-0.8f, 0.58f, -1.03f), C(0.8f, 0.58f, -1.03f), C(0.8f, 0.7f, -1.03f), C(-0.8f, 0.7f, -1.03f), q * Vector3.back);
+                }
+                void Turret(float s, float up, float elevate)
+                {
+                    float y = Deep(s) * 0.98f + up + (bow ? 2.4f * Ease(0.35f, 1f, s / length) : 0f);
+                    steel.Tube(new[] { P(s, y - 1.5f, 0f), P(s, y + 0.5f, 0f) }, new[] { 2.8f, 2.8f }, 12);
+                    Quaternion was = q;
+                    Vector3 T(float x, float h, float z) => P(s + x, y + 0.5f + h, z);
+                    // A low house, its face raked back.
+                    steel.Face(T(3f, 0f, -2.6f), T(-3f, 0f, -2.6f), T(-2.6f, 2f, -2f), T(1.8f, 2f, -2f), was * Vector3.back).Face(T(3f, 0f, -2.6f), T(3f, 0f, 2.6f), T(1.8f, 2f, 2f), T(1.8f, 2f, -2f), was * new Vector3(dir, 0.6f, 0f)).Face(T(1.8f, 2f, -2f), T(-2.6f, 2f, -2f), T(-2.6f, 2f, 2f), T(1.8f, 2f, 2f), was * Vector3.up);
+                    for (int k = -1; k <= 1; k++)
+                    {
+                        float e = (elevate + 2f * k) * Mathf.Deg2Rad, far = 9.4f;
+                        steel.Tube(new[] { T(2.2f, 1f, k * 1.3f), T(2.2f + Mathf.Cos(e) * 4f, 1f + Mathf.Sin(e) * 4f, k * 1.3f), T(2.2f + Mathf.Cos(e) * far, 1f + Mathf.Sin(e) * far, k * 1.3f) }, new[] { 0.52f, 0.4f, 0.3f }, 7);
+                    }
+                }
             }
-            void Turret(Vector3 at, Quaternion q, float up)
+
+            // The furrow she lies in: thrown earth and pieces of her, low, so that the break stands clear.
+            var earthworks = new Sculpt();
+            for (int i = 0; i < 40; i++)
             {
-                cut[2].Lump(at, new Vector3(3.6f, 1.6f, 1.4f), q, 0.04f, 10, 4);
-                cut[1].Box(at + q * new Vector3(0f, -1.1f, 0f), new Vector3(5.6f, 1f, 1.4f), q);
-                for (int k = 0; k < 2; k++) cut[3].Beam(at + q * new Vector3(-2.4f, 0.2f + 0.5f * k, -0.4f), at + q * Quaternion.Euler(0f, 0f, -up) * new Vector3(-11f, 0.4f + 0.7f * k, -0.4f), 0.5f);
+                float x = 118f * (Hash(i, 720) - 0.5f), size = 2.5f + 4.5f * Hash(i, 721);
+                earthworks.Lump(new Vector3(x, -19f + 0.05f * Mathf.Abs(x) - 2f * Hash(i, 722), -12f + 14f * Hash(i, 723)), new Vector3(size * 1.7f, size * 0.8f, size), Quaternion.Euler(0f, 360f * Hash(i, 724), 24f * (Hash(i, 725) - 0.5f)), 0.2f, 9, 5);
             }
-            // The rise she lies on, wire and stumps along it.
-            for (int i = 0; i < 15; i++)
+            for (int i = 0; i < 9; i++)
             {
-                float x = (i - 7f) * 10f, h = 6f + 5f * Hash(i, 710);
-                cut[i % 3 == 0 ? 1 : 0].Lump(new Vector3(x, -17f, -5f - i % 2), new Vector3(9f + 4f * Hash(i, 711), h + 5f, 2f), Quaternion.identity, 0.14f, 10, 6);
-                if (Hash(i, 712) > 0.45f) cut[0].Beam(new Vector3(x + 2f, -10f, -8f), new Vector3(x + 3.4f * Hash(i, 713), -1f + 4f * Hash(i, 714), -8f), 0.4f);
+                var foot = new Vector3(70f * (Hash(i, 726) - 0.5f), -17f, -13f);
+                bones.Beam(foot, foot + new Vector3(5f * (Hash(i, 727) - 0.5f), 4f + 4f * Hash(i, 728), 0f), 0.4f);
             }
-            for (int i = 0; i < cut.Length; i++) MeshKit.Child(end, "Wreck", cut[i].Done("dreadnought"), paint[i], Vector3.zero, Vector3.zero);
+            var sun = new Vector3(0.35f, 0.8f, -0.45f);
+            Relief(end, steel.Done("dreadnought"), paint, sun, 0.08f);
+            Relief(end, bones.Done("frames"), paint, sun, 0.22f);
+            Relief(end, earthworks.Done("furrow"), paint, sun, 0.3f);
+            MeshKit.Child(end, "Core", core.Done("core"), black, Vector3.zero, Vector3.zero);
+            MeshKit.Child(end, "Embers", fire.Done("embers"), ember, Vector3.zero, Vector3.zero);
+            MeshKit.Child(end, "Ports", ports.Done("ports"), lit, Vector3.zero, Vector3.zero);
             Material light = Look.Halo(Color.white, 1f);
-            foreach (Vector4 f in new[] { new Vector4(-1f, 13f, 44f, 34f), new Vector4(1f, 10f, 15f, 17f), new Vector4(-26f, 2f, 24f, 17f), new Vector4(33f, 10f, 26f, 18f) })
-                hullFires.Add(Part(end, "Fire", Look.HaloCard, light, new Vector3(f.x, f.y, -9f), Vector3.zero, new Vector3(f.z, f.w, 1f)).GetComponent<MeshRenderer>());
+            foreach (Vector4 f in new[] { new Vector4(0f, 6f, 46f, 40f), new Vector4(0f, -3f, 15f, 20f), new Vector4(-19f, 6f, 26f, 17f), new Vector4(24f, 12f, 26f, 18f) })
+                hullFires.Add(Part(end, "Fire", Look.HaloCard, light, new Vector3(f.x, f.y, hullFires.Count == 0 ? 9f : 1.5f), Vector3.zero, new Vector3(f.z, f.w, 1f)).GetComponent<MeshRenderer>());
             return end;
         }
 
