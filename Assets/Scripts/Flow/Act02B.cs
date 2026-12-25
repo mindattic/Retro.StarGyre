@@ -31,9 +31,9 @@ namespace StarGyre
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void RegisterBosses()
         {
-            BossCatalog.Add<Millstones>(16, "two armoured discs that shut on the ring from above and below and turn, with only their grooves to sit in");
+            BossCatalog.Add<Redoubt>(16, "two halves of a war moon that shut round the ring and drive bastions in everywhere but down their turning trenches");
             BossCatalog.Add<Ironclad>(17, "eight linked hulls that lap the ring while you live in the gaps between them");
-            BossCatalog.Add<Geode>(18, "eight crystal spokes that box you in, until you break a wall of your cell and fire down the breach");
+            BossCatalog.Add<Glassheart>(18, "a crystal beast that drives eight arms out to box you in, until you break a wall of your cell and fire down the breach");
             BossCatalog.Add<Holdout>(19, "hammers that strike shock rings in strict time, passed only by a roll on the beat");
             BossCatalog.Add<TwinDreadnoughts>(20, "two flagships trading broadsides across the ring, each holed only by the other's shells");
         }
