@@ -818,10 +818,11 @@ namespace StarGyre
     }
 
     /// <summary>
-    /// Stage 9, THE STALKER: the beacon itself. A black tower that nobody built, hanging from a great lens inside a collar of
-    /// armour plates, which unfolds three long legs and stands up. It sows the ring with sleeping mines, then turns its light
-    /// round it: whatever lies in the light wakes and goes off. Behind the lens is only a thin shutter, so stay behind the beam
-    /// and shoot that. Between lights it walks over you. Halved, it sows again behind its own light and turns back.
+    /// Stage 9, THE STALKER: the beacon itself. An alien war machine that hung there folded: a hooded armoured head carrying one great
+    /// searchlight, a collar of black plates below it, and three long many-jointed legs on which it stands up. It sows the ring with
+    /// sleeping mines, then turns its light round it: whatever lies in the light wakes and goes off. The back of the head is only a thin
+    /// shutter, so stay behind the beam and shoot that. Between lights it walks over you. Halved, it sows again behind its own light and
+    /// turns back.
     /// </summary>
     public sealed class Stalker : KitBoss
     {
@@ -837,7 +838,11 @@ namespace StarGyre
             public override float StandAt(Part p, KitBoss boss, ref bool roll) => Lit && boss is Stalker l ? Tunnel.Wrap(l.facing + Mathf.PI) : float.NaN;
         }
 
-        readonly Transform[] hips = new Transform[3], knees = new Transform[3], slats = new Transform[3];
+        readonly Transform[] hips = new Transform[3], knees = new Transform[3], ankles = new Transform[3], slats = new Transform[3];
+        readonly Vector3[] feet = new Vector3[3], stepFrom = new Vector3[3], stepTo = new Vector3[3];
+        readonly float[] stepAt = { 9f, 9f, 9f };
+        readonly Skeleton.Hinge[] doors = new Skeleton.Hinge[2];
+        readonly Skeleton.Spring[] ruff = new Skeleton.Spring[10];
         readonly List<Transform> cracks = new List<Transform>();
         Transform[] collar;
         Transform tower, head, beam, backlight;
@@ -847,7 +852,10 @@ namespace StarGyre
         Behind back;
         Color ambient;
         bool lightUp;
-        float facing = -Mathf.PI * 0.5f, glow, wantGlow, walk, stride, risen, flare, fell;
+        float facing = -Mathf.PI * 0.5f, glow, wantGlow, clock, stride, risen, fell, trod, nextStep;
+        int foot;
+        Skeleton.Spring3 stance, sway;
+        Skeleton.Spring slat;
 
         protected override float Grade => 0.45f;
         protected override float Uptime => 0.55f;
@@ -907,7 +915,8 @@ namespace StarGyre
             return all;
         }
 
-        /// <summary>The head on its node, the light going out along +x and leaning toward the ring: housing, lens, iris and a crown of barbs.</summary>
+        /// <summary>The head on its node, the light going out along +x and leaning toward the ring: housing, lens, iris, and an armoured hood
+        /// of lapped plates, cut away on the near side so the lens shows.</summary>
         public static void Lens(Transform on, float r, out MeshRenderer glass, out Transform bowl)
         {
             bowl = Node(on, "Bowl", Vector3.zero);
@@ -925,54 +934,91 @@ namespace StarGyre
                 // Shutter leaves over the edge of the lens, and hoops down the housing.
                 ribs.Sheet(q * new Vector3(0.17f, 0.37f, -0.09f) * r, q * new Vector3(0.17f, 0.37f, 0.09f) * r, q * new Vector3(0.225f, 0.2f, 0.035f) * r, q * new Vector3(0.225f, 0.21f, -0.05f) * r);
                 ribs.Tube(new[] { q * new Vector3(0.14f, 0.4f, 0f) * r, q * new Vector3(-0.02f, 0.39f, 0f) * r, q * new Vector3(-0.17f, 0.28f, 0f) * r, q * new Vector3(-0.29f, 0.1f, 0f) * r }, new[] { 0.022f * r, 0.024f * r, 0.02f * r, 0.012f * r }, 5);
-                if (i % 2 == 0) crown.Tube(new[] { q * new Vector3(0.05f, 0.38f, 0f) * r, q * new Vector3(0.12f, 0.52f, 0f) * r, q * new Vector3(0.28f, 0.6f, 0f) * r, q * new Vector3(0.47f, 0.57f, 0f) * r }, new[] { 0.034f * r, 0.03f * r, 0.018f * r, 0f }, 5);
+if ((q * Vector3.up).z < -0.5f) continue;
+                crown.Box(q * new Vector3(0.1f, 0.445f, 0f) * r, new Vector3(0.36f, 0.05f, 0.27f) * r, q * Quaternion.Euler(0f, 0f, 7f)).Box(q * new Vector3(0.36f, 0.475f, 0f) * r, new Vector3(0.26f, 0.035f, 0.21f) * r, q * Quaternion.Euler(0f, 0f, 3f)).Box(q * new Vector3(-0.13f, 0.385f, 0f) * r, new Vector3(0.2f, 0.05f, 0.2f) * r, q * Quaternion.Euler(0f, 0f, 33f));
             }
             Forms.Put(bowl, "Iris", ribs, Plated(Slate, r));
-            Forms.Put(bowl, "Barbs", crown, Plated(Slate * 1.2f, r));
+            Forms.Put(bowl, "Hood", crown, Plated(Slate * 1.2f, r));
         }
 
-        /// <summary>One leg: a thigh along +x with the knee joint at its end, and a shin running out to a spike.</summary>
-        static void Leg(Transform on, float r, int i, out Transform hip, out Transform knee)
+        const float Thigh = 0.95f, Shin = 1f, Shank = 0.8f;
+
+        /// <summary>One leg of three bones, each along its node's +x: an armoured thigh, a shin with a ram down it, and a long shank that
+        /// runs out to a spike between two toes.</summary>
+        static void Leg(Transform on, float r, int i, out Transform hip, out Transform knee, out Transform ankle)
         {
-            hip = Node(on, "Hip", new Vector3((i == 0 ? -0.24f : i == 1 ? 0.24f : 0.05f) * r, -0.52f * r, (i == 2 ? 0.26f : -0.06f) * r));
+            hip = Node(on, "Hip", HipAt(i) * r);
             Vector3 V(float x, float y, float z = 0f) => new Vector3(x, y, z) * r;
             float[] F(params float[] f) { for (int n = 0; n < f.Length; n++) f[n] *= r; return f; }
+            Material bones = Plated(Black * 1.4f, r), plates = Plated(Slate, r), lit = Look.Glow(Light, 1.2f);
             Sculpt bone = new Sculpt(), plate = new Sculpt(), vein = new Sculpt();
-            bone.Lump(Vector3.zero, Vector3.one * 0.1f * r, Quaternion.identity, 0.05f, 9, 6).Tube(new[] { Vector3.zero, V(0.3f, 0.03f), V(0.7f, 0.02f), V(0.95f, 0f) }, F(0.05f, 0.07f, 0.05f, 0.04f), 6);
-            for (int k = 0; k < 4; k++) plate.Box(V(0.18f + 0.19f * k, 0.06f, -0.03f), V(0.23f, 0.05f, 0.15f - 0.018f * k), Quaternion.Euler(0f, 0f, 9f)).Box(V(0.18f + 0.19f * k, 0f, -0.075f), V(0.2f, 0.1f, 0.025f), Quaternion.Euler(0f, 6f, 5f));
-            vein.Beam(V(0.14f, -0.035f, -0.085f), V(0.86f, -0.03f, -0.06f), 0.012f * r);
-            Forms.Put(hip, "Thigh", bone, Plated(Black * 1.4f, r));
-            Forms.Put(hip, "Scales", plate, Plated(Slate, r));
-            Forms.Put(hip, "Vein", vein, Look.Glow(Light, 1.2f));
-            knee = Node(hip, "Knee", V(0.95f, 0f));
-            Sculpt shin = new Sculpt(), spur = new Sculpt(), thread = new Sculpt();
-            shin.Lump(Vector3.zero, Vector3.one * 0.075f * r, Quaternion.identity, 0.05f, 9, 6).Tube(new[] { Vector3.zero, V(0.35f, 0.045f), V(0.95f, 0.01f), V(1.45f, -0.02f), V(1.8f, 0f) }, F(0.045f, 0.06f, 0.04f, 0.024f, 0f), 6);
-            // The joint's own spur, standing up past the knee, and barbs down the outside.
-            spur.Tube(new[] { V(0.06f, 0f), V(-0.12f, 0.02f), V(-0.3f, 0.09f), V(-0.44f, 0.2f) }, F(0.06f, 0.05f, 0.03f, 0f), 5);
-            for (int k = 0; k < 5; k++) spur.Tube(new[] { V(0.3f + 0.24f * k, 0.04f - 0.012f * k), V(0.24f + 0.24f * k, 0.13f - 0.018f * k), V(0.1f + 0.24f * k, 0.19f - 0.024f * k) }, F(0.035f, 0.022f, 0f), 4);
-            thread.Beam(V(0.1f, 0.01f, -0.055f), V(1.2f, 0f, -0.034f), 0.011f * r);
-            Forms.Put(knee, "Shin", shin, Plated(Black * 1.4f, r));
-            Forms.Put(knee, "Spurs", spur, Plated(Slate, r));
-            Forms.Put(knee, "Vein", thread, Look.Glow(Light, 1.2f));
+            bone.Lump(Vector3.zero, Vector3.one * 0.11f * r, Quaternion.identity, 0f, 9, 6).Tube(new[] { Vector3.zero, V(0.3f, 0.02f), V(0.7f, 0.02f), V(Thigh, 0f) }, F(0.06f, 0.075f, 0.055f, 0.045f), 6);
+            for (int k = 0; k < 4; k++) plate.Box(V(0.18f + 0.19f * k, 0.065f, -0.03f), V(0.23f, 0.05f, 0.17f - 0.018f * k), Quaternion.Euler(0f, 0f, 9f)).Box(V(0.18f + 0.19f * k, 0f, -0.08f), V(0.2f, 0.12f, 0.03f), Quaternion.Euler(0f, 6f, 5f));
+            bone.Tube(new[] { V(0.2f, -0.09f), V(0.84f, -0.07f) }, F(0.026f, 0.026f), 6).Tube(new[] { V(0.5f, -0.085f), V(0.97f, -0.062f) }, F(0.015f, 0.015f), 6);
+            vein.Beam(V(0.14f, -0.045f, -0.09f), V(0.86f, -0.04f, -0.065f), 0.011f * r);
+            Forms.Put(hip, "Thigh", bone, bones);
+            Forms.Put(hip, "Scales", plate, plates);
+            Forms.Put(hip, "Vein", vein, lit);
+
+            knee = Node(hip, "Knee", V(Thigh, 0f));
+            Sculpt shin = new Sculpt(), greave = new Sculpt(), thread = new Sculpt();
+            // A round joint with its pin, and a guard over it.
+            shin.Tube(new[] { V(0f, 0f, -0.09f), V(0f, 0f, 0.09f) }, F(0.085f, 0.085f), 10).Tube(new[] { V(0f, 0f, -0.115f), V(0f, 0f, 0.115f) }, F(0.04f, 0.04f), 8).Tube(new[] { Vector3.zero, V(0.35f, 0.03f), V(0.75f, 0.01f), V(Shin, 0f) }, F(0.05f, 0.06f, 0.045f, 0.036f), 6);
+            greave.Box(V(-0.05f, 0.095f), V(0.2f, 0.045f, 0.16f), Quaternion.Euler(0f, 0f, 24f));
+            for (int k = 0; k < 4; k++) greave.Box(V(0.2f + 0.19f * k, 0.062f - 0.007f * k), V(0.24f, 0.04f, 0.14f - 0.016f * k), Quaternion.Euler(0f, 0f, 8f)).Box(V(0.22f + 0.19f * k, 0f, -0.062f + 0.005f * k), V(0.19f, 0.085f, 0.025f), Quaternion.Euler(0f, 6f, 0f));
+            shin.Tube(new[] { V(0.12f, -0.08f), V(0.66f, -0.055f) }, F(0.022f, 0.022f), 6).Tube(new[] { V(0.4f, -0.068f), V(0.98f, -0.045f) }, F(0.012f, 0.012f), 6);
+            thread.Beam(V(0.1f, 0.03f, -0.08f), V(0.92f, 0.02f, -0.056f), 0.01f * r);
+            Forms.Put(knee, "Shin", shin, bones);
+            Forms.Put(knee, "Greaves", greave, plates);
+            Forms.Put(knee, "Vein", thread, lit);
+
+            ankle = Node(knee, "Ankle", V(Shin, 0f));
+            Sculpt shank = new Sculpt(), blade = new Sculpt();
+            shank.Tube(new[] { V(0f, 0f, -0.07f), V(0f, 0f, 0.07f) }, F(0.06f, 0.06f), 10).Tube(new[] { Vector3.zero, V(0.25f, 0.012f), V(0.58f, 0f), V(Shank, 0f) }, F(0.036f, 0.046f, 0.03f, 0f), 6);
+            for (int k = 0; k < 3; k++) blade.Box(V(0.13f + 0.17f * k, 0.05f - 0.008f * k), V(0.2f, 0.03f, 0.1f - 0.018f * k), Quaternion.Euler(0f, 0f, 9f));
+            for (int k = -1; k <= 1; k += 2) shank.Tube(new[] { V(0.56f, 0f, k * 0.02f), V(0.64f, 0.01f, k * 0.1f), V(0.77f, 0f, k * 0.13f) }, F(0.028f, 0.022f, 0f), 5);
+            Forms.Put(ankle, "Shank", shank, bones);
+            Forms.Put(ankle, "Blades", blade, plates);
         }
 
-        /// <summary>A leg from folded against the tower (0) to standing (1), lifted by so many degrees.</summary>
-        static void Stand(int i, Transform hip, Transform knee, float risen, float lift)
+        static Vector3 HipAt(int i) => new Vector3(i == 0 ? -0.24f : i == 1 ? 0.24f : 0.05f, -0.52f, i == 2 ? 0.26f : -0.06f);
+        /// <summary>Where each foot stands, in the hull's own scale: two wide in front, one behind.</summary>
+        static Vector3 FootAt(int i) => i == 2 ? new Vector3(0.12f, -1.5f, 0.95f) : new Vector3(i == 0 ? -1.3f : 1.3f, -1.55f, -0.1f);
+
+        /// <summary>A leg folded up against the tower. The left one is the right one in a mirror.</summary>
+        static void Fold(int i, Transform hip, Transform knee, Transform ankle)
         {
-            float side = i == 0 ? -1f : i == 1 ? 1f : 0.001f;
-            float thigh = Mathf.Lerp(i == 2 ? 4f : 9f, i == 2 ? 14f : 40f, risen) + lift, bend = Mathf.Lerp(170f, i == 2 ? 150f : 124f, risen) + lift * 0.7f;
-            // Thigh is measured from straight up, away from the body; the shin folds back down past it.
-            // The left leg is the right one seen in a mirror, joints and all.
-            float s = side < 0f ? -1f : 1f;
-            hip.localScale = new Vector3(1f, s, 1f);
-            hip.localRotation = Quaternion.Euler(0f, i == 2 ? -35f * risen : side * 20f * risen, 90f - s * thigh);
-            knee.localRotation = Quaternion.Euler(0f, 0f, -bend);
+            hip.localScale = new Vector3(1f, 1f, i == 0 ? -1f : 1f);
+            hip.localRotation = Quaternion.Euler(0f, 0f, 90f - (i == 0 ? -9f : i == 2 ? 4f : 9f)) * Quaternion.Euler(i == 0 ? 180f : 0f, 0f, 0f);
+            knee.localRotation = Quaternion.Euler(0f, 0f, -172f);
+            ankle.localRotation = Quaternion.Euler(0f, 0f, 4f);
+        }
+
+        /// <summary>The leg from folded (0) to standing with its spike at a place in the hull's space (1). The shank comes down steep, and the
+        /// thigh and shin find their own angles to it.</summary>
+        static void Stand(int i, Transform hip, Transform knee, Transform ankle, float r, Vector3 tip, float up)
+        {
+            Fold(i, hip, knee, ankle);
+            if (up <= 0f) return;
+            Vector3 root = hip.localPosition, line = tip - root, pole = i == 0 ? new Vector3(-1f, 1.4f, 0f) : i == 1 ? new Vector3(1f, 1.4f, 0f) : new Vector3(0.5f, 1.4f, 0.9f);
+            Vector3 x = line.normalized, y = Vector3.ProjectOnPlane(pole, x).normalized;
+            // Everything lies in the plane of x (hip to spike) and y (out and up).
+            Vector2 In(Vector3 v) => new Vector2(Vector3.Dot(v, x), Vector3.Dot(v, y));
+            Vector2 down = In(new Vector3(-0.22f * Mathf.Sign(HipAt(i).x), -1f, i == 2 ? -0.2f : 0f)).normalized, at = In(line) - down * Shank * r;
+            float a = Thigh * r, b = Shin * r, d = Mathf.Clamp(at.magnitude, Mathf.Abs(a - b) + 0.05f, a + b - 0.01f);
+            float to = Mathf.Atan2(at.y, at.x), open = Mathf.Acos(Mathf.Clamp((a * a + d * d - b * b) / (2f * a * d), -1f, 1f)), one = to + open;
+            Vector2 k = new Vector2(Mathf.Cos(one), Mathf.Sin(one)) * a, end = new Vector2(Mathf.Cos(to), Mathf.Sin(to)) * d;
+            float two = Mathf.Atan2(end.y - k.y, end.x - k.x), three = Mathf.Atan2(down.y, down.x);
+            Vector3 along = x * Mathf.Cos(one) + y * Mathf.Sin(one), over = y * Mathf.Cos(one) - x * Mathf.Sin(one);
+            hip.localRotation = Quaternion.Slerp(hip.localRotation, Quaternion.LookRotation(along, over) * Quaternion.Euler(0f, -90f, 0f), up);
+            knee.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(-172f, Mathf.DeltaAngle(0f, (two - one) * Mathf.Rad2Deg), up));
+            ankle.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(4f, Mathf.DeltaAngle(0f, (three - two) * Mathf.Rad2Deg), up));
         }
 
         /// <summary>The three legs clasped round the tower, for the beacon before it stands.</summary>
         public static void Folded(Transform on, float r)
         {
-            for (int i = 0; i < 3; i++) { Leg(on, r, i, out Transform hip, out Transform knee); Stand(i, hip, knee, 0f, 0f); }
+            for (int i = 0; i < 3; i++) { Leg(on, r, i, out Transform hip, out Transform knee, out Transform ankle); Fold(i, hip, knee, ankle); }
             Transform[] plates = Collar(on, r);
             foreach (Transform p in plates) p.localRotation *= Quaternion.Euler(10f, 0f, 0f);
         }
@@ -1010,9 +1056,20 @@ namespace StarGyre
             tower = Node(Hull, "Tower", Vector3.zero);
             Trunk(tower, R);
             collar = Collar(tower, R);
-            for (int i = 0; i < 3; i++) Leg(Hull, R, i, out hips[i], out knees[i]);
+            for (int i = 0; i < 3; i++) { Leg(Hull, R, i, out hips[i], out knees[i], out ankles[i]); feet[i] = stepFrom[i] = stepTo[i] = FootAt(i) * R; }
             head = Node(Hull, "Head", Vector3.zero);
             Lens(head, R, out glass, out Transform bowl);
+            // Two armoured doors over the lens: shut until it means to look at you.
+            for (int i = 0; i < 2; i++)
+            {
+                float k = i * 2 - 1;
+                Transform door = Node(bowl, "Lamp Door", new Vector3(0.3f, k * 0.385f, -0.02f) * R);
+                var leaf = new Sculpt().Box(new Vector3(0.18f, k * 0.02f, 0f) * R, new Vector3(0.36f, 0.045f, 0.46f) * R).Box(new Vector3(0.17f, k * 0.055f, 0f) * R, new Vector3(0.22f, 0.03f, 0.3f) * R).Box(new Vector3(0f, 0f, 0f), new Vector3(0.07f, 0.08f, 0.5f) * R);
+                for (int n = -1; n <= 1; n++) leaf.Box(new Vector3(0.18f, k * 0.075f, n * 0.13f) * R, new Vector3(0.3f, 0.02f, 0.03f) * R);
+                Forms.Put(door, "Leaf", leaf, Plated(Slate * 1.15f, R));
+                doors[i] = Bones.Bend(door, Vector3.forward * -k, -14f, 100f, 2f, 0.65f);
+                doors[i].Snap(88f);
+            }
             // The back of it: a shutter box with three thin slats over the light inside.
             var box = new Sculpt();
             for (int s = -1; s <= 1; s += 2) box.Box(new Vector3(-0.36f, s * 0.255f, -0.16f) * R, new Vector3(0.24f, 0.05f, 0.3f) * R, Quaternion.Euler(0f, 0f, s * 8f)).Tube(new[] { new Vector3(-0.42f, s * 0.26f, -0.16f) * R, new Vector3(-0.56f, s * 0.33f, -0.18f) * R, new Vector3(-0.72f, s * 0.3f, -0.2f) * R }, new[] { 0.035f * R, 0.025f * R, 0f }, 5);
@@ -1055,6 +1112,7 @@ namespace StarGyre
             // The light comes round to you and warms up. That is the time to get behind it.
             float from = facing, turn = Tunnel.Delta(facing, G.Player.Angle);
             wantGlow = 0.35f;
+            Step(1);
             AudioHub.I.Play(Sfx.Warning, 0.6f, 0.7f);
             for (float t = 0f; t < 1.15f; t += Time.deltaTime) { facing = Tunnel.Wrap(from + turn * Tunnel.EaseInOut(t / 0.45f)); yield return null; }
             wantGlow = 1f;
@@ -1089,11 +1147,23 @@ namespace StarGyre
                 gone += d;
                 facing = Tunnel.Wrap(facing + Mathf.Sign(rate) * d);
                 field.Shine(facing, Half);
+                // It steps round after its own light, one leg at a time.
+                trod += d;
+                if (trod > 1.05f) { trod = 0f; Step(rate > 0f ? 1 : 2); }
                 if (!back.Lit && gone / Mathf.Abs(rate) > 0.6f) back.Lit = true;      // the shutter drops once the light is up
                 shot -= Time.deltaTime;
                 if (shot <= 0f) { shot = Halved ? 1.7f : 2.2f; StartCoroutine(AimedBurst(() => CentrePos + new Vector3(0f, -R * 0.6f, -2f), Halved ? 3 : 2, 0.16f, 13f)); }
                 yield return null;
             }
+        }
+
+        /// <summary>The next leg lifts, reaches the way the light is going, and comes down.</summary>
+        void Step(int onward)
+        {
+            foot = (foot + onward) % 3;
+            stepAt[foot] = 0f;
+            stepFrom[foot] = feet[foot];
+            stepTo[foot] = (FootAt(foot) + new Vector3(0.13f * Mathf.Cos(facing), 0.05f * Mathf.Sin(facing), Random.Range(-0.06f, 0.06f))) * R;
         }
 
         /// <summary>It draws itself up out of the lane and walks over it: three legs come down through the ring. Stand between two.</summary>
@@ -1158,24 +1228,59 @@ namespace StarGyre
         protected override void Pose(float dt)
         {
             Around.Fade(backlight, CurrentZ - Z);
+            clock += dt;
             // It arrives as the beacon it was, folded and low, and stands up.
             if (State == St.Intro) { if (CurrentZ < 40f) risen = Mathf.MoveTowards(risen, 1f, dt * 0.55f); }
             else if (State == St.Fight) risen = Mathf.MoveTowards(risen, 1f, dt * 0.9f);
             float up = Tunnel.EaseInOut(risen);
-            walk += dt * (1.1f + 3.4f * stride);
             CoreOpen = State != St.Dying && back.Open(Core);
             glow = Mathf.MoveTowards(glow, wantGlow, dt * 2.6f);
             Shine();
-            for (int i = 0; i < 3; i++) Stand(i, hips[i], knees[i], State == St.Dying ? risen : up, up * Mathf.Max(0f, Mathf.Sin(walk * 1.6f + i * 2.1f)) * (3f + 15f * stride));
-            flare = Mathf.MoveTowards(flare, wantGlow, dt * 1.6f);
-            for (int i = 0; i < collar.Length; i++) collar[i].localRotation = Quaternion.Euler(0f, i * 36f + 18f + 6f * Mathf.Sin(walk * 0.4f), 0f) * Quaternion.Euler(8f - 40f * flare + 3f * Mathf.Sin(walk * 1.3f + i * 1.3f), 0f, 0f);
+            if (State != St.Dying) Walk(dt, up);
+            for (int i = 0; i < 3; i++) Stand(i, hips[i], knees[i], ankles[i], R, Quaternion.Inverse(Hull.localRotation) * (feet[i] - Hull.localPosition), up);
+            // The collar stands open while the light is up, plate after plate, and claps shut with it.
+            for (int i = 0; i < collar.Length; i++)
+            {
+                ruff[i].Tick(wantGlow > 0.9f ? -34f : wantGlow > 0f ? -12f : 9f, 1.3f + 0.12f * (i * 3 % 10), 0.6f, dt);
+                collar[i].localRotation = Quaternion.Euler(0f, i * 36f + 18f, 0f) * Quaternion.Euler(ruff[i].At, 0f, 0f);
+            }
+            for (int i = 0; i < 2; i++) doors[i].Aim = wantGlow > 0.9f ? -8f : wantGlow > 0f ? 38f : 88f;
             if (State == St.Dying) return;
-            Hull.localPosition = new Vector3(0.25f * Mathf.Sin(walk * 0.8f), -R * 0.75f * (1f - up) + 0.2f * Mathf.Sin(walk * 1.6f), 0f);
-            tower.localRotation = Quaternion.Euler(4f * Mathf.Sin(walk * 0.6f), 9f * Mathf.Sin(walk * 0.33f), 2.5f * Mathf.Sin(walk * 0.8f));
+            tower.localRotation = Quaternion.Euler(sway.At);
             head.localRotation = Quaternion.Euler(0f, 0f, facing * Mathf.Rad2Deg);
-            for (int i = 0; i < 3; i++) slats[i].localPosition = new Vector3(-0.45f - 0.05f * glow, (i - 1) * (0.16f + 0.1f * (CoreOpen ? 1f : 0f)), -0.2f + (CoreOpen ? (i == 1 ? 0.2f : 0.05f) : 0f)) * R;
+            slat.Tick(CoreOpen ? 1f : 0f, 3f, 0.6f, dt);
+            for (int i = 0; i < 3; i++) slats[i].localPosition = new Vector3(-0.45f - 0.05f * glow, (i - 1) * (0.16f + 0.1f * slat.At), -0.2f + slat.At * (i == 1 ? 0.2f : 0.05f)) * R;
             Core.T.localRotation = head.localRotation;
             Core.T.localPosition = Hull.localPosition + head.localRotation * new Vector3(-R * 0.41f, 0f, 0f) + Vector3.back * R * 0.22f;
+        }
+
+        /// <summary>The feet stay where they are put; the body rides between them, dropping its weight on the ones that are down.</summary>
+        void Walk(float dt, float up)
+        {
+            bool striding = stride > 0f;
+            if (striding && (nextStep -= dt) <= 0f) { nextStep = 0.62f; Step(1); }
+            float lasts = striding ? 0.55f : 0.42f;
+            Vector3 lean = Vector3.zero;
+            for (int i = 0; i < 3; i++)
+            {
+                if (stepAt[i] >= lasts) continue;
+                stepAt[i] += dt;
+                float u = Mathf.Clamp01(stepAt[i] / lasts);
+                // Quick off the ground, over, and planted.
+                feet[i] = Vector3.Lerp(stepFrom[i], stepTo[i], Tunnel.EaseInOut(u)) + Vector3.up * (Mathf.Sin(Mathf.PI * Mathf.Sqrt(u)) * R * (striding ? 0.55f : 0.2f));
+                lean = new Vector3(-FootAt(i).x * 0.09f, 0.03f, 0f) * R;
+                if (u >= 1f)
+                {
+                    stance.Kick(Vector3.down * (striding ? 4f : 2f));
+                    sway.Kick(new Vector3(striding ? 26f : 12f, 0f, 0f));
+                    AudioHub.I.Play(Sfx.Hit, striding ? 0.5f : 0.25f, 0.5f);
+                }
+            }
+            // Low and braced behind the light; tall when it walks.
+            float tall = striding ? 0.3f : wantGlow > 0.9f ? -0.1f : 0f;
+            stance.Tick(lean + Vector3.up * R * (tall - 0.75f * (1f - up)), 1.1f, 0.7f, dt);
+            sway.Tick(new Vector3(wantGlow > 0f ? -5f * Mathf.Sin(facing) : 0f, 0f, wantGlow > 0f ? 5f * Mathf.Cos(facing) : 0f), 0.9f, 0.75f, dt);
+            Hull.localPosition = stance.At;
         }
 
         void Shine()
@@ -1189,7 +1294,7 @@ namespace StarGyre
             beam.position = new Vector3(CentrePos.x, CentrePos.y, 0f);
             beam.localScale = new Vector3(Tunnel.RingRadius, Tunnel.RingRadius, Mathf.Max(1f, CurrentZ));
             beam.rotation = Quaternion.Euler(0f, 0f, facing * Mathf.Rad2Deg);
-            float k = glow * (glow < 0.6f ? 0.6f + 0.4f * Mathf.Sin(walk * 22f) : 1f);
+            float k = glow * (glow < 0.6f ? 0.6f + 0.4f * Mathf.Sin(clock * 22f) : 1f);
             foreach (MeshRenderer s in shafts) Look.Fade(s, c * k, Color.black, 0.999f);
         }
 
@@ -1236,11 +1341,11 @@ namespace StarGyre
             for (float t = 0f; t < 2.1f; t += Time.deltaTime)
             {
                 float k = t / 2.1f;
-                risen = 1f - 0.75f * Tunnel.EaseInOut(k * 1.3f);
                 fell += Time.deltaTime * (1f + 17f * k * k);
-                Hull.localRotation = stood * Quaternion.Euler(-18f * k, 0f, -64f * k * k * k);
+                Hull.localRotation = stood * Quaternion.Euler(-18f * k, 0f, -44f * k * k * k);
                 Hull.localPosition = from + new Vector3(2.5f * k, -fell, 4f * k);
-                stride = Mathf.Sin(t * 9f) * 0.5f + 0.5f;
+                // The feet hold and the knees go; then one after another the feet are dragged down after it.
+                for (int i = 0; i < 3; i++) { float late = t - 1.1f - 0.25f * i; if (late > 0f) feet[i] += new Vector3(-feet[i].x * 0.5f, -26f * late, 0f) * Time.deltaTime; }
                 bang -= Time.deltaTime;
                 if (bang <= 0f)
                 {
