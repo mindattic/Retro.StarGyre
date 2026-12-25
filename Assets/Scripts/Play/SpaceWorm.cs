@@ -5,8 +5,8 @@ namespace StarGyre
     /// <summary>
     /// The endless worm's look (RSG-T65, RSG-T66): one armoured body segment - an iridescent chitin barrel, two
     /// carapace plates that can hinge open, a glowing seam - with, hidden inside, a cluster of tentacles and a
-    /// flashing weak spot. SpaceWorm and WormHead both build their bodies from it, so the head's trailing body
-    /// is the same animal the sector's dives showed.
+    /// flashing weak spot. SpaceWorm builds its body from it; the
+    /// boss at the end of the sector (WormHead) has plates of its own.
     /// </summary>
     public static class WormKit
     {
