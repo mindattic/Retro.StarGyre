@@ -14,7 +14,7 @@ namespace StarGyre
         {
             switch (number)
             {
-                // 46  CALDERA, boss THE CALDERA (hand-made already, in Levels; a case here would replace it)
+                // 46  CALDERA, boss PYROCLAST (hand-made already, in Levels; a case here would replace it)
                 // 47  THE OBSIDIAN STAIR, boss THE BELLOWS
                 // 48  VERDANCE, boss THORNMOTHER (hand-made already, in Levels; a case here would replace it)
                 // 49  CANOPY ROAD, boss THE STRANGLER
@@ -27,6 +27,7 @@ namespace StarGyre
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void RegisterBosses()
         {
+            BossCatalog.Add<Pyroclast>(46, "a vent on its shell swells white and lobs arcing bombs that leave burning pools on the ring");
         }
     }
 }
