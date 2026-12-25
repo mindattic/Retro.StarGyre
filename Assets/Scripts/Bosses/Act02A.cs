@@ -1626,7 +1626,7 @@ namespace StarGyre
     /// </summary>
     public sealed class CellCage : Standing
     {
-        const float Room = 0.43f, Bar = 0.055f, Back = 0.6f;
+        const float Room = 0.54f, Bar = 0.055f, Back = 0.6f, Wing = 0.11f;     // Wing: what a wing reaches past the hull, so it never crosses a bar unpunished (RSG-T215)
         List<Vector2> walk;
         float openedAt = -1f;
         bool inStep;
@@ -1702,7 +1702,7 @@ namespace StarGyre
         {
             if (openedAt >= 0f) return false;
             float r = p.magnitude, off = Mathf.Abs(Tunnel.Delta(AngleAt(at), Mathf.Atan2(p.y, p.x))), wide = Mathf.Atan(hull / Mathf.Max(0.1f, r));
-            if (r > Back - 0.04f - hull && r < 1.36f + hull && Mathf.Abs(off - Room - Bar) < Bar * 0.6f + wide) return true;
+            if (r > Back - 0.04f - hull && r < 1.36f + hull && Mathf.Abs(off - Room - Bar) < Bar * 0.6f + wide + Wing) return true;
             return Mathf.Abs(r - Back) < 0.03f + hull && off < Room + Bar;
         }
 
