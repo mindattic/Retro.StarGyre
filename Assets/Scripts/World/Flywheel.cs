@@ -9,9 +9,10 @@ namespace StarGyre
     /// cut with round holes that show the next wheels turning behind them; ahead is the Hub, a calm bright bearing with every
     /// spoke meeting at it. Stage 73 is the governor's hall: a barrel of iron hoops with one long screw-cut spindle running below the
     /// lane, rods and rockers keeping time along its walls, and at the end the Masses, two iron globes on hinged arms that
-    /// circle a standing spindle and ride higher the faster you fly. Nothing that turns here passes through the way.
+    /// circle a standing spindle and ride higher the faster you fly. Nothing that turns here passes through the way. Stage 77 goes on from the wheel into the Engine House
+    /// and the Tailrace (RSG-T253).
     /// </summary>
-    public sealed class Flywheel : Winding
+    public sealed partial class Flywheel : Winding
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Register() => Biomes.Add<Flywheel>(Scenery.Flywheel, new Biome
@@ -29,7 +30,7 @@ namespace StarGyre
         const float OverRuns = 30f, UnderLags = -16f;       // how much faster and slower than the way the rim goes by
         const float Shaft = -19.6f, Stroke = 2.2f, Beat = 1.7f, Pitch = 9f, ThreadRuns = 5.5f;
 
-        sealed class Soft { public Item It; public MeshRenderer R; public float Strength; public bool Fire; }
+        sealed class Soft { public Item It; public MeshRenderer R; public float Strength; public bool Fire, Own; }
         sealed class Turning { public Transform T; public Vector3 Axis; public float Rate; public Quaternion Rest; }
         sealed class Rocker { public Transform Arm, Coupling; public float Side, Phase, Reach; public Vector3 Home; }
         sealed class Set
@@ -39,6 +40,7 @@ namespace StarGyre
             public readonly List<Soft> Lights = new List<Soft>();
             public readonly List<Turning> Turns = new List<Turning>();
             public readonly List<Rocker> Rockers = new List<Rocker>();
+            public District[] Run;
             public Transform End, Wheel, Balls, Orbit, Collar;
             public readonly Transform[] Arms = new Transform[2], Links = new Transform[2], Globes = new Transform[2];
             public MeshRenderer Shine, Wash;
@@ -54,6 +56,14 @@ namespace StarGyre
 
         protected override void Raise()
         {
+            Palette();
+            for (int i = 0; i < Heats; i++) { int tone = i; heat[i] = Shine(t => Heat(t, tone)); }
+            ray = Look.Halo(Color.white, 1f);
+        }
+
+        /// <summary>The metals everything is made of. Made anew for each district, in its colours.</summary>
+        void Palette()
+        {
             iron = Solid(t => t.Rock * 0.4f, 0.07f, Surface.Plate, 9f);
             dark = Solid(t => Color.Lerp(t.Rock, t.Background, 0.6f) * 0.45f, 0.06f, Surface.Plate, 5f);
             worn = Solid(t => Color.Lerp(t.Rock, new Color(0.7f, 0.68f, 0.64f), 0.5f) * 0.55f, 0.14f, Surface.Plate, 14f);
@@ -61,8 +71,6 @@ namespace StarGyre
             rust = Solid(t => Color.Lerp(t.Rock, new Color(0.42f, 0.18f, 0.08f), 0.55f) * 0.5f, 0.08f, Surface.Plate, 6f);
             hazard = Solid(t => Color.Lerp(t.Accent, Color.white, 0.1f) * 0.4f, 0.1f, Surface.Hazard, 2.4f);
             lamp = Shine(t => Gold(t) * 1.6f);
-            for (int i = 0; i < Heats; i++) { int tone = i; heat[i] = Shine(t => Heat(t, tone)); }
-            ray = Look.Halo(Color.white, 1f);
         }
 
         /// <summary>A furnace's own light, from soot at the lip to the white of its bed.</summary>
@@ -81,10 +89,11 @@ namespace StarGyre
             {
                 sets[hall] = now = new Set { Hall = hall };
                 int first = transform.childCount;
-                if (hall) Governor(); else Wheel();
+                if (hall) Governor(); else now.Run = Course();
                 for (int i = first; i < transform.childCount; i++) now.All.Add(transform.GetChild(i).gameObject);
             }
             foreach (Set s in sets.Values) foreach (GameObject g in s.All) g.SetActive(s == now);
+            Take(now.Run, t);
             base.Dress(t);
             gold = Gold(t);
             blaze = Heat(t, 3);
@@ -134,6 +143,7 @@ namespace StarGyre
 
         void Wheel()
         {
+            Palette();
             for (int s = -1; s <= 1; s += 2)
             {
                 // Overhead and beneath: the same rim, going two ways.
@@ -177,7 +187,6 @@ namespace StarGyre
                 MeshRenderer r = Halo(t, new Vector3(side * 17f, 5f, 0f), new Vector2(5f, 58f), side * 24f);
                 Light(Stream(t, new Vector3(0f, 0f, Back + (i + 0.5f) * Span / 16f), default, 1.65f), r, 0.15f);
             }
-            Hub();
         }
 
         /// <summary>What is bolted to the rim: joint straps, rivets, balance weights, sockets for the spokes, lamps.</summary>
@@ -299,9 +308,9 @@ namespace StarGyre
         }
 
         /// <summary>The Hub: the one still thing. Rings within rings, balls in their race, and all the spokes going round it.</summary>
-        void Hub()
+        Transform Hub()
         {
-            Transform end = now.End = Fitted("The Hub", 0.5f), face = Joint(end, new Vector3(0f, 3f, 0f));
+            Transform end = Fitted("The Hub", 0.5f), face = Joint(end, new Vector3(0f, 3f, 0f));
             face.localRotation = Quaternion.Euler(0f, 14f, 0f);
             Material[] steel = Tones(t => Color.Lerp(t.Background, t.Fog, 0.4f), t => Color.Lerp(t.Rock, Gold(t), 0.65f) * 1.05f), bright = Tones(t => Color.Lerp(t.Rock, t.Background, 0.4f), t => Color.Lerp(Gold(t), Color.white, 0.45f) * 1.25f);
             Material glow = Distant(t => Color.Lerp(Gold(t), Color.white, 0.55f) * 1.35f), night = Distant(t => t.Background * 0.7f);
@@ -359,6 +368,7 @@ namespace StarGyre
             MeshKit.Child(face, "Race Shadow", shade.Build("hub shade"), night, Vector3.zero, Vector3.zero);
             now.Shine = Halo(end, new Vector3(0f, 3f, -13f), new Vector2(66f, 66f));
             now.Wash = Halo(end, new Vector3(0f, 3f, -14f), new Vector2(190f, 150f));
+            return end;
         }
 
         // ================================================================ 73: the governor's hall
@@ -688,19 +698,22 @@ namespace StarGyre
         protected override void Live(float dt, float speed)
         {
             float flicker = 1f + 0.09f * Mathf.Sin(Clock * 6.1f) * Mathf.Sin(Clock * 2.3f) + 0.05f * Mathf.Sin(Clock * 13.7f);
-            foreach (Soft s in now.Lights) Look.Fade(s.R, s.Fire ? blaze * (s.Strength * flicker * Seen(s.It.Pos.z)) : gold * (s.Strength * Seen(s.It.Pos.z)), Color.black, 0.999f);
+            foreach (Soft s in now.Lights) Look.Fade(s.R, s.Fire ? blaze * (s.Strength * flicker * Seen(s.It.Pos.z)) : (s.It.Home == null ? gold : s.Own ? s.It.Home.Seen.Accent : Gold(s.It.Home.Seen)) * (s.Strength * Seen(s.It.Pos.z)), Color.black, 0.999f);
             // The beds of the furnaces breathe, each heat in its own time.
             if (now.Hall) for (int i = 2; i < Heats; i++) { Color c = heatNow[i] * (1f + 0.12f * Mathf.Sin(Clock * (1.1f + 0.4f * i) + i * 2f)); c.a = 1f; heat[i].SetColor(BaseColor, c); }
             foreach (Turning t in now.Turns) t.T.localRotation = Quaternion.AngleAxis(Mathf.Repeat(t.Rate * Clock, 360f), t.Axis) * t.Rest;
-            Horizon(now.End, FarOff);
             if (!now.Hall)
             {
+                Engines();
+                Beyond();
+                float sight = Sight(now.Run[0]);
                 now.Wheel.localRotation = Quaternion.Euler(0f, 0f, -Mathf.Repeat(Clock * 9f, 360f));
                 now.Balls.localRotation = Quaternion.Euler(0f, 0f, -Mathf.Repeat(Clock * 4.2f, 360f));
-                Look.Fade(now.Shine, gold * 0.55f, Color.black, 0.999f);
-                Look.Fade(now.Wash, gold * 0.16f, Color.black, 0.999f);
+                Look.Fade(now.Shine, gold * (0.55f * sight), Color.black, 0.999f);
+                Look.Fade(now.Wash, gold * (0.16f * sight), Color.black, 0.999f);
                 return;
             }
+            Horizon(now.End, FarOff);
             foreach (Rocker r in now.Rockers)
             {
                 float along = Stroke * Mathf.Sin(Clock * Beat + r.Phase);

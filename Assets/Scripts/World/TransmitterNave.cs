@@ -9,9 +9,10 @@ namespace StarGyre
     /// horn, all of them aimed down at the way; over the end wall is the Great Horn, bell within bell round a black throat.
     /// Stage 60 is the chamber at the bottom of the halls: galleries tier over tier with thousands of lamps in them, and beyond
     /// the floor a round mouth on to the lane, the captive star small in it. Every few seconds the horns speak, and a pulse
-    /// goes down the hall: the lamps dip, the chains shiver and the haze jumps as it passes.
+    /// goes down the hall: the lamps dip, the chains shiver and the haze jumps as it passes. Stage 60 goes on through the
+    /// Pipe Loft to the Array on the roof (RSG-T253).
     /// </summary>
-    public sealed class TransmitterNave : Winding
+    public sealed partial class TransmitterNave : Winding
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Register() => Biomes.Add<TransmitterNave>(Scenery.TransmitterNave, new Biome
@@ -39,31 +40,39 @@ namespace StarGyre
             public readonly List<GameObject> All = new List<GameObject>();
             public readonly List<Hung> Hangs = new List<Hung>();
             public readonly List<Puff> Puffs = new List<Puff>();
+            public District[] Run;
             public Transform End;
             public MeshRenderer Voice, Wash;
         }
         readonly Dictionary<bool, Set> sets = new Dictionary<bool, Set>();
         Set now;
-        Material iron, black, brass, robe, cloth, flame, gleam, cloud, ray, ivory, dressed, block, flag, worn, bell;
+        Material iron, black, brass, robe, cloth, flame, gleam, cloud, ray, dressed, block, flag, worn, bell, sawn, slabs, timber;
         Color candle, haze;
 
         protected override void Raise()
         {
+            cloud = Look.Cloud(Color.white, false);
+            ray = Look.Halo(Color.white, 1f);
+        }
+
+        /// <summary>What everything is made of. Made anew for each district, in its colours.</summary>
+        void Palette()
+        {
             iron = Solid(t => Color.Lerp(t.Rock, t.Background, 0.55f) * 0.42f, 0.1f, Surface.Plate, 5f);
             black = Solid(t => Color.Lerp(t.Rock, t.Background, 0.8f) * 0.5f, 0.1f, Surface.Plate, 3f);
             brass = Solid(t => Color.Lerp(t.Rock, new Color(0.95f, 0.66f, 0.3f), 0.65f) * 0.5f, 0.2f, Surface.Plate, 3f);
-            ivory = Solid(t => t.Rock * 0.4f, 0.16f, Surface.Stone, 8f);
-            // The nave is built of dressed stone in big sawn blocks; the chamber keeps its own rougher ivory.
+            // Both halls are dressed stone in big sawn blocks; the chamber's is paler, and its galleries are fronted in old timber.
+            sawn = Finish.On(Solid(t => t.Rock * 0.42f, 0.16f, Surface.Stone, 17f), Finish.Kind.Ashlar, 0.35f, 0.6f);
+            slabs = Finish.On(Solid(t => Color.Lerp(t.Rock, t.Background, 0.4f) * 0.4f, 0.12f, Surface.Stone, 17f), Finish.Kind.Ashlar, 0.6f, 0.5f);
+            timber = Finish.On(Solid(t => Color.Lerp(t.Rock, new Color(0.36f, 0.17f, 0.08f), 0.8f) * 0.5f, 0.14f, Surface.Plate, 9f), Finish.Kind.Wood, 0.35f);
             dressed = Finish.On(Solid(t => Color.Lerp(t.Rock, t.Background, 0.18f) * 0.44f, 0.12f, Surface.Stone, 15f), Finish.Kind.Ashlar, 0.3f);
             block = Finish.On(Solid(t => Color.Lerp(t.Rock, t.Background, 0.38f) * 0.42f, 0.1f, Surface.Stone, 15f), Finish.Kind.Ashlar, 0.3f);
             flag = Finish.On(Solid(t => Color.Lerp(t.Rock, t.Background, 0.22f) * 0.4f, 0.1f, Surface.Stone, 18f), Finish.Kind.Ashlar, 0.6f, 0.6f);
             worn = Finish.On(Solid(t => t.Rock * 0.5f, 0.14f, Surface.Stone, 18f), Finish.Kind.Ashlar, 0.75f, 0.35f);
             robe = Solid(t => Color.Lerp(t.Rock, t.Background, 0.7f) * 0.7f, 0.12f);
-            cloth = Solid(t => Color.Lerp(t.Rock, new Color(0.4f, 0.06f, 0.1f), 0.75f) * 0.7f, 0.25f, Surface.Hide, 6f);
+            cloth = Finish.On(Solid(t => Color.Lerp(t.Rock, new Color(0.34f, 0.05f, 0.08f), 0.8f) * 0.6f, 0.2f, Surface.Plate, 7f), Finish.Kind.Steel, 0.4f);
             flame = Shine(t => Flame(t) * 1.6f);
             gleam = Shine(t => Flame(t) * 0.7f);
-            cloud = Look.Cloud(Color.white, false);
-            ray = Look.Halo(Color.white, 1f);
         }
 
         static Color Flame(Theme t) => Color.Lerp(t.Accent, new Color(1f, 0.7f, 0.34f), 0.5f);
@@ -75,12 +84,13 @@ namespace StarGyre
             {
                 sets[round] = now = new Set { Round = round };
                 int first = transform.childCount;
-                if (round) Chamber(); else Nave();
+                if (round) now.Run = Course(); else { Palette(); Nave(); }
                 for (int i = 0; i < 26; i++)
                     now.Puffs.Add(new Puff { R = Part(transform, "Sounding Haze", Look.CloudCard(i), cloud, Vector3.zero, new Vector3(0f, 0f, 360f * Hash(i, 1)), Vector3.one).GetComponent<MeshRenderer>(), Angle = (i + 0.6f * Hash(i, 2)) * Tunnel.TwoPi / 26f });
                 for (int i = first; i < transform.childCount; i++) now.All.Add(transform.GetChild(i).gameObject);
             }
             foreach (Set s in sets.Values) foreach (GameObject g in s.All) g.SetActive(s == now);
+            Take(now.Run, t);
             base.Dress(t);
             candle = Flame(t);
             if (bell != null)
@@ -453,6 +463,7 @@ namespace StarGyre
 
         void Chamber()
         {
+            Palette();
             float step = Period / Rows;
             for (int s = -1; s <= 1; s += 2)
             {
@@ -469,11 +480,11 @@ namespace StarGyre
                     }
                     p.Add(new Vector2(Bow(r * step, Tiers), TierY(Tiers) - 1.4f)); p.Add(new Vector2(Bow(r * step, Tiers) - 2f, TierY(Tiers) + 1.5f)); p.Add(new Vector2(12f, TierY(Tiers) + 11f)); p.Add(new Vector2(0f, TierY(Tiers) + 14f));
                     return p.ConvertAll(v => new Vector2(v.x * side, v.y)).ToArray();
-                }, new[] { ivory, iron, Stone[0], brass }, (r, e) =>
+                }, new[] { sawn, iron, slabs, brass, timber }, (r, e) =>
                 {
                     if (e == 0 || e > Tiers * 7) return e == 0 ? 0 : r % 4 == 0 ? 3 : 2;
                     int part = (e - 1) % 7;
-                    return part < 3 ? 3 : part == 3 ? r % 4 == 0 ? 1 : 0 : part == 5 ? 2 : 1;
+                    return part < 3 ? part == 1 ? 3 : 1 : part == 3 ? r % 4 == 0 ? 1 : 4 : part == 5 ? 0 : 2;
                 }, side);
 
                 Transform d = Node("Gallery Lamps", Vector3.zero);
@@ -503,7 +514,7 @@ namespace StarGyre
                 var p = new Vector2[13];
                 for (int i = 0; i < 13; i++) p[i] = new Vector2((i / 6f - 1f) * 26f, Floor - 0.35f * Mathf.Cos((i / 6f - 1f) * 2.6f));
                 return p;
-            }, new[] { ivory, Stone[0], brass }, (r, e) => { int q = (int)(Mathf.Abs(e - 5.5f) + Mathf.Abs(r % 10 - 4.5f) * 0.9f); return q == 5 ? 2 : q % 2; }, 1f);
+            }, new[] { sawn, slabs, brass }, (r, e) => { int q = (int)(Mathf.Abs(e - 5.5f) + Mathf.Abs(r % 10 - 4.5f) * 0.9f); return q == 5 ? 2 : q % 2; }, 1f);
 
             for (int i = 0; i < 10; i++) Mullions(i);
             for (int i = 0; i < 8; i++)
@@ -515,7 +526,6 @@ namespace StarGyre
             }
             for (int i = 0; i < 10; i++) Banner(i);
             for (int i = 0; i < 9; i++) Horns(i);
-            Mouth();
         }
 
         /// <summary>Slim iron piers running up through all the galleries, with a branch of lamps at each.</summary>
@@ -595,9 +605,9 @@ namespace StarGyre
         }
 
         /// <summary>The far curve of the chamber with its lamps, and in the middle of it the way out: a round mouth, the lane, the captive star.</summary>
-        void Mouth()
+        Transform Mouth()
         {
-            Transform end = now.End = Node("The Mouth", Vector3.zero);
+            Transform end = Node("The Mouth", Vector3.zero);
             end.localScale = Vector3.one * 0.78f;
             Material[] wall = Tones(t => Color.Lerp(t.Background, t.Fog, 0.35f), t => Color.Lerp(t.Fog, t.Rock, 0.8f)), rim = Tones(t => t.Background * 0.7f, t => Color.Lerp(t.Rock, t.Accent, 0.4f));
             Material fire = Distant(t => Flame(t) * 1.7f), night = Distant(t => t.Background * 0.12f), sun = Distant(t => new Color(2f, 0.95f, 0.35f)), star = Distant(t => Color.white * 0.9f), cage = Distant(t => t.Background * 0.5f);
@@ -663,6 +673,7 @@ namespace StarGyre
             for (int i = 0; i < FarTones; i++) { MeshKit.Child(end, "Far Galleries", w[i].Build("far galleries"), wall[i], Vector3.zero, Vector3.zero); MeshKit.Child(end, "Collar", g[i].Build("mouth collar"), rim[i], Vector3.zero, Vector3.zero); }
             now.Voice = Halo(end, c0 + Vector3.back * 2f, Vector2.one * 15f);
             now.Wash = Halo(end, new Vector3(0f, -10f, -18f), new Vector2(170f, 70f));
+            return end;
         }
 
         // ---------------------------------------------------------------- motion
@@ -680,8 +691,11 @@ namespace StarGyre
                 if (h.T != null) h.T.localRotation = Quaternion.Euler(h.Swing * (step + (age > 0f ? 2.6f * hit * Mathf.Sin(age * 12f) : 0f)), 0f, 0f);
                 float bright = 1f - 0.62f * hit;
                 if (h.Flame != null) Look.Fade(h.Flame, h.Flame.sharedMaterial.GetColor(BaseColor) * bright, Color.black, 0.999f);
-                if (h.Halo != null) Look.Fade(h.Halo, candle * (h.Glow * bright * Seen(z)), Color.black, 0.999f);
+                if (h.Halo != null) Look.Fade(h.Halo, (h.It.Home == null ? candle : Flame(h.It.Home.Seen)) * (h.Glow * bright * Seen(z)), Color.black, 0.999f);
             }
+            // Out on the roof there is no air to carry it.
+            float inside = now.Run == null ? 1f : 1f - Share(now.Run[2]);
+            Theme round = now.Run == null ? null : Marked.Seen;
             for (int i = 0; i < now.Puffs.Count; i++)
             {
                 Puff p = now.Puffs[i];
@@ -689,14 +703,16 @@ namespace StarGyre
                 Transform q = p.R.transform;
                 q.localPosition = new Vector3(c * r, Mathf.Sin(p.Angle) * r, z) + Rail.Bend(z);
                 q.localScale = new Vector3(4.6f + 2f * Hash(i, 5), 2.6f + Hash(i, 6), 1f);
-                Color hue = Color.Lerp(haze, candle, 0.3f);
-                hue.a = 0.3f * Seen(z);
+                Color hue = round == null ? Color.Lerp(haze, candle, 0.3f) : Color.Lerp(Color.Lerp(round.Fog * 1.35f, round.Accent, 0.2f), Flame(round), 0.3f);
+                hue.a = 0.3f * Seen(z) * inside;
                 Look.Fade(p.R, hue, Color.black, 0.999f);
             }
-            Horizon(now.End, FarOff);
+            float sight = 1f;
+            if (now.Run == null) Horizon(now.End, FarOff);
+            else { sight = Sight(now.Run[0]); Beyond(t); }
             float speak = Mathf.Exp(-t * 2.2f) + 0.6f * Ease(PulseEvery - 0.5f, PulseEvery, t);
-            Look.Fade(now.Voice, now.Round ? new Color(1f, 0.55f, 0.2f) * 0.7f : candle * (0.12f + 0.6f * speak), Color.black, 0.999f);
-            Look.Fade(now.Wash, candle * (now.Round ? 0.14f : 0.42f), Color.black, 0.999f);
+            Look.Fade(now.Voice, now.Round ? new Color(1f, 0.55f, 0.2f) * (0.7f * sight) : candle * (0.12f + 0.6f * speak), Color.black, 0.999f);
+            Look.Fade(now.Wash, candle * (now.Round ? 0.14f * sight : 0.42f), Color.black, 0.999f);
         }
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
     }

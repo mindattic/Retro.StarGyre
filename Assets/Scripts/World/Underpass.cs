@@ -9,9 +9,9 @@ namespace StarGyre
     /// side lanes, and slots in the roof that show more decks over it; at the end stands the gate of the Line, with its guns.
     /// Stage 83 takes the lid off and drops the floor away: the ends of decks at every height, armoured towers with slits for
     /// windows, bridges crossing at every angle with trains on the far ones, and ahead the Pit, cold light standing up out of
-    /// the bottom of the city. The rain there is the stage's own.
+    /// the bottom of the city. The rain there is the stage's own. Stage 65 goes on into the Cistern and the Interchange (RSG-T253).
     /// </summary>
-    public sealed class Underpass : Winding
+    public sealed partial class Underpass : Winding
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Register() => Biomes.Add<Underpass>(Scenery.Underpass, new Biome
@@ -37,6 +37,8 @@ namespace StarGyre
             public readonly List<Train> Trains = new List<Train>();
             public readonly List<Transform> Guns = new List<Transform>();
             public readonly List<MeshRenderer> Beams = new List<MeshRenderer>();
+            public readonly List<Drop> Drops = new List<Drop>();
+            public District[] Run;
             public Transform End, FarTrain;
         }
         readonly Dictionary<bool, Set> sets = new Dictionary<bool, Set>();
@@ -46,7 +48,12 @@ namespace StarGyre
 
         protected override void Raise()
         {
-            // The one palette serves both: the lamps are the accent under the lid, and what little warmth there is without it.
+            ray = Look.Halo(Color.white, 1f);
+        }
+
+        /// <summary>One palette serves every part: the lamps are the accent under the lid, and what little warmth there is without it. Made anew for each district, in its colours.</summary>
+        void Palette()
+        {
             tar = Finish.On(Solid(t => t.Rock * 0.3f, 0.08f, Surface.Stone, 9f), Finish.Kind.Asphalt, 0.5f);
             patch = Finish.On(Solid(t => t.Rock * 0.21f, 0.06f, Surface.Stone, 7f), Finish.Kind.Asphalt, 0.55f);
             stone = Finish.On(Solid(t => t.Rock * 0.46f, 0.08f, Surface.Stone, 14f), Finish.Kind.Concrete, 0.2f);
@@ -61,7 +68,6 @@ namespace StarGyre
             cold = Shine(t => Color.Lerp(t.Accent, Color.white, 0.35f) * 1.3f);
             warm = Shine(t => Color.Lerp(t.Accent, new Color(1f, 0.55f, 0.2f), 0.85f) * 1.2f);
             red = Shine(t => new Color(1.7f, 0.22f, 0.12f));
-            ray = Look.Halo(Color.white, 1f);
         }
 
         protected override void Dress(Theme t)
@@ -71,10 +77,11 @@ namespace StarGyre
             {
                 sets[open] = now = new Set { Open = open };
                 int first = transform.childCount;
-                if (open) Well(); else Shut();
+                if (open) { Palette(); Well(); } else now.Run = Course();
                 for (int i = first; i < transform.childCount; i++) now.All.Add(transform.GetChild(i).gameObject);
             }
             foreach (Set s in sets.Values) foreach (GameObject g in s.All) g.SetActive(s == now);
+            Take(now.Run, t);
             base.Dress(t);
             sodium = open ? Color.Lerp(t.Accent, new Color(1f, 0.6f, 0.28f), 0.8f) : t.Accent;
             chill = Color.Lerp(t.Accent, Color.white, 0.15f);
@@ -135,13 +142,13 @@ namespace StarGyre
 
         void Shut()
         {
+            Palette();
             Tube();
             const int lines = 10;
             for (int i = 0; i < lines; i++) PierLine(i, (i + 0.5f) * Span / lines);
             for (int i = 0; i < 20; i++) Sodium(i, i * Span / 20f);
             for (int i = 0; i < 8; i++) Haul(i);
             for (int i = 0; i < 7; i++) Overdeck(i);
-            Gate();
         }
 
         /// <summary>The road, the soffit, the deck above that, and the walls outside the side lanes.</summary>
@@ -441,9 +448,9 @@ namespace StarGyre
         }
 
         /// <summary>The gate of the Line: a battered wall across the end of the road, two bastions, blast doors drawn back, and guns.</summary>
-        void Gate()
+        Transform Gate()
         {
-            Transform end = now.End = Node("Line Gate", Vector3.zero);
+            Transform end = Node("Line Gate", Vector3.zero);
             end.localScale = Vector3.one * 0.62f;       // all of it has to stand between the road and the soffit
             var far = new Material[FarTones];
             for (int i = 0; i < FarTones; i++)
@@ -517,6 +524,7 @@ namespace StarGyre
             for (int i = 0; i < FarTones; i++) Put(end, "Gate", kit[i], far[i]);
             for (int k = 0; k < 2; k++) now.Beams.Add(Glow(end, new Vector3(k * 60f - 30f, 25f, -14f), Vector3.zero, new Vector2(9f, 74f)));
             now.Beams.Add(Glow(end, new Vector3(0f, -3f, -14f), Vector3.zero, new Vector2(60f, 44f)));
+            return end;
         }
 
         // ================================================================ 83: the lid off
@@ -592,9 +600,9 @@ namespace StarGyre
         }
 
         /// <summary>An armoured tower going down into the light and up into the dark: stepped, ribbed, with slits and never a window.</summary>
-        void Tower(int i)
+        void Tower(int i, float farther = 0f)
         {
-            float side = i % 2 * 2f - 1f, x = side * (34f + 5f * (i / 2 % 2) * 2.6f + 5f * Hash(i, 20)), broad = 6f + 3f * Hash(i, 21), deep = 6f + 2.5f * Hash(i, 22), top = 34f + 40f * Hash(i, 23), cut = 1.5f;
+            float side = i % 2 * 2f - 1f, x = side * (34f + farther + 5f * (i / 2 % 2) * 2.6f + 5f * Hash(i, 20)), broad = 6f + 3f * Hash(i, 21), deep = 6f + 2.5f * Hash(i, 22), top = 34f + 40f * Hash(i, 23), cut = 1.5f;
             Transform t = Node("Tower", Vector3.zero);
             var body = new MeshKit();
             var foot = new MeshKit();
@@ -744,7 +752,7 @@ namespace StarGyre
 
         protected override void Live(float dt, float speed)
         {
-            foreach (Soft s in now.Lights) Look.Fade(s.R, (s.Cool ? chill : sodium) * (s.Strength * Seen(s.It.Pos.z)), Color.black, 0.999f);
+            foreach (Soft s in now.Lights) Look.Fade(s.R, Hue(s.It.Home, s.Cool) * (s.Strength * Seen(s.It.Pos.z)), Color.black, 0.999f);
             foreach (Train t in now.Trains)
             {
                 // On from one end of its deck to the other, both ends far outside the view.
@@ -752,10 +760,10 @@ namespace StarGyre
                 t.T.localPosition = new Vector3(x, 0f, 0f);
                 t.T.gameObject.SetActive(Mathf.Abs(x) < 104f);
             }
-            Horizon(now.End, FarOff);
-            if (!now.Open) now.End.localPosition += Vector3.down * 4.1f;
+            Falling();
             if (now.Open)
             {
+                Horizon(now.End, FarOff);
                 float u = Mathf.Repeat(Clock / 16f, 1f), tilt = 7f * (Hash(3, 50) - 0.5f), x = Mathf.Lerp(-48f, 32f, u);
                 now.FarTrain.localPosition = new Vector3(x, 9.6f + tilt * x / 30f, -1.6f);
                 now.FarTrain.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(tilt, 30f) * Mathf.Rad2Deg);
@@ -763,6 +771,8 @@ namespace StarGyre
                 Look.Fade(now.Beams[1], chill * 0.5f, Color.black, 0.999f);
                 return;
             }
+            Beyond();
+            float sight = Sight(now.Run[0]);
             for (int i = 0; i < now.Guns.Count; i++)
             {
                 // Each holds an aim, then swings to the next.
@@ -777,9 +787,9 @@ namespace StarGyre
                 Transform b = now.Beams[i].transform;
                 b.localRotation = Quaternion.Euler(0f, 0f, side * (52f + 20f * Mathf.Sin(Clock * 0.42f + i)));
                 b.localPosition = new Vector3(side * 26f, 22f, -14f);
-                Look.Fade(now.Beams[i], sodium * 0.22f, Color.black, 0.999f);
+                Look.Fade(now.Beams[i], sodium * (0.22f * sight), Color.black, 0.999f);
             }
-            Look.Fade(now.Beams[2], sodium * 0.26f, Color.black, 0.999f);
+            Look.Fade(now.Beams[2], sodium * (0.26f * sight), Color.black, 0.999f);
         }
         static float Turn(int i, int beat) => 34f * (Hash(i, beat % 50 + 60) - 0.5f) + (i < 3 ? 12f : -12f);
         static float Dip(int i, int beat) => -4f * Hash(i, beat % 50 + 120);

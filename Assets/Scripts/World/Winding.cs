@@ -69,12 +69,12 @@ namespace StarGyre
         /// An unlit mesh with its shading painted in: each face takes a tone by how it is turned to the sun. For landmarks, which
         /// stand beyond the reach of the light, and for reflections, which must not be solid.
         /// </summary>
-        protected static void Relief(Transform on, Mesh from, Material[] tones, Vector3 sun, float dim = 0f)
+        public static void Relief(Transform on, Mesh from, Material[] tones, Vector3 sun, float dim = 0f)
         {
             foreach (var p in Shaded(from, tones, sun, dim)) MeshKit.Child(on, from.name, p.Value, p.Key, Vector3.zero, Vector3.zero);
         }
 
-        protected static List<KeyValuePair<Material, Mesh>> Shaded(Mesh from, Material[] tones, Vector3 sun, float dim = 0f)
+        public static List<KeyValuePair<Material, Mesh>> Shaded(Mesh from, Material[] tones, Vector3 sun, float dim = 0f)
         {
             Vector3[] v = from.vertices;
             int[] t = from.triangles;
@@ -91,6 +91,32 @@ namespace StarGyre
             var parts = new List<KeyValuePair<Material, Mesh>>();
             for (int k = 0; k < kits.Length; k++) if (kits[k] != null) parts.Add(new KeyValuePair<Material, Mesh>(tones[k], kits[k].Build(from.name)));
             return parts;
+        }
+
+        /// <summary>Round off a surface: every corner shared by several faces is lit as one, but a sharp edge stays sharp, and so do
+        /// the two sides of a sheet.</summary>
+        public static void Smooth(params Mesh[] meshes) => Smooth(0.3f, meshes);
+        /// <summary>crease: how nearly two faces must face the same way to be rounded together, as the cosine between them. -2 rounds off everything.</summary>
+        public static void Smooth(float crease, params Mesh[] meshes)
+        {
+            var meet = new Dictionary<Vector3Int, List<Vector3>>();
+            Vector3Int Key(Vector3 v) => Vector3Int.RoundToInt(v * 40f);
+            foreach (Mesh m in meshes)
+            {
+                Vector3[] v = m.vertices, n = m.normals;
+                for (int i = 0; i < v.Length; i++) { Vector3Int k = Key(v[i]); if (!meet.TryGetValue(k, out List<Vector3> all)) meet[k] = all = new List<Vector3>(); all.Add(n[i]); }
+            }
+            foreach (Mesh m in meshes)
+            {
+                Vector3[] v = m.vertices, n = m.normals;
+                for (int i = 0; i < v.Length; i++)
+                {
+                    Vector3 sum = Vector3.zero;
+                    foreach (Vector3 other in meet[Key(v[i])]) if (Vector3.Dot(other, n[i]) > crease) sum += other;
+                    if (sum != Vector3.zero) n[i] = sum.normalized;
+                }
+                m.normals = n;
+            }
         }
 
         // ---------------------------------------------------------------- long pieces

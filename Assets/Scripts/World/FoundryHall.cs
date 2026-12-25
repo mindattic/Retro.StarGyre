@@ -9,9 +9,10 @@ namespace StarGyre
     /// down both sides with white-hot slabs on them, and every second all the forges beside them strike together, so the whole
     /// hall flinches and glows. Ladles as big as houses travel their rails, stop, and tip bright metal into the moulds. Bay
     /// after bay of furnaces glow in the walls. At the end stands the Tap, a blast furnace as tall as the hall with its notch
-    /// open, and the river of metal it pours runs all the way down the floor under the lane.
+    /// open, and the river of metal it pours runs all the way down the floor under the lane. Past
+    /// a sluice in its end wall lie the Quench and the Heaps (FoundryHallDistricts.cs, RSG-T253).
     /// </summary>
-    public sealed class FoundryHall : Winding
+    public sealed partial class FoundryHall : Winding
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Register() => Biomes.Add<FoundryHall>(Scenery.Foundry, new Biome
@@ -59,6 +60,15 @@ namespace StarGyre
 
         protected override void Raise()
         {
+            cloud = Look.Cloud(Color.white, false);
+            shine = Look.Cloud(Color.white, true);
+            ray = Look.Halo(Color.white, 1f);
+            run = Course();
+        }
+
+        /// <summary>The hall itself: everything in it but the Tap.</summary>
+        void Forges()
+        {
             black = Solid(t => Color.Lerp(t.Background, t.Rock, 0.22f), 0.05f, Surface.Plate, 5f);
             plate = Solid(t => Color.Lerp(t.Rock, new Color(0.3f, 0.28f, 0.26f), 0.6f) * 0.32f, 0.05f, Surface.Plate, 8f);
             worn = Solid(t => Color.Lerp(t.Rock, new Color(0.45f, 0.38f, 0.3f), 0.4f) * 0.42f, 0.06f, Surface.Plate, 6f);
@@ -77,9 +87,6 @@ namespace StarGyre
             melt[0] = Solid(t => Color.Lerp(t.Rock, Color.black, 0.5f) * 0.5f, 0.3f, Surface.Molten, 6.5f);
             melt[1] = Solid(t => Color.Lerp(t.Rock, Heat(t), 0.55f) * 0.5f, 0.5f, Surface.Molten, 5f);
             melt[2] = Solid(t => Color.Lerp(Heat(t), t.Accent, 0.2f) * 0.55f, 0.65f, Surface.Molten, 4f);
-            cloud = Look.Cloud(Color.white, false);
-            shine = Look.Cloud(Color.white, true);
-            ray = Look.Halo(Color.white, 1f);
 
             Shell();
             River();
@@ -89,11 +96,11 @@ namespace StarGyre
             for (int i = 0; i < 10; i++) Billet(i);
             for (int i = 0; i < 4; i++) Pour(i);
             Air();
-            Tap();
         }
 
         protected override void Dress(Theme t)
         {
+            Take(run, t);
             base.Dress(t);
             fire = Color.Lerp(Heat(t), new Color(1f, 0.42f, 0.1f), 0.4f);
             Color veins = Color.Lerp(Heat(t), t.Accent, 0.25f) * 1.3f;
@@ -705,7 +712,7 @@ namespace StarGyre
             if (count != struck)
             {
                 struck = count;
-                if (AudioHub.I != null) AudioHub.I.Play(Sfx.Boom, 0.07f, 0.5f);
+                if (AudioHub.I != null) AudioHub.I.Play(Sfx.Boom, 0.07f * Share(run[0]), 0.5f);
             }
             // Down hard on the beat, a moment's rest on the metal, drawn up, held, and let go.
             float up = Ease(0.1f, 0.62f, b), drop = Mathf.InverseLerp(0.84f, 1f, b), high = up * (1f - drop * drop);
@@ -743,10 +750,10 @@ namespace StarGyre
                 falling[i].T.localPosition += new Vector3(0f, Mathf.Lerp(24f, -20f, t), 0f);
                 falling[i].T.localScale = new Vector3(0.07f, 0.5f, 0.07f) * (Ease(0f, 0.1f, t) * Ease(1f, 0.7f, t));
             }
-            Horizon(end, FarOff);
-            float flick = 1f + 0.08f * Mathf.Sin(Clock * 17f) * Mathf.Sin(Clock * 11f);
-            Lit(flare, 0.55f * flick + 0.14f * blow);
-            Lit(haze, 0.17f + 0.06f * blow);
+            Outside(dt);
+            float flick = Sight(run[0]) * (1f + 0.08f * Mathf.Sin(Clock * 17f) * Mathf.Sin(Clock * 11f));
+            Lit(flare, (0.55f + 0.14f * blow) * flick);
+            Lit(haze, (0.17f + 0.06f * blow) * Sight(run[0]));
             Lit(shimmer, 0.22f * flick);
         }
 

@@ -3,16 +3,16 @@ using UnityEngine;
 namespace StarGyre
 {
     /// <summary>
-    /// Finishes made in code for the skins (RSG-T225, T229, T230): cast concrete, road asphalt, dressed stone and ground steel.
+    /// Finishes made in code for the skins (RSG-T225, T229, T230): cast concrete, road asphalt, dressed stone, ground steel and wood panelling.
     /// Each is a pattern and its bumps, put on a skinned material in place of the image it came with. Polished is the one
     /// that shows what stands round it.
     /// </summary>
     public static class Finish
     {
-        public enum Kind { Concrete, Asphalt, Ashlar, Steel }
+        public enum Kind { Concrete, Asphalt, Ashlar, Steel, Wood }
 
         const int Size = 512;
-        static readonly Texture2D[][] made = new Texture2D[4][];
+        static readonly Texture2D[][] made = new Texture2D[5][];
 
         /// <summary>Give a skinned material of one's own another finish. A flat one, where there are no skins, stays as it is.</summary>
         public static Material On(Material m, Kind kind, float gloss, float relief = 1f)
@@ -96,6 +96,16 @@ namespace StarGyre
                 float edge = Ease(0.009f, 0.002f, joint), open = Ease(0.0026f, 0.001f, joint);
                 tone = 0.5f + 0.09f * (Hash(block, row, 31) - 0.5f) + 0.14f * (Clouds(u, v, 6, 32) - 0.5f) + 0.05f * (Noise(u, v, 90, 12, 33) - 0.5f) + 0.03f * grit + 0.05f * edge * (1f - open) - 0.2f * open;
                 height = -0.003f * edge - 0.002f * open + 0.0006f * Noise(u, v, 40, 40, 34);
+            }
+            else if (kind == Kind.Wood)
+            {
+                // Panelling: tall boards of old timber, two lengths of them, the grain drawn up each and a lap where they meet.
+                int board = (int)(u * 7f), length = (int)(v * 2f + 0.5f * (board % 2)) % 2;
+                float seed = Hash(board, length, 51), lap = Line(u, 7), end = Mathf.Abs(Mathf.Repeat(v * 2f + 0.5f * (board % 2) + 0.5f, 1f) - 0.5f) * 0.5f;
+                float grain = Noise(u, v, 210, 5, 52), figure = Mathf.Abs(Mathf.Sin((Noise(u, v, 28, 3, 53) * 5f + seed * 3f) * Mathf.PI));
+                float open = Mathf.Max(Ease(0.004f, 0.0015f, lap), Ease(0.003f, 0.001f, end));
+                tone = 0.5f + 0.16f * (seed - 0.5f) + 0.13f * (grain - 0.5f) + 0.07f * (figure - 0.5f) + 0.02f * grit - 0.26f * open;
+                height = 0.0007f * grain - 0.004f * open - 0.002f * Ease(0.012f, 0.002f, lap);
             }
             else
             {

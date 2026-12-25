@@ -10,8 +10,9 @@ namespace StarGyre
     /// stretch that is all airlock doors, where a door cycles as you pass. Whole hulls lie across the rims between the
     /// gantry cranes; the cranes carry slabs on magnets that swing with the weight. Torches throw sparks down the walls and
     /// chutes spill. At the end stands the Carcass, a capital ship on its stern, being cut down from the top.
+    /// The rest of the stage is in ScrapGorgeDistricts.cs.
     /// </summary>
-    public sealed class ScrapGorge : Winding
+    public sealed partial class ScrapGorge : Winding
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Register() => Biomes.Add<ScrapGorge>(Scenery.ScrapGorge, new Biome
@@ -58,6 +59,13 @@ namespace StarGyre
 
         protected override void Raise()
         {
+            cloud = Look.Cloud(Color.white, false);
+            ray = Look.Halo(Color.white, 1f);
+            run = Stretch();
+        }
+
+        void Sorted()
+        {
             for (int i = 0; i < rust.Length; i++) { float lit = 0.4f + 0.17f * i; rust[i] = Solid(t => Rust(t) * lit, 0.07f, Surface.Plate, 5f + 2f * i); }
             // What is left of four fleets' paint.
             paint[0] = Solid(t => Old(t, 0.55f, 0.16f, 0.1f) * 0.62f, 0.07f, Surface.Plate, 7f);
@@ -70,8 +78,6 @@ namespace StarGyre
             hazard = Solid(t => Color.Lerp(t.Accent, t.Rock, 0.45f) * 0.45f, 0.08f, Surface.Hazard, 2.4f);
             warm = Shine(t => t.Accent * 1.35f);
             spark = Shine(t => Color.Lerp(t.Accent, Color.white, 0.35f) * 2.2f);
-            cloud = Look.Cloud(Color.white, false);
-            ray = Look.Halo(Color.white, 1f);
 
             Ground();
             for (int s = -1; s <= 1; s += 2)
@@ -88,11 +94,11 @@ namespace StarGyre
             for (int i = 0; i < 5; i++) Cutter(i);
             for (int i = 0; i < 10; i++) Stack(i);
             Smog();
-            Carcass();
         }
 
         protected override void Dress(Theme t)
         {
+            Take(run, t);
             base.Dress(t);
             haze = Color.Lerp(t.Fog, t.Rock, 0.5f);
             light = Color.Lerp(t.Accent, new Color(1f, 0.6f, 0.25f), 0.35f);
@@ -832,6 +838,7 @@ namespace StarGyre
                 }
             foreach (Torch t in torches) Burn(t);
             Fell(dt);
+            Elsewhere(dt);
         }
 
         void Settle(Loose l, float dt)
@@ -894,15 +901,14 @@ namespace StarGyre
 
         void Fell(float dt)
         {
-            Horizon(end, FarOff);
             float at = Mathf.Max(Lowest, Uncut - Crawl * Clock), torch = 0.5f + 0.5f * Mathf.Sin(Clock * 0.8f), flick = 0.8f + 0.2f * Mathf.Sin(Clock * 39f) * Mathf.Sin(Clock * 23f);
             float wide = Beamed(at) / Beamed(20f);
             cut.localPosition = new Vector3(0f, at, 0f);
             cut.localScale = new Vector3(wide, 1f, wide);
             Vector3 tip = Skin(20f, Mathf.Lerp(Seam, Around0 - 1f, torch));
             flare.transform.localPosition = new Vector3(tip.x, 0f, tip.z - 2f);
-            Lit(flare, 1.5f * flick);
-            Lit(glare, 0.2f);
+            Lit(flare, 1.5f * flick * Sight(run[0]));
+            Lit(glare, 0.2f * Sight(run[0]));
             foreach (Row r in rows)
             {
                 // Cut through at its foot, a course leans out from the hull and goes.

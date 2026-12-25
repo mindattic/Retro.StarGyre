@@ -17,7 +17,7 @@ namespace StarGyre
                            Bridges, Antennas, RingPlane, Reef, Bones, Cathedral, Dunes, Tollway, Spindle, Amber,
                            WarTrench, SlotCanyon, Canopy, Underpass, SaltCliffs, StoneRiver, ScrapGorge, CableGorge, Basalt, ColdStore, TransmitterNave, CaptiveStar,
                            Flywheel, BearingRace, StormSea, Foundry,
-                           SignalPlain, Crevasse, Geode, Sump }
+                           SignalPlain, Crevasse, Geode, Sump, PatternHall, Ossuary, Throat, AssemblyHall, GlassFront, FlakCorridor, ShatteredMoon }
 
     /// <summary>
     /// The ride on a rail (RSG-T52): instead of concentric rings, space itself streams past - drifting dust, rocks
@@ -68,6 +68,7 @@ namespace StarGyre
         Scenic scenic;
         Surrounds surrounds;     // the land, roof and fog outside the course (RSG-T174)
         readonly System.Collections.Generic.Dictionary<Scenery, Scenic> scenics = new System.Collections.Generic.Dictionary<Scenery, Scenic>();
+        readonly System.Collections.Generic.Dictionary<int, Scenic> places = new System.Collections.Generic.Dictionary<int, Scenic>();     // by stage (RSG-T253)
 
         /// <summary>Whether the backdrop's star streaks belong in this view (not inside rock or under water).</summary>
         public bool StarsVisible => theme.Scenery == Scenery.None || theme.Scenery == Scenery.Battle || theme.Scenery == Scenery.Graveyard
@@ -270,7 +271,7 @@ namespace StarGyre
             switch (t.Scenery)
             {
                 case Scenery.Battle: livePropCount = 90; break;
-                case Scenery.Cavern: livePropCount = 215; break;
+                case Scenery.Cavern: livePropCount = Biomes.Owned(t.Stage) ? 0 : 215; break;
                 default: livePropCount = 0; break;
             }
             for (int i = 0; i < PropCount; i++)
@@ -287,15 +288,15 @@ namespace StarGyre
             if (t.Scenery == Scenery.Rig) { ocean.SetPhase(OceanPhase.Skim); ocean.SetPhase(OceanPhase.Skim); }
             gut.Show(t.Scenery == Scenery.Gut);
             rig.Show(t.Scenery == Scenery.Rig);
-            graveyard.Show(t.Scenery == Scenery.Graveyard);
+            graveyard.Show(t.Scenery == Scenery.Graveyard && !Biomes.Owned(t.Stage));
             nebula.Show(t.Scenery == Scenery.Nebula);
             ice.Show(t.Scenery == Scenery.Ice);
             lava.Show(t.Scenery == Scenery.Lava);
-            jungle.Show(t.Scenery == Scenery.Jungle);
+            jungle.Show(t.Scenery == Scenery.Jungle && !Biomes.Owned(t.Stage));
             facility.Show(t.Scenery == Scenery.Facility);
             labyrinth.Show(t.Scenery == Scenery.Labyrinth);
             if (scenic != null) scenic.Show(false);
-            scenic = ScenicFor(t.Scenery);
+            scenic = Active && Biomes.Owned(t.Stage) ? PlaceOf(t.Stage) : ScenicFor(t.Scenery);
             if (scenic != null) scenic.Show(true);
             Lift = 0f;
             // RSG-T75: quitting mid-ascent left the soot fog on for every later sector. The ascent's own loop sets the
@@ -310,6 +311,17 @@ namespace StarGyre
                 if (banking && Juice.I != null) Juice.I.Bank = 0f;
                 banking = false;
             }
+        }
+
+        /// <summary>The place one stage has to itself, built on first use (RSG-T253).</summary>
+        Scenic PlaceOf(int stage)
+        {
+            if (places.TryGetValue(stage, out Scenic s)) return s;
+            var go = new GameObject("Stage " + stage);
+            go.transform.SetParent(transform, false);
+            s = Biomes.MakeOwn(stage, go);
+            s.Init(this);
+            return places[stage] = s;
         }
 
         /// <summary>The frontier sectors' scenery, built on first use (RSG-T91); null for every other kind.</summary>
@@ -486,11 +498,11 @@ namespace StarGyre
             if (theme.Scenery == Scenery.Ocean || theme.Scenery == Scenery.Rig) ocean.Tick(dt, speed);
             if (theme.Scenery == Scenery.Gut) gut.Tick(dt, speed);
             if (theme.Scenery == Scenery.Rig) rig.Tick(dt, speed);
-            if (theme.Scenery == Scenery.Graveyard) graveyard.Tick(dt, speed);
+            if (theme.Scenery == Scenery.Graveyard && !Biomes.Owned(theme.Stage)) graveyard.Tick(dt, speed);
             if (theme.Scenery == Scenery.Nebula) nebula.Tick(dt, speed);
             if (theme.Scenery == Scenery.Ice) ice.Tick(dt, speed);
             if (theme.Scenery == Scenery.Lava) lava.Tick(dt, speed);
-            if (theme.Scenery == Scenery.Jungle) jungle.Tick(dt, speed);
+            if (theme.Scenery == Scenery.Jungle && !Biomes.Owned(theme.Stage)) jungle.Tick(dt, speed);
             if (theme.Scenery == Scenery.Facility) facility.Tick(dt, speed);
             if (theme.Scenery == Scenery.Labyrinth) labyrinth.Tick(dt, speed);
             if (scenic != null) scenic.Tick(dt, speed);

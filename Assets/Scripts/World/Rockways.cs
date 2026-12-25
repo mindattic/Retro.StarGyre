@@ -89,9 +89,9 @@ namespace StarGyre
     }
 
     /// <summary>A deep canyon: sheer walls close on both sides, a lit river far below, and bridges and arches overhead.</summary>
-    public sealed class Canyon : Rockway
+    public sealed partial class Canyon : Planted
     {
-        protected override void Raise()
+        void Gorge()
         {
             const int perSide = 22;
             for (int s = -1; s <= 1; s += 2)

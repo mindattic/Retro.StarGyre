@@ -182,23 +182,7 @@ namespace StarGyre
             return Mathf.Clamp(Mathf.RoundToInt(light), 0, Tones - 1);
         }
 
-        /// <summary>Round off a surface: every corner shared by several faces is lit as one.</summary>
-        static void Smooth(params Mesh[] meshes)
-        {
-            var sum = new Dictionary<Vector3Int, Vector3>();
-            Vector3Int Key(Vector3 v) => Vector3Int.RoundToInt(v * 40f);
-            foreach (Mesh m in meshes)
-            {
-                Vector3[] v = m.vertices, n = m.normals;
-                for (int i = 0; i < v.Length; i++) { Vector3Int k = Key(v[i]); sum.TryGetValue(k, out Vector3 was); sum[k] = was + n[i]; }
-            }
-            foreach (Mesh m in meshes)
-            {
-                Vector3[] v = m.vertices, n = m.normals;
-                for (int i = 0; i < v.Length; i++) n[i] = sum[Key(v[i])].normalized;
-                m.normals = n;
-            }
-        }
+        static new void Smooth(params Mesh[] meshes) => Smooth(-2f, meshes);
         static void Smooth(Length[] pieces)
         {
             var m = new Mesh[pieces.Length];

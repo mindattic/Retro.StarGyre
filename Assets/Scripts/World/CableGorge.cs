@@ -9,9 +9,10 @@ namespace StarGyre
     /// under load. The cables run with the lane in long sags, three deep on each side, and each layer creeps past the next.
     /// Clamps and spacer frames hold the near ones apart, yokes carry the whole of it, and there is no floor and no roof, only
     /// more cable thinning to threads. A slow wave goes down the walls, and in each of them one cable carries a signal: blue
-    /// pulses that race ahead of you to the Anchor Drum, the reel that all of it is winding on to.
+    /// pulses that race ahead of you to the Anchor Drum, the reel that all of it is winding on to. Past
+    /// that are the Winding House and the Span (CableGorgeDistricts.cs, RSG-T253).
     /// </summary>
-    public sealed class CableGorge : Winding
+    public sealed partial class CableGorge : Winding
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Register() => Biomes.Add<CableGorge>(Scenery.CableGorge, new Biome
@@ -67,6 +68,14 @@ namespace StarGyre
 
         protected override void Raise()
         {
+            cloud = Look.Cloud(Color.white, false);
+            ray = Look.Halo(Color.white, 1f);
+            run = Course();
+        }
+
+        /// <summary>The gorge itself: everything in it but the Drum.</summary>
+        void Strands()
+        {
             for (int i = 0; i < strand.Length; i++)
             {
                 float lit = new[] { 0.62f, 0.5f, 0.36f, 0.24f }[i];
@@ -78,18 +87,16 @@ namespace StarGyre
             vein = Shine(t => t.Accent * 0.6f);
             blue = Shine(t => Color.Lerp(t.Accent, Color.white, 0.2f) * 1.9f);
             lamp = Shine(t => Color.Lerp(Brass(t), new Color(1f, 0.75f, 0.4f), 0.6f) * 1.4f);
-            cloud = Look.Cloud(Color.white, false);
-            ray = Look.Halo(Color.white, 1f);
             Walls();
             Threads();
             for (int i = 0; i < 5; i++) Yoke(i);
             for (int i = 0; i < 5; i++) Basket(i);
             Air();
-            Drum();
         }
 
         protected override void Dress(Theme t)
         {
+            Take(run, t);
             base.Dress(t);
             signal = t.Accent;
             warm = Color.Lerp(Brass(t), new Color(1f, 0.7f, 0.35f), 0.5f);
@@ -636,10 +643,11 @@ namespace StarGyre
                     Vector3 at = Place(p, z), inward = Rail.Bend(z) - at;
                     inward.z = 0f;
                     p.Light[k].localPosition = at + inward.normalized * (p.On.R * 0.95f);
-                    p.R[k].enabled = z > Back;
+                    p.R[k].enabled = z > Back && Shows(run[0], z);
                     Glow(p.R[k], Color.Lerp(signal, Color.white, k == 0 ? 0.6f : 0.25f * Mathf.Pow(0.6f, k)), (k == 0 ? 1.1f : 0.5f * Mathf.Pow(0.84f, k)) * Seen(z));
                 }
                 p.Halo.transform.localPosition = p.Light[1].localPosition + new Vector3(0f, 0f, -3f);
+                p.Halo.enabled = Shows(run[0], p.Z);
                 Glow(p.Halo, signal, 0.4f * Seen(p.Z));
             }
             foreach (Cradle c in cradles)
@@ -650,10 +658,10 @@ namespace StarGyre
             foreach (Mote m in motes) m.It.T.localScale = Vector3.one * (m.Size * (0.3f + 0.9f * Mathf.Pow(0.5f + 0.5f * Mathf.Sin(Clock * 2.3f + m.Seed), 6f)) * Seen(m.It.Pos.z));
             foreach (Soft s in mist) { Color c = dust; c.a = s.Strength * Seen(s.It.Pos.z); Look.Fade(s.R, c, Color.black, 0.999f); }
             foreach (MeshRenderer r in warning) Glow(r, warm, 0.5f * Seen(r.transform.position.z));
-            Horizon(end, FarOff);
+            Elsewhere(dt);
             turning.localRotation = Quaternion.Euler(-7f * Clock, 0f, 0f);
-            Glow(glare, warm, 0.16f);
-            Glow(spark, signal, 0.7f * arrived);
+            Glow(glare, warm, 0.16f * Sight(run[0]));
+            Glow(spark, signal, 0.7f * arrived * Sight(run[0]));
         }
 
         /// <summary>Where the signal cable's middle is, at a depth ahead of the ship.</summary>

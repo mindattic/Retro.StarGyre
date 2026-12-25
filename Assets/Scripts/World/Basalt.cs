@@ -11,8 +11,9 @@ namespace StarGyre
     /// thrust up in the lane's own beat, three long and two short. Stage 47 is the same stone melted to black glass and closed
     /// into a shaft you fall down: tier after tier steps inward like a tower turned inside out, lava runs over the ledges away
     /// from you, embers come up past you, and at the end of it is the melt.
+    /// Each goes on into two more stretches of country (RSG-T253, BasaltDistricts.cs).
     /// </summary>
-    public sealed class Basalt : Winding
+    public sealed partial class Basalt : Winding
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Register() => Biomes.Add<Basalt>(Scenery.Basalt, new Biome
@@ -29,6 +30,8 @@ namespace StarGyre
         static readonly float Root3 = Mathf.Sqrt(3f);
 
         readonly List<GameObject> open = new List<GameObject>(), shut = new List<GameObject>();
+        District[] ground, pit;
+        readonly List<Veil> veils = new List<Veil>();
         bool falling;
 
         // Each place is raised the first time a stage shows it.
@@ -37,24 +40,20 @@ namespace StarGyre
         protected override void Dress(Theme t)
         {
             falling = t.Stage == Pit;
-            Turn(open, !falling, Gorge);
-            Turn(shut, falling, Shaft);
+            Turn(open, !falling, () => ground = OverGround());
+            Turn(shut, falling, () => pit = DownTheShaft());
+            Take(falling ? pit : ground, t);
             base.Dress(t);
-            if (falling)
+            foreach (var b in burning)
             {
-                Color fire = t.Accent * 1.5f;
-                fire.a = 1f;
-                seared.SetColor(LightId, fire);
-                running.SetColor(LightId, Color.Lerp(t.Accent, new Color(1f, 0.62f, 0.2f), 0.4f) * 2.1f);
-                glow.SetColor(BaseId, fire * 0.16f);
-                thrownLight = fire * 0.24f;
-                deep = Color.Lerp(t.Fog, t.Accent, 0.1f);
-                return;
+                Color c = b.Light(b.Home.Seen);
+                c.a = 1f;
+                b.Skin.SetColor(LightId, c);
             }
+            if (falling) return;
             tearing = Color.Lerp(t.Fog, t.Accent, 0.34f) * 1.1f;
             scudding = Color.Lerp(t.Fog, t.Accent, 0.2f);
             resting = Color.Lerp(t.Fog, t.Accent, 0.3f) * 1.05f;
-            haze = Color.Lerp(t.Fog, t.Accent, 0.13f) * 1.15f;
         }
         static readonly int LightId = Shader.PropertyToID("_LightColor"), BaseId = Shader.PropertyToID("_BaseColor");
 
@@ -120,16 +119,16 @@ namespace StarGyre
                         float t = top(q, r);
                         if (float.IsNaN(t) || t <= foot || t >= Closed) continue;
                         Vector2 c = At(size, q, r);
-                        Vector3 mid = lie(new Vector3(c.x, t - 0.06f * size, c.y)), zero = lie(Vector3.zero);
+                        Vector3 mid = lie(new Vector3(c.x, t - 0.06f * size, c.y)), zero = lie(new Vector3(c.x, 0f, c.y)), rise = lie(new Vector3(c.x, 1f, c.y)) - zero;
                         for (int k = 0; k < 6; k++)
                         {
                             float n = top(q + Beside[k, 0], r + Beside[k, 1]);
                             if (float.IsNaN(n)) n = foot;
                             float high0 = t + Lean(q, r, k), high1 = t + Lean(q, r, (k + 1) % 6);
-                            Kits[m.y].Tri(mid, P(c, k, high0, 0.95f), P(c, k + 1, high1, 0.95f), lie(Vector3.up) - zero);
+                            Kits[m.y].Tri(mid, P(c, k, high0, 0.95f), P(c, k + 1, high1, 0.95f), rise);
                             float low = Mathf.Max(foot, n - size * 0.7f);
                             if (n >= Closed || low > Mathf.Min(high0, high1)) continue;
-                            Vector3 away = lie(new Vector3(Mathf.Cos((k + 0.5f) * Tunnel.TwoPi / 6f), 0f, Mathf.Sin((k + 0.5f) * Tunnel.TwoPi / 6f))) - zero;
+                            Vector3 away = lie(new Vector3(c.x + Mathf.Cos((k + 0.5f) * Tunnel.TwoPi / 6f), 0f, c.y + Mathf.Sin((k + 0.5f) * Tunnel.TwoPi / 6f))) - zero;
                             int face = caught >= 0 && Vector3.Dot(away, Rose) > 0.55f ? caught : m.x;
                             // Drum over drum, from the crack below the top down to where the neighbour begins.
                             float at = t - drum * (0.35f + 0.6f * Hash(q + seed, r));
@@ -178,10 +177,11 @@ namespace StarGyre
         readonly List<float> rankY = new List<float>(), streakLong = new List<float>();
         Transform organ, plume;
         readonly MeshRenderer[] torn = new MeshRenderer[Torn];
-        Color tearing, scudding, resting, haze;
+        Color tearing, scudding, resting;
         MaterialPropertyBlock mist;
 
-        void Gorge()
+        /// <summary>The columns' four colours, for whichever district is being made.</summary>
+        void Quarry()
         {
             // Dark violet shafts, paler ones among them, tops that catch the last of the rose light, and the sides turned full to it.
             rock = new[]
@@ -191,6 +191,11 @@ namespace StarGyre
                 Solid(t => Color.Lerp(t.Rock, t.Accent, 0.45f) * 0.6f, 0.2f, Surface.Rock, 12f),
                 Solid(t => Color.Lerp(t.Rock, t.Accent, 0.66f) * 0.62f, 0.42f, Surface.Rock, 18f),
             };
+        }
+
+        void Gorge()
+        {
+            Quarry();
             var side = new Mesh[4][];
             for (int i = 0; i < side.Length; i++) side[i] = Terraces(i);
             Mesh[][] floor = { Bottom(0), Bottom(1), Bottom(2) };
@@ -213,7 +218,6 @@ namespace StarGyre
             Stacks();
             WindSeen();
             Between();
-            GreatOrgan();
         }
 
         /// <summary>One side of the gorge, to the right of the rail: a terrace of slim columns in curved ranks, and thick ones behind, higher.</summary>
@@ -434,7 +438,7 @@ namespace StarGyre
         }
 
         /// <summary>The Great Organ: a cliff of pipes a hundred high, lit rose from one side, its feet lost in the haze.</summary>
-        void GreatOrgan()
+        Transform GreatOrgan()
         {
             // By side: turned from the light, facing you, turned to it; each paler toward its foot. Then the broken tops.
             Func<Theme, Color>[] face = { t => Color.Lerp(t.Rock * 0.32f, t.Fog, 0.25f), t => Color.Lerp(t.Rock, t.Accent, 0.12f) * 0.62f, t => Color.Lerp(t.Rock, t.Accent, 0.6f) * 0.85f };
@@ -475,6 +479,7 @@ namespace StarGyre
             plume = Node("Plume", Vector3.zero);
             Material torn = Look.Cloud(Color.white, false);
             for (int i = 0; i < Torn; i++) this.torn[i] = Part(plume, "Cloud", Look.CloudCard(i), torn, Vector3.zero, Vector3.zero, Vector3.one).GetComponent<MeshRenderer>();
+            return organ;
         }
 
         void BlowGorge(float dt)
@@ -495,13 +500,17 @@ namespace StarGyre
                 if (it.Pos.x > 60f) it.Pos.x -= 120f;
                 Mist(it.T.GetComponent<MeshRenderer>(), scudding, 0.3f * Mathf.Cos(it.Pos.x / 60f * Mathf.PI * 0.5f) * Ease(-8f, 24f, it.Pos.z) * (1f - Ease(110f, 170f, it.Pos.z)));
             }
-            RenderSettings.fogColor = haze;
+            Color fog = RenderSettings.fogColor;
+            RenderSettings.fogColor = Color.Lerp(fog, Color.Lerp(fog, ground[0].Seen.Accent, 0.13f) * 1.15f, Share(ground[0]));
             for (int i = 0; i < lying.Count; i++)
             {
                 float z = lying[i].Pos.z;
                 Mist(lying[i].T.GetComponent<MeshRenderer>(), resting, (0.4f + 0.08f * Mathf.Sin(Clock * 0.5f + i * 1.7f)) * Ease(-6f, 22f, z) * (1f - Ease(100f, 160f, z)));
             }
-            Horizon(organ, FarOff);
+            Shore();
+            float seen = Marked == ground[0] ? Sight(ground[0]) : 0f;
+            if (plume.gameObject.activeSelf != seen > 0f) plume.gameObject.SetActive(seen > 0f);
+            if (seen <= 0f) return;
             plume.localPosition = organ.localPosition;
             for (int i = 0; i < Torn; i++)
             {
@@ -509,7 +518,7 @@ namespace StarGyre
                 Transform t = torn[i].transform;
                 t.localPosition = new Vector3(from + 46f * u, Crest(from) - 3f + 7f * u + 2f * Mathf.Sin(i * 2f), -11f - i * 0.2f);
                 t.localScale = new Vector3(size * 1.7f, size * 0.7f, 1f);
-                Mist(torn[i], tearing, 0.62f * Mathf.Sin(u * Mathf.PI));
+                Mist(torn[i], tearing, 0.62f * seen * Mathf.Sin(u * Mathf.PI));
             }
         }
 
@@ -528,14 +537,42 @@ namespace StarGyre
         const float Rim = 29.5f, StepIn = 3.4f, Bite = 1.7f;            // the shaft at a tier's head, how far each ledge comes in, the lava's bed
         static readonly float[] Channels = { 0.35f, 1.5f, 2.65f, 3.8f, 5.15f };
 
-        Material seared, running, glowing, glow;
+        Material glowing;
         readonly List<Item> gouts = new List<Item>();
         readonly List<int> goutIn = new List<int>();
         readonly List<Item> tiers = new List<Item>();
-        Transform melt, glare;
-        Color deep, thrownLight;
         readonly List<MeshRenderer> tierLight = new List<MeshRenderer>();
-        readonly List<Transform> cells = new List<Transform>();
+
+        // Whatever has fire under its skin, the light in its cracks, and whose colours it takes.
+        readonly List<(Material Skin, Func<Theme, Color> Light, District Home)> burning = new List<(Material, Func<Theme, Color>, District)>();
+        Material Burning(Func<Theme, Color> mix, float emission, float tile, Func<Theme, Color> light)
+        {
+            Material m = Solid(mix, emission, Surface.Molten, tile);
+            burning.Add((m, light, Making));
+            return m;
+        }
+
+        /// <summary>Black glass and lava, for whichever district is being made: two sorts of side, the ledges, scorched stone, the streams, their hot veins.</summary>
+        Material[] Glass()
+        {
+            glowing ??= Look.Halo(Color.white, 0.4f);
+            return new[]
+            {
+                Solid(t => t.Rock * 0.42f, 0.2f, Surface.Ice, 14f),
+                Solid(t => Color.Lerp(t.Rock, t.Accent, 0.05f) * 0.6f, 0.2f, Surface.Ice, 11f),
+                Solid(t => Color.Lerp(t.Rock, t.Accent, 0.13f) * 0.52f, 0.25f, Surface.Ice, 9f),       // the ledges, which the glow from below catches
+                Burning(t => Color.Lerp(t.Rock, t.Accent, 0.15f) * 0.55f, 0.1f, 7f, t => t.Accent * 1.5f),
+                Burning(t => Color.Lerp(t.Rock, t.Accent, 0.4f) * 0.5f, 0.5f, 3.6f, t => Color.Lerp(t.Accent, new Color(1f, 0.62f, 0.2f), 0.4f) * 2.1f),
+                Shine(t => Color.Lerp(t.Accent, new Color(1f, 0.72f, 0.3f), 0.55f) * 1.35f),
+            };
+        }
+
+        void Embers(int count)
+        {
+            Material ember = Shine(t => Color.Lerp(t.Accent, new Color(1f, 0.7f, 0.25f), 0.35f) * 1.5f);
+            for (int i = 0; i < count; i++)
+                Stream("Ember", MeshKit.Octa(0.05f, 0.05f, 0.5f), ember, Around(AnyAngle, Random.Range(12.6f, 24f), AnyZ), Vector3.zero, Vector3.one * Random.Range(0.6f, 1.5f), default, Random.Range(1.3f, 2f));
+        }
 
         static float FromChannel(float angle)
         {
@@ -555,18 +592,7 @@ namespace StarGyre
 
         void Shaft()
         {
-            seared = Solid(t => Color.Lerp(t.Rock, t.Accent, 0.15f) * 0.55f, 0.1f, Surface.Molten, 7f);
-            running = Solid(t => Color.Lerp(t.Rock, t.Accent, 0.4f) * 0.5f, 0.5f, Surface.Molten, 3.6f);
-            glowing = Look.Halo(Color.white, 0.4f);
-            var glass = new[]
-            {
-                Solid(t => t.Rock * 0.42f, 0.2f, Surface.Ice, 14f),
-                Solid(t => Color.Lerp(t.Rock, t.Accent, 0.05f) * 0.6f, 0.2f, Surface.Ice, 11f),
-                Solid(t => Color.Lerp(t.Rock, t.Accent, 0.13f) * 0.52f, 0.25f, Surface.Ice, 9f),       // the ledges, which the glow from below catches
-                seared,
-                running,
-                Shine(t => Color.Lerp(t.Accent, new Color(1f, 0.72f, 0.3f), 0.55f) * 1.35f),
-            };
+            Material[] glass = Glass();
             Mesh[][] made = { TierOf(0), TierOf(1), TierOf(2) };
             Mesh[] thrown = { Glowing(0), Glowing(1), Glowing(2) };
             for (int i = 0; i < Tiers; i++)
@@ -585,10 +611,7 @@ namespace StarGyre
                 gouts.Add(Stream("Swell", Look.HaloCard, glowing, new Vector3(0f, 0f, AnyZ), Vector3.zero, new Vector3(Random.Range(1.6f, 2.6f), Random.Range(5f, 9f), 1f), default, -Random.Range(0.12f, 0.42f)));
                 goutIn.Add(i % Channels.Length);
             }
-            Material ember = Shine(t => Color.Lerp(t.Accent, new Color(1f, 0.7f, 0.25f), 0.35f) * 1.5f);
-            for (int i = 0; i < EmberCount; i++)
-                Stream("Ember", MeshKit.Octa(0.05f, 0.05f, 0.5f), ember, Around(AnyAngle, Random.Range(12.6f, 24f), AnyZ), Vector3.zero, Vector3.one * Random.Range(0.6f, 1.5f), default, Random.Range(1.3f, 2f));
-            Melt();
+            Embers(EmberCount);
         }
 
         static Mesh[] TierOf(int kind)
@@ -731,9 +754,10 @@ namespace StarGyre
         }
 
         /// <summary>The Bottom: a lake of melt far below, boiling in six-sided cells, white at the heart and crusted at the rim.</summary>
-        void Melt()
+        Transform Melt(float from, float to)
         {
-            melt = Node("The Bottom", Vector3.zero);
+            var lake = new Lake { Of = Making, T = Node("The Bottom", Vector3.zero), From = from, To = to };
+            lakes.Add(lake);
             Material[] heat =
             {
                 Distant(t => Color.Lerp(t.Accent, new Color(1f, 0.96f, 0.84f), 0.7f) * 1.5f),
@@ -772,34 +796,39 @@ namespace StarGyre
                 }
             for (int h = 0; h < heat.Length; h++)
                 for (int odd = 0; odd < 2; odd++)
-                    if (kits[h, odd] != null) cells.Add(Part(melt, "Cells", kits[h, odd].Build("melt"), heat[h], Vector3.zero, Vector3.zero, Vector3.one));
-            for (int h = 0; h < heat.Length; h++) if (seams[h] != null) Part(melt, "Seams", seams[h].Build("melt-seams"), heat[h], Vector3.zero, Vector3.zero, Vector3.one);
-            glare = Node("Glare", Vector3.zero);
-            Part(glare, "Glare", Look.HaloCard, glow = Look.Halo(Color.white, 0.5f), Vector3.zero, Vector3.zero, Vector3.one);
+                    if (kits[h, odd] != null) lake.Cells.Add(Part(lake.T, "Cells", kits[h, odd].Build("melt"), heat[h], Vector3.zero, Vector3.zero, Vector3.one));
+            for (int h = 0; h < heat.Length; h++) if (seams[h] != null) Part(lake.T, "Seams", seams[h].Build("melt-seams"), heat[h], Vector3.zero, Vector3.zero, Vector3.one);
+            lake.Glare = Node("Glare", Vector3.zero);
+            lake.Light = Part(lake.Glare, "Glare", Look.HaloCard, glowing, Vector3.zero, Vector3.zero, Vector3.one).GetComponent<MeshRenderer>();
+            return lake.T;
         }
+
+        /// <summary>The melt as one district sees it: how large it lies there as the stage opens, and how large it grows.</summary>
+        sealed class Lake { public District Of; public Transform T, Glare; public MeshRenderer Light; public float From, To; public readonly List<Transform> Cells = new List<Transform>(); }
+        readonly List<Lake> lakes = new List<Lake>();
 
         /// <summary>Light is added on top of the distance veil, so it has to come up by itself as it nears.</summary>
         void Glimmer(MeshRenderer r, float z)
         {
-            Color c = thrownLight * (1f - Ease(70f, 135f, z));
+            Color c = pit[0].Seen.Accent * (0.36f * (1f - Ease(70f, 135f, z)));
             c.a = 1f;
             mist.Clear();
             mist.SetColor(BaseId, c);
             r.SetPropertyBlock(mist);
         }
 
-        void RunShaft()
+        void RunShaft(float speed)
         {
             foreach (Item it in tiers)
             {
                 // The shaft ends at the melt: a tier's shape gathers a little way behind it, and never far beyond.
-                bool here = it.Pos.z < Ends;
+                bool here = it.Pos.z < Ends && Shows(it.Home, it.Pos.z);
                 if (it.T.gameObject.activeSelf == here) continue;
                 it.T.gameObject.SetActive(here);
                 it.Born = Time.time;
             }
             mist ??= new MaterialPropertyBlock();
-            for (int i = 0; i < tiers.Count; i++) Glimmer(tierLight[i], tiers[i].Pos.z);
+            for (int i = 0; i < tierLight.Count; i++) Glimmer(tierLight[i], tiers[i].Pos.z);
             for (int i = 0; i < gouts.Count; i++)
             {
                 Glimmer(gouts[i].T.GetComponent<MeshRenderer>(), gouts[i].Pos.z);
@@ -809,24 +838,32 @@ namespace StarGyre
                 it.Pos.y = Mathf.Sin(a) * r;
                 it.T.localRotation = Quaternion.LookRotation(new Vector3(it.Pos.x, it.Pos.y, 0f), Heading(it.Pos.z));
             }
-            RenderSettings.fogColor = deep;        // the melt's light, far down
-            // It lies in the last of the shaft that can be seen, however that has turned, and grows for as long as you fall.
-            Horizon(melt, FarOff);
-            const float seen = Ends;
-            Vector3 eye = new Vector3(0f, 0f, Tunnel.CameraZ), end = Rail.Bend(seen) + new Vector3(0f, 0f, seen);
-            melt.localPosition = Vector3.Lerp(eye, end, (FarOff - eye.z) / (seen - eye.z));
-            float size = Mathf.Lerp(15f, 34f, 1f - Mathf.Exp(-Clock / 110f));
-            melt.localScale = Vector3.one * size;
-            melt.localRotation = Quaternion.Euler(0f, 0f, Clock * 1.2f);
-            // Neighbouring cells well up in turn.
-            for (int i = 0; i < cells.Count; i++) cells[i].localPosition = new Vector3(0f, 0f, -0.02f - 0.02f * Mathf.Sin(Clock * 0.9f + i * 1.9f));
-            glare.localPosition = melt.localPosition + Vector3.back * 2f;
-            glare.localScale = Vector3.one * (size * (2.7f + 0.06f * Mathf.Sin(Clock * 1.7f)));
+            Falling(speed);
+            RenderSettings.fogColor = Color.Lerp(RenderSettings.fogColor, pit[0].Seen.Accent, 0.1f);        // the melt's light, far down
+            foreach (Lake l in lakes)
+            {
+                float how = Marked == l.Of ? Sight(l.Of) : 0f;
+                if (l.Glare.gameObject.activeSelf != how > 0f) l.Glare.gameObject.SetActive(how > 0f);
+                if (Marked != l.Of) continue;
+                // It lies in the last of the shaft that can be seen, however that has turned, and grows for as long as you fall.
+                const float seen = Ends;
+                Vector3 eye = new Vector3(0f, 0f, Tunnel.CameraZ), end = Rail.Bend(seen) + new Vector3(0f, 0f, seen);
+                l.T.localPosition = Vector3.Lerp(eye, end, (FarOff - eye.z) / (seen - eye.z));
+                float size = Mathf.Lerp(l.From, l.To, 1f - Mathf.Exp(-Clock / 110f));
+                l.T.localScale = Vector3.one * size;
+                l.T.localRotation = Quaternion.Euler(0f, 0f, Clock * 1.2f);
+                // Neighbouring cells well up in turn.
+                for (int i = 0; i < l.Cells.Count; i++) l.Cells[i].localPosition = new Vector3(0f, 0f, -0.02f - 0.02f * Mathf.Sin(Clock * 0.9f + i * 1.9f));
+                l.Glare.localPosition = l.T.localPosition + Vector3.back * 2f;
+                l.Glare.localScale = Vector3.one * (size * (2.7f + 0.06f * Mathf.Sin(Clock * 1.7f)));
+                Look.Fade(l.Light, l.Of.Seen.Accent * (0.24f * how), Color.black, 0.999f);
+            }
         }
 
         protected override void Live(float dt, float speed)
         {
-            if (falling) RunShaft();
+            foreach (Veil v in veils) v.Show(Marked == v.Of, Sight(v.Of));
+            if (falling) RunShaft(speed);
             else BlowGorge(dt);
         }
     }

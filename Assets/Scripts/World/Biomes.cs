@@ -72,6 +72,18 @@ namespace StarGyre
         /// <summary>The biome's scenery, put on the object given; null when nobody has registered it.</summary>
         public static Scenic Make(Scenery kind, GameObject on) => entries.TryGetValue(kind, out Entry e) ? e.Make(on) : null;
 
+        // ---------------------------------------------------------------- one stage's own place (RSG-T253)
+
+        static readonly Dictionary<int, Func<GameObject, Scenic>> own = new Dictionary<int, Func<GameObject, Scenic>>();
+
+        /// <summary>
+        /// Give one stage a place of its own instead of the scenery it shares with others. Its scenery keeps its name, so what
+        /// goes by that (walls, waves, stars, the land outside) stays as it is.
+        /// </summary>
+        public static void Own<T>(int stage) where T : Scenic => own[stage] = on => on.AddComponent<T>();
+        public static bool Owned(int stage) => own.ContainsKey(stage);
+        public static Scenic MakeOwn(int stage, GameObject on) => own[stage](on);
+
         // What each stage flew through before its biome was planned (RSG-T217).
         static readonly Dictionary<int, Scenery> before = new Dictionary<int, Scenery>
         {
@@ -84,5 +96,17 @@ namespace StarGyre
         /// <summary>The scenery to show a stage in: the one asked for, or what it had before while that is a biome still to be made.</summary>
         public static Scenery Shown(Scenery asked, int stage) =>
             asked >= Scenery.WarTrench && !entries.ContainsKey(asked) && before.TryGetValue(stage, out Scenery old) ? old : asked;
+
+        // Stages with a place of their own, whatever kind of place the script or their act's file calls it (RSG-T253).
+        static readonly Dictionary<int, Scenery> placed = new Dictionary<int, Scenery> { { 11, Scenery.GlassFront }, { 15, Scenery.FlakCorridor }, { 16, Scenery.ShatteredMoon } };
+
+        /// <summary>Give a stage's look the place that is that stage's alone, if it has one.</summary>
+        internal static void Settle(Theme t, int stage)
+        {
+            if (own.ContainsKey(stage)) t.Stage = stage;
+            if (!placed.TryGetValue(stage, out Scenery kind) || !entries.ContainsKey(kind)) return;
+            t.Scenery = kind;
+            t.Stage = stage;
+        }
     }
 }

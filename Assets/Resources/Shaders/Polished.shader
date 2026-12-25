@@ -19,6 +19,7 @@ Shader "StarGyre/Polished"
         _Patch ("Patches of wear, per unit", Float) = 3
         _Throat ("Darkening by the depth in uv.y", Float) = 0
         _Haze ("Share of the fog it takes", Range(0, 1)) = 1
+        _Rim ("How far it whitens at its rim", Float) = 0.6
     }
     SubShader
     {
@@ -27,7 +28,7 @@ Shader "StarGyre/Polished"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseColor, _High, _Low, _Line, _Lamp, _Ahead, _Scratch;
-            float _LampAt, _LampWide, _Tracks, _Wear, _Patch, _Throat, _Haze;
+            float _LampAt, _LampWide, _Tracks, _Wear, _Patch, _Throat, _Haze, _Rim;
         CBUFFER_END
         float4 _RailRide;       // distance flown, camera z, metres between samples
         ENDHLSL
@@ -89,7 +90,7 @@ Shader "StarGyre/Polished"
                 N = normalize(N + X * ((hair - 0.5) * 0.1 * _Wear + gouge * 0.12 * _Wear));
                 float3 R = reflect(-V, N);
                 float edge = pow(1 - saturate(dot(N, V)), 5);
-                float3 metal = lerp(_BaseColor.rgb, 1, 0.6 * edge);
+                float3 metal = lerp(_BaseColor.rgb, 1, _Rim * edge);
                 float3 c = metal * Room(R, dull);
                 // Where it is worn some of the light only scatters.
                 float3 wash = lerp(_Low.rgb, _High.rgb, 0.5 + 0.5 * N.y) + 0.12 * _Lamp.rgb * saturate(0.4 + 0.6 * N.y);

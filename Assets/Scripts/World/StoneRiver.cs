@@ -11,8 +11,10 @@ namespace StarGyre
     /// still burns at the foot. Natural arches stand over the bends. The people who fled here are camped on the ledges with
     /// everything they own, their lamps lit and lines strung over the gorge. Crust rides the river, tips and drowns; embers
     /// and loose stones hang on the hot air. At the head of it all the river comes over the rim of the world.
+    /// Past the camps the river goes in under the rock, down the pipe it made for itself, and comes out in the caldera (RSG-T253,
+    /// StoneRiverDistricts.cs).
     /// </summary>
-    public sealed class StoneRiver : Winding
+    public sealed partial class StoneRiver : Winding
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Register() => Biomes.Add<StoneRiver>(Scenery.StoneRiver, new Biome
@@ -32,14 +34,25 @@ namespace StarGyre
         readonly List<Item> plates = new List<Item>(), embers = new List<Item>(), stones = new List<Item>();
         readonly List<Vector3> stoneAt = new List<Vector3>();
         readonly List<float> emberSize = new List<float>();
-        readonly Material[] skinned = new Material[3];       // the river under its skin, from the margins to the middle
-        Length[] river;
-        Transform head, foam;
+        readonly List<Length> river = new List<Length>();
+        readonly List<Veil> veils = new List<Veil>();
+        District[] run;
         readonly Transform[] sheets = new Transform[3];
-        Material mist, glare;
-        static readonly int BaseId = Shader.PropertyToID("_BaseColor"), LightId = Shader.PropertyToID("_LightColor");
+        static readonly int LightId = Shader.PropertyToID("_LightColor");
 
-        protected override void Raise()
+        protected override void Raise() => run = Course();
+
+        // Whatever has fire under its skin: how bright its cracks are, and whose colours it takes.
+        readonly List<(Material Skin, float Gain, District Home)> molten = new List<(Material, float, District)>();
+        Material Burning(Func<Theme, Color> mix, float emission, float tile, float gain)
+        {
+            Material m = Solid(mix, emission, Surface.Molten, tile);
+            molten.Add((m, gain, Making));
+            return m;
+        }
+
+        /// <summary>The rock and the river's crust in the colours of whichever district is being made.</summary>
+        void Quarry()
         {
             rock = new[]
             {
@@ -48,9 +61,14 @@ namespace StarGyre
                 Solid(t => Color.Lerp(t.Rock, t.Fog, 0.7f) * 0.34f, 0.04f, Surface.Rock, 11f),
                 Solid(t => Color.Lerp(t.Rock, Fire, 0.45f) * 0.46f, 0.55f, Surface.Rock, 11f),
                 Solid(t => Color.Lerp(t.Rock, Color.black, 0.8f) * 0.4f, 0.1f, Surface.Rock, 8f),
-                Solid(t => Color.Lerp(t.Rock, Color.black, 0.6f) * 0.4f, 0.1f, Surface.Molten, 10f),
+                Burning(t => Color.Lerp(t.Rock, Color.black, 0.6f) * 0.4f, 0.1f, 10f, 1f),
             };
-            crust = Solid(t => Color.Lerp(t.Rock, Color.black, 0.75f) * 0.36f, 0.12f, Surface.Molten, 7f);
+            crust = Burning(t => Color.Lerp(t.Rock, Color.black, 0.75f) * 0.36f, 0.12f, 7f, 1f);
+        }
+
+        void Gorge()
+        {
+            Quarry();
             canvas = Solid(t => Color.Lerp(t.Rock, new Color(0.85f, 0.78f, 0.62f), 0.65f) * 0.42f, 0.2f, Surface.Sand, 5f);
             wood = Solid(t => Color.Lerp(t.Rock, new Color(0.42f, 0.3f, 0.2f), 0.6f) * 0.5f, 0.1f, Surface.Stone, 3f);
             rope = Solid(t => Color.Lerp(t.Rock, new Color(0.7f, 0.6f, 0.45f), 0.6f) * 0.5f, 0.15f);
@@ -59,7 +77,7 @@ namespace StarGyre
             for (int i = 0; i < Sections; i++)
                 for (int s = -1; s <= 1; s += 2)
                     Aim(Stream(Dressed("Gorge Wall", Wall(i, s)), new Vector3(0f, 0f, Back + (i + 0.5f) * Long)));
-            LayRiver();
+            LayRiver(33f, 1f);
             Mesh[][] arch = { Arch(0), Arch(1), Arch(2) };
             for (int i = 0; i < Arches; i++)
             {
@@ -68,9 +86,10 @@ namespace StarGyre
                 Aim(Stream(t, new Vector3(0f, 0f, Back + (i + 0.55f) * Span / Arches)));
             }
             Camps();
-            OnTheRiver();
-            HotAir();
-            HeadFall();
+            Crusts(Plates, 15f);
+            Spatter(Cones, 19f, River - 0.3f);
+            Sparks(Embers);
+            LiftedStones();
         }
 
         Transform Dressed(string name, Mesh[] m)
@@ -202,25 +221,24 @@ namespace StarGyre
 
         static float Middle(float z) => 5.5f * Mathf.Sin(z / 55f * Tunnel.TwoPi);
 
-        void LayRiver()
+        void LayRiver(float wide, float sway)
         {
             // Hottest down the middle of the stream; the margins skin over and darken.
             Material[] heat =
             {
-                Solid(t => Color.Lerp(t.Rock, Color.black, 0.55f) * 0.5f, 0.3f, Surface.Molten, 9f), Solid(t => Color.Lerp(t.Rock, Fire, 0.5f) * 0.5f, 0.5f, Surface.Molten, 6f),
-                Solid(t => Color.Lerp(Fire, t.Accent, 0.15f) * 0.6f, 0.75f, Surface.Molten, 4.5f), Shine(t => Color.Lerp(Fire, t.Accent, 0.45f) * 1.15f), crust
+                Burning(t => Color.Lerp(t.Rock, Color.black, 0.55f) * 0.5f, 0.3f, 9f, 1f), Burning(t => Color.Lerp(t.Rock, Fire, 0.5f) * 0.5f, 0.5f, 6f, 1.35f),
+                Burning(t => Color.Lerp(Fire, t.Accent, 0.15f) * 0.6f, 0.75f, 4.5f, 1.7f), Shine(t => Color.Lerp(Fire, t.Accent, 0.45f) * 1.15f), crust
             };
-            for (int i = 0; i < 3; i++) skinned[i] = heat[i];
             const int rows = 44, lanes = 15;
-            const float period = 110f, wide = 33f;
-            river = Loft("River of Lava", period, rows, r =>
+            const float period = 110f;
+            river.AddRange(Loft("River of Lava", period, rows, r =>
             {
                 float z = r * period / rows;
                 var o = new Vector2[lanes + 1];
                 for (int i = 0; i <= lanes; i++)
                 {
                     // Lanes crowd toward the main stream, which swings from bank to bank.
-                    float u = i / (float)lanes * 2f - 1f, swing = Middle(z) * (1f - u * u);
+                    float u = i / (float)lanes * 2f - 1f, swing = sway * Middle(z) * (1f - u * u);
                     o[i] = new Vector2(u * wide * (0.45f + 0.55f * Mathf.Abs(u)) + swing + 0.5f * Mathf.Sin(z * 0.57f + i * 2f), River + 0.35f * Mathf.Sin(r * Tunnel.TwoPi * 6f / rows + i * 1.1f) + 0.5f * Mathf.Abs(u));
                 }
                 return o;
@@ -230,12 +248,12 @@ namespace StarGyre
                 if (off > 0.72f && h < 0.6f) return 4;
                 float hot = 3.6f - off * 3.4f - h * 1.5f;
                 return Mathf.Clamp((int)hot, 0, 3);
-            }, 1f);
+            }, 1f));
         }
 
-        void OnTheRiver()
+        /// <summary>Plates of crust: broken-edged, their rims turned up, still glowing where they cracked.</summary>
+        void Crusts(int count, float half)
         {
-            // Plates of crust: broken-edged, their rims turned up, still glowing where they cracked.
             var made = new Mesh[3];
             for (int m = 0; m < made.Length; m++)
             {
@@ -251,14 +269,17 @@ namespace StarGyre
                 }
                 made[m] = k.Build("crust-plate");
             }
-            for (int i = 0; i < Plates; i++)
+            for (int i = 0; i < count; i++)
             {
                 float size = Random.Range(2.2f, 5.6f);
-                Item it = Stream("Crust", made[i % 3], crust, new Vector3(Random.Range(-15f, 15f), River + 0.4f, Back + (i + 0.5f) * Span / Plates), new Vector3(0f, i * 51f, 0f), new Vector3(size, size * 0.8f, size), default, 1f + Flow);
+                Item it = Stream("Crust", made[i % 3], crust, new Vector3(Random.Range(-half, half), River + 0.4f, Back + (i + 0.5f) * Span / count), new Vector3(0f, i * 51f, 0f), new Vector3(size, size * 0.8f, size), default, 1f + Flow);
                 plates.Add(it);
             }
+        }
 
-            // Spatter cones along the margins, built up a gobbet at a time, open and white inside.
+        /// <summary>Spatter cones along the margins, built up a gobbet at a time, open and white inside.</summary>
+        void Spatter(int count, float x0, float y)
+        {
             var body = new Sculpt();
             var mouth = new Sculpt();
             for (int c = 0; c < 3; c++)
@@ -274,26 +295,31 @@ namespace StarGyre
             }
             Mesh cone = body.Done("spatter-cones"), glow = mouth.Done("spatter-mouths");
             Material white = Shine(t => Color.Lerp(Fire, t.Accent, 0.6f) * 1.6f);
-            for (int i = 0; i < Cones; i++)
+            for (int i = 0; i < count; i++)
             {
                 Transform t = Node("Spatter Cones", Vector3.zero);
                 Part(t, "Cones", cone, rock[Hot], Vector3.zero, Vector3.zero, Vector3.one);
                 Part(t, "Mouths", glow, white, Vector3.zero, Vector3.zero, Vector3.one);
                 t.localRotation = Quaternion.Euler(0f, i * 70f % 80f - 40f, 0f);
-                Stream(t, new Vector3((i % 2 == 0 ? 1f : -1f) * (19f + 3f * Hash(i, 5)), River - 0.3f, Back + (i + 0.4f) * Span / Cones));
+                Stream(t, new Vector3((i % 2 == 0 ? 1f : -1f) * (x0 + 3f * Hash(i, 5)), y, Back + (i + 0.4f) * Span / count));
             }
         }
 
-        /// <summary>What the heat carries: embers going up by the walls, and stones that hang on the updraft there and turn over.</summary>
-        void HotAir()
+        /// <summary>What the heat carries: embers going up by the walls.</summary>
+        void Sparks(int count)
         {
             Material ember = Shine(t => Color.Lerp(Fire, t.Accent, 0.4f) * 1.6f);
             Mesh spark = MeshKit.Octa(0.05f, 0.16f, 0.05f);
-            for (int i = 0; i < Embers; i++)
+            for (int i = 0; i < count; i++)
             {
                 embers.Add(Stream("Ember", spark, ember, new Vector3((i % 2 == 0 ? 1f : -1f) * Random.Range(12.8f, 20f), Random.Range(-23f, 24f), AnyZ), Vector3.zero, Vector3.zero));
                 emberSize.Add(Random.Range(0.6f, 1.6f));
             }
+        }
+
+        /// <summary>Stones that hang on the updraft by the walls and turn over.</summary>
+        void LiftedStones()
+        {
             for (int i = 0; i < Stones; i++)
             {
                 float size = 0.35f + 0.9f * Hash(i, 71), a = (i % 2 == 0 ? 0f : Mathf.PI) + (Hash(i, 72) - 0.5f) * 1.1f;
@@ -430,9 +456,9 @@ namespace StarGyre
         /// The river coming over the rim of the world: strands of it, three sheets deep and each falling at its own pace, between
         /// two broken buttresses black against it, with a cloud of fire standing at the foot.
         /// </summary>
-        void HeadFall()
+        Transform HeadFall()
         {
-            head = Node("Head Fall", Vector3.zero);
+            Transform head = Node("Head Fall", Vector3.zero);
             Material[] heat =
             {
                 Distant(t => Color.Lerp(Fire, new Color(0.4f, 0.04f, 0.01f), 0.55f) * 0.9f), Distant(t => Fire * 1.05f),
@@ -493,26 +519,26 @@ namespace StarGyre
             Part(head, "Buttress", stone.Build("head-rim"), dull, Vector3.zero, Vector3.zero, Vector3.one);
             Part(head, "Burning Edge", burning.Build("head-rim"), edge, Vector3.zero, Vector3.zero, Vector3.one);
 
-            foam = Node("Fall's Foot", Vector3.zero);
-            mist = Look.Cloud(Color.white, true);
-            for (int i = 0; i < 7; i++) Part(foam, "Fire Cloud", Look.CloudCard(i), mist, new Vector3((i - 3) * 6f, -17f + 4f * Mathf.Sin(i * 2f), -5f - i * 0.2f), Vector3.zero, new Vector3(13f, 9f, 1f));
-            glare = Look.Halo(Color.white, 0.4f);
-            Part(foam, "Glare", Look.HaloCard, glare, new Vector3(0f, 14f, -7f), Vector3.zero, new Vector3(64f, 118f, 1f));
+            var foot = new Veil(Making, head);
+            veils.Add(foot);
+            for (int i = 0; i < 7; i++)
+                foot.Cloud(Look.CloudCard(i), true, new Vector3((i - 3) * 6f, -17f + 4f * Mathf.Sin(i * 2f), -5f - i * 0.2f), new Vector3(13f, 9f, 1f), t => { Color c = Color.Lerp(Fire, t.Accent, 0.35f) * 0.3f; c.a = 0.5f; return c; });
+            foot.Glow(new Vector3(0f, 14f, -7f), new Vector3(64f, 118f, 1f), t => Color.Lerp(Fire, t.Accent, 0.4f) * 0.2f);
+            return head;
         }
 
         // ---------------------------------------------------------------- each frame
 
         protected override void Dress(Theme t)
         {
+            Take(run, t);
             base.Dress(t);
-            Color veins = Color.Lerp(Fire, t.Accent, 0.3f) * 1.5f, cloud = Color.Lerp(Fire, t.Accent, 0.35f) * 0.3f, sheen = Color.Lerp(Fire, t.Accent, 0.4f) * 0.2f;
-            veins.a = sheen.a = 1f;
-            cloud.a = 0.5f;
-            rock[Hot].SetColor(LightId, veins);
-            crust.SetColor(LightId, veins);
-            for (int i = 0; i < 3; i++) { Color v = veins * (1f + 0.35f * i); v.a = 1f; skinned[i].SetColor(LightId, v); }
-            mist.SetColor(BaseId, cloud);
-            glare.SetColor(BaseId, sheen);
+            foreach (var m in molten)
+            {
+                Color veins = Color.Lerp(Fire, m.Home.Seen.Accent, 0.3f) * (1.5f * m.Gain);
+                veins.a = 1f;
+                m.Skin.SetColor(LightId, veins);
+            }
         }
 
         protected override void Live(float dt, float speed)
@@ -535,8 +561,8 @@ namespace StarGyre
             }
             for (int i = 0; i < stones.Count; i++) stones[i].Pos.y = stoneAt[i].y + 0.7f * Mathf.Sin(Clock * 0.7f + i * 1.9f);
 
-            Horizon(head, FarOff);
-            foam.localPosition = head.localPosition;
+            foreach (Veil v in veils) v.Show(Marked == v.Of, Sight(v.Of));
+            Below(dt);
             for (int i = 0; i < sheets.Length; i++) sheets[i].localPosition = new Vector3(0f, -Mathf.Repeat(Clock * (9f + 4f * i), Repeats), 0f);
         }
     }

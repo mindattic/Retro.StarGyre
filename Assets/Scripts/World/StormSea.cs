@@ -7,16 +7,17 @@ namespace StarGyre
     /// <summary>
     /// An open sea of cloud with no ground under it (RSG-T231). Stage 50 is where four storms meet: the sea heaves, thunderheads
     /// stand up out of it lit from within, and broken pieces of four worlds go by, each still carrying its own weather. Ahead
-    /// the Weather Mast rises through the cloud with the four worlds close behind it, and draws the lightning. Stage 89 is the
+    /// the Weather Mast rises through the cloud with the four worlds close behind it, and draws the lightning; the ice and the
+    /// fire that lie past it are in StormSeaDistricts.cs. Stage 89 is the
     /// dead calm inside one storm: a bright, rippled floor, slabs of street and roof and stair hanging where they were left, the
     /// eyewall standing round it all like a stadium, turning, and one shaft of light with a whole city block hung in it.
     /// </summary>
-    public sealed class StormSea : Winding
+    public sealed partial class StormSea : Winding
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Register() => Biomes.Add<StormSea>(Scenery.StormSea, new Biome
         {
-            FogStart = 38f, FogEnd = 170f, Natural = Kin.Rock, Beams = Kin.Truss, Open = true, Room = 34f,
+            FogStart = 50f, FogEnd = 215f, Natural = Kin.Rock, Beams = Kin.Truss, Open = true, Room = 34f,
             Round = new Surrounds.Place { Banks = 18, Thick = 0.24f, Size = 44f, Tint = 0.2f, From = 195f, To = 345f }
         }, (89, new Biome
         {
@@ -28,12 +29,13 @@ namespace StarGyre
 
         enum World { Ice, Sand, Fire, Green }
 
-        sealed class Head { public Item It; public MeshRenderer Deep, Lit, Near; public float Flash, Next; }
-        sealed class Soft { public Item It; public MeshRenderer R; public float Strength; public int Hue; }
+        sealed class Head { public Item It; public District In; public MeshRenderer Deep, Lit, Near; public float Flash, Next; }
+        sealed class Soft { public Item It; public District In; public MeshRenderer R; public float Strength, Gain = 1f; public int Hue; }
         sealed class Weather { public World Of; public Transform[] Bits; public int Seed; public float Wide; }
         sealed class Set
         {
             public bool Calm;
+            public District[] Run;
             public readonly List<GameObject> All = new List<GameObject>();
             public readonly List<Soft> Cards = new List<Soft>();
             public readonly List<Head> Heads = new List<Head>();
@@ -72,6 +74,8 @@ namespace StarGyre
             disc = Look.Cloud(Color.white, false);
             disc.SetTexture("_BaseMap", Texture2D.whiteTexture);
             ray = Look.Halo(Color.white, 1f);
+            flame = Look.Cloud(Color.white, true);
+            flame.SetTexture("_BaseMap", Texture2D.whiteTexture);
         }
 
         protected override void Dress(Theme t)
@@ -81,15 +85,16 @@ namespace StarGyre
             {
                 sets[calm] = now = new Set { Calm = calm };
                 int first = transform.childCount;
-                if (calm) Eye(); else Meeting();
+                if (calm) Eye(); else now.Run = Course();
                 for (int i = first; i < transform.childCount; i++) now.All.Add(transform.GetChild(i).gameObject);
             }
             foreach (Set s in sets.Values) foreach (GameObject g in s.All) g.SetActive(s == now);
+            Take(now.Run, t);
             base.Dress(t);
             for (int i = 0; i < 4; i++) hue[i] = Of((World)i, t) * 0.85f;
             hue[4] = calm ? Color.Lerp(t.Rock, Color.white, 0.55f) : Color.Lerp(t.Fog, t.Rock, 0.45f);
             bright = Color.Lerp(t.Accent, Color.white, 0.3f);
-            shade = Color.Lerp(t.Fog, t.Rock, 0.65f) * 1.6f;
+            shade = Color.Lerp(t.Fog, t.Rock, 0.7f) * 2.1f;
             strike = 9f; next = 2.5f; flash = 0f;
         }
 
@@ -121,7 +126,9 @@ namespace StarGyre
         {
             float u = z / Period * Tunnel.TwoPi;
             float a = Mathf.Abs(Mathf.Sin(x * 0.075f + 1.3f * Mathf.Sin(u * 2f) + u * turns)), b = Mathf.Abs(Mathf.Sin(x * 0.17f - u * 5f + 1.1f * Mathf.Sin(x * 0.06f + u * 3f))), c = Mathf.Abs(Mathf.Sin(x * 0.38f + u * 9f + 2f * Mathf.Sin(u * 4f)));
-            return 0.55f * a + 0.3f * b + 0.15f * c;
+            // Rounded off in the creases, which would otherwise catch the light in thin lines.
+            float Soft(float v) => (Mathf.Sqrt(v * v + 0.09f) - 0.3f) * 1.345f;
+            return 0.6f * Soft(a) + 0.32f * Soft(b) + 0.08f * Soft(c);
         }
 
         void Floor(float half, int across, int rows, Material m, float drift, Func<float, float, float> high)
@@ -178,7 +185,7 @@ namespace StarGyre
             }
         }
 
-        void Card(Item on, Transform t, float strength, int tint) => now.Cards.Add(new Soft { It = on, R = t.GetComponent<MeshRenderer>(), Strength = strength, Hue = tint });
+        void Card(Item on, Transform t, float strength, int tint) => now.Cards.Add(new Soft { It = on, In = Making, R = t.GetComponent<MeshRenderer>(), Strength = strength, Hue = tint });
 
         // ---------------------------------------------------------------- broken ground
 
@@ -220,7 +227,8 @@ namespace StarGyre
         void Meeting()
         {
             Paints();
-            sea = Solid(t => Color.Lerp(t.Fog, t.Rock, 0.62f) * 0.95f, 0.16f);
+            sea = Solid(t => Color.Lerp(t.Fog, t.Rock, 0.62f) * 0.9f, 0.3f);
+            sea.SetFloat("_Smoothness", 0f);
             trim = Solid(t => Color.Lerp(t.Rock, new Color(0.7f, 0.62f, 0.5f), 0.5f) * 0.5f, 0.07f, Surface.Stone, 6f);
             land[0] = Solid(t => Of(World.Ice, t) * 0.42f, 0.12f, Surface.Ice, 8f);
             land[1] = Solid(t => Of(World.Sand, t) * 0.5f, 0.1f, Surface.Sand, 8f);
@@ -230,29 +238,27 @@ namespace StarGyre
             bit[1] = Shine(t => Of(World.Sand, t) * 0.8f);
             bit[2] = Shine(t => Color.Lerp(Of(World.Fire, t), new Color(1f, 0.6f, 0.2f), 0.5f) * 2f);
             bit[3] = Shine(t => Color.Lerp(Of(World.Green, t), new Color(0.6f, 0.9f, 0.6f), 0.4f) * 0.8f);
-            Floor(150f, 52, 36, sea, 1.5f, (x, z) =>
+            Floor(150f, 72, 52, sea, 1.5f, (x, z) =>
             {
                 // Low under the lane, and heaped higher the farther out you look.
                 float far = Mathf.Clamp01((Mathf.Abs(x) - 14f) / 90f);
                 return -25f + 5.4f * Billow(x, z, 1) + 26f * far * Billow(x + 40f, z, 2);
             });
-            for (int i = 0; i < Towers; i++) Thunderhead(i);
+            for (int i = 0; i < Towers; i++) Passing(i);
             for (int i = 0; i < 12; i++) Fragment(i);
             Scud(24);
             Wind();
-            Mast();
         }
 
-        const int Towers = 7;
+        const int Towers = 5;
 
         /// <summary>
         /// A thunderhead: a dark heart, heads boiling up round it, and the anvil it spreads into, all blown one way. It is in
         /// two halves with its lightning between them, so that it is lit from inside.
         /// </summary>
-        void Thunderhead(int i)
+        Head Thunderhead(Transform t, int i, float high)
         {
-            float side = i % 2 * 2f - 1f, x = 54f + 34f * Hash(i, 1), high = 48f + 26f * Hash(i, 2), lean = 0.2f * (Hash(i, 30) - 0.5f);
-            Transform t = Node("Thunderhead", Vector3.zero);
+            float lean = 0.2f * (Hash(i, 30) - 0.5f);
             float Mid(float y) => lean * y + 3f * Mathf.Sin(y * 0.11f + i * 2f);
             Puffs deep = new Puffs(), lit = new Puffs(), near = new Puffs();
             for (int k = 0; k < 6; k++)
@@ -275,11 +281,26 @@ namespace StarGyre
             for (int k = 0; k < 3; k++) near.Add(-17f + 17f * k, 1f, 22f, 9f, 6f * (Hash(i, k + 40) - 0.5f), 2 - k, 0f, 0.3f, 0.9f);
             for (int k = 0; k < 4; k++) lit.Add(Mid(high * 0.45f) + 7f * Mathf.Sin(k * 2f + i), high * (0.2f + 0.17f * k), 15f, 13f, 70f * k, k % 2, 1f, 1f, 0.8f);
             // Far enough apart in depth that they are always drawn back to front.
-            now.Heads.Add(new Head
-            {
-                Deep = deep.On(t, "Far Side", cloud, 6f), Lit = lit.On(t, "Lightning", glow, 0f), Near = near.On(t, "Near Side", cloud, -6f),
-                It = Stream(t, new Vector3(side * x, -24f, Back + (i + 0.5f) * Span / Towers)), Next = 1f + 5f * Hash(i, 31)
-            });
+            var one = new Head { In = Making, Deep = deep.On(t, "Far Side", cloud, 6f), Lit = lit.On(t, "Lightning", glow, 0f), Near = near.On(t, "Near Side", cloud, -6f), Next = 1f + 5f * Hash(i, 31) };
+            now.Heads.Add(one);
+            return one;
+        }
+
+        /// <summary>One you fly past.</summary>
+        void Passing(int i)
+        {
+            Transform t = Node("Thunderhead", Vector3.zero);
+            Head one = Thunderhead(t, i, 46f + 20f * Hash(i, 2));
+            one.It = Stream(t, new Vector3((i % 2 * 2f - 1f) * (44f + 22f * Hash(i, 1)), -24f, Back + (i + 0.5f) * Span / Towers));
+        }
+
+        /// <summary>One that stands on the horizon with the mast, always in sight.</summary>
+        void Standing(Transform end, int i, Vector3 foot, float high, float size)
+        {
+            Transform t = Joint(end, foot);
+            t.name = "Standing Thunderhead";
+            t.localScale = new Vector3(size, size, 1f);
+            Thunderhead(t, i, high).Next = 0.8f + 1.3f * (i % 3);
         }
 
         /// <summary>A piece of one of the four worlds, with what lived on it and the weather it brought.</summary>
@@ -420,9 +441,9 @@ namespace StarGyre
             MeshKit.Child(end, "Lamps", lamps.Done("mast lamps"), small, Vector3.zero, Vector3.zero);
 
             // The worlds, far off in the haze behind it: one so big that the cloud hides half of it, one hardly more than a moon.
-            Planet(end, World.Sand, new Vector3(68f, 24f, 44f), 56f, 0.5f);
-            Planet(end, World.Green, new Vector3(-88f, -6f, 38f), 34f, 0.55f);
-            Planet(end, World.Ice, new Vector3(-46f, 60f, 34f), 13f, 0.7f);
+            Planet(end, World.Sand, new Vector3(70f, 32f, 46f), 54f, 0.95f);
+            Planet(end, World.Green, new Vector3(-92f, 2f, 42f), 32f, 0.75f);
+            Planet(end, World.Ice, new Vector3(-36f, 57f, 38f), 14f, 0.95f);
             Planet(end, World.Fire, new Vector3(-24f, 25f, 32f), 7.5f, 0.75f);
             // Under each the weather it is losing, leaning in toward the mast.
             for (int w = 0; w < 4; w++)
@@ -442,7 +463,10 @@ namespace StarGyre
             }
             for (int k = 0; k < 14; k++)
                 feet.Add(-104f + 16f * (k * 5 % 14), -27f + 5f * Hash(k, 80), 19f, 9f + 3f * Hash(k, 81), 16f * (Hash(k, 82) - 0.5f), k % 3 == 0 ? 2 : 1, 0f, 0.6f, 0.95f);
-            now.Banks.Add(banks.On(end, "Banks", cloud, 20f));
+            now.Banks.Add(banks.On(end, "Banks", cloud, 24f));
+            Standing(end, 21, new Vector3(-54f, -24f, 12f), 62f, 1.15f);
+            Standing(end, 22, new Vector3(37f, -24f, 10f), 44f, 1f);
+            Standing(end, 24, new Vector3(108f, -24f, 14f), 66f, 1.3f);
             now.Banks.Add(feet.On(end, "Foot", cloud, -9f));
             // The strikes it takes.
             for (int b = 0; b < 4; b++)
@@ -489,6 +513,7 @@ namespace StarGyre
             face.SetColors(tint);
             face.SetUVs(0, new Vector2[tint.Count]);
             Card(null, Part(on, w + " World", face, disc, at, Vector3.zero, new Vector3(r, r, r * 0.15f)), clear, (int)w);
+            now.Cards[now.Cards.Count - 1].Gain = 1.75f;       // the haze takes half of it
         }
 
         // ---------------------------------------------------------------- stage 89: the calm inside
@@ -721,14 +746,14 @@ namespace StarGyre
         {
             foreach (Soft s in now.Cards)
             {
-                Color c = hue[s.Hue];
-                c.a = s.Strength * (s.It == null ? 1f : Seen(s.It.Pos.z));
+                Color c = (s.Hue == 4 && s.In != null ? Color.Lerp(s.In.Seen.Fog, s.In.Seen.Rock, 0.45f) : hue[s.Hue]) * s.Gain;
+                c.a = s.Strength * (s.It == null ? Sight(s.In) : Seen(s.It.Pos.z));
                 Look.Fade(s.R, c, Color.black, 0.999f);
             }
-            foreach (var kv in now.Shafts) Look.Fade(kv.Key, bright * kv.Value, Color.black, 0.999f);
-            Horizon(now.End, FarOff);
+            foreach (var kv in now.Shafts) Look.Fade(kv.Key, bright * (kv.Value * First), Color.black, 0.999f);
+            if (now.Run == null) Horizon(now.End, FarOff);
             if (now.Calm) { now.Wall.localRotation = Quaternion.Euler(0f, -1.6f * Clock, 0f); return; }
-            Swell();
+            if (Reaches(now.Run[0], out _, out _)) Swell();
             foreach (Weather w in now.Weathers) Blow(w);
             foreach (Head h in now.Heads)
             {
@@ -737,16 +762,20 @@ namespace StarGyre
                 h.Flash = Mathf.Max(0f, h.Flash - 1.9f * dt);
                 // It lights from inside, twice in quick succession, and dies away.
                 float f = h.Flash * (0.6f + 0.4f * Mathf.Sin(h.Flash * 26f));
-                float seen = Seen(h.It.Pos.z);
+                float seen = h.It == null ? Sight(h.In) : Ease(165f, 112f, h.It.Pos.z) * Ease(-12f, 10f, h.It.Pos.z);
+                // A little light always at work in it, and then the strike.
+                f = Mathf.Max(f, 0.16f + 0.1f * Mathf.Sin(Clock * 1.7f + h.Next * 0.2f) * Mathf.Sin(Clock * 0.9f));
+                Color shade = Color.Lerp(h.In.Seen.Fog, h.In.Seen.Rock, 0.7f) * 2.1f, bright = Color.Lerp(h.In.Seen.Accent, Color.white, 0.3f);
                 Color far = Color.Lerp(shade, bright * 1.3f, 0.4f * f), near = Color.Lerp(shade, bright * 1.3f, 0.12f * f), inside = bright * f;
                 far.a = near.a = seen;
-                inside.a = 0.75f * seen;
+                inside.a = 0.8f * seen;
                 Look.Fade(h.Deep, far, Color.black, 0.999f);
                 Look.Fade(h.Near, near, Color.black, 0.999f);
                 Look.Fade(h.Lit, inside, Color.black, 0.999f);
                 h.Lit.enabled = f > 0.01f;
             }
             Strike(dt);
+            Elsewhere(dt);
         }
 
         /// <summary>A long swell goes through the cloud, slower than you fly.</summary>
@@ -783,7 +812,8 @@ namespace StarGyre
         /// <summary>The mast draws a strike every few seconds; the whole sky shows for a moment.</summary>
         void Strike(float dt)
         {
-            next -= dt;
+            float first = First;
+            if (first > 0f) next -= dt;
             strike += dt;
             if (next <= 0f)
             {
@@ -791,7 +821,7 @@ namespace StarGyre
                 strike = 0f;
                 flash = 1f;
                 bolt = (bolt + UnityEngine.Random.Range(1, now.Bolts.Count)) % now.Bolts.Count;
-                if (AudioHub.I != null) AudioHub.I.Play(Sfx.BigBoom, 0.12f, 0.5f);
+                if (AudioHub.I != null) AudioHub.I.Play(Sfx.BigBoom, 0.12f * first, 0.5f);
             }
             flash = Mathf.Max(0f, flash - 2.4f * dt);
             for (int i = 0; i < now.Bolts.Count; i++)
@@ -799,12 +829,12 @@ namespace StarGyre
                 bool on = i == bolt && (strike < 0.09f || strike > 0.15f && strike < 0.3f);
                 if (now.Bolts[i].gameObject.activeSelf != on) now.Bolts[i].gameObject.SetActive(on);
             }
-            Look.Fade(now.Glow, bright * (0.8f * flash), Color.black, 0.999f);
+            Look.Fade(now.Glow, bright * (0.8f * flash * first), Color.black, 0.999f);
             // Every bank round the mast shows its shape in the same moment.
             Color lit = Color.Lerp(shade * 0.85f, bright, 0.35f * flash);
-            lit.a = 0.9f;
+            lit.a = 0.9f * first;
             foreach (MeshRenderer r in now.Banks) Look.Fade(r, lit, Color.black, 0.999f);
-            RenderSettings.fogColor = Color.Lerp(RenderSettings.fogColor, bright * 0.6f, 0.16f * flash);
+            RenderSettings.fogColor = Color.Lerp(RenderSettings.fogColor, bright * 0.6f, 0.16f * flash * Share(now.Run[0]));
         }
     }
 }

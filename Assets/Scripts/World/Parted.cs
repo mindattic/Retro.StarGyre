@@ -250,29 +250,7 @@ namespace StarGyre
 
         protected static float Seen(float z) => Ease(112f, 68f, z) * Ease(-12f, 10f, z);
 
-        /// <summary>Round off a surface: every corner shared by several faces is lit as one, but a sharp edge stays sharp, and so do
-        /// the two sides of a sheet.</summary>
-        protected static void Smooth(params Mesh[] meshes)
-        {
-            var meet = new Dictionary<Vector3Int, List<Vector3>>();
-            Vector3Int Key(Vector3 v) => Vector3Int.RoundToInt(v * 40f);
-            foreach (Mesh m in meshes)
-            {
-                Vector3[] v = m.vertices, n = m.normals;
-                for (int i = 0; i < v.Length; i++) { Vector3Int k = Key(v[i]); if (!meet.TryGetValue(k, out List<Vector3> all)) meet[k] = all = new List<Vector3>(); all.Add(n[i]); }
-            }
-            foreach (Mesh m in meshes)
-            {
-                Vector3[] v = m.vertices, n = m.normals;
-                for (int i = 0; i < v.Length; i++)
-                {
-                    Vector3 sum = Vector3.zero;
-                    foreach (Vector3 other in meet[Key(v[i])]) if (Vector3.Dot(other, n[i]) > 0.3f) sum += other;
-                    if (sum != Vector3.zero) n[i] = sum.normalized;
-                }
-                m.normals = n;
-            }
-        }
+        /// <summary>The same for the pieces of a loft.</summary>
         protected static void Smooth(Length[] pieces)
         {
             var m = new Mesh[pieces.Length];

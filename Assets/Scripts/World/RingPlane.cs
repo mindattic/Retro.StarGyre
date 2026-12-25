@@ -10,7 +10,7 @@ namespace StarGyre
     /// The planet draws over the distance veil, so ice hidden by the veil would show as sky-coloured holes in it. The ice
     /// therefore draws over the veil too, and each floe grows in from nothing instead.
     /// </summary>
-    public sealed class RingPlane : Wayside
+    public sealed partial class RingPlane : Planted
     {
         const int Rows = 15, Shades = 4, OverVeil = 2950;
         const float Deep = Span / Rows, Inner = 14.6f;      // the lowest ice of a sheet still stands Clear of the lane
@@ -25,14 +25,13 @@ namespace StarGyre
         readonly Material[] ice = new Material[Shades];
         Transform planet, moon;
 
-        protected override void Raise()
+        void Gap()
         {
             Color Ice(Theme t, float light, float tint) => Color.Lerp(Color.Lerp(t.Rock, new Color(0.8f, 0.92f, 1f), 0.5f), t.Accent, tint) * light;
             ice[0] = Over(Paint(t => Color.Lerp(t.Rock, t.Fog, 0.45f) * 0.6f, 0.12f, Surface.Ice, 8f));
             ice[1] = Over(Paint(t => Ice(t, 0.62f, 0f), 0.16f, Surface.Ice, 8f));
             ice[2] = Over(Paint(t => Ice(t, 0.98f, 0f), 0.2f, Surface.Ice, 6f));
             ice[3] = Over(Paint(t => Ice(t, 0.95f, 0.45f), 0.18f));
-            Planet();
             Sheets();
             Bergs();
             Moon();
@@ -295,6 +294,8 @@ namespace StarGyre
 
         protected override void Dress(Theme t)
         {
+            if (planet == null) Planet();
+            Choose(t);
             base.Dress(t);
             Color deep = Color.Lerp(t.Rock * 0.22f, t.Fog, 0.5f), low = Color.Lerp(t.Rock * 0.5f, Shift(t.Accent, -0.04f, 1.1f, 0.4f), 0.5f);
             Color mid = Color.Lerp(t.Rock, t.Accent, 0.3f) * 0.8f, high = Color.Lerp(t.Rock, t.Accent, 0.65f), top = Color.Lerp(t.Accent, Color.white, 0.6f);
@@ -328,7 +329,7 @@ namespace StarGyre
             glow.SetColor(BaseColor, t.Accent * 0.9f);
         }
 
-        protected override void Live(float dt, float speed)
+        protected override void Move(float dt, float speed)
         {
             // Both sheets tip as one about the lane, a little farther round with every row, so they twist away ahead.
             float table = 13f * Mathf.Sin(Clock * 0.33f);
@@ -344,6 +345,7 @@ namespace StarGyre
             }
             foreach (Sprout s in sprouts)
             {
+                if (!Shows(s.On.Home, s.On.Pos.z)) continue;
                 float g = Mathf.Clamp01((Born - s.Late - s.On.Pos.z) / Grown);
                 g = g * g * (3f - 2f * g);
                 if (g == s.Size) continue;
@@ -351,9 +353,11 @@ namespace StarGyre
                 s.Size = g;
                 s.T.localScale = s.Full * g;
             }
+            Beyond(dt);
             planet.localPosition = Centre + Rail.Bend(Centre.z) * 0.8f;
             turned = Mathf.Repeat(turned + dt * (0.004f + speed * 0.00022f), 1f);
             weather.SetTextureOffset(BaseMap, new Vector2(turned, 0f));
+            if (moon.gameObject.activeSelf != (Marked == gap)) moon.gameObject.SetActive(Marked == gap);
             moon.localPosition = new Vector3(-47f, 15f, 118f) + Rail.Bend(118f) * 0.8f;
             moon.localRotation = Quaternion.Euler(0f, Clock * 4f, 12f);
         }

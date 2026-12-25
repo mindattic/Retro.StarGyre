@@ -65,7 +65,7 @@ namespace StarGyre
         }
 
         /// <summary>A masonry viaduct across x: five tall round arches, the deck on top. Its middle arch is the way through.</summary>
-        static Mesh Viaduct(out Mesh trim, out Mesh lamps, bool broken)
+        internal static Mesh Viaduct(out Mesh trim, out Mesh lamps, bool broken)
         {
             const float bay = 39f, open = 16.5f, top = 22f, foot = -62f, deep = 3.4f;
             const int steps = 14;
@@ -133,7 +133,7 @@ namespace StarGyre
             }
         }
 
-        static Mesh Truss(out Mesh lamps)
+        internal static Mesh Truss(out Mesh lamps)
         {
             var s = new Sculpt();
             var l = new Sculpt();

@@ -9,7 +9,7 @@ namespace StarGyre
     /// them, lamps light in waves down the rows, white dishes turn to follow the ship, and one giant dish
     /// stands over the horizon. The whole plain rolls from side to side as it comes, so the lane corkscrews.
     /// </summary>
-    public sealed class Antennas : Wayside
+    public sealed partial class Antennas : Planted
     {
         const int PerRow = 14, Phases = 7, Rows = 44, Cols = 22, Cables = 15, Pulses = 54, Dishes = 20;
         const float Tall = 46f;
@@ -54,7 +54,7 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- building
 
-        protected override void Raise()
+        void Field()
         {
             for (int i = 0; i < Phases; i++)
             {
@@ -348,6 +348,7 @@ namespace StarGyre
 
         protected override void Dress(Theme t)
         {
+            Choose(t);
             base.Dress(t);
             accent = t.Accent;
         }
@@ -359,7 +360,7 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- moving
 
-        protected override void Live(float dt, float speed)
+        void Swing(float dt, float speed)
         {
             run = Mathf.Repeat(run + speed * dt, Span);
             for (int i = 0; i < Phases; i++)
@@ -379,7 +380,7 @@ namespace StarGyre
             Vector3 mark = ship != null ? transform.InverseTransformPoint(ship.transform.position) : Vector3.zero;
             foreach (Dish d in dishes)
             {
-                Quaternion lie = Heading(d.It.Pos.z) * d.Roll;
+                Quaternion lie = Lie(d.It.Pos.z) * d.Roll;
                 Vector3 to = mark - (d.It.T.localPosition + lie * d.Head.localPosition);
                 d.Look = Quaternion.RotateTowards(d.Look, Quaternion.LookRotation(to), 75f * dt);
                 d.Head.localRotation = Quaternion.Inverse(lie) * d.Look;
@@ -388,6 +389,7 @@ namespace StarGyre
 
             Land(dt);
             String();
+            if (giant.gameObject.activeSelf != (Marked == field)) giant.gameObject.SetActive(Marked == field);
             Horizon(giant, 118f);
             bowl.localRotation = Quaternion.LookRotation(Vector3.back) * Quaternion.Euler(-6f + 5f * Mathf.Sin(Clock * 0.23f), 26f * Mathf.Sin(Clock * 0.17f + 0.6f), 0f);
         }
@@ -405,11 +407,12 @@ namespace StarGyre
         void Land(float dt)
         {
             const float step = Span / Rows;
+            Reaches(field, out _, out float ends);
             int first = Mathf.FloorToInt(run / step);
             float slip = run - first * step;
             for (int j = 0; j <= Rows; j++)
             {
-                float z = Back + j * step - slip, s = z + run;
+                float z = Mathf.Min(Back + j * step - slip, ends), s = z + run;
                 Vector3 bend = Rail.Bend(z);
                 for (int i = 0; i <= Cols; i++)
                 {
@@ -433,7 +436,7 @@ namespace StarGyre
                 Vector3 last = Cable(c, Back);
                 for (int j = 1; j <= Rows; j++)
                 {
-                    Vector3 p = Cable(c, Back + j * step);
+                    Vector3 p = Cable(c, Mathf.Min(Back + j * step, ends));
                     t.Ribbon(last, p, c % 4 == 1 ? 0.2f : 0.13f);
                     last = p;
                 }
@@ -443,6 +446,9 @@ namespace StarGyre
             for (int i = 0; i < Pulses; i++)
             {
                 pulseAt[i] = Back + Mathf.Repeat(pulseAt[i] + pulseSpeed[i] * dt - Back, Span);
+                bool on = pulseAt[i] < ends;
+                if (pulses[i].gameObject.activeSelf != on) pulses[i].gameObject.SetActive(on);
+                if (!on) continue;
                 Vector3 p = Cable(i % Cables, pulseAt[i]), q = Cable(i % Cables, pulseAt[i] + 1.5f);
                 pulses[i].localPosition = p;
                 pulses[i].localRotation = Quaternion.LookRotation(q - p);
@@ -459,12 +465,13 @@ namespace StarGyre
                 for (int i = 0; i < PerRow; i++)
                 {
                     Mast a = rows[r][i], b = rows[r][(i + 1) % PerRow];
-                    if (b.It.Pos.z < a.It.Pos.z) continue;     // the next has gone round to the far end
+                    if (b.It.Pos.z < a.It.Pos.z || !a.It.T.gameObject.activeSelf || !b.It.T.gameObject.activeSelf) continue;     // the next has gone round to the far end, or is past the gate
                     Hang(Hold(a, 0.78f), Hold(b, 0.78f), 2.2f, 0.1f);
                     if (r < 2) Hang(Hold(a, 0.5f), Hold(b, 0.5f), 2.8f, 0.09f);
                 }
             for (int i = 0; i < PerRow; i++)
             {
+                if (!rows[0][i].It.T.gameObject.activeSelf || !rows[1][i].It.T.gameObject.activeSelf) continue;
                 Vector3 a = Hold(rows[0][i], 0.97f), b = Hold(rows[1][i], 0.97f), down = rows[0][i].Roll * Vector3.down * 1.3f;
                 Hang(a, b, down, 0.08f);
             }
@@ -496,8 +503,9 @@ namespace StarGyre
             {
                 mesh = new Mesh { name = name };
                 mesh.MarkDynamic();
-                Part(parent, name, mesh, mat, Vector3.zero, Vector3.zero, Vector3.one);
+                On = Part(parent, name, mesh, mat, Vector3.zero, Vector3.zero, Vector3.one).gameObject;
             }
+            public readonly GameObject On;
 
             public void Clear() { v.Clear(); n.Clear(); t.Clear(); }
 

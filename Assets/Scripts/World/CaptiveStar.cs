@@ -100,9 +100,9 @@ namespace StarGyre
             alarm = Color.Lerp(t.Accent, new Color(1f, 0.16f, 0.1f), 0.5f);
             foreach (Material m in new[] { surface, limb })
             {
-                m.SetColor("_Lane", Color.Lerp(sun, new Color(0.7f, 0.14f, 0.02f), 0.82f) * 0.78f);
-                m.SetColor("_Grain", Color.Lerp(sun, new Color(1f, 0.46f, 0.1f), 0.6f) * 0.95f);
-                m.SetColor("_Hot", Color.Lerp(sun, Color.white, 0.4f) * 1.05f);
+                m.SetColor("_Lane", Color.Lerp(sun, new Color(0.7f, 0.14f, 0.02f), 0.82f) * 0.5f);
+                m.SetColor("_Grain", Color.Lerp(sun, new Color(1f, 0.46f, 0.1f), 0.6f) * 0.62f);
+                m.SetColor("_Hot", Color.Lerp(sun, Color.white, 0.4f) * 0.7f);
                 m.SetColor("_Blaze", Color.Lerp(sun, Color.white, 0.5f) * 1.9f);
             }
             foreach (Material m in new[] { plasma, spray }) m.SetColor("_Core", Color.Lerp(sun, Color.white, 0.4f) * 1.4f);

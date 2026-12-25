@@ -9,9 +9,10 @@ namespace StarGyre
     /// beside the way, others cross over and under it, with the survivors' lamps, awnings and rope rails along them. A low sun
     /// comes in from the left through green haze, so everything has one gold side and one dark. Far ahead stands the First
     /// Tree, as wide as a city and lit like one, its crown lost above and a river falling off one limb. All of it sways on one
-    /// slow wind, turning about the rail itself, so nothing comes nearer to it however far it leans.
+    /// slow wind, turning about the rail itself, so nothing comes nearer to it however far it leans. This is
+    /// the first of the stage's districts; the Understory and the Burn follow it (RSG-T253).
     /// </summary>
-    public sealed class Canopy : Winding
+    public sealed partial class Canopy : Winding
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Register() => Biomes.Add<Canopy>(Scenery.Canopy, new Biome
@@ -148,7 +149,7 @@ namespace StarGyre
             }
         }
 
-        sealed class Soft { public Item It; public MeshRenderer R; public float Strength; public bool Gas; }
+        sealed class Soft { public Item It; public MeshRenderer R; public float Strength; public bool Gas, Own; }
         sealed class Glider { public Transform Body; public readonly Transform[] Inner = new Transform[2], Outer = new Transform[2]; public Vector3 Home; public float Seed; }
         sealed class Flock { public Item It; public float Way, Height; public readonly List<Glider> Of = new List<Glider>(); }
 
@@ -158,15 +159,21 @@ namespace StarGyre
         readonly Transform[] water = new Transform[9];
         Material[] bark, leaf, far;
         Material fungus, plank, cloth, person, pale, lamp, cloud, ray;
-        Transform tree;
         MeshRenderer sunHalo, sunCore, spray;
-        Color gold, mist;
+        District[] run;
 
         static Faces Bark(bool mossy = true) => new Faces(4, n => mossy && n.y > 0.62f ? 3 : Lit(n) > 0.42f ? 2 : Lit(n) < -0.25f ? 0 : 1);
         static Faces Leaves() => new Faces(4, n => Mathf.Clamp((int)(1.25f + 1.7f * Lit(n) + 0.7f * n.y + Random.Range(-0.55f, 0.55f)), 0, 3));
         static float Lit(Vector3 n) => Vector3.Dot(n, Sun);
 
         protected override void Raise()
+        {
+            cloud = Look.Cloud(Color.white, false);
+            ray = Look.Halo(Color.white, 1f);
+        }
+
+        /// <summary>The colours of everything built with it. Made anew for each district.</summary>
+        void Palette()
         {
             Color Green(Theme t) => t.Fog * 1.25f;
             bark = new[]
@@ -185,24 +192,27 @@ namespace StarGyre
             person = Solid(t => Color.Lerp(t.Background, t.Rock, 0.4f), 0.1f);
             pale = Solid(t => Color.Lerp(t.Accent, new Color(0.75f, 0.85f, 0.85f), 0.65f) * 0.6f, 0.3f);
             lamp = Shine(t => Color.Lerp(t.Accent, new Color(1f, 0.62f, 0.25f), 0.65f) * 1.7f);
-            cloud = Look.Cloud(Color.white, false);
-            ray = Look.Halo(Color.white, 1f);
+        }
 
+        void LeafSea()
+        {
+            Palette();
             Sea();
             Roads();
             for (int i = 0; i < Trunks; i++) Trunk(i);
             for (int i = 0; i < Crossings; i++) Crossing(i);
             Air();
             for (int i = 0; i < 3; i++) Fliers(i);
-            FirstTree();
         }
 
         protected override void Dress(Theme t)
         {
+            Take(run ??= Course(), t);
             base.Dress(t);
-            gold = Color.Lerp(t.Accent, new Color(1f, 0.68f, 0.3f), 0.55f);
-            mist = Color.Lerp(t.Fog * 1.5f, t.Accent, 0.14f);
         }
+
+        static Color Gold(Theme t) => Color.Lerp(t.Accent, new Color(1f, 0.68f, 0.3f), 0.55f);
+        static Color Mist(Theme t) => Color.Lerp(t.Fog * 1.5f, t.Accent, 0.14f);
 
         Item Sways(Transform t, float z)
         {
@@ -567,9 +577,9 @@ namespace StarGyre
         const float FallX = 41f, FallTop = 25f, FallFoot = -30f;
         static float Girth(float y) => 17f + 20f * Mathf.Exp(-(y + 26f) / 12f) + 9f * Ease(34f, 80f, y);
 
-        void FirstTree()
+        Transform FirstTree()
         {
-            tree = Node("First Tree", Vector3.zero);
+            Transform tree = Node("First Tree", Vector3.zero);
             far = new Material[FarTones];
             for (int i = 0; i < FarTones; i++)
             {
@@ -641,6 +651,7 @@ namespace StarGyre
             spray = Part(tree, "Spray", Look.HaloCard, ray, new Vector3(FallX, FallFoot + 5f, -21f), Vector3.zero, new Vector3(34f, 20f, 1f)).GetComponent<MeshRenderer>();
             sunHalo = Part(tree, "Sunlight", Look.HaloCard, ray, new Vector3(-62f, 6f, 12f), Vector3.zero, new Vector3(190f, 120f, 1f)).GetComponent<MeshRenderer>();
             sunCore = Part(tree, "Sun", Look.HaloCard, ray, new Vector3(-62f, 6f, 11f), Vector3.zero, new Vector3(46f, 40f, 1f)).GetComponent<MeshRenderer>();
+            return tree;
         }
 
         static float Wide(float y) => Mathf.Lerp(1.5f, 3.6f, Mathf.InverseLerp(FallTop, FallFoot, y));
@@ -659,13 +670,18 @@ namespace StarGyre
             foreach (Soft s in soft)
             {
                 float a = s.Strength * Seen(s.It.Pos.z);
-                Color c = s.Gas ? mist : gold * a;
+                Theme at = s.It.Home.Seen;
+                Color c = s.Gas ? Mist(at) : (s.Own ? at.Accent : Gold(at)) * a;
                 if (s.Gas) c.a = a;
                 Look.Fade(s.R, c, Color.black, 0.999f);
             }
             foreach (Flock f in flocks) Fly(f);
 
-            Horizon(tree, FarOff);
+            Drift();
+            Beyond();
+            float sight = Sight(run[0]);
+            if (sight <= 0f) return;
+            Color gold = Gold(run[0].Seen) * sight, mist = Mist(run[0].Seen) * sight;
             for (int i = 0; i < water.Length; i++)
             {
                 // Water falls faster the farther it has gone.

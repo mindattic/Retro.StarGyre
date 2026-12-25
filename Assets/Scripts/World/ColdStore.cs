@@ -11,8 +11,9 @@ namespace StarGyre
     /// off into blue dark. Stalled carriers hang on the transfer rails, burst pipes have frozen as they ran, cold vapour pours
     /// off each tier and lies on the floor, and the work lights fail a bank at a time and stutter back. At the end of the hall
     /// stands Cell Nine, as tall as the vault, its glass burst from inside and the light in it still on.
+    /// The way there is through the hall that flooded and froze (RSG-T253, ColdStoreDistricts.cs).
     /// </summary>
-    public sealed class ColdStore : Winding
+    public sealed partial class ColdStore : Winding
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Register() => Biomes.Add<ColdStore>(Scenery.ColdStore, new Biome
@@ -25,14 +26,15 @@ namespace StarGyre
         const float Ends = 150f, Long = Span / Bays, Floor = -20f, Low = -18f, Tier = 7.6f, Lip = 15.6f, Middle = 18.4f, Back2 = 22f;
 
         Material steel, dark, rime, plate, spark;
-        readonly Material[] frame = new Material[Bays], lamp = new Material[Bays], wash = new Material[Bays];
+        Material[] frame, lamp, wash;
+        readonly List<(Material[] Frame, Material[] Lamp, Material[] Wash, District Of)> banks = new List<(Material[], Material[], Material[], District)>();
+        readonly List<Veil> veils = new List<Veil>();
+        District[] run;
         readonly List<Item> bays = new List<Item>(), falls = new List<Item>(), lying = new List<Item>(), glints = new List<Item>();
         readonly List<Vector3> fallFrom = new List<Vector3>();
         readonly List<float> glintSize = new List<float>();
         readonly float[] outAt = new float[Bays], backAt = new float[Bays];
-        Color own, light, vapour;
-        Transform nine, ember;
-        Material emberMat;
+        Color vapour;
         float nextOut;
         MaterialPropertyBlock block;
         static readonly int BaseId = Shader.PropertyToID("_BaseColor"), EmissionId = Shader.PropertyToID("_EmissionColor");
@@ -55,18 +57,31 @@ namespace StarGyre
 
         protected override void Raise()
         {
+            run = Course();
+            foreach (Item it in Items) it.Restless = true;          // nothing of a hall lies beyond its end
+        }
+
+        /// <summary>Everything the store is made of, in the colours of whichever district is being made, and its own banks of lights.</summary>
+        void Stock()
+        {
             steel = Solid(t => Color.Lerp(t.Rock, t.Fog, 0.12f) * 0.4f, 0.1f, Surface.Plate, 5f);
             dark = Solid(t => Color.Lerp(t.Rock, t.Fog, 0.6f) * 0.3f, 0.08f, Surface.Plate, 4f);
             rime = Solid(t => Color.Lerp(t.Rock, Color.white, 0.3f) * 0.46f, 0.2f, Surface.Ice, 4f);
             plate = Shine(t => Color.Lerp(t.Rock, Color.white, 0.25f) * 0.7f);
             spark = Shine(t => t.Accent * 1.5f);
+            frame = new Material[Bays]; lamp = new Material[Bays]; wash = new Material[Bays];
+            banks.Add((frame, lamp, wash, Making));
             for (int i = 0; i < Bays; i++)
             {
                 frame[i] = Solid(t => Color.Lerp(t.Rock, t.Fog, 0.35f) * 0.36f, 0.2f, Surface.Plate, 6f);
                 lamp[i] = Shine(t => Color.white);
                 wash[i] = Look.Halo(Color.white, 0.2f);
             }
+        }
 
+        void Racks()
+        {
+            Stock();
             var rack = new Mesh[3][];
             for (int i = 0; i < rack.Length; i++) rack[i] = Rack(i);
             Mesh[] aisle = Aisle();
@@ -99,8 +114,6 @@ namespace StarGyre
             Carriers();
             Gantries();
             Cold();
-            foreach (Item it in Items) it.Restless = true;          // nothing of the hall lies beyond Cell Nine
-            CellNine();
         }
 
         // ---------------------------------------------------------------- the cells
@@ -536,9 +549,9 @@ namespace StarGyre
         /// turned. A stepped plinth with its number, a ring of glass burst outward, the light and the empty restraints inside,
         /// and a cap that all the vault's mains come down into.
         /// </summary>
-        void CellNine()
+        Transform CellNine()
         {
-            nine = Node("Cell Nine", Vector3.zero);
+            Transform nine = Node("Cell Nine", Vector3.zero);
             var tone = new Material[4];
             for (int i = 0; i < 4; i++) { float how = 0.05f + i * 0.1f; tone[i] = Distant(t => Color.Lerp(t.Fog * 0.6f, t.Rock, how)); }
             Material glass = Distant(t => Color.Lerp(t.Rock, Color.white, 0.2f) * 0.62f), hot = Distant(t => Color.Lerp(t.Accent, Color.white, 0.55f) * 1.9f), warm = Distant(t => t.Accent * 1.05f), dim = Distant(t => t.Accent * 0.45f), black = Distant(t => t.Fog * 0.22f);
@@ -667,24 +680,22 @@ namespace StarGyre
             Part(nine, "Depths", depths.Build("cell-nine"), dim, Vector3.zero, Vector3.zero, Vector3.one);
             Part(nine, "Restraints", shape.Build("cell-nine"), black, Vector3.zero, Vector3.zero, Vector3.one);
             Part(nine, "Number", figure.Done("cell-nine"), glass, Vector3.zero, Vector3.zero, Vector3.one);
-            ember = Node("Violet Light", Vector3.zero);
-            emberMat = Look.Halo(Color.white, 0.4f);
-            Part(ember, "Light", Look.HaloCard, emberMat, Vector3.zero, Vector3.zero, new Vector3(52f, 58f, 1f));
+            var ember = new Veil(Making, nine);
+            veils.Add(ember);
+            ember.Glow(new Vector3(0f, 2f, -14f), new Vector3(52f, 58f, 1f), t => t.Accent * (0.3f + 0.03f * Mathf.Sin(Clock * 1.3f) - (Hash((int)(Clock * 11f), 5) < 0.06f ? 0.1f : 0f)));
+            return nine;
         }
 
         // ---------------------------------------------------------------- each frame
 
         protected override void Dress(Theme t)
         {
+            Take(run, t);
             base.Dress(t);
-            own = Color.Lerp(t.Rock, t.Fog, 0.35f) * 0.36f;
-            light = Color.Lerp(t.Rock, Color.white, 0.5f);
             vapour = Color.Lerp(t.Fog * 1.6f, t.Rock, 0.5f);
-            violet = t.Accent;
             nextOut = 2f;
             for (int i = 0; i < Bays; i++) outAt[i] = backAt[i] = -99f;
         }
-        Color violet;
 
         /// <summary>How brightly a bank of lights burns: it stutters as it fails, and again as it comes back.</summary>
         float Burning(int i)
@@ -715,11 +726,15 @@ namespace StarGyre
             for (int i = 0; i < Bays; i++)
             {
                 float on = Burning(i);
-                Color c = light * (1.7f * on + 0.05f), w = light * (0.13f * on * (1f - Ease(85f, 140f, bays[i].Pos.z))), e = own * (0.06f + 0.4f * on);
-                c.a = w.a = e.a = 1f;
-                lamp[i].SetColor(BaseId, c);
-                wash[i].SetColor(BaseId, w);
-                frame[i].SetColor(EmissionId, e);
+                foreach (var b in banks)
+                {
+                    Theme t = b.Of.Seen;
+                    Color light = Color.Lerp(t.Rock, Color.white, 0.5f), c = light * (1.7f * on + 0.05f), w = light * (0.13f * on * (1f - Ease(85f, 140f, bays[i].Pos.z))), e = Color.Lerp(t.Rock, t.Fog, 0.35f) * (0.36f * (0.06f + 0.4f * on));
+                    c.a = w.a = e.a = 1f;
+                    b.Lamp[i].SetColor(BaseId, c);
+                    b.Wash[i].SetColor(BaseId, w);
+                    b.Frame[i].SetColor(EmissionId, e);
+                }
             }
 
             block ??= new MaterialPropertyBlock();
@@ -731,29 +746,25 @@ namespace StarGyre
                 it.Pos.x = fallFrom[i].x + Mathf.Sign(fallFrom[i].x) * 0.5f * u * fallFrom[i].z;
                 it.Pos.y = fallFrom[i].y - 7f * u * (0.35f + 0.65f * u);
                 it.T.localScale = new Vector3(size, size * 1.25f, 1f);
-                Veil(it, 0.75f * Mathf.Sin(u * Mathf.PI));
+                Fume(it, 0.75f * Mathf.Sin(u * Mathf.PI));
             }
-            for (int i = 0; i < lying.Count; i++) Veil(lying[i], 0.55f + 0.12f * Mathf.Sin(Clock * 0.4f + i * 2f));
+            for (int i = 0; i < lying.Count; i++) Fume(lying[i], 0.55f + 0.12f * Mathf.Sin(Clock * 0.4f + i * 2f));
             for (int i = 0; i < glints.Count; i++) glints[i].T.localScale = Vector3.one * (glintSize[i] * Mathf.Pow(0.5f + 0.5f * Mathf.Sin(Clock * (2f + i % 5 * 0.6f) + i * 1.7f), 3f));
 
             foreach (Item it in Items)
             {
-                // The hall ends at Cell Nine: a bay's shape gathers a little way behind it, and never far beyond.
-                bool here = it.Pos.z < Ends;
+                // Each hall ends at its landmark: a bay's shape gathers a little way behind it, and never far beyond.
+                bool here = it.Pos.z < Ends && Shows(it.Home, it.Pos.z);
                 if (it.T.gameObject.activeSelf == here) continue;
                 it.T.gameObject.SetActive(here);
                 it.Born = Time.time;
             }
-            Horizon(nine, FarOff);
-            ember.localPosition = nine.localPosition + new Vector3(0f, 2f, -14f);
-            float burn = 0.3f + 0.03f * Mathf.Sin(Clock * 1.3f) - (Hash((int)(Clock * 11f), 5) < 0.06f ? 0.1f : 0f);
-            Color v = violet * burn;
-            v.a = 1f;
-            emberMat.SetColor(BaseId, v);
+            foreach (Veil v in veils) v.Show(Marked == v.Of, Sight(v.Of));
+            Deeper(speed);
         }
 
         // Fades the far end in and the near end out, so no card is seen to come or go.
-        void Veil(Item it, float how)
+        void Fume(Item it, float how)
         {
             Color c = vapour;
             c.a = how * (1f - Ease(95f, 150f, it.Pos.z)) * Ease(-14f, 4f, it.Pos.z);

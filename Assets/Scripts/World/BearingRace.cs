@@ -52,9 +52,10 @@ namespace StarGyre
             oil = Finish.Polished();
             if (polished)
             {
-                float[] wear = { 0.38f, 0.8f, 0.9f };
-                for (int i = 0; i < 3; i++) { ball[i].SetFloat("_Wear", wear[i]); ball[i].SetFloat("_Tracks", 0.3f); ball[i].SetVector("_Scratch", new Vector4(95f, 4f, 4f, 0f)); }
+                float[] wear = { 0.62f, 0.85f, 0.95f };
+                for (int i = 0; i < 3; i++) { ball[i].SetFloat("_Wear", wear[i]); ball[i].SetFloat("_Tracks", 0.22f); ball[i].SetFloat("_Rim", 0.1f); ball[i].SetVector("_Scratch", new Vector4(95f, 4f, 4f, 0f)); }
                 oil.SetFloat("_Wear", 0f);
+                oil.SetFloat("_Rim", 0.3f);
                 oil.SetFloat("_LampAt", 0.35f);
             }
             else { ball[0] = mirror; ball[1] = track; ball[2] = dark; oil = mirror; }
@@ -77,16 +78,16 @@ namespace StarGyre
             cool = Color.Lerp(t.Rock, new Color(0.62f, 0.76f, 1f), 0.5f);
             warm = Color.Lerp(t.Accent, new Color(1f, 0.55f, 0.2f), 0.4f);
             if (!polished) return;
-            // One steel, more or less of it left bright; and the oil, black but for what it mirrors.
+            // One steel, ground solid and dark, its rim no brighter than its face; and the oil, black but for the lamps in it.
             Color bare = Color.Lerp(t.Rock, new Color(0.78f, 0.82f, 0.88f), 0.6f);
             foreach (Material m in new[] { ball[0], ball[1], ball[2], oil })
             {
-                m.SetColor(BaseColor, bare * (m == ball[2] ? 0.35f : m == oil ? 0.55f : m == ball[1] ? 1f : 0.85f));
+                m.SetColor(BaseColor, bare * (m == ball[2] ? 0.3f : m == oil ? 0.3f : m == ball[1] ? 0.72f : 0.56f));
                 m.SetColor("_High", Color.Lerp(t.Background, Color.Lerp(t.Fog, t.Rock, 0.35f), 0.75f));
                 m.SetColor("_Low", Color.Lerp(t.Background, t.Rock, 0.2f) * 0.8f);
-                m.SetColor("_Line", cool * 0.95f);
+                m.SetColor("_Line", cool * 0.55f);
                 m.SetColor("_Lamp", Color.Lerp(cool, Color.white, 0.4f) * 1.15f);
-                m.SetColor("_Ahead", warm * 0.8f);
+                m.SetColor("_Ahead", warm * (m == oil ? 0.03f : 0.1f));
             }
         }
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
