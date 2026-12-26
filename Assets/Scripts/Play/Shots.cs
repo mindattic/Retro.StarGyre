@@ -31,6 +31,22 @@ namespace StarGyre
 
         public int PlayerShotCount => player.Count;
 
+        /// <summary>The ship's own newest shots still close by it, for its mirror image (RSG-T322): how many were put in at.</summary>
+        internal int Near(Vector3[] at)
+        {
+            int n = 0;
+            for (int i = player.Count - 1; i >= 0 && n < at.Length; i--) if (player[i].Z < 14f) at[n++] = player[i].T.position;
+            return n;
+        }
+
+        /// <summary>Enemy fire between the ship and the middle distance, for the light it throws (RSG-T323): how many were put in at.</summary>
+        internal int Hostile(Vector3[] at)
+        {
+            int n = 0;
+            for (int i = 0; i < enemy.Count && n < at.Length; i++) if (enemy[i].Pos.z > -4f && enemy[i].Pos.z < 55f) at[n++] = enemy[i].Pos;
+            return n;
+        }
+
         void Awake()
         {
             pMesh = MeshKit.Octa(0.09f, 0.09f, 1.15f);     // a needle: no square ends (RSG-T99)

@@ -75,6 +75,8 @@ namespace StarGyre
         public readonly WaveSpec Spec;
         public readonly List<Enemy> Members = new List<Enemy>();
         public float FormationRot;
+        /// <summary>What it flies while it holds (RSG-T312).</summary>
+        public readonly Drill Drill = new Drill();
         public float Breath;
         public int Killed;
         public WaveRun(WaveSpec spec) { Spec = spec; }
