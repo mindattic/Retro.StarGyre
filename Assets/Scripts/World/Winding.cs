@@ -22,6 +22,7 @@ namespace StarGyre
             internal District Home;
             internal GameObject On;
             internal float[] Lo, Hi;     // how near and how far the face each point belongs to reaches
+            internal Water.Sheet Wet;    // drawn as moving water in its place (RSG-T303)
         }
 
         readonly List<Length> lengths = new List<Length>();
@@ -131,21 +132,35 @@ namespace StarGyre
         /// <summary>crease: how nearly two faces must face the same way to be rounded together, as the cosine between them. -2 rounds off everything.</summary>
         public static void Smooth(float crease, params Mesh[] meshes)
         {
-            var meet = new Dictionary<Vector3Int, List<Vector3>>();
-            Vector3Int Key(Vector3 v) => Vector3Int.RoundToInt(v * 40f);
+            int count = 0;
+            foreach (Mesh m in meshes) count += m.vertexCount;
+            // The corners that meet at a place are strung together: last holds the latest of them, before the one ahead of each.
+            var last = new Dictionary<long, int>(count / 3 + 1);
+            var before = new int[count];
+            var place = new long[count];
+            var normal = new Vector3[count];
+            int at = 0;
             foreach (Mesh m in meshes)
             {
                 Vector3[] v = m.vertices, n = m.normals;
-                for (int i = 0; i < v.Length; i++) { Vector3Int k = Key(v[i]); if (!meet.TryGetValue(k, out List<Vector3> all)) meet[k] = all = new List<Vector3>(); all.Add(n[i]); }
-            }
-            foreach (Mesh m in meshes)
-            {
-                Vector3[] v = m.vertices, n = m.normals;
-                for (int i = 0; i < v.Length; i++)
+                Array.Copy(n, 0, normal, at, n.Length);
+                for (int i = 0; i < v.Length; i++, at++)
                 {
-                    Vector3 sum = Vector3.zero;
-                    foreach (Vector3 other in meet[Key(v[i])]) if (Vector3.Dot(other, n[i]) > crease) sum += other;
-                    if (sum != Vector3.zero) n[i] = sum.normalized;
+                    long k = ((long)Mathf.RoundToInt(v[i].x * 40f) & 0x1fffff) << 42 | ((long)Mathf.RoundToInt(v[i].y * 40f) & 0x1fffff) << 21 | (long)Mathf.RoundToInt(v[i].z * 40f) & 0x1fffff;
+                    place[at] = k;
+                    before[at] = last.TryGetValue(k, out int j) ? j : -1;
+                    last[k] = at;
+                }
+            }
+            at = 0;
+            foreach (Mesh m in meshes)
+            {
+                var n = new Vector3[m.vertexCount];
+                for (int i = 0; i < n.Length; i++, at++)
+                {
+                    Vector3 sum = Vector3.zero, own = normal[at];
+                    for (int j = last[place[at]]; j >= 0; j = before[j]) if (Vector3.Dot(normal[j], own) > crease) sum += normal[j];
+                    n[i] = sum != Vector3.zero ? sum.normalized : own;
                 }
                 m.normals = n;
             }
@@ -164,6 +179,7 @@ namespace StarGyre
             l.Home = Making;
             if (l.Home != null) Faces(l, mesh.triangles);
             Skins.Ride(l.On);
+            l.Wet = Water.Cover(this, name, l.On, l.Rest, l.Home);
             lengths.Add(l);
             return l;
         }
@@ -332,6 +348,7 @@ namespace StarGyre
             bool on = Reaches(l.Home, out float from, out float to) && from < Front + l.Period && to > Back;
             if (l.On.activeSelf != on) l.On.SetActive(on);
             if (!on) return;
+            l.Wet?.Reach(from, to);
             float last = float.NaN, at = 0f;
             Vector3 bend = Vector3.zero, away = new Vector3(0f, -200f, Mathf.Clamp(0f, from, to));
             Vector3[] rest = l.Rest, now = l.Now;
@@ -359,7 +376,7 @@ namespace StarGyre
                 if (!r.Far) continue;
                 // One that no district owns serves whichever landmark is up.
                 District on = r.Home ?? Marked;
-                if (on.Seen == null) continue;
+                if (on == null || on.Seen == null) continue;
                 float how = Sight(on);
                 if (how == r.Shown && on == r.For) continue;
                 r.Shown = how;
@@ -381,6 +398,7 @@ namespace StarGyre
             foreach (Length l in lengths)
             {
                 l.Off = Mathf.Repeat(l.Off + (speed + l.Drift) * dt, l.Period);
+                if (l.Wet != null) l.Wet.Drift = l.Drift;
                 if (l.Home != null) { LayCut(l); continue; }
                 float last = float.NaN;
                 Vector3 bend = Vector3.zero;

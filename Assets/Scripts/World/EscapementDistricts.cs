@@ -23,23 +23,22 @@ namespace StarGyre
         {
             new Variant
             {
-                Name = "The Movement", Rows = Movement, Air = MovementAir, Landmark = Balance, Moves = Step, Closed = true,
-                Look = t => { t.Rock = new Color(0.72f, 0.52f, 0.24f); t.Accent = new Color(1f, 0.93f, 0.78f); t.Fog = new Color(0.15f, 0.098f, 0.05f); t.Background = new Color(0.045f, 0.028f, 0.016f); t.FogStart = 34f; t.FogEnd = 172f; }
+                Name = "The Movement", Rows = Movement, Air = MovementAir, Moves = Step, Closed = true,
+                Look = t => { t.Rock = new Color(0.72f, 0.52f, 0.24f); t.Accent = new Color(1f, 0.93f, 0.78f); t.Fog = new Color(0.15f, 0.098f, 0.05f); t.Background = t.Fog * 0.92f; t.FogStart = 34f; t.FogEnd = 172f; }
             },
             new Variant
             {
-                Name = "The Pallets", Rows = Pallets, Air = PalletsAir, Landmark = EscapeWheel, Moves = Step, Closed = true, Gate = Bridge,
-                Look = t => { t.Rock = new Color(0.45f, 0.52f, 0.68f); t.Accent = new Color(0.78f, 0.9f, 1f); t.Fog = new Color(0.055f, 0.08f, 0.135f); t.Background = new Color(0.016f, 0.022f, 0.045f); t.FogStart = 32f; t.FogEnd = 168f; }
+                Name = "The Pallets", Rows = Pallets, Air = PalletsAir, Moves = Step, Closed = true, Gate = Bridge,
+                Look = t => { t.Rock = new Color(0.45f, 0.52f, 0.68f); t.Accent = new Color(0.78f, 0.9f, 1f); t.Fog = new Color(0.055f, 0.08f, 0.135f); t.Background = t.Fog * 0.92f; t.FogStart = 32f; t.FogEnd = 168f; }
             },
             new Variant
             {
-                Name = "The Mainspring", Rows = Mainspring, Air = MainspringAir, Landmark = Barrel, Moves = Step, Closed = true, Gate = Bridge,
-                Look = t => { t.Rock = new Color(0.56f, 0.44f, 0.34f); t.Accent = new Color(1f, 0.74f, 0.42f); t.Fog = new Color(0.085f, 0.058f, 0.045f); t.Background = new Color(0.022f, 0.015f, 0.013f); t.FogStart = 28f; t.FogEnd = 158f; }
+                Name = "The Mainspring", Rows = Mainspring, Air = MainspringAir, Moves = Step, Closed = true, Gate = Bridge,
+                Look = t => { t.Rock = new Color(0.56f, 0.44f, 0.34f); t.Accent = new Color(1f, 0.74f, 0.42f); t.Fog = new Color(0.085f, 0.058f, 0.045f); t.Background = t.Fog * 0.92f; t.FogStart = 28f; t.FogEnd = 158f; }
             }
         };
 
         Material brass, pale, dark, blued, steel, ruby, lamp, spring, springDark;
-        Material[] tones, light;
 
         protected override void Mix()
         {
@@ -54,8 +53,6 @@ namespace StarGyre
             // Tempered steel, straw to purple as it was let down.
             spring = Metal(t => Color.Lerp(t.Rock, new Color(0.5f, 0.42f, 0.4f), 0.5f) * 0.44f, 0.06f, 0.84f);
             springDark = Metal(t => Color.Lerp(t.Rock, new Color(0.24f, 0.16f, 0.26f), 0.65f) * 0.4f, 0.06f, 0.8f);
-            tones = Tones(9, (t, u) => Color.Lerp(Color.Lerp(t.Background, t.Fog, 0.5f), Color.Lerp(t.Rock, t.Accent, 0.35f), u * (0.34f + 0.56f * u)));
-            light = Tones(4, (t, u) => Color.Lerp(Color.Lerp(t.Fog, t.Accent, 0.3f), Color.Lerp(t.Accent, Color.white, 0.3f), u));
         }
 
         // ---------------------------------------------------------------- the beat
@@ -64,12 +61,10 @@ namespace StarGyre
         readonly List<Hand> hands = new List<Hand>();
         readonly List<Length> jumps = new List<Length>();
         readonly List<float> strides = new List<float>();
-        Transform balance;
-        readonly List<MeshRenderer> glints = new List<MeshRenderer>();
 
         void Step(float dt, float speed)
         {
-            float at = Clock / Beat, whole = Mathf.Floor(at), u = at - whole;
+            float at = EscapeClock.Shown(Clock) / Beat, whole = Mathf.Floor(at), u = at - whole;
             // Home a little too far, and back: a wheel comes up against what stops it.
             float k = Mathf.Clamp01(u / Strike), on = Mathf.SmoothStep(0f, 1f, k) + (u < Strike ? 0f : 0.07f * Mathf.Exp(-(u - Strike) * 22f) * Mathf.Sin((u - Strike) * 60f));
             foreach (Hand h in hands)
@@ -81,8 +76,6 @@ namespace StarGyre
             // The long pieces go one stride in the time of the strike.
             float was = Mathf.Clamp01((u - dt / Beat) / Strike), go = dt > 0f && u < Strike + dt / Beat ? (k - was) / dt : 0f;
             for (int i = 0; i < jumps.Count; i++) jumps[i].Drift = strides[i] * go;
-            if (balance != null) balance.localRotation = Quaternion.Euler(0f, 0f, 74f * Mathf.Cos(at * Mathf.PI));
-            foreach (MeshRenderer g in glints) Lit(g, Shown.Accent, 0.13f + 0.12f * Mathf.Exp(-u * 5f));
         }
 
         Transform Turning(Made m, Vector3 at, float z, Vector3 about, float turn, float start, bool rocks = false, Quaternion lie = default)
@@ -176,62 +169,6 @@ namespace StarGyre
         {
             for (int i = 0; i < 22; i++)
                 Wisp(true, i, Around(i * 2.4f, 23f, i * Span / 22f), new Vector3(0f, 0f, i * 137f), new Vector2(30f, 5f + 5f * Hash(i, 1)), 0.13f, t => t.Accent);
-        }
-
-        /// <summary>The Balance: the one thing here that is always moving, a screwed rim on two arms swinging over its hairspring.</summary>
-        Transform Balance()
-        {
-            Transform end = Node("The Balance", Vector3.zero);
-            var sun = new Vector3(-0.45f, 0.6f, -0.65f);
-            var back = new Sculpt();
-            // The plate behind it, stepped down in rings, and its cock reaching in from one side.
-            Wheelwork.Drum(back, new[] { new Vector2(0f, 9f), new Vector2(27f, 9f), new Vector2(27.6f, 6f), new Vector2(33f, 6f), new Vector2(33.6f, 3f), new Vector2(60f, 3f) }, 60, Vector3.zero);
-            Mesh seen = Turnabout(back.Done("back plate"));
-            Relief(end, seen, tones, sun, 0.34f);
-            var hair = new Sculpt();
-            const int n = 170;
-            var p = new Vector3[n];
-            var w = new float[n];
-            for (int i = 0; i < n; i++) { float a = i * 0.21f, r = 3.4f + 12.6f * i / n; p[i] = new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, 3f); w[i] = 0.2f; }
-            hair.Tube(p, w, 5);
-            Relief(end, hair.Done("hairspring"), new[] { tones[3], tones[6], tones[8] }, sun);
-            balance = Joint(end, Vector3.zero);
-            var rim = new Sculpt();
-            var gold = new Sculpt();
-            const int around = 72;
-            for (int i = 0; i < around; i++)
-            {
-                float a = i * Tunnel.TwoPi / around, b = (i + 1) * Tunnel.TwoPi / around;
-                Vector3 P(float t, float r, float z) => new Vector3(Mathf.Cos(t) * r, Mathf.Sin(t) * r, z);
-                rim.Face(P(a, 20.4f, -1.4f), P(b, 20.4f, -1.4f), P(b, 23.4f, -1.4f), P(a, 23.4f, -1.4f), Vector3.back).Face(P(a, 23.4f, -1.4f), P(b, 23.4f, -1.4f), P(b, 24f, 0.6f), P(a, 24f, 0.6f), P(a, 1f, 0f) + Vector3.back * 0.4f).Face(P(a, 19.8f, 0.6f), P(b, 19.8f, 0.6f), P(b, 20.4f, -1.4f), P(a, 20.4f, -1.4f), -P(a, 1f, 0f) + Vector3.back * 0.4f);
-                if (i % 4 == 0) { Quaternion q = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg); gold.Box(P(a, 24.8f, -0.4f), new Vector3(1.8f, 1.9f, 1.8f), q).Box(P(a, 26f, -0.4f), new Vector3(0.9f, 2.5f, 2.2f), q); }
-            }
-            rim.Box(Vector3.back * 0.6f, new Vector3(40.6f, 3f, 1.4f)).Box(Vector3.back * 0.9f, new Vector3(16f, 4.6f, 1.6f));
-            Wheelwork.Turned(rim, 28, Vector3.back, 4.4f, 1.6f, 0.3f);
-            Relief(balance, rim.Done("balance"), tones, new Vector3(0f, 0f, -1f), 0.12f);
-            Relief(balance, gold.Done("timing screws"), tones, new Vector3(0f, 0f, -1f), 0f);
-            var cock = new Sculpt();
-            cock.Box(new Vector3(20f, 13f, -4.6f), new Vector3(46f, 7f, 2.2f), Quaternion.Euler(0f, 0f, 33f)).Box(new Vector3(20f, 13f, -5.4f), new Vector3(46f, 5.4f, 1.6f), Quaternion.Euler(0f, 0f, 33f));
-            Wheelwork.Turned(cock, 32, Vector3.back * 4.8f, 6.4f, 1.4f, 0.3f);
-            Sculpt stone = new Sculpt(), screws = new Sculpt();
-            Wheelwork.Jewel(cock, stone, screws, Vector3.back * 6.2f, 2.8f, -1f);
-            for (int i = 0; i < 2; i++) Wheelwork.Screw(screws, new Vector3(26f + 7f * i, 17f + 4.6f * i, -6.4f), 1.7f, -1f, i + 0.4f);
-            Relief(end, cock.Done("balance cock"), tones, sun, 0.02f);
-            Relief(end, screws.Done("cock screws"), new[] { tones[0], tones[1], tones[3] }, sun);
-            Material[] red = Tones(4, (t, u) => Color.Lerp(new Color(0.16f, 0.01f, 0.02f), new Color(1f, 0.16f, 0.2f), u));
-            Relief(end, stone.Done("jewel"), red, sun);
-            glints.Add(Flare(end, new Vector3(0f, 0f, -9f), new Vector3(60f, 60f, 1f)));
-            return end;
-        }
-
-        /// <summary>A shape made looking along +z, turned to look back down the lane.</summary>
-        static Mesh Turnabout(Mesh m)
-        {
-            Vector3[] v = m.vertices, n = m.normals;
-            for (int i = 0; i < v.Length; i++) { v[i] = new Vector3(-v[i].x, v[i].y, 12f - v[i].z); n[i] = new Vector3(-n[i].x, n[i].y, -n[i].z); }
-            m.vertices = v; m.normals = n;
-            m.RecalculateBounds();
-            return m;
         }
 
         // ---------------------------------------------------------------- the pallets
@@ -339,40 +276,6 @@ namespace StarGyre
                 Wisp(true, i, new Vector3(0f, -24f, i * Span / 10f), default, new Vector2(40f, 9f), 0.1f, t => t.Accent);
         }
 
-        /// <summary>The Escape Wheel, fifteen raked teeth, let go one at a time by an anchor that spans three of them.</summary>
-        Transform EscapeWheel()
-        {
-            Transform end = Node("The Escape Wheel", Vector3.zero);
-            var sun = new Vector3(0.4f, 0.65f, -0.65f);
-            var plate = new Sculpt();
-            Wheelwork.Drum(plate, new[] { new Vector2(0f, 7f), new Vector2(29f, 7f), new Vector2(29.6f, 4f), new Vector2(62f, 4f) }, 60, Vector3.zero);
-            Relief(end, Turnabout(plate.Done("back plate")), tones, sun, 0.42f);
-            Transform wheel = Joint(end, new Vector3(0f, -5f, 0f));
-            Sculpt rim = new Sculpt(), works = new Sculpt();
-            Wheelwork.Wheel(rim, works, 23f, 15, 3f, 5, 5f, 0.9f, 0.2f);
-            Relief(wheel, rim.Done("escape wheel"), tones, new Vector3(0f, 0.2f, -1f), 0.06f);
-            Relief(wheel, works.Done("escape hub"), new[] { tones[1], tones[2], tones[4] }, Vector3.back);
-            hands.Add(new Hand { T = wheel, About = Vector3.forward, Turn = -12f });
-            Transform fork = Joint(end, new Vector3(0f, 24f, -3f));
-            var s2 = new Sculpt();
-            var red = new Sculpt();
-            for (int s = -1; s <= 1; s += 2)
-            {
-                var p = new Vector3[8];
-                var w = new float[8];
-                for (int i = 0; i < 8; i++) { float u = i / 7f; p[i] = new Vector3(s * 17f * Mathf.Sin(u * 1.4f), 1.4f - 11f * u * u, 0f); w[i] = 2.7f - 1.1f * u; }
-                s2.Tube(p, w, 8, 0.6f);
-                red.Box(p[7] + new Vector3(0f, -2.6f, 0f), new Vector3(2.4f, 5.2f, 2.4f), Quaternion.Euler(0f, 0f, s * -14f));
-            }
-            s2.Tube(new[] { Vector3.zero, new Vector3(0f, 9f, 0f), new Vector3(0f, 16f, 0f) }, new[] { 2.8f, 1.7f, 2.6f }, 8, 0.6f);
-            Wheelwork.Turned(s2, 28, Vector3.zero, 5f, 2.4f, 0.3f);
-            Relief(fork, s2.Done("anchor"), tones, sun, -0.05f);
-            Relief(fork, red.Done("pallets"), Tones(4, (t, u) => Color.Lerp(new Color(0.2f, 0.01f, 0.03f), new Color(1f, 0.12f, 0.2f), u)), sun, -0.1f);
-            hands.Add(new Hand { T = fork, About = Vector3.forward, Turn = 5f, Rocks = true });
-            glints.Add(Flare(end, new Vector3(0f, -5f, -8f), new Vector3(64f, 64f, 1f)));
-            return end;
-        }
-
         // ---------------------------------------------------------------- the mainspring
 
         void Mainspring()
@@ -406,30 +309,6 @@ namespace StarGyre
         {
             for (int i = 0; i < 24; i++)
                 Wisp(true, i, Around((i % 3 * 2 + 0.5f) * Tunnel.TwoPi / 6f, 23f, (i + 0.5f) * Span / 24f), default, new Vector2(16f, 12f), 0.24f, t => t.Accent);
-        }
-
-        /// <summary>The end of the barrel: its lid dished and dark, the ratchet round it with the click lying in its teeth, the light only at its edge.</summary>
-        Transform Barrel()
-        {
-            Transform end = Node("The Barrel", Vector3.zero);
-            var sun = new Vector3(-0.3f, 0.75f, -0.5f);
-            for (int i = 0; i < 3; i++) MeshKit.Child(end, "Light", MeshKit.Arc(27f + 1.4f * i, 36f - 2f * i, 0f, Tunnel.TwoPi, 60, 0.1f), light[i], new Vector3(0f, 0f, 6f - 0.3f * i), Vector3.zero);
-            Transform ratchet = Joint(end, Vector3.zero);
-            Sculpt rim = new Sculpt(), works = new Sculpt();
-            Wheelwork.Wheel(rim, works, 29f, 40, 4f, 0, 2.4f, 1f, 0.24f);
-            Relief(ratchet, rim.Done("ratchet"), tones, new Vector3(0f, 0.3f, -1f), 0.3f);
-            hands.Add(new Hand { T = ratchet, About = Vector3.forward, Turn = -9f });
-            var lid = new Sculpt();
-            Wheelwork.Drum(lid, new[] { new Vector2(0f, 9f), new Vector2(3.4f, 9f), new Vector2(4f, 6.6f), new Vector2(9f, 6f), new Vector2(9.6f, 7.4f), new Vector2(11.4f, 7.4f), new Vector2(12f, 5.4f), new Vector2(20f, 7.6f), new Vector2(21.6f, 9f), new Vector2(23f, 9f), new Vector2(23.4f, 6f) }, 56, Vector3.zero);
-            Relief(end, Turnabout(lid.Done("barrel lid")), tones, sun, 0.4f);
-            var click = new Sculpt();
-            click.Tube(new[] { new Vector3(36f, 16f, -3f), new Vector3(31f, 19f, -3f), new Vector3(25f, 17.4f, -3f), new Vector3(23.4f, 15f, -3f) }, new[] { 3.4f, 2.6f, 1.8f, 0.3f }, 8, 0.7f);
-            Wheelwork.Turned(click, 26, new Vector3(36f, 16f, -3f), 5f, 2.2f, 0.3f);
-            Wheelwork.Screw(click, new Vector3(36f, 16f, -5.6f), 2.6f, -1f, 0.7f);
-            for (int s = -1; s <= 1; s += 2) click.Box(new Vector3(s * 54f, 0f, 5f), new Vector3(26f, 100f, 4f)).Box(new Vector3(0f, s * 48f, 5f), new Vector3(100f, 24f, 4f));
-            Relief(end, click.Done("click"), tones, sun, 0.12f);
-            glints.Add(Flare(end, new Vector3(0f, 0f, -8f), new Vector3(90f, 90f, 1f)));
-            return end;
         }
 
         // ---------------------------------------------------------------- the way between

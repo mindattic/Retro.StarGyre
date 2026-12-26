@@ -7,8 +7,8 @@ namespace StarGyre
     /// Stage 80, The Cogworks (RSG-T282): a timekeeping engine the size of a moon, old iron where the Escapement is watchmaker's work. The
     /// Train is a mill on a giant's scale, wheels lying flat above and below you on shafts as thick as towers, with lit galleries for a
     /// crew that never came. The Strike is where it says the hour: bells in their frames down both sides, green with age, and the hammers
-    /// that go along them. The Hours is the face it has cut every one into, terraces of tablets scored in twelves, under a cold light;
-    /// the Reckoner stands before the dial at the end of it.
+    /// that go along them. The Hours is the face it has cut every one into, terraces of tablets scored in twelves, under a cold light,
+    /// and the Reckoner is what counts them.
     /// </summary>
     public sealed class CogworksDistricts : Parted
     {
@@ -20,23 +20,22 @@ namespace StarGyre
         {
             new Variant
             {
-                Name = "The Train", Rows = Train, Air = TrainAir, Landmark = GreatWheel, Moves = Turn, Closed = true,
-                Look = t => { t.Rock = new Color(0.52f, 0.38f, 0.22f); t.Accent = new Color(1f, 0.7f, 0.3f); t.Fog = new Color(0.125f, 0.075f, 0.036f); t.Background = new Color(0.036f, 0.022f, 0.012f); t.FogStart = 34f; t.FogEnd = 158f; }
+                Name = "The Train", Rows = Train, Air = TrainAir, Moves = Turn, Closed = true,
+                Look = t => { t.Rock = new Color(0.52f, 0.38f, 0.22f); t.Accent = new Color(1f, 0.7f, 0.3f); t.Fog = new Color(0.125f, 0.075f, 0.036f); t.Background = t.Fog * 0.92f; t.FogStart = 34f; t.FogEnd = 158f; }
             },
             new Variant
             {
-                Name = "The Strike", Rows = Strike, Air = StrikeAir, Landmark = GreatBell, Moves = Turn, Closed = true, Gate = RingGear,
-                Look = t => { t.Rock = new Color(0.36f, 0.42f, 0.36f); t.Accent = new Color(1f, 0.82f, 0.5f); t.Fog = new Color(0.06f, 0.088f, 0.078f); t.Background = new Color(0.018f, 0.028f, 0.026f); t.FogStart = 32f; t.FogEnd = 170f; }
+                Name = "The Strike", Rows = Strike, Air = StrikeAir, Moves = Turn, Closed = true, Gate = RingGear,
+                Look = t => { t.Rock = new Color(0.36f, 0.42f, 0.36f); t.Accent = new Color(1f, 0.82f, 0.5f); t.Fog = new Color(0.06f, 0.088f, 0.078f); t.Background = t.Fog * 0.92f; t.FogStart = 32f; t.FogEnd = 170f; }
             },
             new Variant
             {
-                Name = "The Hours", Rows = Hours, Air = HoursAir, Landmark = Dial, Moves = Turn, Closed = true, Gate = RingGear,
-                Look = t => { t.Rock = new Color(0.4f, 0.46f, 0.56f); t.Accent = new Color(0.72f, 0.86f, 1f); t.Fog = new Color(0.07f, 0.092f, 0.132f); t.Background = new Color(0.02f, 0.027f, 0.042f); t.FogStart = 36f; t.FogEnd = 178f; }
+                Name = "The Hours", Rows = Hours, Air = HoursAir, Moves = Turn, Closed = true, Gate = RingGear,
+                Look = t => { t.Rock = new Color(0.4f, 0.46f, 0.56f); t.Accent = new Color(0.72f, 0.86f, 1f); t.Fog = new Color(0.07f, 0.092f, 0.132f); t.Background = t.Fog * 0.92f; t.FogStart = 36f; t.FogEnd = 178f; }
             }
         };
 
         Material iron, worn, black, bronze, stone, cut, lamp, pane;
-        Material[] tones, light;
 
         protected override void Mix()
         {
@@ -50,11 +49,9 @@ namespace StarGyre
             bronze.SetFloat("_Relief", 0.4f);
             stone = Solid(t => Color.Lerp(t.Rock, Color.gray, 0.2f) * 0.46f, 0.08f, Surface.Sand, 28f);
             stone.SetFloat("_Relief", 0.4f);
-            cut = Solid(t => Color.Lerp(t.Background, t.Rock, 0.12f) * 0.7f, 0.04f);
+            cut = Solid(t => Color.Lerp(t.Fog * 0.3f, t.Rock, 0.12f) * 0.7f, 0.04f);
             lamp = Shine(t => t.Accent * 1.2f);
             pane = Shine(t => Color.Lerp(t.Accent, new Color(1f, 0.62f, 0.24f), 0.6f) * 0.8f);
-            tones = Tones(9, (t, u) => Color.Lerp(Color.Lerp(t.Background, t.Fog, 0.5f), Color.Lerp(t.Rock, t.Accent, 0.38f), u * (0.36f + 0.54f * u)));
-            light = Tones(4, (t, u) => Color.Lerp(Color.Lerp(t.Fog, t.Accent, 0.28f), Color.Lerp(t.Accent, Color.white, 0.2f), u));
         }
 
         // ---------------------------------------------------------------- what moves
@@ -63,8 +60,6 @@ namespace StarGyre
         sealed class Hammer { public Transform T; public float Late; }
         readonly List<Rotor> rotors = new List<Rotor>();
         readonly List<Hammer> hammers = new List<Hammer>();
-        readonly List<MeshRenderer> glows = new List<MeshRenderer>();
-        Transform clapper, minute, hour;
 
         /// <summary>Down hard at the start of its time, back slowly.</summary>
         static float Blow(float u) => u < 0.06f ? u / 0.06f : u < 0.7f ? 1f - Mathf.SmoothStep(0f, 1f, (u - 0.1f) / 0.6f) : 0f;
@@ -73,12 +68,6 @@ namespace StarGyre
         {
             foreach (Rotor r in rotors) if (r.T.gameObject.activeInHierarchy) r.T.localRotation = Quaternion.AngleAxis(r.Start + r.Rate * Clock, r.About);
             foreach (Hammer h in hammers) if (h.T.gameObject.activeInHierarchy) h.T.localRotation = Quaternion.Euler(0f, 0f, -18f * (1f - Blow(Mathf.Repeat(Clock / 4.8f - h.Late, 1f))));
-            if (clapper != null) clapper.localRotation = Quaternion.Euler(0f, 0f, 38f * (1f - Blow(Mathf.Repeat(Clock / 4.8f, 1f))));
-            // The minute hand goes a minute in a second, with a tremble as it stops.
-            float s = Mathf.Floor(Clock), k = Mathf.Clamp01((Clock - s) * 6f);
-            if (minute != null) minute.localRotation = Quaternion.Euler(0f, 0f, -6f * (s + k + (k < 1f ? 0.2f * Mathf.Sin(k * Mathf.PI) : 0f)) - 40f);
-            if (hour != null) hour.localRotation = Quaternion.Euler(0f, 0f, -Clock * 0.5f - 200f);
-            foreach (MeshRenderer g in glows) Lit(g, Shown.Accent, 0.24f);
         }
 
         Transform Turning(Made m, Vector3 at, Quaternion lie, float rate, float start)
@@ -175,32 +164,6 @@ namespace StarGyre
                 Wisp(false, i, new Vector3(-30f + 60f * Hash(i, 6), -27f, i * Span / 12f), default, new Vector2(34f, 6f), 0.24f, t => Color.Lerp(t.Fog, t.Accent, 0.08f));
         }
 
-        /// <summary>The Great Wheel, end on: arms like bridges, a second wheel behind it going the other way, and the furnace light between.</summary>
-        Transform GreatWheel()
-        {
-            Transform end = Node("The Great Wheel", Vector3.zero);
-            for (int i = 0; i < 4; i++) MeshKit.Child(end, "Light", MeshKit.Arc(i == 0 ? 0f : 0f, 34f - 8f * i, 0f, Tunnel.TwoPi, 48, 0.1f), i == 0 ? tones[3] : light[i - 1], new Vector3(6f, 3f, 14f - 0.4f * i), Vector3.zero);
-            void Add(float r, int teeth, int arms, Vector3 at, float rate, float dim, float deep)
-            {
-                Transform t = Joint(end, at);
-                Sculpt rim = new Sculpt(), hub = new Sculpt();
-                Wheelwork.Wheel(rim, hub, r, teeth, deep, arms, r * 0.07f, 0f, 0.18f);
-                for (int k = 0; k < arms; k++) { Quaternion q = Quaternion.Euler(0f, 0f, (k + 0.5f) * 360f / arms); hub.Box(q * new Vector3(r * 0.84f, 0f, -deep * 0.5f), new Vector3(r * 0.12f, r * 0.11f, 0.8f), q); }
-                Relief(t, rim.Done("great rim"), tones, new Vector3(0f, 0.25f, -1f), dim);
-                Relief(t, hub.Done("great hub"), tones, new Vector3(0f, 0.25f, -1f), dim - 0.1f);
-                rotors.Add(new Rotor { T = t, About = Vector3.forward, Rate = rate });
-            }
-            Add(24f, 44, 6, new Vector3(16f, 13f, 8f), 5.5f, 0.52f, 3f);
-            Add(33f, 60, 8, new Vector3(-6f, -4f, 0f), -4f, 0.26f, 5f);
-            Add(9f, 16, 5, new Vector3(-6f, -4f, -4f), -4f, 0.1f, 5f);
-            var frame = new Sculpt();
-            for (int s = -1; s <= 1; s += 2) frame.Box(new Vector3(s * 47f, 0f, 2f), new Vector3(15f, 96f, 9f)).Box(new Vector3(s * 40f, 0f, -3f), new Vector3(2f, 96f, 3f)).Box(new Vector3(s * 70f, 0f, 10f), new Vector3(40f, 96f, 4f)).Box(new Vector3(0f, s * 46f, 2f), new Vector3(100f, 16f, 9f));
-            frame.Box(new Vector3(-6f, -28f, -6f), new Vector3(9f, 44f, 4f)).Box(new Vector3(-6f, -12f, -6.6f), new Vector3(13f, 5f, 5f));
-            Relief(end, frame.Done("great frame"), tones, new Vector3(0.4f, 0.5f, -0.6f), 0.38f);
-            glows.Add(Flare(end, new Vector3(6f, 3f, -9f), new Vector3(76f, 76f, 1f)));
-            return end;
-        }
-
         // ---------------------------------------------------------------- the strike
 
         static readonly Vector2[] Profile =
@@ -289,43 +252,6 @@ namespace StarGyre
                 Wisp(false, i, new Vector3(-22f + 44f * Hash(i, 8), -29f, i * Span / 12f), default, new Vector2(36f, 9f), 0.34f, t => t.Fog * 1.3f);
         }
 
-        /// <summary>The Great Bell: the one that has the hour, in a frame of its own, the hammer drawn back beside it and lamplight in its mouth.</summary>
-        Transform GreatBell()
-        {
-            Transform end = Node("The Great Bell", Vector3.zero);
-            var sun = new Vector3(-0.75f, 0.35f, -0.5f);
-            var back = new Sculpt();
-            // Louvres at the far wall with evening behind them.
-            for (int i = 0; i < 13; i++) back.Box(new Vector3(0f, -24f + 5f * i, 16f), new Vector3(64f, 1.7f, 3f), Quaternion.Euler(24f, 0f, 0f));
-            Relief(end, back.Done("louvres"), tones, new Vector3(0f, 0.6f, -0.5f), 0.36f);
-            var sky = new MeshKit[3];
-            for (int i = 0; i < 24; i++) for (int j = 0; j < 14; j++) { float x = -36f + 3f * i, y = -30f + 5f * j, u = Mathf.Exp(-(x - 8f) * (x - 8f) / 700f - (y - 10f) * (y - 10f) / 900f); int k = Mathf.Clamp((int)(u * 2.9f), 0, 2); (sky[k] ??= new MeshKit()).Quad(new Vector3(x, y, 20f), new Vector3(x + 3f, y, 20f), new Vector3(x + 3f, y + 5f, 20f), new Vector3(x, y + 5f, 20f), Vector3.back); }
-            for (int k = 0; k < 3; k++) if (sky[k] != null) MeshKit.Child(end, "Evening", sky[k].Build("evening"), k == 0 ? tones[2] : k == 1 ? tones[4] : light[0], Vector3.zero, Vector3.zero);
-            Sculpt bell = new Sculpt(), trim = new Sculpt();
-            Bell(bell, trim, new Vector3(0f, -15f, 0f), 19f, 31f, 60);
-            Relief(end, bell.Done("great bell"), tones, sun, 0.06f);
-            Relief(end, trim.Done("great bell courses"), tones, sun, -0.08f);
-            // Letters round the waist, worn past reading.
-            var letters = new Sculpt();
-            for (int i = 0; i < 26; i++) { float a = -Mathf.PI + (i + 0.5f) * Mathf.PI / 26f; if (Hash(i, 9) < 0.16f) continue; float r = 19f * 0.575f; Quaternion q = Quaternion.Euler(0f, -a * Mathf.Rad2Deg, 0f); letters.Box(new Vector3(Mathf.Cos(a) * r, 1f, Mathf.Sin(a) * r), new Vector3(0.6f, 1.9f, 0.7f), q); if (i % 2 == 0) letters.Box(new Vector3(Mathf.Cos(a) * r, 1.7f, Mathf.Sin(a) * r), new Vector3(0.6f, 0.4f, 1.4f), q); }
-            Relief(end, letters.Done("great bell letters"), new[] { tones[0], tones[1], tones[2] }, sun);
-            var frame = new Sculpt();
-            for (int s = -1; s <= 1; s += 2)
-            {
-                frame.Beam(new Vector3(s * 34f, -46f, -2f), new Vector3(s * 20f, 34f, -2f), 4f).Beam(new Vector3(s * 34f, -46f, 8f), new Vector3(s * 20f, 34f, 8f), 4f).Beam(new Vector3(s * 31f, -28f, -2f), new Vector3(s * 23f, 8f, 8f), 1.8f);
-                frame.Box(new Vector3(s * 60f, 0f, 14f), new Vector3(52f, 110f, 4f));
-            }
-            frame.Box(new Vector3(0f, 26f, 2f), new Vector3(50f, 5.4f, 7f)).Box(new Vector3(0f, 34f, 2f), new Vector3(50f, 3f, 12f)).Box(new Vector3(0f, -32f, 6f), new Vector3(90f, 5f, 12f));
-            Relief(end, frame.Done("great frame"), tones, sun, 0.24f);
-            clapper = Joint(end, new Vector3(30f, 12f, -5f));
-            var h = new Sculpt();
-            h.Beam(Vector3.zero, new Vector3(-9f, -22f, 0f), 2f).Box(new Vector3(-10f, -24f, 0f), new Vector3(7f, 5.4f, 5f)).Box(new Vector3(1f, 3f, 0f), new Vector3(4.6f, 7f, 4f));
-            Relief(clapper, h.Done("great hammer"), tones, sun, 0.1f);
-            for (int i = 0; i < 3; i++) Part(end, "Mouth Light", MeshKit.Prism(30, 1f, 0.02f), light[i], new Vector3(0f, -16.4f - 0.1f * i, -1f), new Vector3(78f, 0f, 0f), new Vector3(14f - 4f * i, 14f - 4f * i, 1f));
-            glows.Add(Flare(end, new Vector3(0f, -19f, -12f), new Vector3(52f, 26f, 1f)));
-            return end;
-        }
-
         // ---------------------------------------------------------------- the hours
 
         /// <summary>
@@ -396,53 +322,6 @@ namespace StarGyre
                 Wisp(true, i, new Vector3((i % 2 * 2 - 1) * 14f, 20f, (i + 0.5f) * Span / 14f), new Vector3(0f, 0f, i % 2 == 0 ? -36f : 36f), new Vector2(8f, 50f), 0.13f, t => t.Accent);
             for (int i = 0; i < 14; i++)
                 Wisp(false, i, new Vector3(-24f + 48f * Hash(i, 26), -17f, i * Span / 14f), default, new Vector2(30f, 5f), 0.2f, t => t.Fog * 1.4f);
-        }
-
-        /// <summary>The Dial: twelve blocks round a sunk dark face, both hands crossing it, and daylight behind its edge only.</summary>
-        Transform Dial()
-        {
-            Transform end = Node("The Dial", Vector3.zero);
-            var sun = new Vector3(-0.45f, 0.75f, -0.45f);
-            for (int i = 0; i < 3; i++) MeshKit.Child(end, "Edge", MeshKit.Arc(28f, 38f - 2.4f * i, 0f, Tunnel.TwoPi, 72, 0.1f), i == 0 ? tones[4] : light[i - 1], new Vector3(0f, 0f, 8f - 0.3f * i), Vector3.zero);
-            var face = new Sculpt();
-            Wheelwork.Drum(face, new[] { new Vector2(0f, 2f), new Vector2(14f, 2f), new Vector2(15f, 5f), new Vector2(17f, 5.6f), new Vector2(25.6f, 6.4f), new Vector2(26.4f, 8.4f), new Vector2(31f, 9f), new Vector2(32.6f, 5f) }, 72, Vector3.zero);
-            Relief(end, Facing(face.Done("dial")), tones, sun, 0.36f);
-            var marks = new Sculpt();
-            for (int k = 0; k < 60; k++)
-            {
-                Quaternion q = Quaternion.Euler(0f, 0f, 6f * k);
-                if (k % 5 == 0) marks.Box(q * new Vector3(21.2f, 0f, 0f) + Vector3.back * 0.4f, new Vector3(7f, k % 15 == 0 ? 2.8f : 1.7f, 2.4f), q);
-                else marks.Box(q * new Vector3(28.6f, 0f, 0f) + Vector3.back * 2.8f, new Vector3(2.2f, 0.5f, 0.6f), q);
-            }
-            Relief(end, marks.Done("dial marks"), tones, sun, -0.02f);
-            Transform Pointer(float length, float wide, float z)
-            {
-                Transform t = Joint(end, new Vector3(0f, 0f, z));
-                var s = new Sculpt();
-                for (int e = -1; e <= 1; e += 2)
-                    s.Face(new Vector3(0f, -length * 0.26f, -0.8f), new Vector3(e * wide, 0f, 0f), new Vector3(e * wide * 0.7f, length * 0.7f, 0f), new Vector3(0f, length, -0.3f), new Vector3(e * 0.7f, 0f, -1f)).Face(new Vector3(0f, -length * 0.26f, -0.8f), new Vector3(0f, length, -0.3f), new Vector3(0f, length * 0.4f, -1f), new Vector3(0f, 0f, -1.2f), Vector3.back);
-                s.Box(new Vector3(0f, -length * 0.32f, 0f), new Vector3(wide * 2.6f, length * 0.12f, 1.6f));
-                Wheelwork.Turned(s, 26, Vector3.zero, wide * 1.9f, 1.4f, 0.3f);
-                Relief(t, s.Done("hand"), tones, new Vector3(0f, 0f, -1f), 0.14f);
-                return t;
-            }
-            hour = Pointer(16f, 1.9f, -3f);
-            minute = Pointer(25f, 1.3f, -5.4f);
-            var wall = new Sculpt();
-            for (int s = -1; s <= 1; s += 2) wall.Box(new Vector3(s * 58f, 0f, 4f), new Vector3(38f, 110f, 6f)).Box(new Vector3(s * 41f, 0f, 0f), new Vector3(4f, 110f, 5f)).Box(new Vector3(0f, s * 52f, 4f), new Vector3(90f, 28f, 6f));
-            Relief(end, wall.Done("dial wall"), tones, sun, 0.4f);
-            glows.Add(Flare(end, new Vector3(0f, 0f, -8f), new Vector3(96f, 96f, 1f)));
-            return end;
-        }
-
-        /// <summary>A turned shape made looking along +z, set to look back down the lane instead.</summary>
-        static Mesh Facing(Mesh m)
-        {
-            Vector3[] v = m.vertices, n = m.normals;
-            for (int i = 0; i < v.Length; i++) { v[i] = new Vector3(-v[i].x, v[i].y, 6f - v[i].z); n[i] = new Vector3(-n[i].x, n[i].y, -n[i].z); }
-            m.vertices = v; m.normals = n;
-            m.RecalculateBounds();
-            return m;
         }
 
         // ---------------------------------------------------------------- the way between
