@@ -51,6 +51,8 @@ namespace StarGyre
             }
         }
 
+        protected internal override void Mine(List<UnityEngine.Object> all) { base.Mine(all); foreach (Coat p in coats) all.Add(p.M); }
+
         // ---------------------------------------------------------------- pieces along the rail
 
         /// <summary>A streaming piece that lies along the rail. Its place is measured from the rail's middle.</summary>
@@ -134,6 +136,7 @@ namespace StarGyre
         protected Material Paint(Func<Theme, Color> mix, float glow = 0.1f, Surface? surface = null, float tile = 9f)
         {
             var m = new Material(surface.HasValue ? Skins.Of(surface.Value, Color.gray, tile, 0.08f) : Look.Lit(new Color(0.4f, 0.4f, 0.4f), 0.08f)) { name = "wayside" };
+            ShipMirror.In(this, surface, m);
             coats.Add(new Coat { M = m, Mix = mix, Glow = glow, Home = Making });
             return m;
         }

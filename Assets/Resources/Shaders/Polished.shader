@@ -39,6 +39,7 @@ Shader "StarGyre/Polished"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
+            #include "Assets/Resources/Shaders/ShipMirror.hlsl"
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 at : TEXCOORD0; float3 positionWS : TEXCOORD1; float3 normalWS : TEXCOORD2; float deep : TEXCOORD3; };
 
@@ -92,6 +93,7 @@ Shader "StarGyre/Polished"
                 float edge = pow(1 - saturate(dot(N, V)), 5);
                 float3 metal = lerp(_BaseColor.rgb, 1, _Rim * edge);
                 float3 c = metal * Room(R, dull);
+                [branch] if (_ShipLook.x > 0.001) c = ShipOn(c, i.positionWS, N, eye, metal, 0.7 * (1 - dull), 2.6, 0.5 + 4 * dull);       // the ship (RSG-T322)
                 // Where it is worn some of the light only scatters.
                 float3 wash = lerp(_Low.rgb, _High.rgb, 0.5 + 0.5 * N.y) + 0.12 * _Lamp.rgb * saturate(0.4 + 0.6 * N.y);
                 c = lerp(c, _BaseColor.rgb * wash * 1.6, dull * 0.6) * (1 - 0.5 * gouge) * (0.88 + 0.24 * hair);

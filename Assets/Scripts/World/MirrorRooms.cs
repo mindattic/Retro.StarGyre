@@ -20,7 +20,7 @@ namespace StarGyre
         {
             new District
             {
-                Name = "The Rooms Within", Build = Rooms, Mark = Regress, Closed = true,
+                Name = "The Rooms Within", Build = Rooms, Closed = true,
                 Look = t =>
                 {
                     t.Rock = new Color(0.44f, 0.46f, 0.56f); t.Accent = new Color(0.86f, 0.9f, 1f);
@@ -31,7 +31,7 @@ namespace StarGyre
             },
             new District
             {
-                Name = "The Splitting Hall", From = 0.3f, Gate = BrokenGlass, Build = Prisms, Mark = Splitter,
+                Name = "The Splitting Hall", From = 0.3f, Gate = BrokenGlass, Build = Prisms,
                 Look = t =>
                 {
                     t.Rock = new Color(0.36f, 0.5f, 0.58f); t.Accent = new Color(0.8f, 0.96f, 1f);
@@ -42,7 +42,7 @@ namespace StarGyre
             },
             new District
             {
-                Name = "The Kaleidoscope", From = 0.62f, Gate = Leaves, Build = Folds, Mark = Eye, Closed = true,
+                Name = "The Kaleidoscope", From = 0.62f, Gate = Leaves, Build = Folds, Closed = true,
                 Look = t =>
                 {
                     t.Rock = new Color(0.36f, 0.25f, 0.42f); t.Accent = new Color(0.86f, 0.55f, 0.85f);
@@ -59,28 +59,16 @@ namespace StarGyre
             new Color(0.95f, 0.27f, 0.24f), new Color(1f, 0.56f, 0.24f), new Color(0.98f, 0.86f, 0.38f), new Color(0.38f, 0.88f, 0.5f), new Color(0.28f, 0.66f, 1f), new Color(0.5f, 0.34f, 0.96f)
         };
 
-        Material Polished(Func<Theme, Color> mix, float glow = 0.1f) { Material m = Solid(mix, glow); m.SetFloat("_Smoothness", 0.85f); return m; }
+        Material Polished(Func<Theme, Color> mix, float glow = 0.1f) { Material m = Solid(mix, glow); m.SetFloat("_Smoothness", 0.85f); return ShipMirror.Sheen(m, 0.8f); }
 
         readonly List<(Transform T, Vector3 Still, float Side, float Late)> seen = new List<(Transform, Vector3, float, float)>();
         readonly List<(Transform T, Quaternion Still, float Late)> hung = new List<(Transform, Quaternion, float)>();
-        readonly List<(Transform T, float Rate)> turning = new List<(Transform, float)>();
-        MeshRenderer[] split;
-        District splitting;
 
         protected override void Stir(float dt)
         {
             // The one in the glass keeps level with you, a little late.
             foreach (var s in seen) s.T.localPosition = s.Still + new Vector3(0f, 1.1f * Mathf.Sin(Clock * 0.8f - s.Late * 0.4f), s.Side * 1.6f * Mathf.Sin(Clock * 0.5f - s.Late * 0.4f));
             foreach (var h in hung) h.T.localRotation = Quaternion.Euler(0f, 7f * Mathf.Sin(Clock * 0.17f + h.Late * 2f), 0f) * h.Still;
-            foreach (var w in turning) w.T.localRotation = Quaternion.Euler(0f, 0f, Clock * w.Rate);
-            if (split == null) return;
-            float up = Sight(splitting);
-            for (int i = 0; i < split.Length; i++)
-            {
-                Color c = Color.white * ((i == 0 ? 0.5f : 0.42f) + 0.05f * Mathf.Sin(Clock * 0.7f + i));
-                c.a = up;
-                Look.Fade(split[i], c, Color.black, 0.999f);
-            }
         }
 
         // ---------------------------------------------------------------- the Rooms Within
@@ -110,16 +98,18 @@ namespace StarGyre
             return s.Done("likeness");
         }
 
-        void Rooms()
+        async void Rooms()
         {
             const float bay = Span / 10f, wide = 15.5f, high = 25f, mid = -1f;
             Material wall = Polished(t => t.Rock * 0.17f), silver = Polished(t => t.Rock * 0.7f, 0.12f), smoke = Polished(t => t.Rock * 0.3f), floor = Polished(t => Color.Lerp(t.Background, t.Rock, 0.12f), 0.2f);
             // Each frame farther in has lost a little more of its light, and gone greener with it, as silvered glass does.
             var deeper = new Material[4];
+            await Slices.Breath;
             for (int i = 0; i < 4; i++) { float k = Mathf.Pow(0.6f, i); deeper[i] = Shine(t => Color.Lerp(t.Fog * 0.8f, Color.Lerp(t.Accent, new Color(0.45f, 0.85f, 0.8f), 0.25f - 0.2f * k), 0.72f * k)); }
             Material inside = Shine(t => t.Background * 0.7f), she = Shine(t => Color.Lerp(t.Fog, new Color(0.42f, 0.56f, 0.78f), 0.7f)), white = Shine(t => new Color(1.15f, 1.12f, 1.05f));
             for (int s = -1; s <= 1; s += 2)
             {
+                await Slices.Breath;
                 float side = s;
                 Sweep("Glass Floor", Half, 10, z => new[] { new Vector2(0f, -19f), new Vector2(side * 21f, -19f) }, new[] { floor }, (r, e) => 0, side, false);
                 // Roof in long folds of smoked glass.
@@ -130,6 +120,7 @@ namespace StarGyre
             Border(p[0], 19.6f, mid, high + 1.6f, wide + 1.6f, 1.7f, 1.4f);
             for (int k = 0; k < 8; k++)
             {
+                await Slices.Breath;
                 float shrink = Mathf.Pow(0.9f, k), x = 20f + 3.1f * k, turn = 0.35f * k;
                 Border(p[1 + Mathf.Min(3, k / 2)], x, mid + turn, high * shrink, wide * shrink, 0.34f, 0.3f);
                 if (k > 0) for (int e = -1; e <= 1; e += 2) for (int d = -1; d <= 1; d += 2)
@@ -144,6 +135,7 @@ namespace StarGyre
             Sculpt[] cut = Sculpts(3);
             const int rows = 7;
             Vector3 At(int i, int j) => new Vector3(20.6f - (i == 1 ? 1.9f + 0.7f * Hash(j, 700) : 0f), Mathf.Lerp(-19f, 17f, (j + (i == 1 ? 0.5f * (Hash(j, 701) - 0.5f) : 0f)) / rows), bay * 0.5f + (i - 1) * 2.7f + (i == 1 ? 1.5f * (Hash(j, 702) - 0.5f) : 0f));
+            await Slices.Breath;
             for (int j = 0; j < rows; j++)
                 for (int i = 0; i < 2; i++)
                 {
@@ -158,6 +150,7 @@ namespace StarGyre
             Mesh ship = Likeness();
             for (int i = 0; i < 20; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 * 2f - 1f, z = (i / 2 + 0.5f) * bay;
                 Item it = Set("Passage", passage, new[] { silver, deeper[0], deeper[1], deeper[2], deeper[3], inside }, z, 0f, side < 0f);
                 Set("Cut Pier", pier, new[] { silver, smoke, wall }, z, 0f, side < 0f);
@@ -171,44 +164,17 @@ namespace StarGyre
             }
             // Frames standing right round the way, a room's length apart, and their lights in the floor.
             Sculpt[] arch = Sculpts(2);
+            await Slices.Breath;
             for (int e = -1; e <= 1; e += 2) arch[0].Box(new Vector3(e * 18.6f, -1.5f, 0f), new Vector3(0.9f, 35f, 0.9f)).Beam(new Vector3(e * 18.6f, 16f, 0f), new Vector3(e * 13f, 20f, 0f), 0.9f);
             arch[0].Box(new Vector3(0f, 20f, 0f), new Vector3(26.6f, 0.9f, 0.9f));
+            await Slices.Breath;
             for (int e = -1; e <= 1; e += 2) arch[1].Box(new Vector3(e * 18f, -1.5f, -0.3f), new Vector3(0.16f, 34f, 0.16f));
             arch[1].Box(new Vector3(0f, 19.4f, -0.3f), new Vector3(26f, 0.16f, 0.16f)).Box(new Vector3(0f, -18.9f, 0f), new Vector3(37f, 0.06f, 0.22f));
             Mesh[] frame = Cast("Room Frame", false, arch);
+            await Slices.Breath;
             for (int i = 0; i < 10; i++) Set("Room Frame", frame, new[] { silver, deeper[1] }, i * bay);
+            await Slices.Breath;
             for (int i = 0; i < 12; i++) Card(true, i, new Vector3((i % 2 * 2f - 1f) * 19f, -1f, (i + 0.5f) * Span / 12f), Vector3.zero, new Vector2(12f, 34f), 0.09f, t => t.Accent, 0.2f);
-        }
-
-        /// <summary>The landmark of the rooms: the end glass, and in it the hall again, and in that the hall again, each a little turned.</summary>
-        Transform Regress()
-        {
-            Transform on = Node("The Regress", Vector3.zero);
-            const int many = 14;
-            for (int k = 0; k < many; k++)
-            {
-                float size = Mathf.Pow(0.8f, k), dim = Mathf.Pow(0.84f, k);
-                Material edge = Distant(t => Color.Lerp(t.Background, Color.Lerp(t.Accent, new Color(0.42f, 0.85f, 0.78f), 0.04f * k), 0.75f * dim)), face = Distant(t => Color.Lerp(t.Background, Color.Lerp(t.Fog, t.Rock, 0.5f), (k % 2 == 0 ? 0.55f : 0.32f) * dim));
-                Sculpt line = new Sculpt(), leaf = new Sculpt();
-                // An eight-sided hall: its frame, and the walls that run back from it to the next.
-                Vector3 P(int c, float r, float z) => Around((c + 0.5f) * Mathf.PI / 4f, r, z);
-                for (int c = 0; c < 8; c++)
-                {
-                    line.Beam(P(c, 21f, 0f), P(c + 1, 21f, 0f), 0.55f);
-                    if (c % 2 == 0) line.Beam(P(c, 21f, 0f), P(c, 16.8f, 5f), 0.22f);
-                    leaf.Face(P(c, 21.4f, 0.3f), P(c + 1, 21.4f, 0.3f), P(c + 1, 16.8f, 5f), P(c, 16.8f, 5f), -Around((c + 1f) * Mathf.PI / 4f, 1f, 0.3f));
-                }
-                if (k == 0) for (int c = 0; c < 8; c++) leaf.Face(P(c, 21f, 0.2f), P(c + 1, 21f, 0.2f), P(c + 1, 46f, 0.2f), P(c, 46f, 0.2f), Vector3.back);
-                Transform j = Joint(on, new Vector3(0f, 0f, 25f * (1f - size)));
-                j.localRotation = Quaternion.Euler(0f, 0f, 3.2f * k);
-                j.localScale = new Vector3(size, size, size);
-                MeshKit.Child(j, "Frame", line.Done("regress"), edge, Vector3.zero, Vector3.zero);
-                MeshKit.Child(j, "Leaf", leaf.Done("regress leaf"), face, Vector3.zero, Vector3.zero);
-            }
-            Veil v = Before(on);
-            v.Glow(new Vector3(0f, 0f, 20f), new Vector3(9f, 9f, 1f), t => t.Accent * 0.8f);
-            v.Glow(new Vector3(0f, 0f, -4f), new Vector3(50f, 50f, 1f), t => t.Accent * 0.1f);
-            return on;
         }
 
         // ---------------------------------------------------------------- through a glass
@@ -216,10 +182,11 @@ namespace StarGyre
         Material[] ice;      // the prisms' faces, dark to light
         Material rim;
 
-        void BrokenGlass()
+        async void BrokenGlass()
         {
             Transform g = Hole("Broken Glass", new[] { ice[0], ice[1] }, (a, u) => 15.4f + 1.6f * Hash((int)(a * 5f), 720), a => 74f, -2.5f, 2.5f, 0.2f, (a, r, face) => face == 0 ? 1 : 0, false);
             Sculpt[] s = Sculpts(4);
+            await Slices.Breath;
             for (int e = -1; e <= 1; e += 2)
                 for (int i = 0; i < 26; i++)
                 {
@@ -231,8 +198,10 @@ namespace StarGyre
                     s[3].Beam(tip, ridge, 0.14f).Beam(ridge, end, 0.12f);
                     if (i % 2 == 0) s[3].Beam(Around(a + 0.1f, 24f, e * 3f), Around(a + 0.18f, 62f, e * 3f), 0.12f);
                 }
+            await Slices.Breath;
             for (int i = 0; i < 3; i++) On(g, ice[i], s[i]);
             On(g, rim, s[3]);
+            await Slices.Breath;
             Portal(g);
         }
 
@@ -273,20 +242,24 @@ namespace StarGyre
             return s;
         }
 
-        void Prisms()
+        async void Prisms()
         {
             ice = new[] { Polished(t => t.Rock * 0.2f, 0.12f), Polished(t => t.Rock * 0.36f, 0.12f), Polished(t => t.Rock * 0.58f, 0.12f) };
             rim = Shine(t => t.Accent * 0.7f);
             var of = new Material[10];
+            await Slices.Breath;
             for (int i = 0; i < 3; i++) of[i] = ice[i];
             of[3] = rim;
+            await Slices.Breath;
             for (int i = 0; i < 6; i++) { Color c = Bands[i]; of[4 + i] = Shine(t => Color.Lerp(t.Fog, c, 0.42f)); }
+            await Slices.Breath;
             Mesh[] Cut(float size, float tall, int seed, bool banded) { Sculpt[] s = Prism(size, tall, seed, banded); var m = new Mesh[10]; for (int k = 0; k < 10; k++) m[k] = s[k].Done("prism"); return m; }
             var big = new[] { Cut(5.6f, 52f, 730, true), Cut(4.2f, 38f, 731, true), Cut(7f, 64f, 732, true) };
             var small = new[] { Cut(1.5f, 13f, 733, false), Cut(1.1f, 9f, 734, false) };
             void Fill(Transform j, Mesh[] shape) { for (int k = 0; k < 10; k++) if (shape[k].vertexCount > 0) Part(j, "Prism", shape[k], of[k], Vector3.zero, Vector3.zero, Vector3.one); }
             for (int i = 0; i < 16; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 * 2f - 1f, x = side * (i % 4 < 2 ? 25f + 3f * Hash(i, 740) : 38f + 9f * Hash(i, 741)), y = i % 3 == 0 ? 15f : -13f + 6f * Hash(i, 742);
                 Transform t = Node("Great Prism", Vector3.zero), j = Joint(t, new Vector3(x, y, 0f));
                 j.localRotation = Quaternion.Euler(6f * (Hash(i, 743) - 0.5f), 120f * Hash(i, 744), side * -(2f + 9f * Hash(i, 745)));
@@ -297,6 +270,7 @@ namespace StarGyre
             // Small ones in shoals about their feet, all pointing one way.
             for (int i = 0; i < 24; i++)
             {
+                await Slices.Breath;
                 float a = i * 2.399f, r = 17.5f + 9f * Hash(i, 750);
                 Transform t = Node("Small Prism", Vector3.zero), j = Joint(t, Around(a, r, 0f));
                 j.localRotation = Quaternion.Euler(20f, 40f * Hash(i, 751), 28f + 14f * Hash(i, 752));
@@ -307,102 +281,15 @@ namespace StarGyre
             // Light coming down white on one side of the hall, and leaving in its colours on the other.
             for (int i = 0; i < 14; i++)
             {
+                await Slices.Breath;
                 bool whole = i % 2 == 0;
                 float side = i % 4 < 2 ? 1f : -1f;
                 Color c = Bands[(i * 5 / 2) % 6];
                 Card(true, i, new Vector3(side * (whole ? 27f : -27f), whole ? 12f : -10f, (i + 0.5f) * Span / 14f), new Vector3(0f, 0f, side * (whole ? -20f : 48f)), new Vector2(whole ? 7f : 13f, 60f), whole ? 0.18f : 0.16f, t => whole ? t.Accent : c, 0.3f);
             }
+            await Slices.Breath;
             for (int i = 0; i < 18; i++) { Color c = Bands[i % 6]; Card(false, i, new Vector3((i % 2 * 2f - 1f) * (4f + 34f * Hash(i, 756)), -30f - 6f * Hash(i, 757), (i + 0.5f) * Span / 18f), Vector3.zero, new Vector2(28f, 8f), 0.42f, t => Color.Lerp(Color.Lerp(t.Fog, t.Rock, 0.2f), c, 0.08f), 0.4f); }
             Flecks(Shine(t => t.Accent * 0.6f), 9, 16, 0.06f, 14.5f, 34f, 2f);
-        }
-
-        /// <summary>Cut faces as one mesh, each face with its own place on the ramp.</summary>
-        static void Facets(Transform on, string name, Sculpt faces, List<float> tones, Material ramp, float play = 0f)
-        {
-            Mesh m = faces.Done(name);
-            int each = m.vertexCount / tones.Count, n = 0;
-            Modelling.Shade(on, m, ramp, (p, _) => { int i = n++; return tones[Mathf.Min(i / each, tones.Count - 1)] + play * (i % each) / each; });
-        }
-
-        static Material ray;
-
-        /// <summary>Light in a flat sheaf from a point, wide at its far end, soft at both sides and dying away: its colours across it, first to last.</summary>
-        static Mesh Sheaf(Vector3 from, float near, float turn, float spread, float length, Func<float, Color> tint, float die)
-        {
-            const int across = 30, along = 10;
-            var v = new Vector3[(across + 1) * (along + 1)];
-            var c = new Color[v.Length];
-            var uv = new Vector2[v.Length];
-            var t = new int[across * along * 6];
-            for (int i = 0; i <= across; i++)
-                for (int j = 0; j <= along; j++)
-                {
-                    float u = i / (float)across, w = j / (float)along, a = (turn + (u - 0.5f) * spread) * Mathf.Deg2Rad;
-                    var way = new Vector3(Mathf.Sin(a), Mathf.Cos(a), 0f);
-                    int n = i * (along + 1) + j;
-                    v[n] = from + new Vector3(Mathf.Cos(turn * Mathf.Deg2Rad), -Mathf.Sin(turn * Mathf.Deg2Rad), 0f) * ((u - 0.5f) * near) + way * (length * w);
-                    c[n] = tint(u);
-                    c[n].a = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(Mathf.PI * u)), 0.8f) * Mathf.Pow(1f - w, die) * Ease(0f, 0.08f, w);
-                    uv[n] = new Vector2(0.5f, 0.5f);
-                    if (i == across || j == along) continue;
-                    int k = (i * along + j) * 6, b = n + 1, d = n + along + 1, e = d + 1;
-                    t[k] = n; t[k + 1] = b; t[k + 2] = e; t[k + 3] = n; t[k + 4] = e; t[k + 5] = d;
-                }
-            var m = new Mesh { name = "sheaf", vertices = v, colors = c, uv = uv, triangles = t };
-            m.RecalculateNormals();
-            return m;
-        }
-
-        static Color Spectrum(float u) { float k = Mathf.Clamp01(u) * 4.999f; int i = (int)k; return Color.Lerp(Bands[i], Bands[i + 1], k - i); }
-
-        /// <summary>The landmark of the splitting hall: one stone hung over the drop, light falling into it whole and leaving it apart.</summary>
-        Transform Splitter()
-        {
-            Transform on = Node("The Splitter", Vector3.zero);
-            Material ramp = Ramp(t => t.Background, t => Color.Lerp(t.Background, t.Fog, 0.9f), t => Color.Lerp(t.Fog, new Color(0.22f, 0.4f, 0.5f), 0.55f), t => new Color(0.36f, 0.56f, 0.66f), t => Color.Lerp(new Color(0.6f, 0.8f, 0.88f), t.Accent, 0.4f));
-            Material edge = Distant(t => t.Accent * 0.85f), back = Distant(t => Color.Lerp(t.Background, t.Fog, 0.6f));
-            // Nine-sided, with a table, a girdle and a long point; the cut faces each a different depth of blue.
-            Sculpt line = new Sculpt(), faces = new Sculpt();
-            var tones = new List<float>();
-            float[] r = { 6f, 15f, 18f, 11f, 0.2f }, y = { 40f, 31f, 22f, 2f, -20f };
-            Vector3 G(int l, int k) => Around((k + (l % 2) * 0.5f) * Tunnel.TwoPi / 9f, r[l], 0f);
-            Vector3 P(int l, int k) { Vector3 g = G(l, k); return new Vector3(g.x, y[l], g.y * 0.8f); }
-            for (int l = 0; l + 1 < r.Length; l++)
-                for (int k = 0; k < 9; k++)
-                {
-                    int m = k + l % 2;
-                    for (int half = 0; half < 2; half++)
-                    {
-                        Vector3 a = half == 0 ? P(l, k) : P(l, k + 1), b = half == 0 ? P(l, k + 1) : P(l + 1, m), c = half == 0 ? P(l + 1, m) : P(l + 1, m + 1);
-                        Vector3 mid = (a + b + c) / 3f, out_ = new Vector3(mid.x, 0f, mid.z);
-                        if (mid.z > 3f) continue;       // its back is never seen
-                        faces.Face(a, b, c, (a + c) * 0.5f, out_);
-                        tones.Add(0.16f + 0.68f * Hash(l * 9 + k, half + 760));
-                        line.Beam(a, b, 0.2f).Beam(b, c, 0.2f);
-                    }
-                }
-            Facets(on, "splitter", faces, tones, ramp, 0.12f);
-            MeshKit.Child(on, "Edges", line.Done("splitter edges"), edge, Vector3.zero, Vector3.zero);
-            // Lesser stones a long way behind, in ranks, so that the hall goes on.
-            var many = new Sculpt();
-            for (int i = 0; i < 26; i++)
-            {
-                float x = (i % 2 * 2f - 1f) * (30f + 74f * Hash(i, 764)), at = -26f + 74f * Hash(i, 765), big = 2f + 4f * Hash(i, 766), tall = big * (5f + 3f * Hash(i, 767));
-                many.Lathe(new[] { new Vector2(0f, at - tall * 0.5f), new Vector2(big, at - tall * 0.34f), new Vector2(big, at + tall * 0.34f), new Vector2(0f, at + tall * 0.5f) }, 3, new Vector3(x, 0f, 14f), Quaternion.Euler(0f, 60f * Hash(i, 768), 0f));
-            }
-            Mesh far = many.Done("far prisms");
-            Rocky(Joint(on, Vector3.zero), far, ramp, new Vector3(-0.7f, 0.4f, -0.5f), p => -0.3f);
-            if (ray == null) { ray = Look.Cloud(Color.white, true); ray.SetTexture("_BaseMap", Texture2D.whiteTexture); }
-            splitting = Making;
-            split = new[]
-            {
-                MeshKit.Child(on, "White Light", Sheaf(new Vector3(0f, 36f, -13f), 5f, -14f, 3f, 80f, u => new Color(0.9f, 0.97f, 1f), 0.5f), ray, Vector3.zero, Vector3.zero).GetComponent<MeshRenderer>(),
-                MeshKit.Child(on, "Its Colours", Sheaf(new Vector3(0f, 6f, -13f), 6f, 180f, 74f, 96f, Spectrum, 1.3f), ray, Vector3.zero, Vector3.zero).GetComponent<MeshRenderer>()
-            };
-            Veil v = Before(on);
-            v.Glow(new Vector3(0f, 22f, -15f), new Vector3(60f, 60f, 1f), t => t.Accent * 0.22f);
-            for (int i = 0; i < 8; i++) { Color c0 = Bands[5 - Mathf.Clamp(i - 1, 0, 5)]; v.Cloud(Look.CloudCard(i), false, new Vector3(-84f + 24f * i, -42f, -16f), new Vector3(28f, 10f, 1f), t => { Color c = Color.Lerp(Color.Lerp(t.Fog, t.Rock, 0.15f), c0, 0.14f); c.a = 0.75f; return c; }); }
-            return on;
         }
 
         // ---------------------------------------------------------------- folding leaves
@@ -410,10 +297,11 @@ namespace StarGyre
         Material[] smoked;
         Material crease;
 
-        void Leaves()
+        async void Leaves()
         {
             Transform g = Hole("Folding Leaves", new[] { smoked[0], smoked[1] }, (a, u) => 16f + 2.4f * Mathf.Abs(u - 0.5f), a => 72f, -7f, 7f, 0.1f, (a, r, face) => face == 0 ? 0 : 1, false);
             Sculpt[] s = Sculpts(4);
+            await Slices.Breath;
             for (int e = -1; e <= 1; e += 2)
                 for (int k = 0; k < 12; k++)
                 {
@@ -429,14 +317,16 @@ namespace StarGyre
                     s[(k + 2) % 3].Face(c1, f1, d, (c1 + d) * 0.5f, away);
                     s[3].Beam(a0, a1, 0.2f).Beam(a0, b, 0.13f).Beam(a1, b, 0.13f).Beam(b, d, 0.13f);
                 }
+            await Slices.Breath;
             for (int i = 0; i < 3; i++) On(g, smoked[i], s[i]);
             On(g, crease, s[3]);
+            await Slices.Breath;
             Portal(g);
         }
 
         // ---------------------------------------------------------------- the Kaleidoscope
 
-        void Folds()
+        async void Folds()
         {
             smoked = new[] { Polished(t => t.Rock * 0.2f, 0.06f), Polished(t => t.Rock * 0.29f, 0.06f), Polished(t => t.Rock * 0.4f, 0.06f) };
             crease = Shine(t => Color.Lerp(t.Fog, t.Accent, 0.4f));
@@ -453,10 +343,12 @@ namespace StarGyre
                 }
                 return line;
             }
+            await Slices.Breath;
             Loft("Folds", Span / 8f, 2, Ring, new[] { smoked[0], smoked[1], smoked[2], crease }, (r, e) => e % 2 == 0 ? 3 : (e / 2 % 2 + r) % 3, 1f);
             // Slips of coloured glass loose between the folds, and their own light on the walls by them.
             for (int v = 0; v < 6; v++)
             {
+                await Slices.Breath;
                 Color c = Bands[v];
                 Material tint = Shine(t => Color.Lerp(t.Fog, c, 0.4f)), deep = Shine(t => Color.Lerp(t.Fog, c, 0.2f));
                 Sculpt[] s = Sculpts(3);
@@ -479,48 +371,8 @@ namespace StarGyre
                     Stand(t, 0f, 0f, Back + (id + 0.5f) * Span / 24f);
                 }
             }
+            await Slices.Breath;
             for (int i = 0; i < 12; i++) { Color c = Bands[(i * 5) % 6]; Card(true, i, new Vector3(0f, 0f, (i + 0.5f) * Span / 12f) + Around(i * 2.399f, 23f, 0f), Vector3.zero, new Vector2(22f, 22f), 0.1f, t => Color.Lerp(t.Accent, c, 0.5f), 0.3f); }
-        }
-
-        /// <summary>The landmark of the kaleidoscope: where the folds all run together, six ways alike, turning, and dark in the middle where the Hexarch hangs.</summary>
-        Transform Eye()
-        {
-            Transform on = Node("The Eye", Vector3.zero);
-            Material ramp = Ramp(t => t.Background * 0.7f, t => Color.Lerp(t.Background, t.Fog, 0.7f), t => Color.Lerp(t.Fog, new Color(0.34f, 0.2f, 0.42f), 0.35f), t => new Color(0.27f, 0.16f, 0.34f), t => new Color(0.42f, 0.27f, 0.48f));
-            Material line = Distant(t => Color.Lerp(t.Fog, t.Accent, 0.28f));
-            float[] r = { 3f, 7f, 11.5f, 16f, 21f, 28f, 40f };
-            float[] deep = { 40f, 25f, 21f, 9f, 11f, 0f, 2f };
-            for (int half = 0; half < 2; half++)
-            {
-                // Two rounds of it, turning against each other: the inner three rings and the outer.
-                Transform wheel = Joint(on, new Vector3(0f, 0f, half * 1.5f));
-                wheel.localScale = new Vector3(1f + 0.05f * half, 1f + 0.05f * half, 1f);
-                turning.Add((wheel, half == 0 ? 2.2f : -3.4f));
-                Sculpt edges = new Sculpt(), faces = new Sculpt();
-                var tones = new List<float>();
-                for (int l = half == 0 ? 3 : 0; l < (half == 0 ? 6 : 3); l++)
-                    for (int k = 0; k < 24; k++)
-                    {
-                        // A twelfth of the round, over and back again, twelve times.
-                        int own = k % 4 < 2 ? k % 4 : 3 - k % 4;
-                        float bend = l % 2 * 0.5f, next = (l + 1) % 2 * 0.5f, step = Tunnel.TwoPi / 24f;
-                        Vector3 Q(int ll, float kk) => Around(kk * step, r[ll], deep[ll] + (Mathf.RoundToInt(kk * 2f) % 4 == 0 ? 2.4f : 0f));
-                        Vector3 a = Q(l, k + bend), b = Q(l, k + 1 + bend), c = Q(l + 1, k + (bend > next ? 1f : 0f) + next), d = Q(l + 1, k + 1 + (bend > next ? 1f : 0f) + next);
-                        for (int part = 0; part < 2; part++)
-                        {
-                            if (part == 0) faces.Face(a, b, c, (a + c) * 0.5f, Vector3.back); else faces.Face(b, d, c, (b + c) * 0.5f, Vector3.back);
-                            tones.Add(0.1f + 0.62f * Hash(l * 5 + own, part + 790) * Mathf.InverseLerp(-1f, 5f, l));
-                        }
-                        if (l > 0) edges.Beam(a, c, 0.12f);
-                    }
-                Facets(wheel, "eye", faces, tones, ramp);
-                MeshKit.Child(wheel, "Folds", edges.Done("eye folds"), line, Vector3.zero, Vector3.zero);
-            }
-            // The bottom of it, black.
-            MeshKit.Child(on, "Pupil", new Sculpt().Lathe(new[] { new Vector2(0f, 0f), new Vector2(12f, 0f) }, 24, new Vector3(0f, 0f, 45f), Quaternion.Euler(90f, 0f, 0f)).Done("pupil"), Distant(t => t.Background * 0.6f), Vector3.zero, Vector3.zero);
-            Veil v = Before(on);
-            for (int k = 0; k < 6; k++) { Color c = Bands[k]; v.Glow(Around(k * Tunnel.TwoPi / 6f + 0.3f, 20f, -5f), new Vector3(24f, 24f, 1f), t => Color.Lerp(t.Accent, c, 0.6f) * 0.12f); }
-            return on;
         }
     }
 }

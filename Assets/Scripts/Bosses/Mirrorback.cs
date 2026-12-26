@@ -60,6 +60,7 @@ namespace StarGyre
         {
             Body.Radius = Size;
             mirror = Mirror(0.16f, 1f);
+            ShipMirror.For(this);
             lit = Skins.Of(Surface.Plate, new Color(0.6f, 0.67f, 0.76f), 1.4f, 0.06f, new Color(0.12f, 0.15f, 0.2f));
             hull = Skins.Of(Surface.Plate, new Color(0.24f, 0.28f, 0.35f), 2.4f, 0.08f);
             plate = Skins.Of(Surface.Plate, new Color(0.4f, 0.44f, 0.5f), 1.8f, 0.08f);

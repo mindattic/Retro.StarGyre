@@ -30,6 +30,7 @@ Shader "StarGyre/Glass"
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Assets/Resources/Shaders/ShipMirror.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Tint, _High, _Line, _Sun, _SunAt;
                 float _Body, _Cracks, _Size, _Far, _Show;
@@ -98,6 +99,14 @@ Shader "StarGyre/Glass"
                 float thick = _Body + 0.5 * pow(1 - ndv, 2);       // the slanter one looks, the more glass there is to look through
                 float3 c = _Tint.rgb * thick + room * fresnel + _Line.rgb * crack * (0.12 + 0.5 * fresnel);
                 float hide = saturate(thick + fresnel * 0.6 + crack * 0.35);
+                // The ship, bent by each piece in its own way (RSG-T322).
+                [branch] if (_ShipLook.x > 0.001)
+                {
+                    float4 ship = ShipThrough(i.positionWS, N, 3.2, 0, eye, 0.4) * (0.45 + 0.4 * fresnel);
+                    float3 tint = _Tint.rgb / max(max(_Tint.r, _Tint.g), max(_Tint.b, 0.02));
+                    c = c * (1 - saturate(ship.a)) + ship.rgb * lerp(1, tint, 0.55);
+                    hide = max(hide, saturate(ship.a));
+                }
                 float fog = saturate(eye * unity_FogParams.z + unity_FogParams.w);
                 float show = _Show * lerp(smoothstep(118, 76, eye) * lerp(0.35, 1, fog), 1, _Far);
                 return half4(c * show, hide * show);
