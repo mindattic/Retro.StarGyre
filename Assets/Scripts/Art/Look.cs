@@ -10,7 +10,7 @@ namespace StarGyre
     /// </summary>
     public static class Look
     {
-        static Material litBase, litEmissiveBase, glowBase;
+        static Material paintBase, litBase, litEmissiveBase, glowBase;
         static readonly Dictionary<long, Material> cache = new Dictionary<long, Material>();
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor"), CameraFade = Shader.PropertyToID("_CameraFadeParams");
         static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor"), Dim = Shader.PropertyToID("_Dim");
@@ -23,6 +23,7 @@ namespace StarGyre
             glowBase = Resources.Load<Material>("Materials/glow-unlit-00");
             if (litBase == null) litBase = new Material(Shader.Find("Universal Render Pipeline/Lit"));
             if (litEmissiveBase == null) litEmissiveBase = litBase;
+            paintBase = litEmissiveBase;     // kept: the worn shader has no place for a painted map
             // A plain colour is never dead flat: it has the faint wear of a used thing, and the light the skins have (RSG-T290).
             Shader worn = Resources.Load<Shader>("Shaders/Skin");
             Texture2D wear = Resources.Load<Texture2D>("Surfaces/wear");
@@ -63,6 +64,15 @@ namespace StarGyre
             }
             else m.SetColor(EmissionColor, Color.black);
             cache[k] = m;
+            return m;
+        }
+
+        /// <summary>A new material for a hull with its own painted map and map of lights (_BaseMap, _EmissionMap): the plain colours' shader has neither.</summary>
+        public static Material Painted(string name)
+        {
+            Ensure();
+            var m = new Material(paintBase) { name = name };
+            m.EnableKeyword("_EMISSION");
             return m;
         }
 

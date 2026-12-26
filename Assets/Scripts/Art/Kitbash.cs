@@ -318,7 +318,7 @@ namespace StarGyre
             var paint = Resources.Load<Texture2D>(at + livery);
             var glow = lights > 0f ? Resources.Load<Texture2D>(at + "Glow") : null;
             if (paint == null) Debug.LogWarning("[StarGyre] boss part paint missing: " + at + livery);
-            m = new Material(Look.Lit(Color.white, 0.5f)) { name = "part-" + key };
+            m = Look.Painted("part-" + key);
             m.SetTexture("_BaseMap", paint);
             m.SetColor(BaseColor, new Color(tint.r * 2.1f, tint.g * 2.1f, tint.b * 2.1f));
             m.SetTexture("_EmissionMap", glow);

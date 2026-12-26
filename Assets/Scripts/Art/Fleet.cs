@@ -75,7 +75,7 @@ namespace StarGyre
             var paint = Resources.Load<Texture2D>(at + livery);
             var lights = Resources.Load<Texture2D>(at + "Glow");
             if (paint == null) Debug.LogWarning("[StarGyre] fleet paint missing: " + at + livery);
-            m = new Material(Look.Lit(Color.white, 0.5f)) { name = "fleet-" + key };
+            m = Look.Painted("fleet-" + key);
             m.SetTexture("_BaseMap", paint);
             m.SetColor(BaseColor, glow > 0f ? new Color(2.1f, 2.1f, 2.1f) : new Color(1.35f, 1.25f, 1.2f));
             m.SetTexture("_EmissionMap", lights);
