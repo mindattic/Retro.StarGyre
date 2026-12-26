@@ -1,4 +1,4 @@
-# STARGYRE: story and stage outline (serious sci-fi)
+# STAR GYRE: story and stage outline (serious sci-fi)
 
 Status: DRAFT, waiting for the owner's yes. Replaces the courier story.
 
@@ -11,13 +11,44 @@ Status: DRAFT, waiting for the owner's yes. Replaces the courier story.
 
 ## The story
 
-For eleven years the shipping lanes of the outer systems have been bending inward. Whole fleets, moons and at last inhabited worlds are being drawn down one vast spiral, the Gyre, towards something at its centre that nobody has come back to describe.
+For eleven years the shipping lanes of the outer systems have been bending inward. Whole fleets, moons and at last inhabited worlds are being drawn down one vast spiral, the lane, towards something at its centre that nobody has come back to describe.
+
+The lane does not run through one space. It falls through realms, times, dimensions and realities that were never meant to touch, which is why an ocean, a forty-year war, a clock the size of a moon and the KESTREL's own past all lie along it.
 
 Captain Ines Varga flies the interceptor KESTREL, the only class of ship fast enough to ride the spiral's wall. Her orders are to reach the centre and destroy whatever is there. Her only link home is Commander Mara Holt at Outer Relay.
 
-On the way down she hears another pilot on the current: Aren Holt of the MERIDIAN, lost eleven years ago, and the commander's husband. At the centre is the Stargyre, a machine older than the stars around it, built to call a lost fleet home. It woke because someone sent a recall signal on its frequency and never cancelled it. That signal was Mara Holt's, ordering the MERIDIAN back. The machine cannot tell one ship from another, so it is bringing home everything.
+On the way down she hears another pilot on the current: Aren Holt of the MERIDIAN, lost eleven years ago, and the commander's husband. At the centre is a machine older than the stars around it, built to call a lost fleet home. It woke because someone sent a recall signal on its frequency and never cancelled it. That signal was Mara Holt's, ordering the MERIDIAN back. The machine cannot tell one ship from another, so it is bringing home everything.
 
-It cannot be destroyed without collapsing the Gyre on every world inside it. It has to be fought to a standstill and turned, and someone has to stay to hold it.
+An order that is never closed is a loose thread, and something found it. Behind the machine, at the end of time and reality, waits The Unraveling. It took hold of the open recall and pulled, and the realms came with it.
+
+The machine cannot be destroyed without collapsing the lane on every world inside it. The Unraveling has to be fought off it, the wheel has to be turned, and someone has to stay to hold it. Then the recall is answered and closed. With the thread tied, there is nothing left to pull.
+
+"Star Gyre" is only the title of the game. No ship, machine, boss or place in it is called that.
+
+## The Unraveling
+
+- **Parentage.** It is the child of Entropy, who is ancient, blind and slow: the fading of warmth and light over trillions of years. The Unraveling is her restless offspring, born when the cosmos grew too dense, too ordered and too rigid to fade peacefully. The Litany of the Frayed says it best; its words are quoted once in the game, on the card of stage 100, and nowhere else.
+- **Temperament.** A child's. It is curious and whimsical and means no harm. It pulls at the loose threads of reality as a child tugs on a tapestry, to see what lies underneath the weave. Its gaze alone unravels what it looks at.
+- **How to write it.** It never speaks. People report what it has done: it drew the KESTREL, got a wing wrong and drew it again; it unpicked a pipe to see in; it is holding the pendulum. Say it flatly. The whimsy is its own, nobody else shares it, and it is never funny.
+- **Other names.** The Loose Thread (sailors, salvage crews and void-farers). Heir to the Ash, or the Second Undoing (the Called and other cults of the end). The Untier of Knots (philosophers and mystics, and the people of Lastlight).
+- **Chimera.** Twisted combinations of disparate sources, made by The Unraveling: a hauler and the growth in her hold, a cruiser and a parasite, living tissue and an interceptor's hull. The machine's own guardians are not Chimera. They are what they were built to be.
+
+How it comes into the story:
+
+| Stages | What is learned |
+|---|---|
+| 9 to 29 | The stars are wrong, and keep changing. Salvage crews blame the Loose Thread. A sea that fell six months ago was flown eleven years ago. |
+| 31 to 49 | Fleets that were never posted, worlds that disagree on the year, a city that still stands at home. Something plays with the KESTREL's likeness. Crews have a word for ships and growths made one: Chimera. |
+| 54 to 69 | The laboratory had a Chimera and had not made it. The Called await the Heir to the Ash. A ship is met alive whose name is on a tomb. KESTREL is on the Cordon's wall, twice. |
+| 71 to 86 | The recall is a loose end, and something else is pulling. Lastlight fears the Untier of Knots. |
+| 93 to 100 | It tugs at the wings, looks back, and is named. The recall is confirmed and closed, and the thread is tied. |
+
+How the people change:
+
+- **Varga** starts by reporting only what she can measure. By the bottom she trusts what she has seen, and says so in the same few words.
+- **Holt** could not bear to stop calling, and that is what gave The Unraveling its thread. She learns to send one message and wait: the patience it does not have.
+- **Dray** begins by stripping whatever falls and ends by carrying it. He has the old crews' names for things long before anyone believes them.
+- **Aren Holt** went on one day too long. He is the one who closes the order and holds the wheel.
 
 ## Voices (code ids stay the same)
 
@@ -28,9 +59,9 @@ It cannot be destroyed without collapsing the Gyre on every world inside it. It 
 | krill | DRAY | Salvage captain Tobias Dray, the CORMORANT | Rough, experienced, out for himself until it matters. |
 | voice | UNKNOWN SIGNAL | Aren Holt, before he is identified | Broken transmissions from a tired, disciplined man. |
 | jory | MERIDIAN | Aren Holt, found alive | Steady, spare, at peace with what he has to do. |
-| works | GYRE MACHINE | The Stargyre's machines | Cold statements of function. RECALL IN PROGRESS. |
+| works | THE MACHINE | The recall machine at the bottom of the lane, and all it runs | Cold statements of function. RECALL IN PROGRESS. |
 | osk | DIRECTOR OSK | Head of the Cordon, a private blockade fleet | Reasonable, polished, ruthless. |
-| lull | THE SHEPHERD | Leader of the Called, who worship the signal | Gentle and certain. |
+| lull | THE SHEPHERD | Leader of the Called, who worship the signal and wait for the Heir to the Ash | Gentle and certain. |
 | ide | MARSHAL IDE | Hask Dominion fleet | Curt, proud, honourable. |
 | roon | ADMIRAL ROON | Concord fleet | Tired, clever, haunted by losses. |
 | wick | CORMORANT | Dray's young signals officer | Fast, bright, frightened, brave. |
@@ -40,7 +71,7 @@ It cannot be destroyed without collapsing the Gyre on every world inside it. It 
 
 "Built" marks stages already in the game. Their flying, obstacles and attack patterns stay; the look, names and radio change.
 
-### Act 1: THE RIM. Leave Outer Relay, enter the Gyre, and learn that its old machines are awake.
+### Act 1: THE RIM. Leave Outer Relay, enter the lane, and learn that its old machines are awake.
 
 | # | Stage | Boss | What the boss is |
 |---|---|---|---|
@@ -106,7 +137,7 @@ It cannot be destroyed without collapsing the Gyre on every world inside it. It 
 |---|---|---|---|
 | 41 | FROSTFALL (built) | RIMECLAW | Six-clawed ice crustacean |
 | 42 | THE CREVASSE | THE ICEBREAKER | Runaway armoured drill ship, still ramming |
-| 43 | AVALANCHE | WHITEOUT | Predator seen only in the snow it moves |
+| 43 | AVALANCHE | WHITEOUT | Swept-wing warship seen only by its shadow on the snow |
 | 44 | THE GLASS DESERT | THE BURROWER | Sand leviathan |
 | 45 | RIVER OF STONE | THE DELUGE | Four-legged lava-control machine turned weapon |
 | 46 | CALDERA (built) | PYROCLAST | Volcanic armoured behemoth |
@@ -145,7 +176,7 @@ It cannot be destroyed without collapsing the Gyre on every world inside it. It 
 | 69 | NO STOPPING | THE SWARMLORD | Carrier whose fighters multiply |
 | 70 | IRON CITADEL (built) | CITADEL CORE | Heart of the blockade |
 
-### Act 8: THE WORKS. Inside the Stargyre's own machinery.
+### Act 8: THE WORKS. Inside the recall machine.
 
 | # | Stage | Boss | What the boss is |
 |---|---|---|---|
@@ -175,7 +206,7 @@ It cannot be destroyed without collapsing the Gyre on every world inside it. It 
 | 89 | THE EYE | ARGUS | Battle station whose lens stops what it faces |
 | 90 | RELAY FALLING | THE CORDON FLAGSHIP | Director Osk's last stand |
 
-### Act 10: THE SLOW. Time fails. The MERIDIAN, and the machine itself.
+### Act 10: THE SLOW. Time fails. The MERIDIAN, the machine itself, and what waits behind it.
 
 | # | Stage | Boss | What the boss is |
 |---|---|---|---|
@@ -188,12 +219,13 @@ It cannot be destroyed without collapsing the Gyre on every world inside it. It 
 | 97 | THE THROAT | VANGUARD | Alien battle ark, first of the recalled fleet |
 | 98 | THE LAST RING | THE PINCER | Horned warship that measures you, then closes |
 | 99 | THE RECALL | THE MERIDIAN'S SHADOW | The machine's armed copy of the lost ship |
-| 100 | EVENT HORIZON (built) | THE STARGYRE | Three-ringed battle fortress round a captive star |
+| 100 | EVENT HORIZON (built) | THE UNRAVELING | A reality-bending horror: an eye in a wreath of cord, throwing the realms it has taken apart |
 
 ## How the radio sounds
 
 - Stage 1. OUTER RELAY: "Kestrel, Outer Relay. You are past the last marker. Nothing beyond this point has ever reported back." VARGA: "Understood. Going in."
 - Stage 6. VARGA: "Relay, there's a voice on the carrier. It's one of ours." OUTER RELAY: "...Say again, Kestrel." VARGA: "One of ours. Eleven years old."
 - Stage 9. VARGA: "The beacon is moving. Relay, the beacon is standing up."
+- Stage 34. VARGA: "It drew my ship on the canopy. Got a wing wrong, and did it again."
 - Stage 40. OUTER RELAY?: "Ines. You've done enough. Come home." VARGA: "Holt has never once used my name."
 - Stage 100. MERIDIAN: "I have the wheel, Captain. Tell her I heard every call."

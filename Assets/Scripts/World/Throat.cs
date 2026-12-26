@@ -7,7 +7,7 @@ namespace StarGyre
     /// The last gorge (RSG-T254, stage 97): a belt of asteroids drawn out into a rope and wound down to the machine, hot from grinding
     /// on itself. In the Winding the walls are three great arms of rock twisting round the lane with the melt showing between them
     /// and boulders turning over in it. In the Shear two faces of the gorge slide past each other, slab on slab, white where
-    /// they touch. At the Lip the walls come apart into streams of rubble, and between them is the Stargyre itself: three rings turning
+    /// they touch. At the Lip the walls come apart into streams of rubble, and between them is the machine itself: three rings turning
     /// round one small captive star.
     /// </summary>
     public sealed class Throat : Parted
@@ -26,7 +26,7 @@ namespace StarGyre
         {
             new Variant { Name = "The Winding", Rows = Winds, Air = WindsAir, Landmark = Maw, Moves = Grind, Closed = true },
             new Variant { Name = "The Shear", Rows = Shear, Air = ShearAir, Landmark = Cleft, Moves = Grind, Closed = true, Gate = Choke },
-            new Variant { Name = "The Lip", Rows = Lip, Air = LipAir, Landmark = Gyre, Moves = Rings, Gate = Choke, Look = t => { t.Fog *= 0.55f; t.Background *= 0.6f; t.FogStart += 16f; t.FogEnd += 24f; } }
+            new Variant { Name = "The Lip", Rows = Lip, Air = LipAir, Landmark = Machine, Moves = Rings, Gate = Choke, Look = t => { t.Fog *= 0.55f; t.Background *= 0.6f; t.FogStart += 16f; t.FogEnd += 24f; } }
         };
 
         readonly Material[] rock = new Material[4];
@@ -347,10 +347,10 @@ namespace StarGyre
             Lit(glareStar, Color.Lerp(Shown.Accent, new Color(1f, 0.5f, 0.2f), 0.3f), 0.5f);
         }
 
-        /// <summary>The Stargyre, seen for the first time: three rings one inside another, each on its own axis, and the star in the middle of them.</summary>
-        Transform Gyre()
+        /// <summary>The recall machine, seen for the first time: three rings one inside another, each on its own axis, and the star in the middle of them.</summary>
+        Transform Machine()
         {
-            Transform end = Node("The Stargyre", Vector3.zero);
+            Transform end = Node("The Machine", Vector3.zero);
             float[] radius = { 37f, 28.5f, 20.5f };
             for (int i = 0; i < 3; i++)
             {
@@ -372,8 +372,8 @@ namespace StarGyre
                     if (heavy) frame.Box(o * (r - w * 1.1f), new Vector3(w * 0.9f, chord * 0.7f, w * 0.9f), q);
                     hot.Box(o * (r - w * 0.54f), new Vector3(0.14f, chord * 0.8f, w * 0.7f), q);
                 }
-                Relief(rings[i], frame.Done("gyre ring"), metal, new Vector3(-0.2f, 0.3f, -0.9f), 0.12f);
-                Relief(rings[i], hot.Done("gyre light"), new[] { heat[3] }, Vector3.back);
+                Relief(rings[i], frame.Done("machine ring"), metal, new Vector3(-0.2f, 0.3f, -0.9f), 0.12f);
+                Relief(rings[i], hot.Done("machine light"), new[] { heat[3] }, Vector3.back);
             }
             Relief(end, new Sculpt().Lump(Vector3.zero, Vector3.one * 5.2f, Quaternion.identity, 0f, 24, 16).Done("captive star"), new[] { heat[4] }, Vector3.back);
             glareStar = Flare(end, new Vector3(0f, 0f, -6f), new Vector3(96f, 96f, 1f));

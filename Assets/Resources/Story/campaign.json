@@ -37,8 +37,8 @@
   },
   {
    "id": "works",
-   "name": "GYRE MACHINE",
-   "role": "The Stargyre's machines",
+   "name": "THE MACHINE",
+   "role": "The recall machine at the bottom of the lane, and all it runs",
    "colorHex": "#9FFFB0",
    "voice": "Capitals. Cold statements of function."
   },
@@ -52,7 +52,7 @@
   {
    "id": "lull",
    "name": "THE SHEPHERD",
-   "role": "Leader of the Called, who worship the signal",
+   "role": "Leader of the Called, who worship the signal and wait for the Heir to the Ash",
    "colorHex": "#FFF0B8",
    "voice": "Gentle and certain."
   },
@@ -90,37 +90,37 @@
    "number": 1,
    "title": "THE RIM",
    "region": "The Outer Rim",
-   "summary": "Captain Varga takes the KESTREL past Outer Relay and into the Gyre, flying a survey left by a ship that never came back. The old machines along the lane are awake and carrying out a recall nobody will explain. There is a man's voice on the current, and the Furnace Gate seals behind her."
+   "summary": "Captain Varga takes the KESTREL past Outer Relay and into a lane that falls through other places and other times, on a survey left by a ship that never came back. The old machines along it are awake and carrying out a recall nobody will explain. There is a man's voice on the current, and the Furnace Gate seals behind her."
   },
   {
    "number": 2,
    "title": "THE GLASS FRONT",
    "region": "The Glass Front",
-   "summary": "The Hask Dominion and the Concord have fought over this space for forty years, and neither will admit that both fleets are falling. Varga carries the first message between Marshal Ide and Admiral Roon and helps end the war. The voice on the current knows this route, and Commander Holt knows more about him than she says."
+   "summary": "The Hask Dominion and the Concord have fought over this space for forty years, and neither will admit that both fleets are falling, or that the stars above them have changed. Varga carries the first message between Marshal Ide and Admiral Roon and helps end the war. The voice on the current knows this route, and Commander Holt knows more about him than she says."
   },
   {
    "number": 3,
    "title": "HIGH WATER",
    "region": "The Drowned Reach",
-   "summary": "The ocean of a dead world has been wound into the lane, and its predators came with it. Dray, trapped and desperate, tears out the KESTREL's survey core because he believes it holds a way out. Varga follows him through the sea, a leviathan and the burning rigs to a graveyard of ships, where a lost pilot's trail begins to show."
+   "summary": "The ocean of a dead world has been wound into the lane, and its predators came with it. Dray, trapped and desperate, tears out the KESTREL's survey core because he believes it holds a way out. Varga follows him through the sea, a leviathan and the burning rigs to a graveyard of ships, on the trail of a pilot who flew this water years before it fell."
   },
   {
    "number": 4,
    "title": "THE DREAMING",
    "region": "The Dreaming Nebula",
-   "summary": "The nebula answers every pilot in a voice they have lost. The unknown signal says he was ordered home and kept going, and Holt goes silent. Dray has found that the Gyre surges at the same second every day. Something learns Holt's voice, and gives itself away by using Varga's first name."
+   "summary": "The nebula answers every pilot in a voice they have lost, and something in it copies the KESTREL to see how she is made. The unknown signal says he was ordered home and kept going, and Holt goes silent. Dray has found that the lane surges at the same second every day. A mimic learns Holt's voice, and gives itself away by using Varga's first name."
   },
   {
    "number": 5,
    "title": "FOUR WORLDS",
    "region": "The Falling Worlds",
-   "summary": "Four inhabited worlds are in free fall down the same lane. Dray dumps thirty years of salvage to carry their people. On the Storm Mast the unknown signal comes through clean: Captain Aren Holt of the MERIDIAN, the commander's husband. She ordered him in and has known his voice from the start. Varga cuts the link."
+   "summary": "Four inhabited worlds, each out of a different year, are in free fall down the same lane. Dray dumps thirty years of salvage to carry their people. On the Storm Mast the unknown signal comes through clean: Captain Aren Holt of the MERIDIAN, the commander's husband. She ordered him in and has known his voice from the start. Varga cuts the link."
   },
   {
    "number": 6,
    "title": "THE CALLED",
    "region": "The Listening Reach",
-   "summary": "Varga flies without Outer Relay. A dead laboratory tells her that the machine is not failing but obeying an order sent from the rim. Thousands of the Called worship that sound. Cleaned of distortion, it is Commander Holt, ordering the MERIDIAN home."
+   "summary": "Varga flies without Outer Relay. A dead laboratory tells her that the machine is not failing but obeying an order sent from the rim. Thousands of the Called worship that sound as the Heir to the Ash. Cleaned of distortion, it is Commander Holt, ordering the MERIDIAN home."
   },
   {
    "number": 7,
@@ -132,19 +132,19 @@
    "number": 8,
    "title": "THE WORKS",
    "region": "The Works",
-   "summary": "Holt has stopped sending, and the lane still falls: a recall stays open until the ship is confirmed home. Inside the machine Varga learns that it cannot tell one hull from another, so it is collecting all of them, and that the MERIDIAN reached it, unconfirmed, with her pilot alive."
+   "summary": "Holt has stopped sending, and the lane still falls: a recall stays open until the ship is confirmed home, and something has hold of the loose end. Inside the machine Varga learns that it cannot tell one hull from another, so it is collecting all of them, and that the MERIDIAN reached it, unconfirmed, with her pilot alive."
   },
   {
    "number": 9,
    "title": "LASTLIGHT",
    "region": "Lastlight",
-   "summary": "In the city on the lip of the hole, eleven years have been eleven days. Holt asks Varga to bring her husband back, and works out that he has been at the centre for twenty-two minutes. Osk seizes Outer Relay to send an order of his own; Varga destroys his flagship, and Dray holds the station at the edge."
+   "summary": "In the city on the lip of the hole, eleven years have been eleven days, and what waits below is called the Untier of Knots. Holt asks Varga to bring her husband back, and works out that he has been at the centre for twenty-two minutes. Osk seizes Outer Relay to send an order of his own; Varga destroys his flagship, and Dray holds the station at the edge."
   },
   {
    "number": 10,
    "title": "THE SLOW",
    "region": "The Slow",
-   "summary": "Each minute below is half a year above. Aren Holt went on for one day after his recall; by the time he turned for home it had woken the machine and shut him in. To turn the Gyre outward, one ship must stay and hold the wheel. He acknowledges the order at last, Holt closes it, and the Stargyre turns the other way."
+   "summary": "Each minute below is half a year above. Aren Holt went on for one day after his recall; by the time he turned for home it had woken the machine and shut him in. Behind the machine waits The Unraveling, which found the open order and pulled. To turn the lane outward, one ship must stay and hold the wheel. He acknowledges the order at last, Holt closes it, and the thread is tied."
   }
  ],
  "stages": [
@@ -153,7 +153,7 @@
    "title": "OUTER RELAY",
    "act": 1,
    "existing": 1,
-   "place": "Open dark at the outermost edge of the lane, where the last manned station in the outer systems keeps watch over the Gyre.",
+   "place": "Open dark at the outermost edge of the lane, where the last manned station in the outer systems keeps watch on the way down.",
    "scenery": "None",
    "palette": {
     "sky": "#03040A",
@@ -231,7 +231,7 @@
    "title": "BREACH CANYON",
    "act": 1,
    "existing": 0,
-   "place": "A moonlet split end to end by the pull of the Gyre, with the lane running down the fracture.",
+   "place": "A moonlet split end to end by the pull of the current, with the lane running down the fracture.",
    "scenery": "Canyon",
    "palette": {
     "sky": "#070A16",
@@ -806,7 +806,7 @@
     {
      "cue": "mid",
      "speaker": "bight",
-     "text": "We have no record of who built that beacon."
+     "text": "We did not build that. Nor are those our stars."
     },
     {
      "cue": "boss",
@@ -1123,7 +1123,7 @@
     {
      "cue": "bossDown",
      "speaker": "krill",
-     "text": "A year ago nothing fell here. Now I can't climb out myself."
+     "text": "Old hands say it's the Loose Thread. It pulls, and we all come."
     }
    ]
   },
@@ -1224,7 +1224,7 @@
     {
      "cue": "start",
      "speaker": "ide",
-     "text": "Kestrel. My navigators confirm it. We are falling."
+     "text": "My navigators confirm it. We fall, and the stars change."
     },
     {
      "cue": "start",
@@ -1868,7 +1868,7 @@
     {
      "cue": "bossDown",
      "speaker": "tolly",
-     "text": "He came through here too. This ocean fell six months ago."
+     "text": "He was here eleven years ago. This ocean fell six months ago."
     }
    ]
   },
@@ -2311,7 +2311,7 @@
     {
      "cue": "mid",
      "speaker": "krill",
-     "text": "I've read it. There's no way out on it. It only goes down."
+     "text": "I've read it. No way out. And the stars on it are never the same."
     },
     {
      "cue": "boss",
@@ -2340,7 +2340,7 @@
    "title": "SHIP GRAVEYARD",
    "act": 3,
    "existing": 8,
-   "place": "Every ship the Gyre has killed on this stretch, drifting in one long line for the centre.",
+   "place": "Every ship the lane has killed on this stretch, out of a dozen ages, drifting in one long line for the centre.",
    "scenery": "Graveyard",
    "palette": {
     "sky": "#020306",
@@ -2467,7 +2467,7 @@
     {
      "cue": "mid",
      "speaker": "bight",
-     "text": "There is no fleet within a million miles of you. Authenticate."
+     "text": "No fleet was ever posted there. Not in our history. Authenticate."
     },
     {
      "cue": "mid",
@@ -2681,7 +2681,7 @@
     {
      "cue": "mid",
      "speaker": "tolly",
-     "text": "One of them just drew my ship on the canopy. It knows what I am."
+     "text": "It drew my ship on the canopy. Got a wing wrong, and did it again."
     },
     {
      "cue": "boss",
@@ -2696,7 +2696,7 @@
     {
      "cue": "bossDown",
      "speaker": "tolly",
-     "text": "It's just scrap now. Whatever was thinking in there has stopped."
+     "text": "It's just scrap now. Whatever was playing with it has let go."
     }
    ]
   },
@@ -2739,7 +2739,7 @@
     {
      "cue": "start",
      "speaker": "krill",
-     "text": "I've passed two hulls with that stuff growing out of the airlocks. Don't stop."
+     "text": "I've passed two hulls in there. Ship and growth, all one. We call them Chimera."
     },
     {
      "cue": "hazard",
@@ -3153,7 +3153,7 @@
    "title": "FROSTFALL",
    "act": 5,
    "existing": 11,
-   "place": "The first of four inhabited worlds strung down the lane: a frozen sea with cities under the ice.",
+   "place": "The first of four inhabited worlds, each from its own year, strung down one lane: a frozen sea with cities under the ice.",
    "scenery": "Ice",
    "palette": {
     "sky": "#243354",
@@ -3177,7 +3177,7 @@
     {
      "cue": "start",
      "speaker": "bight",
-     "text": "Four worlds, one behind the other. Two million people between them."
+     "text": "Four worlds, two million people. No two of them agree on the year."
     },
     {
      "cue": "start",
@@ -3319,10 +3319,10 @@
    "boss": {
     "name": "WHITEOUT",
     "subtitle": "You will only see the snow move",
-    "body": "A vast pale predator, flat gold eyes, broad square wings plated like the ice it lies in.",
+    "body": "A long flat warship on three-panel swept wings, armoured in overlapping plates with the ice grown over them.",
     "signature": "Vanishes white against white; only its shadow sliding round the ring shows where it will strike.",
-    "weakPoint": "It can be hit in the moment it opens its wings to brake.",
-    "death": "One gold eye closes, then the other, and there is only snow falling."
+    "weakPoint": "The armour over its braking engines has to stand open while it stops itself.",
+    "death": "One engine goes out, then the other, and there is only snow falling."
    },
    "lines": [
     {
@@ -3353,12 +3353,12 @@
     {
      "cue": "bossHalf",
      "speaker": "tolly",
-     "text": "Two gold eyes, and it's gone again. It's hunting me."
+     "text": "Two engine flares, and it's gone again. It's hunting me."
     },
     {
      "cue": "bossHalf",
      "speaker": "bight",
-     "text": "Track the shadow. It must open its wings before it strikes."
+     "text": "Track the shadow. After it dives, it has to brake. That's your shot."
     },
     {
      "cue": "bossDown",
@@ -3431,7 +3431,7 @@
     {
      "cue": "mid",
      "speaker": "tolly",
-     "text": "There's a city under the sand. The wind just uncovered it. No lights."
+     "text": "A city under the sand. I know that avenue. At home it's still standing."
     },
     {
      "cue": "boss",
@@ -3811,7 +3811,7 @@
     {
      "cue": "boss",
      "speaker": "tolly",
-     "text": "There's a warship in there. That thing's wound right through her."
+     "text": "There's a warship in there. It's grown right through her. A Chimera."
     },
     {
      "cue": "bossHalf",
@@ -4152,9 +4152,9 @@
    "boss": {
     "name": "SUBJECT NINE",
     "subtitle": "The other eleven died",
-    "body": "A long-limbed predator with clear flesh, clawed and finned, a violet spark burning behind its ribs and broken restraints still locked to its limbs.",
-    "signature": "Splits into two smaller beasts each time it is hurt; they race opposite ways round the ring and slam together again.",
-    "weakPoint": "Its spark shows plainly only in the instant when the halves meet.",
+    "body": "Two clawed halves of living clear tissue grown over a stolen interceptor hull, one violet spark caged between them, and broken restraints still locked to its limbs.",
+    "signature": "Parts down the middle; the halves race opposite ways round the ring and slam together on you.",
+    "weakPoint": "Its spark lies bare only while the halves are meeting again.",
     "death": "It splits, and splits again, until the pieces are too small to hold a light."
    },
    "lines": [
@@ -4166,12 +4166,12 @@
     {
      "cue": "start",
      "speaker": "works",
-     "text": "SUBJECTS ONE TO TWELVE EXPOSED TO SIGNAL. RESPONSE RECORDED."
+     "text": "SUBJECT NINE: CHIMERA. TWO SOURCES. JOINED BEFORE ARRIVAL."
     },
     {
      "cue": "start",
      "speaker": "tolly",
-     "text": "They played it to living things, to see what would answer."
+     "text": "Living tissue and a hull, grown together. They didn't make that."
     },
     {
      "cue": "hazard",
@@ -4274,7 +4274,7 @@
     {
      "cue": "bossDown",
      "speaker": "lull",
-     "text": "We forgive you. You were afraid. So was I, before I listened."
+     "text": "We forgive you. You were afraid. The Second Undoing is gentle, Captain."
     },
     {
      "cue": "bossDown",
@@ -4390,7 +4390,7 @@
     {
      "cue": "start",
      "speaker": "lull",
-     "text": "The windows tell how it began. Look at them as you pass."
+     "text": "The windows show the Heir to the Ash. Look as you pass, Captain."
     },
     {
      "cue": "hazard",
@@ -4546,7 +4546,7 @@
     {
      "cue": "start",
      "speaker": "lull",
-     "text": "This is where we hear it best. Come and listen, Captain. Then decide."
+     "text": "Under the voice, something is pulling. Gently. Come and listen, Captain."
     },
     {
      "cue": "hazard",
@@ -4703,7 +4703,7 @@
    "boss": {
     "name": "THE BARRICADE",
     "subtitle": "Cordon blockade monitor",
-    "body": "A slab-fronted blockade monitor, its bow a wall of interlocking armour plates on hinged arms, two red range-finders above one wide launch breech.",
+    "body": "A slab-fronted blockade monitor, its bow a wall of interlocking armour plates on hinged arms, a range-finder on her shoulder and one wide launch breech under her bow.",
     "signature": "Launches one huge armour plate down the tunnel; it tumbles, slows, and slams down flat across half the ring. Its lit edge shows which half.",
     "weakPoint": "The launch breech under its bow stands open while the plate is still in the air.",
     "death": "Its plates unlock one after another, and the whole bow comes apart along its seams."
@@ -4781,9 +4781,9 @@
    "boss": {
     "name": "THE INQUISITOR",
     "subtitle": "It fires on movement",
-    "body": "A Cordon search gunship, thin as a blade side-on, that unfolds from the wall: a scanner head on a long jointed neck, a heavy gun on an arm either side.",
+    "body": "A long Cordon search gunship lying across the way: a scanner on a lattice mast amidships, folding radiators along her after deck, two long guns on trusses out of her flank.",
     "signature": "Sweeps its beam round the ring and fires on whoever moves while it is on them. Hold still in the light, then go.",
-    "weakPoint": "The scanner's housing lifts to record each scan, and the optics behind it are bare.",
+    "weakPoint": "The scanner's sleeve runs back to record each scan, and the optics under it are bare.",
     "death": "The beam swings back along its own hull, and it fires on itself until nothing moves."
    },
    "lines": [
@@ -4883,7 +4883,7 @@
     {
      "cue": "mid",
      "speaker": "tolly",
-     "text": "Freighter ARDENT just gave me her lane. She'll lose her place on the tether."
+     "text": "Freighter ARDENT just gave me her lane. I've read her name off a tomb."
     },
     {
      "cue": "mid",
@@ -5351,7 +5351,7 @@
     {
      "cue": "mid",
      "speaker": "tolly",
-     "text": "The walls are covered in names. Every one of them a ship."
+     "text": "The walls are covered in names. KESTREL is up there. Twice."
     },
     {
      "cue": "boss",
@@ -5497,7 +5497,7 @@
     {
      "cue": "start",
      "speaker": "bight",
-     "text": "Then it no longer needs me. It has its order."
+     "text": "Then it is a loose end. Something else is pulling."
     },
     {
      "cue": "hazard",
@@ -5706,10 +5706,10 @@
    "moment": "A pool so still and black that the captive star below is reflected in it, twice as near.",
    "boss": {
     "name": "THE LEECH",
-    "subtitle": "It feeds in the coolant",
-    "body": "A long pale ringed body slick with coolant, a round mouth of rasping plates, and a translucent feeding sac glowing behind it.",
+    "subtitle": "It never stopped pumping",
+    "body": "A twin-hulled tanker standing bow up in the pool, a long pale ringed suction trunk reaching from it to a cutter head of rasping plates, and a translucent pressure sac glowing halfway along.",
     "signature": "Floods the ring round you with coolant before every attack, so you must stop two slices before you want to.",
-    "weakPoint": "The feeding sac swells through its hide each time it pumps.",
+    "weakPoint": "The pressure sac swells through its cage each time it pumps.",
     "death": "The sac ruptures. It drains itself back into the pool it came from, and sinks."
    },
    "lines": [
@@ -5726,7 +5726,7 @@
     {
      "cue": "start",
      "speaker": "krill",
-     "text": "Something's been eating the pipework down there. Look at the edges."
+     "text": "That pipework's not cut, it's unpicked. Something wanted to see in."
     },
     {
      "cue": "mid",
@@ -5741,7 +5741,7 @@
     {
      "cue": "boss",
      "speaker": "tolly",
-     "text": "Movement in the pool. It's big. It lives in here."
+     "text": "Movement in the pool. It's big. It's a ship, and it's still pumping."
     },
     {
      "cue": "bossHalf",
@@ -5751,7 +5751,7 @@
     {
      "cue": "bossDown",
      "speaker": "tolly",
-     "text": "It's gone under. It isn't coming back up."
+     "text": "It's gone under. It was a ship once. A Chimera."
     },
     {
      "cue": "bossDown",
@@ -6023,7 +6023,7 @@
     {
      "cue": "mid",
      "speaker": "tolly",
-     "text": "The beat stopped. I'm the only thing moving."
+     "text": "The beat stopped. Something's holding the pendulum."
     },
     {
      "cue": "mid",
@@ -6082,7 +6082,7 @@
    "boss": {
     "name": "THE FABRICATOR",
     "subtitle": "It arms itself as you fight",
-    "body": "An unfinished war titan, armoured only to the waist, bare frame and cabling below, two huge arms ending in weapon mounts, a hooded sensor visor for a head.",
+    "body": "An armed yard ship lying across the way, a gantry down her length, racks of weapon parts along both flanks, two heavy booms on turntables, an inspection sensor behind armoured shutters.",
     "signature": "Builds a new set of weapons for each attack: rams, then cutting beams, then cannon, always in that order.",
     "weakPoint": "Its visor lifts to read the next pattern between sets.",
     "death": "It begins to build a replacement for itself, gets as far as the hands, and stops."
@@ -6647,7 +6647,7 @@
     {
      "cue": "start",
      "speaker": "wick",
-     "text": "They say he's never let anyone through. He thinks it's a mercy."
+     "text": "He turns everyone back. The Untier of Knots is down there, he says."
     },
     {
      "cue": "hazard",
@@ -6764,7 +6764,7 @@
    "title": "STORMWALL",
    "act": 9,
    "existing": 18,
-   "place": "The storm that circles the Stargyre, a wall of cloud and lightning with no way round.",
+   "place": "The storm that circles the bottom of the lane, a wall of cloud and lightning with no way round.",
    "scenery": "Storm",
    "palette": {
     "sky": "#060810",
@@ -7178,7 +7178,7 @@
     {
      "cue": "start",
      "speaker": "tolly",
-     "text": "Tell them I'm close. I can feel it in the controls."
+     "text": "Tell them I'm close. Something keeps tugging at the wings."
     },
     {
      "cue": "hazard",
@@ -7339,7 +7339,7 @@
     {
      "cue": "start",
      "speaker": "jory",
-     "text": "It turns the Gyre outward. But a ship has to stay on it and hold."
+     "text": "It turns the lane outward. But a ship has to stay on it and hold."
     },
     {
      "cue": "hazard",
@@ -7462,7 +7462,7 @@
    "twist": 1.0,
    "speed": 56,
    "hazardIdea": "The walls are moving rock, white at the edges, and the gorge turns over itself without a straight yard in it.",
-   "moment": "The gorge opens, and there it is, the Stargyre: three rings turning round one small captive star.",
+   "moment": "The gorge opens, and there is the machine at last: three rings turning round one small captive star.",
    "boss": {
     "name": "VANGUARD",
     "subtitle": "First of the recalled fleet",
@@ -7495,7 +7495,7 @@
     {
      "cue": "mid",
      "speaker": "tolly",
-     "text": "I see it. Three rings and a star. Outer Relay, I have the Stargyre in sight."
+     "text": "I see it. Three rings and a star. And something is looking back at me."
     },
     {
      "cue": "boss",
@@ -7544,10 +7544,10 @@
    "boss": {
     "name": "THE PINCER",
     "subtitle": "It measures, then closes",
-    "body": "A horned alien warship, two huge curved hull-jaws hinged on one gold reactor joint, turrets along their inner edges, a cold white scanner between them.",
+    "body": "A dark warship lying across the way, a folding truss arm on each flank, four toothed jaws on the end of each, and a cold white scanner under her reactor.",
     "signature": "Scans the slice of ring you are using, then snaps shut to exactly that: be somewhere else.",
-    "weakPoint": "The reactor joint is bare while the jaws open to scan.",
-    "death": "Its jaws are driven back past their stops, the joint bursts, and they stay there, open."
+    "weakPoint": "The reactor in her side is bare while the jaws open to scan.",
+    "death": "Its jaws are driven back past their stops, the reactor bursts, and they stay there, open."
    },
    "lines": [
     {
@@ -7626,12 +7626,12 @@
     {
      "cue": "start",
      "speaker": "jory",
-     "text": "It can't get an answer out of the MERIDIAN. So it has built another one."
+     "text": "There's something behind the star, Captain. It takes things apart to look."
     },
     {
      "cue": "start",
      "speaker": "bight",
-     "text": "Day eight hundred. That copy will answer every recall, and it will never stop."
+     "text": "Day eight hundred. Every age has named it. The oldest name is The Unraveling."
     },
     {
      "cue": "mid",
@@ -7680,7 +7680,7 @@
    "title": "EVENT HORIZON",
    "act": 10,
    "existing": 20,
-   "place": "The bottom of the lane: a black hole, a captive star, and the oldest machine there is, still obeying.",
+   "place": "\"Entropy is the patient mother who waits at the end of all clocks. The Unraveling is her impatient child, who cannot bear to wait for the pendulum to stop—and so reaches out to untie the pendulum's string.\" From the Litany of the Frayed, Third Age.",
    "scenery": "BlackHole",
    "palette": {
     "sky": "#020104",
@@ -7693,12 +7693,12 @@
    "hazardIdea": "Its own pull, and everything the lane has taught you, one after another, on the way to the last corridor.",
    "moment": "The rings slow, stop, and for one breath the whole galaxy is standing still.",
    "boss": {
-    "name": "THE STARGYRE",
-    "subtitle": "It is following orders",
-    "body": "Three colossal armoured rings turning inside one another, gun decks and jointed emplacements all along them, six anchor citadels, a captive star at the centre.",
-    "signature": "Uses everything the lane taught you, and each time a pair of anchors goes a ring falls away and it speeds up.",
-    "weakPoint": "Six anchors, two to a ring; then there is only the star, and it has never had to defend itself.",
-    "death": "The rings fall away. The star turns the other way. Every lane in the galaxy lets go at once, outward."
+    "name": "THE UNRAVELING",
+    "subtitle": "Heir to the Ash, Untier of Knots",
+    "body": "It has three. The Weave: an eye of nested iris plates in a wreath of wound cord, and six strands threaded with pieces of places it has taken apart. The Loose Thread: the wreath open, the strands grown to long limbs and braced past the ring. The Undoing: every place it took, in hoops wider than the tunnel, folding through one another round the bare eye.",
+    "signature": "It throws whole realities across the lane, fragments first, and takes them back stitch by stitch. Where its gaze has passed, the lane comes undone. Each time it is untied it puts itself back together wrong.",
+    "weakPoint": "Four knots, strained two at a time; then the loops running through its limbs, one after another; then three seams, and the lit knot of the eye.",
+    "death": "One thread is drawn out of the eye and does not stop. It unravels from the ends inward, every place it took spills out and lets go, and the last knot slips."
    },
    "lines": [
     {
@@ -7709,7 +7709,7 @@
     {
      "cue": "boss",
      "speaker": "jory",
-     "text": "Don't kill the star. Break the anchors, and I can turn it."
+     "text": "Four knots hold it, two at a time. Break them, and I can turn it."
     },
     {
      "cue": "bossHalf",
@@ -7744,7 +7744,7 @@
     {
      "cue": "bossDown",
      "speaker": "bight",
-     "text": "I heard him, Kestrel. The lane is running outward."
+     "text": "I heard him. The thread is tied. The lane runs outward."
     },
     {
      "cue": "bossDown",
