@@ -31,21 +31,23 @@ namespace StarGyre
         readonly float[] kick = new float[2];
         float jolt;
         int shown;
+        Vector3 tail = new Vector3(NacelleX, -1.38f, -0.01f);        // where the right engine's fire leaves it
 
         static Vector3 Side(int gun) => new Vector3(gun == 0 ? -1f : 1f, 1f, 1f);
 
-        public static ShipModel Create(Transform on)
+        /// <summary>kind: which of <see cref="Loadout.Ships"/> (RSG-T193).</summary>
+        public static ShipModel Create(Transform on, int kind = 0)
         {
             var go = new GameObject("Fighter");
             go.transform.SetParent(on, false);
             go.transform.localScale = Vector3.one * Scale;
             var s = go.AddComponent<ShipModel>();
-            s.Build();
+            s.Build(kind);
             return s;
         }
 
         /// <summary>Where each engine's fire leaves it, and each wing's tip, in the world.</summary>
-        public Vector3 Nozzle(int side) => transform.TransformPoint(Vector3.Scale(new Vector3(NacelleX, -1.38f, -0.01f), Side(side)));
+        public Vector3 Nozzle(int side) => transform.TransformPoint(Vector3.Scale(tail, Side(side)));
         public Vector3 WingTip(int side) => transform.TransformPoint(Vector3.Scale(new Vector3(TipX, 0.55f, -0.05f), Side(side)));
         /// <summary>The mouth of a gun: 0 left, 1 right.</summary>
         public Vector3 Muzzle(int gun) => transform.TransformPoint(Vector3.Scale(new Vector3(GunX, 1.3f, -GunH), Side(gun)));
@@ -87,23 +89,35 @@ namespace StarGyre
             }
         }
 
-        void Build()
+        void Build(int kind)
         {
+            Loadout.Ship other = kind > 0 ? Loadout.Ships[kind] : null;
+            Transform hull = other != null ? OtherHull(other) : null;
+            Color White = other != null ? PaintOf(other.Livery) : ShipModel.White, Blue = other != null ? PaintOf(other.Livery) * 0.55f : ShipModel.Blue;
             Material white = Skins.Of(Surface.Plate, White, 1.3f, 0.03f, Look.ShipTrim * 0.8f), grey = Skins.Of(Surface.Plate, Grey, 1f, 0.03f, Look.ShipTrim * 0.6f);
             Material dark = Look.Lit(Dark, 0.05f), blue = Look.Lit(Blue, 0.3f), steel = Look.Lit(new Color(0.52f, 0.55f, 0.63f), 0.05f);
+            if (hull != null)
+            {
+                // Another's hull between the same wings: the battery, the guns and what it can touch are KESTREL's (RSG-T193).
+                Add("Hull", white, k => Pair(s => Plate(k, Wing, s)));
+                Add("Dark Parts", dark, k => Pair(s => { Body(k, Housing, s * GunX); Tube(k, s * tail.x, 0.01f, tail.y + 0.3f, tail.y + 0.02f, 0.14f, 0.115f); }));
+            }
+            else
+            {
             Add("Hull", white, k => { Body(k, Hull, 0f); Pair(s => Plate(k, Wing, s)); });
             Add("Engines", grey, k => Pair(s => { Body(k, Nacelle, s * NacelleX); Plate(k, Stab, s); }));
             Add("Dark Parts", dark, k => { Body(k, Spine, 0f); Pair(s => { Body(k, Housing, s * GunX); Tube(k, s * NacelleX, 0.01f, -1.16f, -1.36f, 0.14f, 0.115f); }); });
             Add("Fins", blue, k => Pair(s => { Plate(k, Canard, s); FinOn(k, s); }));
+            }
             // A clear top and belly, so the roll reads (RSG-T87): glass above, heat vents below, red left light, green right.
-            Add("Canopy", Look.Lit(new Color(0.03f, 0.2f, 0.42f), 0.55f), k => Body(k, Canopy, 0f));
-            Add("Belly Vents", Look.Glow(Look.ShipEngine, 2.2f), k => Pair(s => Tube(k, s * NacelleX, -0.15f, 0.05f, -0.8f, 0.035f, 0.05f)));
+            if (hull == null) Add("Canopy", Look.Lit(new Color(0.03f, 0.2f, 0.42f), 0.55f), k => Body(k, Canopy, 0f));
+            if (hull == null) Add("Belly Vents", Look.Glow(Look.ShipEngine, 2.2f), k => Pair(s => Tube(k, s * NacelleX, -0.15f, 0.05f, -0.8f, 0.035f, 0.05f)));
             for (int g = 0; g < 2; g++)
             {
                 float s = g == 0 ? -1f : 1f;
                 Add("Wing Light", Look.Glow(g == 0 ? new Color(1f, 0.2f, 0.25f) : new Color(0.25f, 1f, 0.45f), 2.4f), k => Tube(k, s * TipX, 0.05f, 0.25f, 0.84f, 0.026f, 0.014f));
                 nozzle[g] = Add("Nozzle", Look.Glow(Look.ShipEngine, 1.9f), k => Tube(k, 0f, 0f, -0.005f, 0.01f, 0.085f, 0.095f));
-                nozzle[g].localPosition = new Vector3(s * NacelleX, -1.365f, -0.01f);
+                nozzle[g].localPosition = new Vector3(s * tail.x, tail.y + 0.015f, tail.z);
                 barrel[g] = new GameObject("Gun").transform;
                 barrel[g].SetParent(transform, false);
                 fit[g, 0] = Fit(g, 1, steel, dark);
@@ -114,6 +128,37 @@ namespace StarGyre
                 coil[g].localPosition = new Vector3(0f, 0.7f, 0f);
             }
             Tick(0f, 1, 0f);
+        }
+
+        static Color PaintOf(Livery l) => l == Livery.Red ? new Color(0.5f, 0.2f, 0.17f) : l == Livery.Blue ? new Color(0.24f, 0.36f, 0.6f) : new Color(0.42f, 0.44f, 0.47f);
+
+        /// <summary>One of the fleet's hulls, no longer, wider or taller than there is room for between the wings; null without the pack.</summary>
+        Transform OtherHull(Loadout.Ship ship)
+        {
+            const float middle = 0.28f;
+            Transform t = Fleet.Make(transform, ship.Family, ship.Pick, ship.Livery, 3.2f);
+            if (t == null) return null;
+            t.localRotation = Quaternion.Euler(-90f, 0f, 0f);       // it is built nose +z, this ship nose +y
+            Vector3 half = Vector3.zero;
+            foreach (MeshFilter f in t.GetComponentsInChildren<MeshFilter>())
+            {
+                Matrix4x4 to = transform.worldToLocalMatrix * f.transform.localToWorldMatrix;
+                Bounds b = f.sharedMesh.bounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    Vector3 c = to.MultiplyPoint3x4(b.center + Vector3.Scale(b.extents, new Vector3((i & 1) * 2 - 1, (i >> 1 & 1) * 2 - 1, (i >> 2) * 2 - 1)));
+                    half = Vector3.Max(half, new Vector3(Mathf.Abs(c.x), Mathf.Abs(c.y), Mathf.Abs(c.z)));
+                }
+                var r = f.GetComponent<MeshRenderer>();
+                r.sharedMaterial = DangerSlice.Front(r.sharedMaterial);
+            }
+            float fit = Mathf.Min(1f, Mathf.Min(1.05f / Mathf.Max(0.01f, half.x), 0.5f / Mathf.Max(0.01f, half.z)));
+            // Drawn out again to its length: a broad hull is not made short by being made narrow.
+            float along = Mathf.Min(1.6f / Mathf.Max(0.01f, half.y), fit * 1.35f);
+            t.localScale = new Vector3(fit, fit, along);
+            t.localPosition = new Vector3(0f, middle, 0f);
+            tail = new Vector3(Mathf.Min(NacelleX, half.x * fit * 0.4f), middle - half.y * along, 0f);
+            return t;
         }
 
         /// <summary>One gun's barrel: slim for the laser, over-and-under for the twin, a fat ringed bore for plasma.</summary>

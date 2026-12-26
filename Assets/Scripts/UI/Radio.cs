@@ -116,7 +116,7 @@ namespace StarGyre
             bool ring = false, hazard = false;
             foreach (Hazard h in g.HazardsView)
             {
-                if (h == null || h.Dead || h is PowerUp || h.Thrown) continue;
+                if (h == null || h.Dead || h is PowerUp || h is Outcrop || h.Thrown) continue;
                 if (h is LifeRing) ring = true;
                 else if (!(h is Asteroid || h is Crystal) || g.Progress01 > 0.3f) hazard = true;
             }
@@ -129,6 +129,10 @@ namespace StarGyre
             if (hazard && !done.Contains("hazard")) Cue("hazard", 0f, 4f);
             else if (g.Progress01 > 0.45f && !done.Contains("mid")) Cue("mid", 0.5f, 6f);
         }
+
+        /// <summary>Say what this stage has for a cue the radio can't see coming (RSG-T193).</summary>
+        public void Say(string cue) { Supersede(); Cue(cue, 0.2f, 8f); }
+        public bool Speaking => !Quiet;
 
         bool Has(string cue) => System.Array.Exists(stage.lines, l => l.cue == cue);
 
@@ -147,7 +151,7 @@ namespace StarGyre
             float at = clock + delay;
             foreach (Campaign.Line l in stage.lines)
             {
-                if (l.cue != cue || string.IsNullOrEmpty(l.text)) continue;
+                if (l.cue != cue || string.IsNullOrEmpty(l.text) || !Route.Holds(l.when)) continue;
                 Campaign.Speaker who = Campaign.SpeakerOf(l.speaker);
                 if (who == null) continue;
                 var s = new Said { Cue = cue, Text = Words.Line(l.text), English = l.text, Who = who, Voice = VoiceOf(l), From = clock + delay, Until = at + life, Urgent = urgent };
@@ -256,7 +260,7 @@ namespace StarGyre
 
         void OnGUI()
         {
-            if (now == null || Event.current.type != EventType.Repaint) return;
+            if (now == null || Event.current.type != EventType.Repaint || Game.I.Docked) return;
             float alpha = Mathf.Clamp01(Mathf.Min(age, length - age) / Fade);
             if (alpha <= 0f) return;
             Ui.Begin(1);        // behind the HUD, its banners and the pause screen

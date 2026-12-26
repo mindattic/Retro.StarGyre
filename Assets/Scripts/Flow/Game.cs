@@ -11,7 +11,7 @@ namespace StarGyre
     /// levels, deaths, lives and score, and the title / pause / game over / victory states the HUD draws.
     /// Every moving thing is ticked from here in a fixed order, so hit checks always see one consistent frame.
     /// </summary>
-    public sealed class Game : MonoBehaviour
+    public sealed partial class Game : MonoBehaviour
     {
         public enum Mode { Title, Playing, GameOver, Victory }
 
@@ -68,6 +68,8 @@ namespace StarGyre
             Shots = new GameObject("Shots").AddComponent<Shots>();
             Shots.transform.SetParent(transform, false);
             Player = PlayerShip.Create(transform);
+            SalvageDrift.Create(transform);      // RSG-T193
+            Rendezvous.Create(transform);
             HiScore = Save.HiScore;
         }
 
@@ -108,8 +110,7 @@ namespace StarGyre
         /// <summary>One boss and nothing else, for checking it (-bossOf, RSG-T111). Kept out of the save.</summary>
         public void StartBossFight(LevelDef arena, int sector, Func<Boss> make)
         {
-            NewRun();
-            bossOnly = true;
+            NewRun(true);
             campaign = StartCoroutine(BossFight(arena, sector, make));
         }
 
@@ -129,8 +130,7 @@ namespace StarGyre
         /// <summary>A stage's place with nothing in it, for looking at it (-placeView, RSG-T223). Kept out of the save.</summary>
         public void StartPlace(LevelDef place, int sector)
         {
-            NewRun();
-            bossOnly = true;
+            NewRun(true);
             LevelIndex = sector;
             Level = place;
             Progress01 = 0f;
@@ -139,14 +139,15 @@ namespace StarGyre
 
         bool bossOnly;
 
-        void NewRun()
+        void NewRun(bool only = false)
         {
-            bossOnly = false;
+            bossOnly = only;
+            meeting = false;
             StopCampaign();
             ClearField();
             Score = 0;
             sectorScoreFrom = -1;
-            Lives = StartLives;
+            Lives = StartLives + Loadout.SpareShips;
             Credits = 0;
             nextExtraLife = FirstExtraLife;
             Paused = false;
@@ -186,6 +187,9 @@ namespace StarGyre
             if (Boss != null) { Boss.Cleanup(); Boss = null; }
             Shots.ClearAll();
             Effects.I.Clear();
+            SalvageDrift.I.Clear();
+            Route.Withdraw();
+            Rendezvous.I.Clear();
             Popups.Clear();
             BannerLeft = 0f;
             if (Radio.I != null) Radio.I.Clear();
@@ -208,9 +212,10 @@ namespace StarGyre
         {
             int next;
             bool first = true, flows = false;
+            if (Voyage) Route.Assume(start);
             for (int i = Levels.Next(start); i >= 0; i = next)   // stages not built yet are flown past (RSG-T120)
             {
-                next = Levels.After(i);
+                next = Route.After(i);
                 LevelDef stage = Levels.Get(i);
                 crossed = false;
                 if (flows) ApplyTheme(stage.Theme);
@@ -240,6 +245,11 @@ namespace StarGyre
                 AudioHub.I.Play(Sfx.ExtraLife, 0.6f);
                 yield return Wait(3f);
                 if (next >= 0) yield return BonusRound();
+                Save.Settle();
+                if (next < 0 || !Voyage) continue;
+                yield return Split(i);          // the way may divide here (RSG-T193)
+                next = Route.After(i);
+                meeting = Route.Meets(i, next);
             }
             State = Mode.Victory;
             SaveHi();
@@ -268,6 +278,8 @@ namespace StarGyre
             if (arrival) { LevelIndex = index; Level = to; Progress01 = 0f; }
             Crossing way = Crossing.I;
             way.Begin(to.Theme, index + 1, arrival);
+            if (meeting && !arrival) yield return Meet(index);
+            meeting = false;
             while (way.Busy && !way.Swapped) yield return null;
             ShowBanner("", (index + 1) + "   " + to.Name, 3.4f);
             while (!way.Arrived) yield return null;
@@ -288,8 +300,7 @@ namespace StarGyre
         /// <summary>Only the crossings between these stages, one after another, for looking at them (-crossing).</summary>
         internal void StartCrossings(List<int> stages)
         {
-            NewRun();
-            bossOnly = true;
+            NewRun(true);
             campaign = StartCoroutine(Crossings(stages));
         }
 
@@ -434,7 +445,7 @@ namespace StarGyre
             while (Boss.State != Boss.St.Done)
             {
                 if (ConsumeSkip()) break;
-                if (!beaten && Boss.State == Boss.St.Dying) { beaten = true; AudioHub.I.Quiet(3f); }
+                if (!beaten && Boss.State == Boss.St.Dying) { beaten = true; AudioHub.I.Quiet(3f); SalvageDrift.I.From(Boss); }
                 // Beaten: the doors, bolts and wind it threw go with it, so none lands on you in the win (RSG-T91).
                 if (Boss.State == Boss.St.Dying && hazards.Count > 0)
                 {
@@ -524,6 +535,7 @@ namespace StarGyre
                 foreach (Enemy s in enemies) if (s != null && !s.Dead && s.Kind == EnemyKind.Satellite) s.Leave();
             }
             if (e.Kind == EnemyKind.Gold) BonusHits++;
+            SalvageDrift.I.From(e);
         }
 
         /// <summary>One more ship, won by flying through a ring (RSG-T97).</summary>
@@ -604,7 +616,7 @@ namespace StarGyre
         void OnApplicationPause(bool paused) { if (paused) SaveHi(); }
         void OnApplicationQuit() { RecordSector(false); SaveHi(); }
 
-        void SaveHi() => Save.KeepHi(HiScore);
+        void SaveHi() { Save.KeepHi(HiScore); Save.Settle(); }
 
         /// <summary>Put this sector's points in the save, once: on clearing it, or on the run ending in it (RSG-T109).</summary>
         void RecordSector(bool cleared)
@@ -661,7 +673,7 @@ namespace StarGyre
                     TickField(Time.deltaTime);
                     break;
                 case Mode.Playing:
-                    if (input.PausePressed && !TunerOverlay.Visible && !Menu.TakesBack) { SetPaused(!Paused); break; }
+                    if (input.PausePressed && !TunerOverlay.Visible && !Menu.TakesBack && !Docked) { SetPaused(!Paused); break; }
                     if (Paused) break;
                     if (input.DevSkipPressed) skipRequested = true;
                     if (input.CoinPressed) InsertCoin();
@@ -708,6 +720,7 @@ namespace StarGyre
                 h.Tick(dt, this);
             }
             if (Boss != null) Boss.Tick(dt);
+            SalvageDrift.I.Tick(dt, Player);
             if (!InBonus && Player.Alive && !Player.Shielded && Player.Controllable && Solid.Touches(Player.Fighter, dt)) PlayerCrash();
             if (backdrop != null) backdrop.SpeedBoost = Mathf.Lerp(backdrop.SpeedBoost, Player.Rolling ? 2.2f : 1f, 1f - Mathf.Exp(-dt * 6f));
         }

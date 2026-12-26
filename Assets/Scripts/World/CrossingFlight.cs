@@ -132,6 +132,7 @@ namespace StarGyre
         /// <summary>As the way goes by: another piece of one world or the other, out where the veil still hides it.</summary>
         void Release(float gone)
         {
+            if (Waiting) return;
             if (!half && ends > 160f || half && !Dark || swapped && begins < 112f) return;
             // The arrival alone has no edge to fly out over: a few of the old world's pieces come straight out of the dark.
             if (half && !swapped && sown < 9) Adrift(false, 36f + 15f * sown++);

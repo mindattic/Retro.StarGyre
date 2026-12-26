@@ -48,7 +48,7 @@ namespace StarGyre
         {
             Game g = Game.I;
             PlayerShip p = g != null ? g.Player : null;
-            bool on = p != null && g.State == Game.Mode.Playing && !g.InBonus && p.Alive;
+            bool on = p != null && g.State == Game.Mode.Playing && !g.InBonus && p.Alive && !Rendezvous.I.Near;
             strength = Mathf.MoveTowards(strength, on ? 1f : 0f, Time.deltaTime * 5f);
             if (screen.enabled != strength > 0f) screen.enabled = strength > 0f;
             if (strength <= 0f || !on) { if (strength > 0f) { Vector4 v = mat.GetVector(Span); v.w = strength; mat.SetVector(Span, v); } return; }

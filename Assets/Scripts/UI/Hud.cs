@@ -16,7 +16,7 @@ namespace StarGyre
         void OnGUI()
         {
             Game g = Game.I;
-            if (g == null || g.State != Game.Mode.Playing || g.Paused) return;
+            if (g == null || g.State != Game.Mode.Playing || g.Paused || g.Docked) return;
             Ui.Begin(0);
             float w = Ui.Width, h = Ui.Height;
             Play(g, w, h);
@@ -31,6 +31,8 @@ namespace StarGyre
                 Ui.Text(new Rect(Edge, 56, 460, 20), g.InBonus ? Words.Of("BONUS RUN") : (g.LevelIndex + 1) + "   " + Words.Of(g.Level.Name), 13, Ui.Dim, TextAnchor.UpperLeft);
 
             Ships(g.Lives, w);
+            Shards(w);
+            if (Route.Offer != null) Split(w, h);
 
             Boss b = g.Boss;
             if (b != null && b.State != Boss.St.Done)
@@ -62,10 +64,31 @@ namespace StarGyre
         void Update()
         {
             Game g = Game.I;
-            if (g == null || g.State != Game.Mode.Playing) { ships = -1; shipsLeft = 0f; return; }
+            if (g == null || g.State != Game.Mode.Playing) { ships = shards = -1; shipsLeft = shardsLeft = 0f; return; }
             if (ships >= 0 && g.Lives < ships) shipsLeft = ShipsTime;
             ships = g.Lives;
             if (!g.Paused) shipsLeft -= Time.unscaledDeltaTime;
+            int held = Loadout.Live ? Save.Own.shards : -1;
+            if (shards >= 0 && held > shards) shardsLeft = ShardsTime;
+            shards = held;
+            if (!g.Paused) shardsLeft -= Time.unscaledDeltaTime;
+        }
+
+        const float ShardsTime = 2.4f;
+        int shards = -1;
+        float shardsLeft;
+
+        /// <summary>The salvage held, shown only for a moment when some is picked up, under where the ships are counted (RSG-T193).</summary>
+        void Shards(float w)
+        {
+            if (shardsLeft <= 0f) return;
+            float a = Mathf.Clamp01(shardsLeft * 2f) * Mathf.Clamp01((ShardsTime - shardsLeft) * 8f + 0.4f);
+            Color c = Color.Lerp(Ui.White, Look.Gold, Mathf.Clamp01((shardsLeft - ShardsTime + 0.5f) * 2f));
+            c.a = a;
+            float x = w - Edge - 12f;
+            Ui.Text(new Rect(x - 118f, 48f, 100f, 28f), Num(shards), 20, c, TextAnchor.MiddleRight, FontStyle.Normal);
+            // A torn plate: a slanted block with a corner gone.
+            for (int i = 0; i < 9; i++) Ui.Fill(new Rect(x - 6f + i * 0.7f, 54f + i * 2f, i < 4 ? 7f + i * 2f : 14f - (i - 4), 2f), c);
         }
 
         /// <summary>The ships left, shown only when one has just been lost: they flash, then go (RSG-T306). Past four, one and a count.</summary>
@@ -83,6 +106,32 @@ namespace StarGyre
                 x -= 56f;
             }
             for (int i = 0; i < (many ? 1 : left); i++) Dart(new Vector2(x - i * 32f, 36f), c);
+        }
+
+        /// <summary>Where the lane splits: what lies on either side, and how nearly the ship has settled on one (RSG-T193).</summary>
+        void Split(float w, float h)
+        {
+            Route.Fork f = Route.Offer;
+            for (int s = 0; s < 2; s++)
+            {
+                bool left = s == 0, on = Route.Leaning == (left ? Route.Main : Route.Other);
+                float a = Route.Shown, wide = Mathf.Min(300f, w * 0.27f), y = h * 0.5f - 40f;
+                var r = new Rect(left ? Edge : w - Edge - wide, y, wide, 30f);
+                // Rock and hull go by behind it: it has a dark ground of its own, and the side you are on is lit.
+                Color c = on ? Ui.Accent : Ui.White, name = on ? Ui.White : Ui.Dim;
+                Ui.Shade(new Rect(left ? 0f : w - Edge * 2f - wide, y - 16f, wide + Edge * 2f, 92f), new Color(0f, 0f, 0f, 0.8f * a), !left);
+                c.a *= a; name.a *= a;
+                TextAnchor side = left ? TextAnchor.UpperLeft : TextAnchor.UpperRight;
+                Ui.Text(r, Words.Of(left ? f.Main : f.Other), 24, c, side, FontStyle.Normal);
+                Campaign.Stage st = Campaign.StageAt(left ? f.OnMain : f.OnOther);
+                if (st != null) Ui.Text(new Rect(r.x, y + 32f, wide, 20f), Words.Of(st.title), 14, name, side, FontStyle.Normal);
+                float line = 160f, full = line * (on ? Route.Settled : 0f);
+                Color rule = Ui.Line, lit = Ui.Accent;
+                rule.a *= a; lit.a *= a;
+                float x = left ? r.x : r.xMax - line;
+                Ui.Fill(new Rect(x, y + 58f, line, 3f), rule);
+                if (full > 0f) Ui.Fill(new Rect(left ? x : x + line - full, y + 58f, full, 3f), lit);
+            }
         }
 
         static void Dart(Vector2 at, Color c)

@@ -223,6 +223,31 @@
      "cue": "bossDown",
      "speaker": "bight",
      "text": "Not since the evacuation. Continue inward, Kestrel."
+    },
+    {
+     "cue": "fork",
+     "speaker": "bight",
+     "text": "The lane divides, Kestrel. Your route is the viaducts. There is a distress call in the other branch."
+    },
+    {
+     "cue": "fork",
+     "speaker": "tolly",
+     "text": "Who's sending it?"
+    },
+    {
+     "cue": "fork",
+     "speaker": "bight",
+     "text": "A mining colony, tied to a rock. It would cost you an hour."
+    },
+    {
+     "cue": "forkA",
+     "speaker": "tolly",
+     "text": "I'm keeping to the schedule. Log the call, Relay."
+    },
+    {
+     "cue": "forkB",
+     "speaker": "tolly",
+     "text": "Then it costs an hour. I'm answering the call."
     }
    ]
   },
@@ -1124,6 +1149,26 @@
      "cue": "bossDown",
      "speaker": "krill",
      "text": "Old hands say it's the Loose Thread. It pulls, and we all come."
+    },
+    {
+     "cue": "fork",
+     "speaker": "bight",
+     "text": "The lane divides again. The survey marks go by the broken moon."
+    },
+    {
+     "cue": "fork",
+     "speaker": "krill",
+     "text": "The other way's the prison hulks. Nobody's taken them water since the anchors slipped."
+    },
+    {
+     "cue": "forkA",
+     "speaker": "tolly",
+     "text": "I'm staying on his marks. Tell both fleets about the hulks."
+    },
+    {
+     "cue": "forkB",
+     "speaker": "tolly",
+     "text": "Then somebody should. I'm going by the hulks."
     }
    ]
   },
@@ -1869,6 +1914,26 @@
      "cue": "hurt",
      "speaker": "tolly",
      "text": "Struck by a hull. Losing pressure. Sealed."
+    },
+    {
+     "cue": "fork",
+     "speaker": "bight",
+     "text": "Two ways down from here. The kelp shaft is the shorter one."
+    },
+    {
+     "cue": "fork",
+     "speaker": "bight",
+     "text": "A leviathan lies dead in the other. They only ever went outward. I would like to know why it turned."
+    },
+    {
+     "cue": "forkA",
+     "speaker": "tolly",
+     "text": "I can't spare the fuel, Commander. Taking the shaft."
+    },
+    {
+     "cue": "forkB",
+     "speaker": "tolly",
+     "text": "So would I. Going by the carcass."
     }
    ]
   },
@@ -2629,6 +2694,26 @@
      "cue": "bossDown",
      "speaker": "tolly",
      "text": "Truce. Stay on my wake and keep your guns cold."
+    },
+    {
+     "cue": "fork",
+     "speaker": "krill",
+     "text": "There's dust ahead, or there's the spore caves. Dust's quicker."
+    },
+    {
+     "cue": "fork",
+     "speaker": "bight",
+     "text": "I lost a survey team in those caves. Four people. Their beacon is still on."
+    },
+    {
+     "cue": "forkA",
+     "speaker": "tolly",
+     "text": "We go by the dust. I'm sorry, Commander."
+    },
+    {
+     "cue": "forkB",
+     "speaker": "tolly",
+     "text": "Then I'll look. Someone should."
     }
    ]
   },
@@ -3374,6 +3459,26 @@
      "cue": "bossDown",
      "speaker": "bight",
      "text": "...I have it logged."
+    },
+    {
+     "cue": "fork",
+     "speaker": "krill",
+     "text": "There's folk stranded on the river arches, and at the harbour in the caldera. I can't work both."
+    },
+    {
+     "cue": "fork",
+     "speaker": "krill",
+     "text": "Clear the lava off one of them and I'll go in behind you. You pick, Captain."
+    },
+    {
+     "cue": "forkA",
+     "speaker": "tolly",
+     "text": "The arches. Stay close behind me."
+    },
+    {
+     "cue": "forkB",
+     "speaker": "tolly",
+     "text": "The harbour. Stay close behind me."
     }
    ]
   },
@@ -3794,6 +3899,18 @@
      "text": "Thirty years of salvage. Everything I own."
     },
     {
+     "cue": "start",
+     "speaker": "krill",
+     "text": "I left a harbour full of people on the burning world. Not again.",
+     "when": "5A"
+    },
+    {
+     "cue": "start",
+     "speaker": "krill",
+     "text": "I left people standing on the arches, on the burning world. Not again.",
+     "when": "5B"
+    },
+    {
      "cue": "hazard",
      "speaker": "tolly",
      "text": "The branches are moving. There are people on them. Check your fire."
@@ -4129,6 +4246,26 @@
      "cue": "bossDown",
      "speaker": "tolly",
      "text": "Someone who didn't know they had."
+    },
+    {
+     "cue": "fork",
+     "speaker": "wick",
+     "text": "There's one more level under the lab, Captain. The way down is open."
+    },
+    {
+     "cue": "fork",
+     "speaker": "krill",
+     "text": "Or leave it. There's bells further on, and somebody's ringing them."
+    },
+    {
+     "cue": "forkA",
+     "speaker": "tolly",
+     "text": "The lab first. I want to know what they found."
+    },
+    {
+     "cue": "forkB",
+     "speaker": "tolly",
+     "text": "Leave the lab. I want to know who's down here."
     }
    ]
   },
@@ -4909,6 +5046,26 @@
      "cue": "bossDown",
      "speaker": "krill",
      "text": "I've robbed the dead, Captain. I never sold them that."
+    },
+    {
+     "cue": "fork",
+     "speaker": "krill",
+     "text": "I've refugee ships that need to get under the line. There's a freight road, if you'll go ahead of us."
+    },
+    {
+     "cue": "fork",
+     "speaker": "wick",
+     "text": "And something's moving in the scrap canyon, Captain. It could be people."
+    },
+    {
+     "cue": "forkA",
+     "speaker": "tolly",
+     "text": "The canyon. Nobody else is looking there."
+    },
+    {
+     "cue": "forkB",
+     "speaker": "tolly",
+     "text": "The freight road. Keep them tight behind me, Dray."
     }
    ]
   },
@@ -5221,6 +5378,12 @@
      "cue": "bossDown",
      "speaker": "krill",
      "text": "I'll cut the rest loose. Some of them might still fly."
+    },
+    {
+     "cue": "bossDown",
+     "speaker": "krill",
+     "text": "I went by the scrap canyon. It's empty. Somebody had been living there.",
+     "when": "7B"
     }
    ]
   },
@@ -5684,6 +5847,26 @@
      "cue": "bossDown",
      "speaker": "krill",
      "text": "I watched all of that on the long scope. Didn't breathe much."
+    },
+    {
+     "cue": "fork",
+     "speaker": "bight",
+     "text": "The works divide below the sumps. If the old plans are right, one side holds the machine's memory."
+    },
+    {
+     "cue": "fork",
+     "speaker": "bight",
+     "text": "The other is the bearing race. It is the way a pilot would go."
+    },
+    {
+     "cue": "forkA",
+     "speaker": "tolly",
+     "text": "Then it's the way he went."
+    },
+    {
+     "cue": "forkB",
+     "speaker": "tolly",
+     "text": "I want to see what it remembers."
     }
    ]
   },
@@ -6408,7 +6591,20 @@
     {
      "cue": "start",
      "speaker": "wick",
-     "text": "My parents are at level nine. If they're alive. I know it's not the mission."
+     "text": "My parents are at level nine. If they're alive. I know it's not the mission.",
+     "when": "!7B"
+    },
+    {
+     "cue": "start",
+     "speaker": "wick",
+     "text": "My parents went down to Lastlight when I was twelve. They had a room at level nine.",
+     "when": "7B"
+    },
+    {
+     "cue": "start",
+     "speaker": "wick",
+     "text": "If they're alive. I know it's not the mission.",
+     "when": "7B"
     },
     {
      "cue": "start",
@@ -6454,6 +6650,26 @@
      "cue": "bossDown",
      "speaker": "wick",
      "text": "...Tell her yes. Tell her I'm coming to get them."
+    },
+    {
+     "cue": "fork",
+     "speaker": "wick",
+     "text": "There are two ways to the storm, Captain. Round the race circuit, or up over the wires."
+    },
+    {
+     "cue": "fork",
+     "speaker": "bight",
+     "text": "From the wires we could see you. It has been some time since we could."
+    },
+    {
+     "cue": "forkA",
+     "speaker": "tolly",
+     "text": "The circuit. It's the shorter way to him."
+    },
+    {
+     "cue": "forkB",
+     "speaker": "tolly",
+     "text": "Over the wires, then. Look for my light."
     }
    ]
   },
@@ -6715,6 +6931,18 @@
     {
      "cue": "start",
      "speaker": "bight",
+     "text": "Dray has us under tow. The hull is holding. I did not expect him to come.",
+     "when": "9A"
+    },
+    {
+     "cue": "start",
+     "speaker": "krill",
+     "text": "Neither did I.",
+     "when": "9A"
+    },
+    {
+     "cue": "start",
+     "speaker": "bight",
      "text": "Were there people in the low quarter when the sea came down?"
     },
     {
@@ -6785,6 +7013,12 @@
     "death": "The charge goes out of it all at once, its wings tear away to cloud, and there is nothing left of it but rain."
    },
    "lines": [
+    {
+     "cue": "start",
+     "speaker": "wick",
+     "text": "The storm gate's open, Captain. The whole vigil went and asked for it.",
+     "when": "9B"
+    },
     {
      "cue": "start",
      "speaker": "bight",
@@ -7045,6 +7279,18 @@
      "text": "Her hull's coming apart, and he's still reaching for a switch. He doesn't know."
     },
     {
+     "cue": "mid",
+     "speaker": "bight",
+     "text": "The mining colony cut its cables and came out under its own power. All three hundred, Captain.",
+     "when": "1B"
+    },
+    {
+     "cue": "mid",
+     "speaker": "bight",
+     "text": "The mining colony has stopped calling. Three hundred people. We went by them.",
+     "when": "1A"
+    },
+    {
      "cue": "boss",
      "speaker": "tolly",
      "text": "Something's frozen in there. No. It's moving. It's just slow."
@@ -7177,6 +7423,18 @@
     },
     {
      "cue": "start",
+     "speaker": "bight",
+     "text": "Half their crews came out of the prison hulks. They ask after you.",
+     "when": "2B"
+    },
+    {
+     "cue": "start",
+     "speaker": "bight",
+     "text": "Each has begun asking the other about the prison hulks. Neither has an answer.",
+     "when": "2A"
+    },
+    {
+     "cue": "start",
      "speaker": "tolly",
      "text": "Tell them I'm close. Something keeps tugging at the wings."
     },
@@ -7188,7 +7446,14 @@
     {
      "cue": "ring",
      "speaker": "tolly",
-     "text": "The third ring. He threw this one last, and hardest. I have it."
+     "text": "The third ring. He threw this one last, and hardest. I have it.",
+     "when": "!8B"
+    },
+    {
+     "cue": "ring",
+     "speaker": "tolly",
+     "text": "A gyro ring, off the MERIDIAN. He threw it hard. I have it.",
+     "when": "8B"
     },
     {
      "cue": "mid",
@@ -7214,6 +7479,26 @@
      "cue": "bossDown",
      "speaker": "tolly",
      "text": "MERIDIAN, this is Kestrel. I've come from Outer Relay."
+    },
+    {
+     "cue": "fork",
+     "speaker": "bight",
+     "text": "Day ninety-one. There are two ways on to him. One of them is full of my calls."
+    },
+    {
+     "cue": "fork",
+     "speaker": "bight",
+     "text": "You do not have to hear them, Captain. The other way is quiet."
+    },
+    {
+     "cue": "forkA",
+     "speaker": "tolly",
+     "text": "I'll hear them. Somebody should."
+    },
+    {
+     "cue": "forkB",
+     "speaker": "tolly",
+     "text": "The quiet way. He's heard them for all of us."
     }
    ]
   },
@@ -7321,6 +7606,30 @@
     "death": "It takes the handle off the crank and holds it out to you. Then it goes dark, from the feet up."
    },
    "lines": [
+    {
+     "cue": "start",
+     "speaker": "tolly",
+     "text": "The noise on your channel is a recall, MERIDIAN. The same one, every morning.",
+     "when": "10B"
+    },
+    {
+     "cue": "start",
+     "speaker": "jory",
+     "text": "I took it for distortion. How long have I been down here, Captain?",
+     "when": "10B"
+    },
+    {
+     "cue": "start",
+     "speaker": "tolly",
+     "text": "Eleven years, MERIDIAN. A little more now.",
+     "when": "10B"
+    },
+    {
+     "cue": "start",
+     "speaker": "jory",
+     "text": "...My clock says twenty-three minutes.",
+     "when": "10B"
+    },
     {
      "cue": "start",
      "speaker": "bight",
@@ -7592,6 +7901,12 @@
     },
     {
      "cue": "bossDown",
+     "speaker": "tolly",
+     "text": "I flew through every call she sent you. She never missed a morning.",
+     "when": "10A"
+    },
+    {
+     "cue": "bossDown",
      "speaker": "bight",
      "text": "Day six hundred and nine. I can hear him. Tell him... No. Not yet."
     }
@@ -7745,6 +8060,24 @@
      "cue": "bossDown",
      "speaker": "bight",
      "text": "I heard him. The thread is tied. The lane runs outward."
+    },
+    {
+     "cue": "bossDown",
+     "speaker": "bight",
+     "text": "The mining colony is coming up with the rest. They have all their lights on.",
+     "when": "1B"
+    },
+    {
+     "cue": "bossDown",
+     "speaker": "bight",
+     "text": "Both fleets are bringing their prisoners home.",
+     "when": "2B"
+    },
+    {
+     "cue": "bossDown",
+     "speaker": "bight",
+     "text": "The refugee ships from the freight road are in front.",
+     "when": "7B"
     },
     {
      "cue": "bossDown",

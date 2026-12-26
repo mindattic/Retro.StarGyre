@@ -19,7 +19,7 @@ namespace StarGyre
 
         /// <summary>The gun's name, for the banner when a new one is fitted.</summary>
         public string WeaponName => Power >= 3 ? "PLASMA" : Power == 2 ? "TWIN LASER" : "LASER";
-        public float RollReady01 => Mathf.Clamp01(1f - rollCooldownLeft / Mathf.Max(0.01f, Tuning.D.rollCooldown));
+        public float RollReady01 => Mathf.Clamp01(1f - rollCooldownLeft / Mathf.Max(0.01f, Tuning.D.rollCooldown * Loadout.RollCharge));
         /// <summary>Shots, beams and blasts miss: rolling, just landed, or shielded.</summary>
         public bool Invulnerable => !Alive || Rolling || graceLeft > 0f || shieldLeft > 0f;
         /// <summary>The roll is a weapon (RSG-T327): whatever flies into it is what breaks. Scenery and hulls are not impressed.</summary>
@@ -68,11 +68,33 @@ namespace StarGyre
         {
             model = new GameObject("Model").transform;
             model.SetParent(transform, false);
-            body = ShipModel.Create(model);
-            glow = RollGlow.Create(model, body);
-            ShipMirror.Create(this, body);
+            Rig(0);
             shieldRing = MeshKit.Make("Shield", MeshKit.Circle(1.4f, 32), Look.Glow(Look.ShipTrim, 1.6f), transform).transform;
         }
+
+        int rigged = -1;
+        void Rig(int kind)
+        {
+            rigged = kind;
+            body = ShipModel.Create(model, kind);
+            glow = RollGlow.Create(model, body);
+            ShipMirror.Create(this, body);
+        }
+
+        /// <summary>The ship chosen at the rendezvous in place of the one flown (RSG-T193).</summary>
+        internal void Refit()
+        {
+            if (rigged == Loadout.Current) return;
+            if (TryGetComponent(out ShipMirror mirror)) DestroyImmediate(mirror);
+            // Gone before the new one is looked over for its parts.
+            Destroy(glow.gameObject);
+            Destroy(body.gameObject);
+            Rig(Loadout.Current);
+        }
+
+        /// <summary>How far the ship is in the hands of whoever is docking it, 0 to 1, and where they hold it (RSG-T193).</summary>
+        internal float Held { get; set; }
+        internal Vector3 HeldAt { get; set; }
 
         /// <summary>A current pushing the ship round the ring (the Giant Mouth's undertow, RSG-T58); not mid-roll.</summary>
         public void Drift(float radiansPerSec, float dt)
@@ -91,7 +113,9 @@ namespace StarGyre
             rollCooldownLeft = 0f;
             graceLeft = 0f;
             shieldLeft = fresh ? 0.5f : 2.2f;
-            if (fresh) Power = 1;
+            if (fresh) { Power = 1; Held = 0f; }
+            Refit();
+            Power = Mathf.Max(Power, Loadout.LeastGun);      // RSG-T193
             gameObject.SetActive(true);
             Place(Tunnel.Ring(Angle), Angle, 0f);
         }
@@ -105,7 +129,7 @@ namespace StarGyre
             if (!Alive) return;
             Alive = false;
             glow.Out();
-            Power = Mathf.Max(1, Power - 1);
+            if (!Loadout.KeepsGun) Power = Mathf.Max(1, Power - 1);
             Vfx.I.Fireball(transform.position, 1.6f, Look.ShipTrim);
             Breakup.I.Scatter(body.transform, transform.position, Vector3.zero, 1.3f, 1.7f, 0.45f, 26);
             Effects.I.Burst(transform.position, Look.ShipTrim, 1.8f, 16, false);
@@ -147,7 +171,7 @@ namespace StarGyre
                     Rolling = false;
                     Angle = Tunnel.Wrap(rollFrom + Mathf.PI);
                     graceLeft = t.rollGrace;
-                    rollCooldownLeft = t.rollCooldown;
+                    rollCooldownLeft = t.rollCooldown * Loadout.RollCharge;
                     velocity *= 0.3f;
                     bank = lead = 0f;
                     model.localScale = Vector3.one;
@@ -160,9 +184,9 @@ namespace StarGyre
             else
             {
                 float axis = Controllable ? input.RotateAxis : 0f;
-                float target = axis * t.orbitSpeed;
-                velocity = Mathf.MoveTowards(velocity, target, t.orbitAccel * dt);
-                float slide = Controllable ? input.SlideRadians : 0f;
+                float target = axis * t.orbitSpeed * Loadout.Turn;
+                velocity = Mathf.MoveTowards(velocity, target, t.orbitAccel * Loadout.Turn * dt);
+                float slide = Controllable ? input.SlideRadians * Loadout.Turn : 0f;
                 Angle = Tunnel.Wrap(Angle + velocity * dt + slide);
                 float turn = velocity + (dt > 0f ? slide / dt : 0f) * 0.25f;
                 // The nose leads: into the way it is steered, and into the way the course bends ahead. The bank follows the nose.
@@ -170,6 +194,7 @@ namespace StarGyre
                 lead = Mathf.Lerp(lead, Mathf.Clamp(-turn * 6f - Mathf.Clamp(bend, -14f, 14f), -30f, 30f), 1f - Mathf.Exp(-dt * 8f));
                 bank = Mathf.Lerp(bank, Mathf.Clamp(lead * 2.1f, -58f, 58f), 1f - Mathf.Exp(-dt * 12f));
                 Place(Tunnel.Ring(Angle), Angle, bank);
+                if (Held > 0f) Hold();
                 if (Controllable && input.RollPressed)
                 {
                     if (rollCooldownLeft <= 0f) StartRoll();
@@ -189,7 +214,7 @@ namespace StarGyre
                 {
                     // Plasma (RSG-T68, RSG-T96): big balls, one line then the other. Each hits for three, so it does over one
                     // and a half times the twin's damage.
-                    fireTimer += t.fireInterval * 0.9f;
+                    fireTimer += t.fireInterval * 0.9f * Loadout.Beat;
                     game.Shots.FirePlasma(Angle + side * PlasmaLine, 3, late);
                     Vfx.I.Wake(body.Muzzle(gun), PlasmaFlash, 1.9f);
                     AudioHub.I.Play(Sfx.Shot, 0.4f, gun == 1 ? 0.74f : 0.66f);
@@ -197,7 +222,7 @@ namespace StarGyre
                 else
                 {
                     // The twin laser is both guns running at once: staggered evenly, at well over the single laser's rate.
-                    fireTimer += Power == 1 ? t.fireInterval : t.fireInterval * 0.6f;
+                    fireTimer += (Power == 1 ? t.fireInterval : t.fireInterval * 0.6f) * Loadout.Beat;
                     game.Shots.FirePlayer(Angle + side * LaserLine, 1, late);
                     Effects.I.Muzzle(body.Muzzle(gun), Look.PlayerShot, 0.55f);
                     AudioHub.I.Play(Sfx.Shot, Power == 1 ? 0.35f : 0.26f, gun == 1 ? 1.03f : 0.97f);
@@ -258,6 +283,13 @@ namespace StarGyre
             Juice.I.Kick(5f);
             if (GameInput.I.LastRollSource == "Flick") AudioHub.I.Play(Sfx.Flick, 0.5f);
             Juice.I.Shake(0.18f);
+        }
+
+        /// <summary>Between the ring and the cradle: level and right way up as it comes in.</summary>
+        void Hold()
+        {
+            transform.position = Vector3.Lerp(transform.position, HeldAt, Held);
+            transform.rotation = Quaternion.Slerp(transform.rotation, Tunnel.FaceCentre(-Mathf.PI * 0.5f), Held);
         }
 
         void Place(Vector3 pos, float angle, float bankDeg)

@@ -14,6 +14,8 @@ namespace StarGyre
     ///   -god             the player can't die; every death it is spared is logged with what would have done it
     ///   -bossOf N        fight stage N's boss (1 to 100) and nothing else, in its stage's colours, then quit (RSG-T111)
     ///   -crossing A,B    fly the crossing from stage A's world into stage B's and quit; more numbers go on from there (RSG-T295)
+    ///   -rendezvous N    the rendezvous after stage N (default 5) and quit; the menu launches itself unless -keys presses it (RSG-T193)
+    ///   -routeMap        the map of the way down on the title; with -autoplay, salvage, forks and rendezvous as in a real run
     ///   -straight        no crossings: every stage begins at once
     ///   -bossCheck       log the stages with no boss, and any boss class or signature used twice; alone, then quit
     ///   -walls           fly only the parts of a stage with things to dodge, the same way each time (RSG-T184)
@@ -26,6 +28,9 @@ namespace StarGyre
     ///                    then moves on, looping; unkillable, its scores never reach the hi score. Esc quits, any
     ///                    other key, click or button hands over to the title.
     ///   -tourMinutes M   one pass over all sectors (default 3.5)
+    ///   -tourPart N      the long tour (RSG-T194), part N of about 12 minutes: a stretch of every stage and its whole boss fight, from entrance
+    ///                    to wreck, each campaign's card before its first stage, and the menus before stage 1; quits at the end of the part
+    ///   -tourFrom A, -tourTo B   the long tour of those stages; -tourStretch S seconds of each stage before its boss (default 26)
     /// </summary>
     public sealed class SelfTest : MonoBehaviour
     {
@@ -34,6 +39,8 @@ namespace StarGyre
         public static bool God { get; private set; }
         public static bool Tour { get; private set; }
         public static bool WallsOnly { get; private set; }
+        /// <summary>-rendezvous or -routeMap: salvage, forks and the rendezvous count here too (RSG-T193).</summary>
+        public static bool Voyage { get; private set; }
 
         static SelfTest me;
 
@@ -49,7 +56,7 @@ namespace StarGyre
         {
             string[] args = System.Environment.GetCommandLineArgs();
             bool any = false, place = false;
-            foreach (string a in args) if (a == "-autoplay" || a == "-shots" || a == "--tour" || a == "-bossOf" || a == "-bossCheck" || a == "-crossing" || a == "-placeView") any = true;
+            foreach (string a in args) if (a == "-autoplay" || a == "-shots" || a == "--tour" || a == "-bossOf" || a == "-bossCheck" || a == "-crossing" || a == "-placeView" || a == "-rendezvous" || a == "-routeMap" || a.StartsWith("-tour")) any = true;
             if (!any) return;
             var t = root.AddComponent<SelfTest>();
             me = t;
@@ -66,6 +73,8 @@ namespace StarGyre
                         t.level = Mathf.Max(t.level, 1);
                         foreach (string s in next.Split(',')) if (int.TryParse(s, out int stage) && Levels.Built(stage - 1)) t.crossings.Add(stage);
                         break;
+                    case "-rendezvous": Active = Voyage = true; t.level = Mathf.Max(t.level, 1); t.meetAfter = int.TryParse(next, out int five) ? Mathf.Clamp(five, 1, 99) : 5; break;
+                    case "-routeMap": Voyage = t.mapDue = true; break;
                     case "-placeView": God = place = true; break;
                     case "-bossOf": Active = true; int.TryParse(next, out t.bossOf); t.level = Mathf.Max(t.level, 1); break;
                     case "-bossCheck": t.bossCheck = true; break;
@@ -80,6 +89,10 @@ namespace StarGyre
                     case "-blind": t.blind = true; break;        // don't dodge: does running into things kill?
                     case "-rollEvery": float.TryParse(next, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out t.rollEvery); break;
                     case "--tour": Active = true; God = true; Tour = true; t.level = Mathf.Max(t.level, 1); break;
+                    case "-tourPart": if (int.TryParse(next, out int part)) t.LongTour((Mathf.Max(1, part) - 1) * PartStages + 1, Mathf.Max(1, part) * PartStages); break;
+                    case "-tourFrom": if (int.TryParse(next, out int first)) t.LongTour(first, Mathf.Max(first, t.tourLast)); break;
+                    case "-tourTo": if (int.TryParse(next, out int last)) t.LongTour(Mathf.Max(1, t.longTour ? t.level : 1), last); break;
+                    case "-tourStretch": float.TryParse(next, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out t.stretch); break;
                     case "-tourMinutes": float.TryParse(next, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out t.tourMinutes); break;
                     case "-shots": t.shotDir = next; break;
                     case "-shotEvery": float.TryParse(next, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out t.shotEvery); break;
@@ -101,6 +114,8 @@ namespace StarGyre
                 started = true;
                 if (bossOf != 0) StartBossOf();
                 else if (crossings.Count > 1) Game.I.StartCrossings(crossings);
+                else if (meetAfter > 0) Game.I.StartRendezvous(meetAfter);
+                else if (longTour) OpenLongTour();
                 else if (Tour) StartTourSector(level - 1);
                 else Game.I.StartCampaign(level - 1);
             }
@@ -114,7 +129,9 @@ namespace StarGyre
             }
             if (bossOf != 0 && started && Game.I.State == Game.Mode.Title) { bossOf = 0; Application.Quit(); }
             if (crossings.Count > 1 && started && Game.I.State == Game.Mode.Title) { crossings.Clear(); Application.Quit(); }
-            if (Tour && started) TickTour();
+            if (meetAfter > 0 && started && Game.I.State == Game.Mode.Title) { meetAfter = 0; Application.Quit(); }
+            if (mapDue && !Active && now > 1.5f) { mapDue = false; Menu.I.ShowRoute(); }
+            if (Tour && started) { if (longTour) TickLongTour(); else TickTour(); }
             if (toBoss && started && Game.I.State == Game.Mode.Playing && Game.I.Boss == null && now > nextSkip) { nextSkip = now + 0.3f; skipNow = true; }
             if (toRing && started && Game.I.State == Game.Mode.Playing)
             {
@@ -149,7 +166,8 @@ namespace StarGyre
         public static bool Straight { get; private set; }
         readonly System.Collections.Generic.List<int> crossings = new System.Collections.Generic.List<int>();
 
-        int bossOf;
+        int bossOf, meetAfter;
+        bool mapDue;
         bool bossCheck;
 
         void StartBossOf()
@@ -174,7 +192,7 @@ namespace StarGyre
         public static bool Spared(string how)
         {
             if (!God) return false;
-            if (Tour) return true;
+            if (Tour && !me.longTour) return true;
             string by = "?";
             foreach (System.Diagnostics.StackFrame f in new System.Diagnostics.StackTrace(1, false).GetFrames())
             {
@@ -229,6 +247,84 @@ namespace StarGyre
                 bossSince = -1f;
                 StartTourSector(tourSector + 1);
             }
+        }
+
+        // ---------------------------------------------------------------- the long tour (RSG-T194)
+
+        const int PartStages = 9;           // about 12 minutes of them
+        const float Wreck = 5.5f, LongestFight = 110f;
+        bool longTour;
+        int tourLast, page, pages, tourAct;
+        float stretch = 26f, pageUntil, downAt = -1f;
+        string fought;
+
+        void LongTour(int from, int to)
+        {
+            Active = God = Tour = longTour = true;
+            level = Mathf.Clamp(from, 1, 100);
+            tourLast = Mathf.Clamp(to, level, 100);
+            power = Mathf.Max(power, 2);
+            if (rollEvery <= 0f) rollEvery = 11f;
+        }
+
+        void OpenLongTour()
+        {
+            tourSector = level - 1;
+            pages = level == 1 ? Menu.TourPages : 0;
+            page = -1;
+            tourAct = 0;
+            pageUntil = 0f;
+        }
+
+        /// <summary>The menus, then stage by stage: the campaign's card where one begins, a stretch of the stage, its boss until the wreck is gone.</summary>
+        void TickLongTour()
+        {
+            float now = Time.unscaledTime;
+            if (RealInput(out bool quit))
+            {
+                Tour = longTour = Active = God = false;
+                if (quit) Application.Quit();
+                else Game.I.ToTitle();
+                return;
+            }
+            Game g = Game.I;
+            if (g.State == Game.Mode.Title)
+            {
+                if (now < pageUntil) return;
+                if (++page < pages) { Menu.I.Tour(page); pageUntil = now + 3.2f; return; }
+                int next = Levels.Next(tourSector);
+                if (next < 0 || next >= tourLast) { Debug.Log("[StarGyre] long tour done"); Tour = longTour = false; Application.Quit(); return; }
+                tourSector = next;
+                int act = Campaign.StageAt(next + 1)?.act ?? 0;
+                if (act != tourAct) { tourAct = act; pages = page = 0; Menu.I.TourAct(act); pageUntil = now + 4.5f; return; }
+                sectorStart = now; bossSince = downAt = -1f; fought = null;
+                g.StartCampaign(tourSector);
+                return;
+            }
+            if (g.State != Game.Mode.Playing) { Leave(now); return; }
+            if (g.Paused) return;
+            float age = now - sectorStart;
+            if (g.Boss != null)
+            {
+                if (bossSince < 0f) { bossSince = now; fought = g.Boss.Title; }
+                if (now - bossSince > LongestFight) Leave(now);
+            }
+            else if (bossSince >= 0f)
+            {
+                if (downAt < 0f) downAt = now;
+                if (now - downAt > Wreck) Leave(now);
+            }
+            else if (age > stretch && now >= nextSkip) { nextSkip = now + 0.6f; skipNow = true; }
+            if (bossSince < 0f && age > stretch + 60f) Leave(now);
+        }
+
+        void Leave(float now)
+        {
+            Debug.Log($"[StarGyre] tour stage {tourSector + 1}: {(fought == null ? "no boss came" : downAt < 0f ? fought + " still up after " + (now - bossSince).ToString("0") + " s" : fought + " down in " + (downAt - bossSince).ToString("0.0") + " s")}");
+            tourSector++;
+            page = pages = 0;
+            pageUntil = now + 0.4f;
+            Game.I.ToTitle();
         }
 
         int power;

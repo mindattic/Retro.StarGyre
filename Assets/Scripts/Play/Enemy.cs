@@ -33,6 +33,8 @@ namespace StarGyre
         public bool Dead { get; private set; }
         public WaveRun Wave { get; private set; }
         public Vector3 Pos => transform.position;
+        /// <summary>A heavy one, or the head of its group: it leaves salvage (RSG-T193).</summary>
+        public bool Leads => role == EnemyKind.Bruiser;
 
         // Home slot in the formation.
         public float SlotAngle, SlotZ, SlotScale = 1f;

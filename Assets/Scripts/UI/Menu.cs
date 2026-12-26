@@ -11,11 +11,11 @@ namespace StarGyre
     /// controls, credits, pause and the end of a run. One column of plain words down the left, what they are about on
     /// the right, the live tunnel behind. Keys, a pad, a mouse and a finger all drive the same list.
     /// </summary>
-    public sealed class Menu : MonoBehaviour
+    public sealed partial class Menu : MonoBehaviour
     {
         public static Menu I { get; private set; }
 
-        enum Page { Main, NewGame, Load, Campaigns, Levels, Options, Display, Graphics, Controls, Credits, MusicCredits, Confirm, Pause, End }
+        enum Page { Main, NewGame, Load, Campaigns, Levels, Options, Display, Graphics, Controls, Credits, MusicCredits, Confirm, Pause, End, Dock, Fit, Strip, Ships, Route }
 
         sealed class Item
         {
@@ -39,7 +39,7 @@ namespace StarGyre
         Vector2 lastMouse;
         Rect[] rows = new Rect[0];
 
-        bool Showing => Game.I != null && (Game.I.State != Game.Mode.Playing || Game.I.Paused);
+        bool Showing => Game.I != null && (Game.I.State != Game.Mode.Playing || Game.I.Paused || Game.I.Docked);
         static int backFrame = -1;
         /// <summary>Back belongs to a menu page over the pause screen, so it must not also unpause.</summary>
         public static bool TakesBack => I != null && I.Showing && (I.page != Page.Pause || backFrame == Time.frameCount);
@@ -73,14 +73,24 @@ namespace StarGyre
             AudioHub.I.Play(Sfx.Back, 0.35f);
         }
 
+        static readonly Page[] toured = { Page.Main, Page.NewGame, Page.Load, Page.Campaigns, Page.Levels, Page.Options, Page.Controls, Page.Credits, Page.MusicCredits, Page.Display, Page.Graphics };
+        internal static int TourPages => toured.Length;
+
+        /// <summary>The card of one campaign, for the long tour (RSG-T194).</summary>
+        internal void TourAct(int which)
+        {
+            if (Game.I.State != Game.Mode.Title) return;
+            Home(Page.Main);
+            Open(Page.Campaigns, Mathf.Max(0, which - 1));
+        }
+
         /// <summary>The self-test's look at every page in turn.</summary>
         public void Tour(int n)
         {
             if (Game.I.State != Game.Mode.Title) return;
             Home(Page.Main);
-            var all = new[] { Page.Main, Page.NewGame, Page.Load, Page.Campaigns, Page.Levels, Page.Options, Page.Controls, Page.Credits, Page.MusicCredits, Page.Display, Page.Graphics };
             act = Save.Sectors[Save.Furthest].Act;
-            if (n > 0) Open(all[n % all.Length], n % all.Length == 3 ? 2 : 0);
+            if (n > 0) Open(toured[n % toured.Length], n % toured.Length == 3 ? 2 : 0);
             opened -= 1f;       // no fade: the picture is taken at once
         }
 
@@ -89,10 +99,10 @@ namespace StarGyre
             Game g = Game.I;
             if (g == null) return;
             // Which screen the game is on decides where the menu starts from.
-            Page root = g.State == Game.Mode.Title ? Page.Main : g.State == Game.Mode.Playing ? Page.Pause : Page.End;
+            Page root = g.State == Game.Mode.Title ? Page.Main : g.State == Game.Mode.Playing ? g.Docked ? Page.Dock : Page.Pause : Page.End;
             if (!Showing) { shown = false; queued = null; return; }
             if (!shown || root != from) { shown = true; from = root; Home(root); return; }   // not the press that brought it up
-            if (TunerOverlay.Visible) return;
+            if (TunerOverlay.Visible || page == Page.Dock && back.Count == 0 && Time.unscaledTime - opened < 0.45f) return;      // the trigger was still being pressed
 
             Fill();
             sel = Mathf.Clamp(sel, 0, Mathf.Max(0, items.Count - 1));
@@ -126,6 +136,7 @@ namespace StarGyre
             }
             if (esc && back.Count > 0) { Back(); return; }
             if (dy != 0) Step(dy, true);
+            if (page == Page.Route && turn != 0) { TurnAct(turn); return; }
             if (page == Page.Levels && (dx != 0 || turn != 0)) { TurnAct(dx != 0 ? dx : turn); return; }
             if (items.Count == 0) return;
             Item it = items[sel];
@@ -164,7 +175,7 @@ namespace StarGyre
             if (to == at) return;
             act = Save.Pages[to].Act;
             AudioHub.I.Play(Sfx.MenuMove, 0.35f);
-            Turn(Page.Levels, 0);
+            Turn(page, 0);
         }
 
         // ---------------------------------------------------------------- what each page offers
@@ -197,6 +208,7 @@ namespace StarGyre
                     Add("Load", () => Open(Page.Load, Save.Slot), null, !AnySave());
                     Add("Campaigns", () => Open(Page.Campaigns, Mathf.Max(0, Save.Pages.FindIndex(p => p.Act == Save.Sectors[Save.Furthest].Act))));
                     Add("Level select", () => OpenLevels(Save.Sectors[Save.Furthest].Act));
+                    Add("Route", () => OpenRoute(Save.Sectors[Save.Furthest].Act));
                     Add("Options", () => Open(Page.Options)).Gap = 14f;
                     Add("Credits", () => Open(Page.Credits));
                     if (!Application.isMobilePlatform) Add("Quit", Application.Quit);
@@ -306,6 +318,7 @@ namespace StarGyre
                 case Page.Pause:
                     Add("Resume", () => g.SetPaused(false));
                     Add("Restart stage", () => g.StartCampaign(g.LevelIndex));
+                    Add("Route", () => OpenRoute(Save.Sectors[g.LevelIndex].Act));
                     Add("Options", () => Open(Page.Options));
                     Add("Quit to menu", g.ToTitle);
                     break;
@@ -314,6 +327,8 @@ namespace StarGyre
                     if (g.State == Game.Mode.GameOver) Add("Try again", () => g.StartCampaign(g.LevelIndex));
                     Add("Main menu", g.ToTitle);
                     break;
+
+                default: FillVoyage(g); break;
             }
         }
 
@@ -359,10 +374,10 @@ namespace StarGyre
 
             // The tunnel goes on behind; dark gathers where the words are.
             Rect all = Ui.Whole;
-            Ui.Fill(all, new Color(0.008f, 0.012f, 0.022f, title ? (page == Page.Main ? 0.12f : 0.55f) : 0.6f));
+            Ui.Fill(all, new Color(0.008f, 0.012f, 0.022f, title ? (page == Page.Main ? 0.12f : 0.55f) : g.Docked && page != Page.Route ? 0.04f : 0.6f));
             Ui.Shade(new Rect(all.x, all.y, w * 0.72f - all.x, all.height), new Color(0.008f, 0.012f, 0.022f, 0.9f));
 
-            float listW = Mathf.Min(page == Page.Options || page == Page.Display || page == Page.Graphics ? 460f : page == Page.Campaigns || page == Page.Levels ? 400f : 340f, w - m * 2f);
+            float listW = Mathf.Min(page == Page.Options || page == Page.Display || page == Page.Graphics ? 460f : page == Page.Campaigns || page == Page.Levels || page == Page.Fit || page == Page.Strip || page == Page.Ships ? 400f : 340f, w - m * 2f);
             float top;
             if (page == Page.Main)
             {
@@ -411,6 +426,7 @@ namespace StarGyre
 
             float dx = m + listW + Mathf.Max(48f, w * 0.06f);
             var right = new Rect(dx, 208f, Mathf.Min(500f, w - dx - m), h - 300f);
+            if (g.Docked && page != Page.Route) right.width = Mathf.Min(right.width, 340f);      // she lies there to be looked at
             if (!two && right.width > 200f || page == Page.Controls || page == Page.Credits || page == Page.MusicCredits) Detail(g, right, m, w, h);
             Foot(m, w, h);
             GUI.enabled = true;
@@ -466,6 +482,11 @@ namespace StarGyre
                 case Page.MusicCredits: return "MUSIC";
                 case Page.Pause: return "PAUSED";
                 case Page.End: return g.State == Game.Mode.Victory ? "THE THREAD IS TIED" : "SHIP LOST";
+                case Page.Dock: return "ISOBEL";
+                case Page.Fit: return "FIT";
+                case Page.Strip: return "STRIP";
+                case Page.Ships: return "SHIPS";
+                case Page.Route: return "ROUTE";
                 default: return "";
             }
         }
@@ -480,7 +501,7 @@ namespace StarGyre
                 case Page.Levels: return Words.Of("Campaign {0}", Roman(act)) + "   " + Words.Of(PageOf(act).Region);
                 case Page.Pause: return g.Level != null ? Words.Of("Stage {0}", g.LevelIndex + 1) + "   " + Titled(g.Level.Name) : null;
                 case Page.End: return Words.Of("Score {0}", Hud.Num(g.Score)) + "     " + Words.Of("Best {0}", Hud.Num(g.HiScore));
-                default: return null;
+                default: return SubVoyage(g);
             }
         }
 
@@ -591,15 +612,17 @@ namespace StarGyre
                         { "Fluid", "StableFluids by Keijiro Takahashi" },
                         { "Voices", "Made with ElevenLabs" },
                         { "Engine", "Unity" } };
-                    float y = 214f, wide = Mathf.Min(760f, w - m * 2f);
+                    float y = 206f, wide = Mathf.Min(760f, w - m * 2f), step = Mathf.Min(42f, (h - 176f - y) / c.GetLength(0));      // clear of the buttons below
                     for (int i = 0; i < c.GetLength(0); i++)
                     {
                         Ui.Text(new Rect(m, y, 250f, 34f), Words.Of(c[i, 0]), 16, Ui.Dim, TextAnchor.MiddleLeft, FontStyle.Normal);
                         Ui.Text(new Rect(m + 260f, y, wide - 260f, 34f), Words.Of(c[i, 1]), 17, Ui.White, TextAnchor.MiddleLeft);
-                        y += 42f;
+                        y += step;
                     }
                     break;
                 }
+
+                default: DetailVoyage(g, r, m, w, h); break;
             }
         }
 

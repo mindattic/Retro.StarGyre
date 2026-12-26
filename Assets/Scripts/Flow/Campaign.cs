@@ -20,8 +20,9 @@ namespace StarGyre
             public Color Accent => Hex(accent, Color.cyan);
         }
         [Serializable] public sealed class BossDesign { public string name, subtitle, body, signature, weakPoint, death; }
-        /// <summary>Cues: start, mid, hazard, ring, boss, bossHalf, bossDown, hurt.</summary>
-        [Serializable] public sealed class Line { public string cue, speaker, text; }
+        /// <summary>Cues: start, mid, hazard, ring, boss, bossHalf, bossDown, hurt; fork, forkA, forkB where the lane splits. when: the lane
+        /// that must have been taken for it to be said (<see cref="Route.Holds"/>, RSG-T193); none is always.</summary>
+        [Serializable] public sealed class Line { public string cue, speaker, text, when; }
         [Serializable] public sealed class Stage
         {
             public int number, act;

@@ -15,13 +15,13 @@ S = 'Assets/Scripts/'
 
 # How many letters go in a place before the text is set smaller, and the most there may be.
 ROOM = {
-    'menu row': 24, 'menu row value': 24, 'menu heading': 30, 'menu text': 80, 'key hint': 34, 'controls table': 24, 'credits': 60,
+    'menu row': 24, 'menu row value': 24, 'menu heading': 30, 'menu text': 80, 'menu note': 130, 'key hint': 34, 'controls table': 24, 'credits': 60,
     'stage name': 32, 'boss name': 34, 'campaign name': 28, 'region name': 32, 'banner title': 26, 'banner line': 84, 'pop-up': 14,
     'in flight': 34, 'speaker name': 24, 'stage place': 190, 'campaign summary': 560,
 }
 WHERE = {
     'menu row': 'a line in a menu, chosen with the arrows', 'menu row value': 'the setting at the right end of a menu line',
-    'menu heading': 'the big heading of a menu page', 'menu text': 'plain text on a menu page', 'key hint': 'small, at the bottom of the menus: the key, two spaces, what it does',
+    'menu heading': 'the big heading of a menu page', 'menu text': 'plain text on a menu page', 'menu note': 'a sentence beside or under a menu, on several lines', 'key hint': 'small, at the bottom of the menus: the key, two spaces, what it does',
     'controls table': 'a cell of the table on the Controls page', 'credits': 'the Credits page', 'stage name': 'the banner as a stage begins, the corner of the screen, the lists of stages',
     'boss name': 'the WARNING banner, over the health bar, the stage list', 'campaign name': 'the list of campaigns and the heading of its stages',
     'region name': 'beside the list of campaigns', 'banner title': 'big, in the middle of the screen in flight', 'banner line': 'one line in the middle of the screen in flight, read in about two seconds',
@@ -79,7 +79,7 @@ GLOSSARY = {
 }
 
 # String literals in the two files of screens that nobody translates.
-NOT_WORDS = {'STAR GYRE', 'none', 'MindAttic', 'Ebal Studios', 'Unity', 'II', 'III', 'IV', 'VI', 'VII', 'VIII', 'IX', 'Esc'}
+NOT_WORDS = {'STAR GYRE', 'none', 'MindAttic', 'Ebal Studios', 'Unity', 'II', 'III', 'IV', 'VI', 'VII', 'VIII', 'IX', 'Esc', 'ISOBEL', 'KESTREL', 'LANNER', 'SAKER', 'HARRIER'}
 
 
 class Source:
@@ -189,6 +189,13 @@ def keys(src):
             kind = 'menu heading' if part == 'Heading' else 'key hint' if part == 'Foot' and '  ' in t else 'controls table' if part == 'Detail' and page == 'Controls' else 'credits' if part == 'Detail' and page == 'Credits' \
                 else 'menu text' if part in ('Sub', 'Detail', 'Foot') else 'menu row value' if part == 'Switch' or t in ('Empty', 'Stage {0}', 'Frame rate|Screen') else 'menu row'
             add(t, kind, 'menu: ' + (page or part))
+    # The rendezvous and the map of the way down (RSG-T193): their pages, what is sold, and the forks.
+    for rel, page in (('UI/Menu.Voyage.cs', 'rendezvous and route'), ('Flow/Loadout.cs', 'rendezvous'), ('Flow/Route.cs', 'route')):
+        text = re.sub(r'Family = ' + LIT, '', uncomment(src.text(S + rel)))
+        for m in re.finditer(LIT, text):
+            t = said(m.group(0))
+            if t in NOT_WORDS or not worded(re.sub(r'\{\d\}', '', t)): continue
+            add(bare(t), 'menu note' if t.endswith('.') else 'menu row', 'menu: ' + page)
     quality = uncomment(src.text(S + 'Core/Quality.cs'))
     names = [said(x) for x in re.findall(LIT, re.search(r'names = \{(.*?)\}', quality).group(1))]
     for n in names: add(n, 'menu row value', 'menu: Graphics, Quality', note='graphics quality')

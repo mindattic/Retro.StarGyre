@@ -39,6 +39,8 @@ namespace StarGyre
         internal bool Both => !half;
         internal float Ends => ends;
         internal float Begins => begins;
+        /// <summary>The dark goes on, and nothing drifts in it, while the ship lies at the rendezvous (RSG-T193).</summary>
+        internal bool Waiting { get; set; }
         /// <summary>0 to 1: how far the old world has begun to give way.</summary>
         internal float Loose => half ? 0f : Mathf.SmoothStep(0f, 1f, (Edge - ends) / 70f);
         /// <summary>The dark between the worlds is whole, or has been.</summary>
@@ -125,7 +127,7 @@ namespace StarGyre
 
         void Finish()
         {
-            busy = swapped = false;
+            busy = swapped = Waiting = false;
             Settle();
             foreach (MeshRenderer r in hidden) if (r != null) r.forceRenderingOff = false;
             foreach (MeshRenderer r in airs) if (r != null) r.forceRenderingOff = false;
@@ -165,7 +167,7 @@ namespace StarGyre
             }
             // One lot of unmaking a frame, and never in one that built something: what is destroyed is paid for later.
             if (making == null && trash.Count > 0 && !Slices.Spent && !Timed(trash[0])) trash.RemoveAt(0);
-            if (busy && !swapped && making == null && Rising >= 1f && (half || ends < 78f)) Swap();
+            if (busy && !swapped && !Waiting && making == null && Rising >= 1f && (half || ends < 78f)) Swap();
         }
 
         bool Timed(IEnumerator work)

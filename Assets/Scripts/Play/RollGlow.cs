@@ -45,5 +45,7 @@ namespace StarGyre
 
         /// <summary>The ship is gone, and its light with it.</summary>
         public void Out() => lit = 0f;
+
+        void OnDestroy() { if (cells != null) Destroy(cells); }
     }
 }

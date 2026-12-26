@@ -12,7 +12,7 @@ namespace StarGyre
     public static class Save
     {
         [Serializable] sealed class Mark { public int stage, best; public bool cleared; }
-        [Serializable] sealed class Data { public int version = 1; public long played; public bool begun; public List<Mark> stages = new List<Mark>(); }
+        [Serializable] sealed class Data { public int version = 1; public long played; public bool begun; public List<Mark> stages = new List<Mark>(); public Holdings own = new Holdings(); }
 
         const string HiKey = "stargyre.hiscore", FirstKey = "stargyre.progress", SlotKey = "stargyre.slot";
         // The first slot is where the only save used to be, so a game from before there were slots is still there (RSG-T182).
@@ -101,13 +101,14 @@ namespace StarGyre
             if (d.stages != null) foreach (Mark m in d.stages) { s.Score += m.best; if (m.cleared) { s.Cleared++; cleared.Add(m.stage); } }
             // The stage it would go on from: the next one built after the last cleared.
             for (int i = Levels.Count - 1; i >= 0; i--)
-                if (cleared.Contains(Sectors[i].Stage)) { int next = Levels.Next(i + 1); s.Reached = next < 0 ? i : next; break; }
+                if (cleared.Contains(Sectors[i].Stage)) { int next = Route.After(i, d.own); s.Reached = next < 0 ? i : next; break; }
             return s;
         }
 
         /// <summary>Play from this save.</summary>
         public static void Use(int which)
         {
+            Settle();
             slot = Mathf.Clamp(which, 0, Slots - 1);
             if (preview) return;
             data = null;
@@ -121,6 +122,7 @@ namespace StarGyre
         {
             Use(which);
             data = new Data { begun = true };
+            owed = false;
             marks.Clear();
             Write();
         }
@@ -149,9 +151,22 @@ namespace StarGyre
             }
             data ??= new Data();
             data.stages ??= new List<Mark>();
+            data.own ??= new Holdings();
+            data.own.Mend();
             marks.Clear();
             foreach (Mark m in data.stages) marks[m.stage] = m;
         }
+
+        // ---------------------------------------------------------------- salvage, what it bought, and the lanes taken (RSG-T193)
+
+        static bool owed;
+        public static Holdings Own { get { Load(); return data.own; } }
+        /// <summary>Salvage picked up: written with the stage's score, or by <see cref="Settle"/>.</summary>
+        public static void Gain(int shards) { Own.shards += shards; owed = true; }
+        /// <summary>Write what has just been changed.</summary>
+        public static void Keep() { Load(); owed = false; Write(); }
+        /// <summary>Write salvage that isn't in the save yet.</summary>
+        public static void Settle() { if (owed) Keep(); }
 
         static Mark MarkOf(int index)
         {
@@ -167,7 +182,7 @@ namespace StarGyre
         {
             get
             {
-                for (int i = Levels.Count - 1; i >= 0; i--) if (Cleared(i)) { int next = Levels.Next(i + 1); return next < 0 ? i : next; }
+                for (int i = Levels.Count - 1; i >= 0; i--) if (Cleared(i)) { int next = Route.After(i, data.own); return next < 0 ? i : next; }
                 return 0;
             }
         }
