@@ -92,6 +92,7 @@ namespace StarGyre
             }
             Frame(dt, speed);
             Smatter.Watch(this, dt);
+            Mender.Watch(this, dt);
         }
 
         void Round(Item it)
