@@ -14,6 +14,7 @@ namespace StarGyre
     {
         const int PerChunk = 24, RebuildEvery = 3;
         const float Margin = 3.2f;          // how far scenery can come between two rebuilds
+        const float MostAhead = 0.05f;      // seconds: the longest frame the hull reaches ahead by
 
         sealed class Shape
         {
@@ -154,8 +155,10 @@ namespace StarGyre
             Transform on = null;
             bool hit = false;
             for (int i = 0; i < Lines.Length && !hit; i += 2) hit = Hit(hullAt[Lines[i]], hullAt[Lines[i + 1]], true, out _, out _, out on);
-            Vector3 comes = Vector3.forward * (Fixture.WorldPace * dt);
-            for (int i = 0; i < 4 && !hit; i++) if (i != 1) hit = Hit(hullAt[i], hullAt[i] + comes, true, out _, out _, out on);
+            // A boss flies with the ship, not at it like the scenery, so this reach is not for it: a stutter would stretch it right across
+            // the gap between them (RSG-T264). Nor does a stutter make the scenery reach further than it is drawn a few frames on.
+            Vector3 comes = Vector3.forward * (Fixture.WorldPace * Mathf.Min(dt, MostAhead));
+            for (int i = 0; i < 4 && !hit; i++) if (i != 1) hit = Hit(hullAt[i], hullAt[i] + comes, true, true, null, out _, out _, out on, false);
             if (!hit) return false;
             Hazard h = on.GetComponentInParent<Hazard>();
             Touched = $"{(h != null ? h.GetType().Name + "/" : "")}{(on.parent != null ? on.parent.name + "/" : "")}{on.name}";
@@ -182,7 +185,7 @@ namespace StarGyre
 
         static bool Hit(Vector3 a, Vector3 b, bool hull, out Vector3 at, out Vector3 normal, out Transform on) => Hit(a, b, hull, hull, null, out at, out normal, out on);
 
-        static bool Hit(Vector3 a, Vector3 b, bool hull, bool walls, Transform self, out Vector3 at, out Vector3 normal, out Transform on)
+        static bool Hit(Vector3 a, Vector3 b, bool hull, bool walls, Transform self, out Vector3 at, out Vector3 normal, out Transform on, bool bosses = true)
         {
             at = normal = Vector3.zero;
             on = null;
@@ -193,7 +196,7 @@ namespace StarGyre
             Railscape rail = Railscape.I;
             foreach (Near n in near)
             {
-                if (n.Body.T == null || (n.Body.HullOnly && !hull) || (n.Body.Of != null && !n.Body.Of.SolidBody)) continue;
+                if (n.Body.T == null || (n.Body.HullOnly && !hull) || (n.Body.Of != null && !(bosses && n.Body.Of.SolidBody))) continue;
                 Vector3 p = a, q = b;
                 if (n.Body.Bent) { p -= rail.Bend(a.z); q -= rail.Bend(b.z); }      // the shader moves it aside; move the shot back instead
                 Vector3 d = n.B.center - (n.Body.Bent ? (p + q) * 0.5f : mid), e = n.B.extents + half;
@@ -308,7 +311,7 @@ namespace StarGyre
         {
             if (me == null || on == null) return;
             MeshFilter f = on.GetComponent<MeshFilter>();
-            if (f != null && f.sharedMesh != null && shapes.TryGetValue(f.sharedMesh, out Shape s) && s.Moving) return;      // nothing stays on water
+            if (f != null && f.sharedMesh != null && shapes.TryGetValue(f.sharedMesh, out Shape s) && s.Moving) { Water.Disturb(at, 0.8f + 0.5f * size, 0.35f * size); return; }      // nothing stays on water; it splashes (RSG-T303)
             Burn b = me.burns[me.next = (me.next + 1) % Burns];
             Railscape rail = Railscape.I;
             var r = on.GetComponent<MeshRenderer>();
