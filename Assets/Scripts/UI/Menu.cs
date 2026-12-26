@@ -18,7 +18,9 @@ namespace StarGyre
 
         sealed class Item
         {
-            public string Label, Value;
+            public string Label, Value;     // in English: the row looks them up as it is drawn (RSG-T318)
+            public string Title;            // shown for the label: a name out of the script
+            public bool Own;                // the value is shown as it stands
             public Action Go;               // chosen; null and not Off means it only shows
             public Action<int> Nudge;       // left and right
             public Action<float> Set;       // a click along its slider
@@ -221,6 +223,8 @@ namespace StarGyre
                         int to = p.Act;
                         bool any = p.Sectors.Exists(s => Levels.Built(s.Index)), all = p.Sectors.TrueForAll(s => Save.Cleared(s.Index));
                         Item it = Add(Tidy(p.Title), () => OpenLevels(to), Roman(p.Act), !any);
+                        it.Title = Titled(p.Title);
+                        it.Own = true;
                         it.Done = all;
                     }
                     break;
@@ -230,6 +234,7 @@ namespace StarGyre
                     {
                         int at = s.Index;
                         Item it = Add(Tidy(s.Name), () => g.StartCampaign(at), (at + 1).ToString(), !Levels.Built(at));
+                        it.Title = Titled(s.Name);
                         it.Done = Save.Cleared(at);
                     }
                     break;
@@ -244,6 +249,7 @@ namespace StarGyre
                     Add("Display", () => Open(Page.Display)).Gap = 14f;
                     Add("Graphics", () => Open(Page.Graphics));
                     Add("Controls", () => Open(Page.Controls));
+                    items.Add(new Item { Label = "Language", Value = Words.Choice, Own = true, Nudge = Words.Nudge });
                     Add("Restore defaults", () => { Tuning.ResetDefaults(); Quality.Settle(); AudioHub.I.SetVolumes(); });
                     Add("Back", Back);
                     break;
@@ -256,7 +262,7 @@ namespace StarGyre
                         Switch("Full screen", Screen.fullScreen, Tuning.FullScreen);
                         Switch("VSync", v0.vsync, v => { v0.vsync = v; Tuning.ApplyVSync(); });
                     }
-                    items.Add(new Item { Label = "Frame rate", Value = v0.frameRate > 0 ? v0.frameRate.ToString() : "Screen", Nudge = Quality.NudgeRate });
+                    items.Add(new Item { Label = "Frame rate", Value = v0.frameRate > 0 ? v0.frameRate.ToString() : "Frame rate|Screen", Nudge = Quality.NudgeRate });
                     Switch("Hold frame rate", v0.autoQuality, v => v0.autoQuality = v);
                     Switch("Show FPS", v0.showFps, v => v0.showFps = v);
                     Add("Back", Back).Gap = 14f;
@@ -267,15 +273,21 @@ namespace StarGyre
                     items.Add(new Item { Label = "Quality", Value = Quality.ProfileName, Nudge = Quality.NudgeProfile });
                     // Any one of them moved by hand makes the profile the player's own.
                     void Part(string label, Func<float> get, Action<float> set) => Slider(label, get, v => { q.profile = Quality.Custom; set(v); });
-                    Part("View distance", () => q.viewDistance, v => q.viewDistance = v);
-                    items[items.Count - 1].Gap = 10f;
+                    // The left column, then the right.
                     Part("Sharpness", () => q.renderScale, v => q.renderScale = Mathf.Max(0.5f, v));
+                    Part("Smooth edges", () => q.smoothEdges, v => q.smoothEdges = v);
+                    Part("Texture detail", () => q.textures, v => q.textures = v);
+                    Part("View distance", () => q.viewDistance, v => q.viewDistance = v);
                     Part("Props", () => q.props, v => q.props = v);
                     Part("Water", () => q.water, v => q.water = v);
                     Part("Clouds", () => q.clouds, v => q.clouds = v);
-                    Part("Dust and mist", () => q.air, v => q.air = v);
+                    Part("Shadows", () => q.shadows, v => q.shadows = v);
+                    Part("Shaded corners", () => q.depth, v => q.depth = v);
+                    Part("Moving lights", () => q.lights, v => q.lights = v);
                     Part("Light shafts", () => q.rays, v => q.rays = v);
+                    Part("Dust and mist", () => q.air, v => q.air = v);
                     Part("Glow", () => q.bloom, v => q.bloom = v);
+                    Part("Motion blur", () => q.motionBlur, v => q.motionBlur = v);
                     Add("Back", Back).Gap = 10f;
                     break;
 
@@ -314,6 +326,9 @@ namespace StarGyre
         static string Roman(int n) => new[] { "", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X" }[Mathf.Clamp(n, 0, 10)];
 
         static readonly Dictionary<string, string> tidied = new Dictionary<string, string>();
+        /// <summary>A name out of the script, in the player's language and out of its capitals.</summary>
+        static string Titled(string s) => Words.Title(s) ?? Tidy(s);
+
         /// <summary>The script's capitals as a title: THE GLASS FRONT, The Glass Front.</summary>
         static string Tidy(string s)
         {
@@ -350,7 +365,7 @@ namespace StarGyre
             }
             else
             {
-                Ui.Spaced(m, 84f, Heading(g), 34, Ui.White, 5f);
+                Ui.Spaced(m, 84f, Words.Of(Heading(g)), 34, Ui.White, 5f, 0f, w - m * 2f);
                 string sub = Sub(g);
                 if (sub != null) Ui.Text(new Rect(m, 134f, w - m * 2f, 26f), sub, 16, Ui.Dim, TextAnchor.UpperLeft, FontStyle.Normal);
                 Ui.Fill(new Rect(m, 172f, 44f, 2f), Ui.Accent);
@@ -363,10 +378,21 @@ namespace StarGyre
             if (rows.Length != items.Count) rows = new Rect[items.Count];
             Event e = Event.current;
             bool moved = e.type == EventType.Repaint && (e.mousePosition - lastMouse).sqrMagnitude > 0.5f;
+            // The Graphics page in two columns, between the profile above and the way back below.
+            bool two = page == Page.Graphics;
+            int half = (items.Count - 1) / 2;
+            float colW = Mathf.Min(460f, (w - m * 2f - 48f) * 0.5f);
+            if (two) rowH = Mathf.Min(42f, (h - 70f - top - 28f) / (half + 2));
             for (int i = 0; i < items.Count; i++)
             {
                 y += items[i].Gap;
                 rows[i] = new Rect(m, y, listW, rowH);
+                if (two && i > 0)
+                {
+                    bool back = i == items.Count - 1;
+                    int k = back ? half : (i - 1) % half;
+                    rows[i] = new Rect(!back && i > half ? m + colW + 48f : m, top + rowH + 14f + k * rowH + (back ? 14f : 0f), colW, rowH);
+                }
                 Row(items[i], rows[i], i == sel, t);
                 y += rowH;
                 if (items[i].Off || TunerOverlay.Visible) continue;
@@ -378,7 +404,7 @@ namespace StarGyre
 
             float dx = m + listW + Mathf.Max(48f, w * 0.06f);
             var right = new Rect(dx, 208f, Mathf.Min(500f, w - dx - m), h - 300f);
-            if (right.width > 200f || page == Page.Controls || page == Page.Credits) Detail(g, right, m, w, h);
+            if (!two && right.width > 200f || page == Page.Controls || page == Page.Credits) Detail(g, right, m, w, h);
             Foot(m, w, h);
             GUI.enabled = true;
         }
@@ -400,7 +426,10 @@ namespace StarGyre
             c.a *= t;
             float inset = on ? 16f : 0f;
             if (on) Ui.Fill(new Rect(r.x, r.y + 11f, 3f, r.height - 22f), new Color(Ui.Accent.r, Ui.Accent.g, Ui.Accent.b, t));
-            Ui.Text(new Rect(r.x + inset, r.y, r.width - inset, r.height), it.Label, 21, c, TextAnchor.MiddleLeft, on ? FontStyle.Bold : FontStyle.Normal);
+            // The label has what the value, or the slider, leaves it.
+            string value = it.Value == null || it.Own ? it.Value : Words.Of(it.Value);
+            float taken = it.Fill >= 0f ? Track + 58f : value != null ? Mathf.Min(220f, Ui.WidthOf(value, 16)) + (it.Done ? 62f : 14f) : 0f;
+            Ui.Text(new Rect(r.x + inset, r.y, r.width - inset - taken, r.height), it.Title ?? Words.Of(it.Label), 21, c, TextAnchor.MiddleLeft, on ? FontStyle.Bold : FontStyle.Normal);
             Color v = on && !it.Off ? Ui.Accent : it.Off ? Ui.Faint : Ui.Dim;
             v.a *= t;
             if (it.Fill >= 0f)
@@ -408,7 +437,7 @@ namespace StarGyre
                 Ui.Bar(new Rect(r.xMax - Track - 44f, r.center.y - 1f, Track, 3f), it.Fill, v);
                 Ui.Fill(new Rect(r.xMax - Track - 44f + Track * Mathf.Clamp01(it.Fill) - 2f, r.center.y - 7f, 4f, 15f), v);
             }
-            if (it.Value != null) Ui.Text(new Rect(r.xMax - 220f, r.y, 220f, r.height), it.Value, 16, v, TextAnchor.MiddleRight, FontStyle.Normal);
+            if (value != null) Ui.Text(new Rect(r.xMax - 220f, r.y, 220f, r.height), value, 16, v, TextAnchor.MiddleRight, FontStyle.Normal);
             // Cleared: a small lit mark before the number.
             if (it.Done) Ui.Circle(new Vector2(r.xMax - 48f, r.center.y), 3.5f, new Color(Ui.Accent.r, Ui.Accent.g, Ui.Accent.b, t));
         }
@@ -437,12 +466,12 @@ namespace StarGyre
         {
             switch (page)
             {
-                case Page.NewGame: return "Choose where to keep it.";
-                case Page.Load: return "Go on from the furthest stage reached.";
-                case Page.Confirm: return "Starting again erases the progress in this save.";
-                case Page.Levels: return "Campaign " + Roman(act) + "   " + PageOf(act).Region;
-                case Page.Pause: return g.Level != null ? "Stage " + (g.LevelIndex + 1) + "   " + Tidy(g.Level.Name) : null;
-                case Page.End: return "Score " + Hud.Num(g.Score) + "     Best " + Hud.Num(g.HiScore);
+                case Page.NewGame: return Words.Of("Choose where to keep it.");
+                case Page.Load: return Words.Of("Go on from the furthest stage reached.");
+                case Page.Confirm: return Words.Of("Starting again erases the progress in this save.");
+                case Page.Levels: return Words.Of("Campaign {0}", Roman(act)) + "   " + Words.Of(PageOf(act).Region);
+                case Page.Pause: return g.Level != null ? Words.Of("Stage {0}", g.LevelIndex + 1) + "   " + Titled(g.Level.Name) : null;
+                case Page.End: return Words.Of("Score {0}", Hud.Num(g.Score)) + "     " + Words.Of("Best {0}", Hud.Num(g.HiScore));
                 default: return null;
             }
         }
@@ -455,7 +484,7 @@ namespace StarGyre
                     if (sel < items.Count && items[sel].Label == "Continue")
                     {
                         int to = Save.Furthest;
-                        Ui.Text(new Rect(m, h - 96f, 500f, 24f), "Stage " + (to + 1) + "   " + Tidy(Save.Sectors[to].Name), 15, Ui.Dim, TextAnchor.UpperLeft, FontStyle.Normal);
+                        Ui.Text(new Rect(m, h - 96f, 500f, 24f), Words.Of("Stage {0}", to + 1) + "   " + Titled(Save.Sectors[to].Name), 15, Ui.Dim, TextAnchor.UpperLeft, FontStyle.Normal);
                     }
                     break;
 
@@ -465,11 +494,11 @@ namespace StarGyre
                     Save.Summary s = sel < Save.Slots ? Save.Peek(sel) : null;
                     if (s == null) break;
                     float y = r.y + 4f;
-                    Head(r, ref y, Tidy(Save.Sectors[s.Reached].Name));
+                    Head(r, ref y, Titled(Save.Sectors[s.Reached].Name));
                     Fact(r, ref y, "Next stage", (s.Reached + 1).ToString());
                     Fact(r, ref y, "Stages cleared", s.Cleared.ToString());
                     Fact(r, ref y, "Total score", Hud.Num(s.Score));
-                    if (s.Played != null) Fact(r, ref y, "Last played", s.Played.Value.ToString("d MMM yyyy, HH:mm", System.Globalization.CultureInfo.InvariantCulture));
+                    if (s.Played != null) Fact(r, ref y, "Last played", Words.Date(s.Played.Value));
                     break;
                 }
 
@@ -481,12 +510,12 @@ namespace StarGyre
                     int done = 0, built = 0;
                     foreach (Save.Sector s in p.Sectors) { if (Save.Cleared(s.Index)) done++; if (Levels.Built(s.Index)) built++; }
                     float y = r.y + 4f;
-                    Head(r, ref y, p.Region);
-                    if (a != null) Para(r, ref y, a.summary);
+                    Head(r, ref y, Words.Of(p.Region));
+                    if (a != null) Para(r, ref y, Words.Line(a.summary));
                     y += 10f;
                     Ui.Bar(new Rect(r.x, y, r.width, 3f), built > 0 ? done / (float)built : 0f, Ui.Accent);
                     y += 16f;
-                    Ui.Text(new Rect(r.x, y, r.width, 22f), done + " of " + built + " stages cleared", 14, Ui.Dim, TextAnchor.UpperLeft, FontStyle.Normal);
+                    Ui.Text(new Rect(r.x, y, r.width, 22f), Words.Of("{0} of {1} stages cleared", done, built), 14, Ui.Dim, TextAnchor.UpperLeft, FontStyle.Normal);
                     break;
                 }
 
@@ -497,15 +526,15 @@ namespace StarGyre
                     Save.Sector s = on[sel];
                     Campaign.Stage st = Campaign.StageAt(s.Stage);
                     float y = r.y + 4f;
-                    Head(r, ref y, "Stage " + (s.Index + 1));
+                    Head(r, ref y, Words.Of("Stage {0}", s.Index + 1));
                     if (st != null)
                     {
-                        Para(r, ref y, st.place);
+                        Para(r, ref y, Words.Line(st.place));
                         y += 10f;
-                        if (st.boss != null) Fact(r, ref y, "Boss", Tidy(st.boss.name));
+                        if (st.boss != null) Fact(r, ref y, "Boss", Titled(st.boss.name));
                     }
                     int best = Save.Best(s.Index);
-                    Fact(r, ref y, "Best score", best > 0 ? Hud.Num(best) : "None yet");
+                    Fact(r, ref y, "Best score", best > 0 ? Hud.Num(best) : Words.Of("None yet"));
                     break;
                 }
 
@@ -522,7 +551,7 @@ namespace StarGyre
                     for (int i = 0; i < 6; i++)
                     {
                         for (int k = 0; k < 4; k++)
-                            Ui.Text(new Rect(m + k * col, y, col - 12f, 40f), c[i, k], i == 0 ? 13 : 17, i == 0 ? Ui.Accent : k == 0 ? Ui.White : Ui.Dim, TextAnchor.MiddleLeft, k == 0 || i == 0 ? FontStyle.Bold : FontStyle.Normal);
+                            Ui.Text(new Rect(m + k * col, y, col - 12f, 40f), Words.Of(c[i, k]), i == 0 ? 13 : 17, i == 0 ? Ui.Accent : k == 0 ? Ui.White : Ui.Dim, TextAnchor.MiddleLeft, k == 0 || i == 0 ? FontStyle.Bold : FontStyle.Normal);
                         y += i == 0 ? 36f : 46f;
                         Ui.Fill(new Rect(m, y - 3f, wide, 1f), Ui.Line);
                     }
@@ -537,15 +566,16 @@ namespace StarGyre
                         { "Character portraits", "Made with Midjourney" },
                         { "Warship models", "Ebal Studios" },
                         { "Typeface", "Rajdhani by Indian Type Foundry, SIL Open Font License" },
+                        { "Korean typeface", "IBM Plex Sans KR by IBM, SIL Open Font License" },
                         { "Ocean waves", "FFT-Ocean by Ivan Pensionerov, MIT licence" },
                         { "Fluid", "StableFluids by Keijiro Takahashi" },
                         { "Engine", "Unity" } };
                     float y = 214f, wide = Mathf.Min(760f, w - m * 2f);
                     for (int i = 0; i < c.GetLength(0); i++)
                     {
-                        Ui.Text(new Rect(m, y, 250f, 34f), c[i, 0], 16, Ui.Dim, TextAnchor.MiddleLeft, FontStyle.Normal);
-                        Ui.Text(new Rect(m + 260f, y, wide - 260f, 34f), c[i, 1], 17, Ui.White, TextAnchor.MiddleLeft);
-                        y += 46f;
+                        Ui.Text(new Rect(m, y, 250f, 34f), Words.Of(c[i, 0]), 16, Ui.Dim, TextAnchor.MiddleLeft, FontStyle.Normal);
+                        Ui.Text(new Rect(m + 260f, y, wide - 260f, 34f), Words.Of(c[i, 1]), 17, Ui.White, TextAnchor.MiddleLeft);
+                        y += 42f;
                     }
                     break;
                 }
@@ -567,8 +597,10 @@ namespace StarGyre
 
         static void Fact(Rect r, ref float y, string name, string value)
         {
-            Ui.Text(new Rect(r.x, y, r.width * 0.5f, 34f), name, 16, Ui.Dim, TextAnchor.MiddleLeft, FontStyle.Normal);
-            Ui.Text(new Rect(r.x + r.width * 0.4f, y, r.width * 0.6f, 34f), value, 16, Ui.White, TextAnchor.MiddleRight);
+            name = Words.Of(name);
+            float left = Mathf.Min(Ui.WidthOf(name, 16) + 2f, r.width * 0.5f);
+            Ui.Text(new Rect(r.x, y, left, 34f), name, 16, Ui.Dim, TextAnchor.MiddleLeft, FontStyle.Normal);
+            Ui.Text(new Rect(r.x + left + 12f, y, r.width - left - 12f, 34f), value, 16, Ui.White, TextAnchor.MiddleRight);
             y += 36f;
             Ui.Fill(new Rect(r.x, y - 1f, r.width, 1f), Ui.Line);
         }
@@ -579,15 +611,16 @@ namespace StarGyre
             if (GameInput.I.TouchUi)
             {
                 // No Esc on a phone: the way back is on the screen.
-                if (back.Count > 0 && page != Page.Options && page != Page.Display && page != Page.Graphics && page != Page.Controls && page != Page.Credits && page != Page.Confirm && Ui.Button(new Rect(w - m - 120f, h - 74f, 120f, 46f), "Back", 18)) queued = Back;
+                if (back.Count > 0 && page != Page.Options && page != Page.Display && page != Page.Graphics && page != Page.Controls && page != Page.Credits && page != Page.Confirm && Ui.Button(new Rect(w - m - 120f, h - 74f, 120f, 46f), Words.Of("Back"), 18)) queued = Back;
                 return;
             }
-            string hint = "Up / Down  choose      Enter  select";
-            if (page == Page.Levels) hint += "      Left / Right  campaign";
-            else if (page == Page.Options || page == Page.Display || page == Page.Graphics) hint = "Up / Down  choose      Left / Right  change";
-            if (back.Count > 0 || page == Page.Pause) hint += "      Esc  back";
-            Ui.Text(at, hint, 13, Ui.Faint, TextAnchor.UpperLeft, FontStyle.Normal);
-            if (page == Page.Main) Ui.Text(at, "Best " + Hud.Num(Game.I.HiScore), 13, Ui.Faint, TextAnchor.UpperRight, FontStyle.Normal);
+            const string gap = "      ";
+            string hint = Words.Of("Up / Down  choose") + gap + Words.Of("Enter  select");
+            if (page == Page.Levels) hint += gap + Words.Of("Left / Right  campaign");
+            else if (page == Page.Options || page == Page.Display || page == Page.Graphics) hint = Words.Of("Up / Down  choose") + gap + Words.Of("Left / Right  change");
+            if (back.Count > 0 || page == Page.Pause) hint += gap + Words.Of("Esc  back");
+            Ui.Text(page == Page.Main ? new Rect(at.x, at.y, at.width - 200f, at.height) : at, hint, 13, Ui.Faint, TextAnchor.UpperLeft, FontStyle.Normal);
+            if (page == Page.Main) Ui.Text(at, Words.Of("Best {0}", Hud.Num(Game.I.HiScore)), 13, Ui.Faint, TextAnchor.UpperRight, FontStyle.Normal);
         }
     }
 }

@@ -33,10 +33,80 @@ namespace StarGyre
         const int TitleSize = 40;        // text this big or bigger is set in the light weight
 
         // Open licensed (SIL OFL); the licence ships beside it in Resources/Fonts.
-        static Font Face(string weight)
+        // Rajdhani has no Korean: whatever has Hangul in it is set in the other face, which comes in two weights (RSG-T318).
+        static Font Face(string weight, bool hangul = false)
         {
-            if (!fonts.TryGetValue(weight, out Font f) || f == null) fonts[weight] = f = Resources.Load<Font>("Fonts/Rajdhani-" + weight);
+            string name = !hangul ? weight : weight == "SemiBold" ? "Hangul-SemiBold" : "Hangul-Regular";
+            if (!fonts.TryGetValue(name, out Font f) || f == null) fonts[name] = f = Resources.Load<Font>("Fonts/" + (hangul ? "Gyre" : "Rajdhani-") + name);
             return f;
+        }
+
+        static bool Hangul(string s)
+        {
+            if (s != null) foreach (char c in s) if (c >= '\uac00' && c <= '\ud7a3' || c >= '\u3131' && c <= '\u318e') return true;
+            return false;
+        }
+
+        // ---------------------------------------------------------------- text that is longer than its place (RSG-T318)
+
+        static readonly Dictionary<(string, int, int, int, Font), (string text, int size)> fits = new Dictionary<(string, int, int, int, Font), (string, int)>();
+
+        /// <summary>The size, and for Korean the lines, at which text goes into w by h: its own when it fits, or down to six tenths of it.</summary>
+        static string Fit(string text, GUIStyle st, float w, float h, bool hangul)
+        {
+            // Most of it plainly fits on one line. What is being typed out (RSG-T105) was laid out before.
+            if (string.IsNullOrEmpty(text) || text.Length * st.fontSize * (hangul ? 1f : 0.75f) < w || text.IndexOf('<') >= 0) return text;
+            var key = (text, st.fontSize, Mathf.RoundToInt(w), Mathf.RoundToInt(h), st.font);
+            if (!fits.TryGetValue(key, out var fit))
+            {
+                int full = st.fontSize, least = Mathf.Max(9, Mathf.RoundToInt(full * 0.6f));
+                for (int s = full; ; s--)
+                {
+                    st.fontSize = s;
+                    fit = (hangul ? Fold(text, st, w) : text, s);
+                    measure.text = "A";
+                    float line = st.CalcHeight(measure, w);
+                    measure.text = fit.text;
+                    if (s <= least || st.CalcHeight(measure, w) <= Mathf.Max(h, line) + 1f) break;
+                }
+                if (fits.Count > 800) fits.Clear();
+                fits[key] = fit;
+            }
+            st.fontSize = fit.size;
+            return fit.text;
+        }
+
+        /// <summary>Korean turns the line between words, which the engine doesn't know: the space there becomes the end of the line.</summary>
+        static string Fold(string text, GUIStyle st, float w)
+        {
+            st.wordWrap = false;
+            char[] c = text.ToCharArray();
+            int line = 0, last = -1;
+            for (int i = 0; i <= c.Length; i++)
+            {
+                if (i < c.Length && c[i] != ' ' && c[i] != '\n') continue;
+                measure.text = new string(c, line, i - line);
+                if (last > line && st.CalcSize(measure).x > w - 1f) { c[last] = '\n'; line = last + 1; }
+                last = i;
+                if (i < c.Length && c[i] == '\n') line = i + 1;
+            }
+            st.wordWrap = true;
+            return new string(c);
+        }
+
+        /// <summary>The text with its lines turned for this width, letter for letter as long as it was.</summary>
+        public static string Folded(string text, int size, float width, FontStyle style = FontStyle.Normal)
+            => Hangul(text) ? Fold(text, Label(size, TextAnchor.UpperLeft, style, true), width) : text;
+
+        /// <summary>How wide the text is on one line.</summary>
+        public static float WidthOf(string text, int size, FontStyle style = FontStyle.Normal)
+        {
+            GUIStyle st = Label(size, TextAnchor.UpperLeft, style, Hangul(text));
+            st.wordWrap = false;
+            measure.text = text;
+            float w = st.CalcSize(measure).x;
+            st.wordWrap = true;
+            return w;
         }
 
         public static void Begin(int depth)
@@ -82,11 +152,11 @@ namespace StarGyre
             GUI.color = old;
         }
 
-        public static GUIStyle Label(int size, TextAnchor anchor = TextAnchor.MiddleCenter, FontStyle style = FontStyle.Bold)
+        public static GUIStyle Label(int size, TextAnchor anchor = TextAnchor.MiddleCenter, FontStyle style = FontStyle.Bold, bool hangul = false)
         {
             if (label == null) label = new GUIStyle(GUI.skin.label) { wordWrap = true, richText = true, padding = new RectOffset(), margin = new RectOffset() };
-            label.font = Face(size >= TitleSize ? "Light" : style == FontStyle.Normal ? "Medium" : "SemiBold");
-            label.fontSize = Mathf.RoundToInt(size * 1.18f);   // Rajdhani runs small
+            label.font = Face(size >= TitleSize ? "Light" : style == FontStyle.Normal ? "Medium" : "SemiBold", hangul);
+            label.fontSize = Mathf.RoundToInt(size * (hangul ? 0.98f : 1.18f));   // Rajdhani runs small
             label.alignment = anchor;
             label.fontStyle = FontStyle.Normal;      // the faces carry their own weight
             label.normal.textColor = Color.white;
@@ -96,7 +166,9 @@ namespace StarGyre
         /// <summary>Text with a soft dark shadow so it reads over the bright tunnel.</summary>
         public static void Text(Rect r, string text, int size, Color color, TextAnchor anchor = TextAnchor.MiddleCenter, FontStyle style = FontStyle.Bold)
         {
-            GUIStyle st = Label(size, anchor, style);
+            bool hangul = Hangul(text);
+            GUIStyle st = Label(size, anchor, style, hangul);
+            text = Fit(text, st, r.width, r.height, hangul);
             Color old = GUI.color;
             GUI.color = new Color(0, 0, 0, 0.6f * color.a);
             GUI.Label(new Rect(r.x + 1f, r.y + 1.5f, r.width, r.height), text, st);
@@ -105,13 +177,25 @@ namespace StarGyre
             GUI.color = old;
         }
 
-        /// <summary>Text set letter by letter with air between, for headings; returns its width. align 0 left, 0.5 centred, 1 right.</summary>
-        public static float Spaced(float x, float y, string text, int size, Color color, float gap, float align = 0f)
+        /// <summary>Text set letter by letter with air between, for headings; returns its width. align 0 left, 0.5 centred, 1 right;
+        /// wider than fit, it is set smaller.</summary>
+        public static float Spaced(float x, float y, string text, int size, Color color, float gap, float align = 0f, float fit = 0f)
         {
-            GUIStyle st = Label(size, TextAnchor.UpperLeft, FontStyle.Normal);
+            bool hangul = Hangul(text);
+            GUIStyle st = Label(size, TextAnchor.UpperLeft, FontStyle.Normal, hangul);
             st.wordWrap = false;
+            if (hangul) gap *= 0.6f;        // its letters have air of their own
             float width = -gap;
             foreach (char c in text) width += Advance(st, c) + gap;
+            if (fit > 0f && width > fit)
+            {
+                float k = Mathf.Max(0.5f, fit / width);
+                y += st.fontSize * (1f - k) * 0.6f;
+                st.fontSize = Mathf.Max(8, Mathf.FloorToInt(st.fontSize * k));
+                gap *= k;
+                width = -gap;
+                foreach (char c in text) width += Advance(st, c) + gap;
+            }
             x -= width * align;
             Color old = GUI.color;
             foreach (char c in text)
@@ -131,7 +215,13 @@ namespace StarGyre
         }
 
         static readonly string[] ones = new string[256];
-        static string One(char c) => c < 256 ? ones[c] ??= c.ToString() : c.ToString();
+        static readonly Dictionary<char, string> others = new Dictionary<char, string>();
+        static string One(char c)
+        {
+            if (c < 256) return ones[c] ??= c.ToString();
+            if (!others.TryGetValue(c, out string s)) others[c] = s = c.ToString();
+            return s;
+        }
         static readonly GUIContent measure = new GUIContent();
         static float Advance(GUIStyle st, char c)
         {
@@ -142,8 +232,10 @@ namespace StarGyre
 
         public static float TextHeight(string text, int size, float width, FontStyle style = FontStyle.Normal)
         {
-            measure.text = text;
-            return Label(size, TextAnchor.UpperLeft, style).CalcHeight(measure, width);
+            bool hangul = Hangul(text);
+            GUIStyle st = Label(size, TextAnchor.UpperLeft, style, hangul);
+            measure.text = hangul && text.IndexOf('\n') < 0 ? Fold(text, st, width) : text;
+            return st.CalcHeight(measure, width);
         }
 
         public static bool Button(Rect r, string text, int size = 26, bool highlight = false)
@@ -158,9 +250,12 @@ namespace StarGyre
                 button.active.background = hv;
                 button.normal.textColor = button.hover.textColor = button.active.textColor = Color.white;
             }
-            button.font = Face("SemiBold");
+            bool hangul = Hangul(text);
+            button.font = Face("SemiBold", hangul);
             button.fontStyle = FontStyle.Normal;
-            button.fontSize = Mathf.RoundToInt(size * 1.1f);
+            button.fontSize = Mathf.RoundToInt(size * (hangul ? 0.92f : 1.1f));
+            measure.text = text;
+            while (button.fontSize > 9 && button.CalcSize(measure).x > r.width) button.fontSize--;
             Color old = GUI.color;
             if (highlight) GUI.color = new Color(0.7f, 0.95f, 1f);
             bool hit = GUI.Button(r, text, button);

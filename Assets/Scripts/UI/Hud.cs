@@ -1,4 +1,3 @@
-using System.Globalization;
 using UnityEngine;
 
 namespace StarGyre
@@ -12,7 +11,7 @@ namespace StarGyre
     {
         const float Edge = 32f;
 
-        public static string Num(long n) => n.ToString("N0", CultureInfo.InvariantCulture);
+        public static string Num(long n) => Words.Number(n);
 
         void OnGUI()
         {
@@ -29,7 +28,7 @@ namespace StarGyre
             PlayerShip p = g.Player;
             Ui.Text(new Rect(Edge, 20, 400, 38), Num(g.Score), 28, Ui.White, TextAnchor.UpperLeft, FontStyle.Normal);
             if (g.Level != null)
-                Ui.Text(new Rect(Edge, 56, 460, 20), g.InBonus ? "BONUS RUN" : (g.LevelIndex + 1) + "   " + g.Level.Name, 13, Ui.Dim, TextAnchor.UpperLeft);
+                Ui.Text(new Rect(Edge, 56, 460, 20), g.InBonus ? Words.Of("BONUS RUN") : (g.LevelIndex + 1) + "   " + Words.Of(g.Level.Name), 13, Ui.Dim, TextAnchor.UpperLeft);
 
             Ships(g.Lives, w);
 
@@ -38,9 +37,9 @@ namespace StarGyre
             {
                 float bw = Mathf.Min(460f, w * 0.42f), bx = (w - bw) * 0.5f;
                 Color c = b.CoreOpen ? Look.Danger : Ui.White;
-                Ui.Spaced(w * 0.5f, 20f, b.Title, 14, c, 2.5f, 0.5f);
+                Ui.Spaced(w * 0.5f, 20f, Words.Of(b.Title), 14, c, 2.5f, 0.5f, w * 0.5f);
                 Ui.Bar(new Rect(bx, 46f, bw, 3f), b.Health01, c);
-                if (b.CoreOpen) Ui.Text(new Rect(bx, 52f, bw, 18f), "CORE EXPOSED", 11, c);
+                if (b.CoreOpen) Ui.Text(new Rect(bx, 52f, bw, 18f), Words.Of("CORE EXPOSED"), 11, c);
             }
 
             Camera cam = Juice.I.Cam;
@@ -50,7 +49,7 @@ namespace StarGyre
                 if (sp.z <= 0f) continue;
                 Vector2 on = Ui.FromScreen(sp);
                 float y = on.y - (0.8f - pop.life) * 40f;
-                Ui.Text(new Rect(on.x - 60, y - 14, 120, 28), pop.text, 13, new Color(1f, 0.96f, 0.82f, Mathf.Clamp01(pop.life * 2f) * 0.85f));
+                Ui.Text(new Rect(on.x - 60, y - 14, 120, 28), Words.Of(pop.text), 13, new Color(1f, 0.96f, 0.82f, Mathf.Clamp01(pop.life * 2f) * 0.85f));
             }
 
             if (GameInput.I.TouchUi) TouchControls(p, w, h);
@@ -95,9 +94,9 @@ namespace StarGyre
         void TouchControls(PlayerShip p, float w, float h)
         {
             // The halves steer, a swipe across rolls, the gun fires itself (RSG-T53).
-            Ui.Text(new Rect(Edge, h - 44, w * 0.3f, 30), "Hold to orbit", 13, Ui.Faint, TextAnchor.MiddleLeft, FontStyle.Normal);
-            Ui.Text(new Rect(w * 0.7f - Edge, h - 44, w * 0.3f, 30), "Hold to orbit", 13, Ui.Faint, TextAnchor.MiddleRight, FontStyle.Normal);
-            if (!p.Rolling && p.RollReady01 >= 1f) Ui.Text(new Rect(0, h - 88, w, 22), "Swipe across to roll", 13, Ui.Faint, TextAnchor.MiddleCenter, FontStyle.Normal);
+            Ui.Text(new Rect(Edge, h - 44, w * 0.3f, 30), Words.Of("Hold to orbit"), 13, Ui.Faint, TextAnchor.MiddleLeft, FontStyle.Normal);
+            Ui.Text(new Rect(w * 0.7f - Edge, h - 44, w * 0.3f, 30), Words.Of("Hold to orbit"), 13, Ui.Faint, TextAnchor.MiddleRight, FontStyle.Normal);
+            if (!p.Rolling && p.RollReady01 >= 1f) Ui.Text(new Rect(0, h - 88, w, 22), Words.Of("Swipe across to roll"), 13, Ui.Faint, TextAnchor.MiddleCenter, FontStyle.Normal);
             if (Ui.Button(new Rect(w * 0.5f - 26, h - 60, 52, 44), "II", 18)) Game.I.SetPaused(true);
         }
 
@@ -110,13 +109,13 @@ namespace StarGyre
             if (titled)
             {
                 Color c = warning ? new Color(1f, 0.32f, 0.28f, t * (0.7f + 0.3f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 5f)))) : new Color(1f, 1f, 1f, t);
-                float half = Ui.Spaced(w * 0.5f, y, g.BannerTitle, warning ? 26 : 42, c, warning ? 12f : 9f, 0.5f) * 0.5f + 24f;
+                float half = Ui.Spaced(w * 0.5f, y, Words.Of(g.BannerTitle), warning ? 26 : 42, c, warning ? 12f : 9f, 0.5f, w - (warning ? 280f : 120f)) * 0.5f + 24f;
                 if (warning)
                     for (int s = -1; s <= 1; s += 2) Ui.Fill(new Rect(w * 0.5f + s * half - (s < 0 ? 90f * t : 0f), y + 18f, 90f * t, 1f), new Color(c.r, c.g, c.b, c.a * 0.7f));
                 y += warning ? 40f : 62f;
             }
             if (!string.IsNullOrEmpty(g.BannerSub))
-                Ui.Text(new Rect(60, y, w - 120, 36), g.BannerSub, titled ? 20 : 19, new Color(0.96f, 0.98f, 1f, t * 0.95f), TextAnchor.UpperCenter, FontStyle.Normal);
+                Ui.Text(new Rect(60, y, w - 120, 36), Words.Of(g.BannerSub), titled ? 20 : 19, new Color(0.96f, 0.98f, 1f, t * 0.95f), TextAnchor.UpperCenter, FontStyle.Normal);
         }
     }
 }
