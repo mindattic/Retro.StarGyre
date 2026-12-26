@@ -85,9 +85,11 @@ Shader "StarGyre/WaterSkin"
                 c += key.color.rgb * pow(saturate(dot(N, normalize(key.direction + V))), 120) * 0.3;
 
                 // Foam: thick where the wave is torn, in lace round it.
-                float lace = 0.45 * big.w + 0.33 * lerp(0.5, mid.w, m1) + 0.22 * lerp(0.5, fine.w, m2), cover = min(0.8, i.kind.x);
-                float foam = smoothstep(1 - cover, 1.3 - cover, lace + 0.2) * smoothstep(0, 0.12, cover);
-                foam *= 1 - 0.7 * m1 * smoothstep(0.5, 0.78, Noise(p * 1.7 + 13).w);     // holes in it
+                // Froth lies in threads that the water pulls about, not in spots: ridges of the noise, bent by the bigger waves.
+                float3 q = p + big.xyz * 0.55 + mid.xyz * 0.12;
+                float vein = 1 - abs(2 * Noise(q * 0.8 + 7).w - 1), thread = 1 - abs(2 * Noise(q * 2.1 + 21).w - 1);
+                float lace = 0.32 * big.w + 0.4 * lerp(0.62, vein * vein, m1) + 0.28 * lerp(0.62, thread * thread, m2), cover = min(0.8, i.kind.x);
+                float foam = smoothstep(0.95 - cover, 1.4 - cover, lace + 0.2) * smoothstep(0, 0.12, cover);
                 c = lerp(c, _Foam.rgb * (0.3 + 0.65 * day) * (0.45 + 0.95 * lace), foam * (0.6 + 0.35 * cover));
                 float fog = saturate(eye * unity_FogParams.z + unity_FogParams.w);      // the game only uses linear fog
                 return half4(lerp(unity_FogColor.rgb, max(c, 0), fog), 1);
