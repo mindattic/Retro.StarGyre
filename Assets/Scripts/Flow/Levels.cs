@@ -46,6 +46,7 @@ namespace StarGyre
     public sealed class WaveStep : Step
     {
         readonly WaveSpec spec;
+        public WaveSpec Spec => spec;
         public WaveStep(WaveSpec spec) { this.spec = spec; Squads.Note(spec); }
         public override IEnumerator Run(Game g) { yield return g.RunWave(spec); }
     }
@@ -571,13 +572,14 @@ namespace StarGyre
             int number = index + 1;
             Squads.Begin();
             LevelDef l = Acts[index / 5](number);
-            if (l != null) { Squads.Fit(number); Biomes.Settle(l.Theme, number); return l; }
+            if (l != null) { Squads.Fit(number); Biomes.Settle(l.Theme, number); Outcrops.Between(l, number); return l; }
             l = Sector(Campaign.StageAt(number)?.existing ?? 0);
             if (l == null) return null;
             Squads.Fit(number);
             for (int i = 0; i < l.Steps.Count; i++)
                 if (l.Steps[i] is BossStep) l.Steps[i] = new BossStep(BossCatalog.For(number));
             Biomes.Settle(l.Theme, number);
+            Outcrops.Between(l, number);       // (RSG-T186)
             return l;
         }
 
