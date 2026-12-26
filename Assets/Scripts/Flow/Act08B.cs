@@ -14,10 +14,10 @@ namespace StarGyre
         {
             switch (number)
             {
-                // 76  PUNCHCARD, boss THE LOOM
-                // 77  FLYWHEEL BRIDGE, boss THE FLYWHEEL
-                // 78  THE ESCAPEMENT, boss TICK AND TOCK
-                // 79  THE LAST FOREMAN, boss THE FOREMAN
+                case 76: return PatternStage.Level();
+                case 77: return FlywheelStage.Level();
+                case 78: return EscapementStage.Level();
+                case 79: return AssemblyStage.Level();
                 // 80  THE COGWORKS, boss THE RECKONER (hand-made already, in Levels; a case here would replace it)
                 default: return null;
             }
@@ -27,6 +27,10 @@ namespace StarGyre
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void RegisterBosses()
         {
+            BossCatalog.Add<Fabricator>(79, "builds itself new weapons for every attack: rams, then cutting beams, then cannon");
+            BossCatalog.Add<Duellists>(78, "two ships on one boom: what the blue one starts, the red one finishes from the far side a beat later");
+            BossCatalog.Add<Maelstrom>(77, "throws a warhead off its rim, and the whole ring swings off centre until it settles");
+            BossCatalog.Add<Cipher>(76, "shows small pierced plates in order, then throws the same holes at you full size as walls of light");
             BossCatalog.Add<Reckoner>(80, "its cannon arm calls twelve gun bays one after another round the ring, and three stay shut");
         }
     }
