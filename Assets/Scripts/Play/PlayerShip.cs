@@ -17,7 +17,7 @@ namespace StarGyre
         public bool Rolling { get; private set; }
         public int Power { get; private set; } = 1;      // 1 single laser, 2 twin laser, 3 plasma (RSG-T68)
 
-        /// <summary>The gun's name for the HUD and banners.</summary>
+        /// <summary>The gun's name, for the banner when a new one is fitted.</summary>
         public string WeaponName => Power >= 3 ? "PLASMA" : Power == 2 ? "TWIN LASER" : "LASER";
         public float RollReady01 => Mathf.Clamp01(1f - rollCooldownLeft / Mathf.Max(0.01f, Tuning.D.rollCooldown));
         /// <summary>Shots, beams and blasts miss: rolling, just landed, or shielded.</summary>
@@ -36,6 +36,7 @@ namespace StarGyre
         Transform model;
         Transform shieldRing;
         ShipModel body;
+        RollGlow glow;
         static readonly Color PlasmaFlash = new Color(0.55f, 0.8f, 1f);
         float velocity;
         float fireTimer;
@@ -66,6 +67,7 @@ namespace StarGyre
             model = new GameObject("Model").transform;
             model.SetParent(transform, false);
             body = ShipModel.Create(model);
+            glow = RollGlow.Create(model, body, transform);
             shieldRing = MeshKit.Make("Shield", MeshKit.Circle(1.4f, 32), Look.Glow(Look.ShipTrim, 1.6f), transform).transform;
         }
 
@@ -99,6 +101,7 @@ namespace StarGyre
         {
             if (!Alive) return;
             Alive = false;
+            glow.Out();
             Power = Mathf.Max(1, Power - 1);
             Vfx.I.Fireball(transform.position, 1.6f, Look.ShipTrim);
             Breakup.I.Scatter(body.transform, transform.position, Vector3.zero, 1.3f, 1.7f, 0.45f, 26);
@@ -205,6 +208,7 @@ namespace StarGyre
             // burning harder the faster it goes, and flat out through a roll.
             float throttle = Rolling ? 1f : 0.45f * Mathf.Clamp01(Mathf.Abs(velocity) / Mathf.Max(0.1f, t.orbitSpeed));
             body.Tick(dt, Power, throttle);
+            glow.Tick(dt, RollReady01, Rolling, RollReadyFlash01, RollDenied01, -model.up, model.gameObject.activeSelf);
             if (model.gameObject.activeSelf) Vfx.I.Exhaust(body.Nozzle(0), body.Nozzle(1), -model.up, throttle);
         }
 
