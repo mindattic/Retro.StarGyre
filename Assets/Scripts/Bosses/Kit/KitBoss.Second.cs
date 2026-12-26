@@ -28,6 +28,7 @@ namespace StarGyre
         /// <summary>Per-frame posing after the kit's own: called in both forms for one with a second, so look at Form.</summary>
         protected virtual void PoseSecond(float dt) { }
 
+        internal sealed override bool Becoming => Turning;
         private protected sealed override bool Rises()
         {
             if (!HasSecond || Form == 2) return false;
@@ -35,6 +36,7 @@ namespace StarGyre
             Turning = true;
             Hush();
             G.Shots.ClearEnemyShots();
+            Become.Clear(G);
             for (int i = 0; i < Core.R.Length; i++) if (Core.R[i] != null) Core.R[i].sharedMaterial = Core.M[i];
             Core.Flash = 0f;
             CoreOpen = false;

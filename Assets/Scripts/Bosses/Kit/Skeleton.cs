@@ -354,7 +354,7 @@ namespace StarGyre
             loose.SetParent(root, false);
             loose.position = b.center;
             t.SetParent(loose, true);
-            joints.RemoveAll(j => j.T.IsChildOf(t));
+            joints.RemoveAll(j => j.T == null || j.T.IsChildOf(t));
             shorn.Add(new Shorn { T = loose, At = b.center, Turn = loose.rotation, Go = velocity, Spin = Random.onUnitSphere * Random.Range(90f, 260f), Left = seconds });
         }
 

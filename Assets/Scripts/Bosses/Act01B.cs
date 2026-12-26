@@ -822,9 +822,9 @@ namespace StarGyre
     /// searchlight, a collar of black plates below it, and three long many-jointed legs on which it stands up. It sows the ring with
     /// sleeping mines, then turns its light round it: whatever lies in the light wakes and goes off. The back of the head is only a thin
     /// shutter, so stay behind the beam and shoot that. Between lights it walks over you. Halved, it sows again behind its own light and
-    /// turns back.
+    /// turns back. When the light is shot out it throws off its shell and goes on all its legs: Stalker.Second.cs (RSG-T313).
     /// </summary>
-    public sealed class Stalker : KitBoss
+    public sealed partial class Stalker : KitBoss
     {
         static readonly Color Black = new Color(0.055f, 0.06f, 0.08f), Slate = new Color(0.1f, 0.11f, 0.14f), Rust = new Color(0.34f, 0.095f, 0.045f), Light = new Color(1f, 0.9f, 0.62f), Burnt = new Color(1f, 0.45f, 0.14f), Seam = new Color(0.1f, 0.75f, 1f);
         const float Half = 0.42f, BackHalf = 1.35f, Tilt = 32f;
@@ -998,7 +998,7 @@ if ((q * Vector3.up).z < -0.5f) continue;
 
         /// <summary>The leg from folded (0) to standing with its spike at a place in the hull's space (1). The shank comes down steep, and the
         /// thigh and shin find their own angles to it.</summary>
-        static void Stand(int i, Transform hip, Transform knee, Transform ankle, float r, Vector3 tip, float up)
+        static void Stand(int i, Transform hip, Transform knee, Transform ankle, float r, Vector3 tip, float up, Vector3 plant = default)
         {
             Fold(i, hip, knee, ankle);
             if (up <= 0f) return;
@@ -1006,7 +1006,7 @@ if ((q * Vector3.up).z < -0.5f) continue;
             Vector3 x = line.normalized, y = Vector3.ProjectOnPlane(pole, x).normalized;
             // Everything lies in the plane of x (hip to spike) and y (out and up).
             Vector2 In(Vector3 v) => new Vector2(Vector3.Dot(v, x), Vector3.Dot(v, y));
-            Vector2 down = In(new Vector3(-0.22f * Mathf.Sign(HipAt(i).x), -1f, i == 2 ? -0.2f : 0f)).normalized, at = In(line) - down * Shank * r;
+            Vector2 down = In(plant != default ? plant : new Vector3(-0.22f * Mathf.Sign(HipAt(i).x), -1f, i == 2 ? -0.2f : 0f)).normalized, at = In(line) - down * Shank * r;
             float a = Thigh * r, b = Shin * r, d = Mathf.Clamp(at.magnitude, Mathf.Abs(a - b) + 0.05f, a + b - 0.01f);
             float to = Mathf.Atan2(at.y, at.x), open = Mathf.Acos(Mathf.Clamp((a * a + d * d - b * b) / (2f * a * d), -1f, 1f)), one = to + open;
             Vector2 k = new Vector2(Mathf.Cos(one), Mathf.Sin(one)) * a, end = new Vector2(Mathf.Cos(to), Mathf.Sin(to)) * d;
@@ -1104,6 +1104,7 @@ if ((q * Vector3.up).z < -0.5f) continue;
             shafts = new MeshRenderer[3];
             for (int i = 0; i < 3; i++) shafts[i] = MeshKit.Make("Shaft", Fan(Half * (1f - 0.35f * i), 0.36f), shaft, beam).GetComponent<MeshRenderer>();
             Guard(back = new Behind(), Core);
+            BuildLow(bowl);
         }
 
         // ---------------------------------------------------------------- the fight
@@ -1233,6 +1234,7 @@ if ((q * Vector3.up).z < -0.5f) continue;
         {
             Around.Fade(backlight, CurrentZ - Z);
             clock += dt;
+            if (Form == 2) { PoseLow(dt); return; }
             // It arrives as the beacon it was, folded and low, and stands up.
             if (State == St.Intro) { if (CurrentZ < 40f) risen = Mathf.MoveTowards(risen, 1f, dt * 0.55f); }
             else if (State == St.Fight) risen = Mathf.MoveTowards(risen, 1f, dt * 0.9f);
@@ -1306,6 +1308,7 @@ if ((q * Vector3.up).z < -0.5f) continue;
         /// and what is left of it buckles at the knees and comes down.</summary>
         protected override IEnumerator Die()
         {
+            if (Form == 2) { yield return DieLow(); yield break; }
             wantGlow = 0.5f;
             for (int i = 0; i < cracks.Count; i++)
             {

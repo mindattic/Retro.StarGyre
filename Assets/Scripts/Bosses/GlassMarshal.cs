@@ -4,12 +4,13 @@ using UnityEngine;
 namespace StarGyre
 {
     /// <summary>
-    /// Stage 11: the GLASS MARSHAL, flagship of the Hask Dominion. A long, thin, black command ship inside a crown of eight violet mirror
+    /// Stage 12: the GLASS MARSHAL, flagship of the Hask Dominion. A long, thin, black command ship inside a crown of eight violet mirror
     /// plates, each on a jointed arm with a gun behind it. A plate swings aside for its gun to fire, and four of them together turn the light
     /// of the battle on the ring. Then it throws all eight, four and then the four between, end-on through the ring, and calls them back the
-    /// long way round behind itself. While they are gone there is nothing between you and the hull.
+    /// long way round behind itself. While they are gone there is nothing between you and the hull. When the hull goes the plates go to
+    /// pieces, and it fights on with the pieces: GlassMarshal.Second.cs (RSG-T313).
     /// </summary>
-    public sealed class GlassMarshal : KitBoss
+    public sealed partial class GlassMarshal : KitBoss
     {
         static readonly Color Bare = new Color(0.35f, 1f, 0.82f), Violet = new Color(0.62f, 0.4f, 1f), Pale = new Color(0.82f, 0.72f, 1f);
         const int Plates = 8;
@@ -58,7 +59,7 @@ namespace StarGyre
             backlight = Around.Backlight(NewNode("Light"), new Color(0.5f, 0.42f, 0.95f), 0.46f, R * 4.4f);
 
             body = NewNode("Flagship");
-            Transform ship = Slipway.Warship(body, "CraizanStar", 3, 22.5f, new Vector3(9.5f, 3.4f, 22.5f), new Color(1.7f, 1.6f, 2.2f), black, trim);
+            Transform ship = flagship = Slipway.Warship(body, "CraizanStar", 3, 22.5f, new Vector3(9.5f, 3.4f, 22.5f), new Color(1.7f, 1.6f, 2.2f), black, trim);
             ship.localPosition = new Vector3(0f, 0.2f, 6.7f);
             BuildHull();
             crown = Slipway.Joint(body, "Crown");
@@ -67,6 +68,7 @@ namespace StarGyre
             frame.Breath = 0.14f; frame.Roll = 0.8f;
             for (int i = 0; i < Plates; i++) BuildPlate(i);
             SpinSpeed = turn;
+            BuildVeil();
         }
 
         /// <summary>What the plates hide: a line of heat ports down her back, and the reactor stood up in the middle of them.</summary>
@@ -161,6 +163,7 @@ namespace StarGyre
         protected override void Pose(float dt)
         {
             Around.Fade(backlight, CurrentZ - Z);
+            if (Form == 2) { PoseCrown(dt); return; }
             crown.localRotation = Quaternion.Euler(0f, 0f, Spin * Mathf.Rad2Deg);
             if (State == St.Fight) SpinSpeed = Mathf.MoveTowards(SpinSpeed, turn, 0.9f * dt);
             int held = 0;
@@ -380,6 +383,7 @@ namespace StarGyre
         protected override IEnumerator Die()
         {
             SpinSpeed = 0f;
+            if (Form == 2) { yield return DieCrowned(); yield break; }
             foreach (Plate p in plates)
             {
                 bool seen = p.T.gameObject.activeSelf;

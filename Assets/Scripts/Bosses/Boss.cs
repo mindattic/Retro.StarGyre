@@ -80,6 +80,8 @@ namespace StarGyre
 
         /// <summary>The core has gone: true if that was only the first of it, and it goes on.</summary>
         private protected virtual bool Rises() => false;
+        /// <summary>Whether it is turning into its second form just now, for the film of it.</summary>
+        internal virtual bool Becoming => false;
         private protected void Hush() { StopAllCoroutines(); beam.Stop(); }
 
         public void Init(Game game)

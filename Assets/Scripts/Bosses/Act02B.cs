@@ -1112,8 +1112,9 @@ namespace StarGyre
     /// GLASSHEART. A living crystal beast. Folded, its eight armoured arms lie shut over it like grey rock; it sounds a note, opens
     /// on a blazing violet body with a dark seed in its jaws, and drives every arm out to your ring in solid crystal, so that you
     /// are shut in a cell, and the cell fills. Shoot out a wall: only down the line of a broken arm can the seed be hit. It grows back.
+    /// Broken, it sows itself in the dark round it: Glassheart.Second.cs (RSG-T313).
     /// </summary>
-    public sealed class Glassheart : KitBoss
+    public sealed partial class Glassheart : KitBoss
     {
         static readonly Color Husk = new Color(0.3f, 0.295f, 0.33f), Seed = new Color(1f, 0.22f, 0.62f), Glow = new Color(0.55f, 0.16f, 1f), Flesh = new Color(0.36f, 0.16f, 0.7f);
         const int Arms = 8, Links = 3;
@@ -1168,6 +1169,7 @@ namespace StarGyre
             for (int i = 0; i < Arms; i++) Arm(trunk, i);
             Mouth(trunk);
             Guard(breach = new Breach(), Core);
+            BuildGrove();
         }
 
         void Trunk(Transform t)
@@ -1365,6 +1367,7 @@ namespace StarGyre
         {
             if (still) return;
             Around.Fade(backlight, CurrentZ - Z);
+            if (Form == 2) { PoseSown(dt); return; }
             if (State == St.Intro) want = 0.25f + 0.25f * Mathf.Sin(FightTime * 2f);
             open = Mathf.MoveTowards(open, want, dt * (want > open ? 1.6f : 2.9f));
             drive.Tick(dt);
@@ -1401,6 +1404,7 @@ namespace StarGyre
 
         protected override IEnumerator Die()
         {
+            if (Form == 2) { yield return DieSown(); yield break; }
             // The note climbs, and one arm after another cannot hold it.
             want = 1f;
             float pitch = 0.5f, wait = 0f;

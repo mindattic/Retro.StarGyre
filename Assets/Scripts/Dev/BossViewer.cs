@@ -95,10 +95,10 @@ namespace StarGyre
             boss.BringTo(0.47f);
             yield return Film("4-half", 5f, Mathf.Max(0.4f, every));
             boss.BringTo(0f);
-            if (boss is KitBoss k && k.HasSecond)      // it isn't over (RSG-T313)
+            if (boss.Becoming)      // it isn't over (RSG-T313)
             {
                 yield return Film("5-change", 1f, 0.33f);
-                for (int i = 0; i < 12 && k.Turning; i++) yield return Film("5-change" + (char)('b' + i), 1f, 0.33f);
+                for (int i = 0; i < 12 && boss.Becoming; i++) yield return Film("5-change" + (char)('b' + i), 1f, 0.33f);
                 yield return Film("6-second", watch * 1.5f, every);
                 boss.BringTo(0.47f);
                 yield return Film("7-late", 5f, Mathf.Max(0.4f, every));

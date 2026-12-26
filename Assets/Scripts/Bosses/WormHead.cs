@@ -12,8 +12,9 @@ namespace StarGyre
     /// and its mouthparts spread: the organ at the back of the throat (the core) is what keeps it alive.
     /// The head stands where the fight puts it and the body is laid behind it, along a curve that always leaves the back of the skull, so
     /// the one is never off the other. Each eye's Part takes its angle from where the eye is, so a shot along that angle hits what you see.
+    /// Its second form is what was in the skin: WormHead.Second.cs (RSG-T313).
     /// </summary>
-    public sealed class WormHead : Boss
+    public sealed partial class WormHead : Boss
     {
         public override string Title => "THE ENDLESS WORM";
         public override string Subtitle => "Shoot its eyes when it pokes in";
@@ -99,6 +100,7 @@ namespace StarGyre
             Coat(HeadLight);
             BuildHead();
             BuildLance();
+            BuildMoult();
 
             laneMark = MeshKit.Make("Lane", Look.HaloCard, Look.Halo(Look.Danger, 1.5f), transform).transform;
             laneMark.gameObject.SetActive(false);
@@ -318,6 +320,7 @@ namespace StarGyre
             Bit(n, "Coals", Foundry.Merge("endless coals", coals), Look.Glow(Ember, 2f));
             eyes[i] = AddPart(i < 2 ? "Eye" : "Ocellus", n, 0f, 0.15f, i < 2 ? 24 : 14, Ember, i < 2 ? 1.4f : 0.9f);
             eyes[i].Targetable = false;
+            eyes[i].Form = 1;
         }
 
         /// <summary>The kth of n places spread evenly over the front of a globe, from its middle out.</summary>
@@ -567,6 +570,7 @@ namespace StarGyre
 
         protected override void OnPartDestroyed(Part p)
         {
+            if (p.Form == 2) { GlandGone(p); return; }
             int i = System.Array.IndexOf(eyes, p);
             if (i < 0) return;
             // It flings its head from the wound, and on that side the feeler hangs dead.
@@ -582,6 +586,7 @@ namespace StarGyre
 
         protected override Vector3 PartPos(Part p)
         {
+            if (p.Form == 2) return GlandPos(p);
             int i = System.Array.IndexOf(eyes, p);
             return i < 0 ? base.PartPos(p) : seats[i].position;
         }
@@ -590,6 +595,7 @@ namespace StarGyre
 
         protected override void Animate(float dt)
         {
+            if (Form == 2) { AnimateBare(dt); return; }
             if (State == St.Intro) headTarget = P(Mathf.Sin(bones.Clock * 1.3f) * 6f, Mathf.Cos(bones.Clock) * 3f, CurrentZ + 8f);
             if (State == St.Dying) Die(dt);
             strike.Tick(dt);
@@ -766,6 +772,7 @@ namespace StarGyre
         protected override IEnumerator DeathSequence()
         {
             MarkDying();
+            if (Form == 2) { yield return DieBare(); yield break; }
             mode = Mode.Dying;
             CoreOpen = eyesOpen = laneShown = false;
             G.Shots.ClearEnemyShots();

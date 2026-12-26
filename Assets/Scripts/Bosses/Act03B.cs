@@ -86,7 +86,7 @@ namespace StarGyre
         }
     }
 
-    // ================================================================ 24
+    // ================================================================ 23
 
     /// <summary>
     /// IRONJAW. An assault carrier wedged bow-on across the causeway, rust-red: a flight deck and its island over two flank hulls, and between
@@ -1171,9 +1171,10 @@ namespace StarGyre
     /// THE CORMORANT, REARMED. The same hooked prow and offset bridge as at Wreckers' Gap, but the hold, the doors and half the
     /// plating are gone: an open frame, six braking vanes on its stern, a cutting arm at the bow and one white searchlight. It folds
     /// the vanes and dives on your slice; close beside its hull is a grapple. Past you, it has to spread them to stop, and they
-    /// stand open round the engine with its back to you.
+    /// stand open round the engine with its back to you. When the wreck round it goes, the ship inside comes out: CormorantRearmed.Second.cs
+    /// (RSG-T313).
     /// </summary>
-    public sealed class CormorantRearmed : KitBoss
+    public sealed partial class CormorantRearmed : KitBoss
     {
         static readonly Color Gun = new Color(0.22f, 0.235f, 0.26f), Rust = new Color(0.25f, 0.14f, 0.1f), Navy = new Color(0.115f, 0.145f, 0.19f), Bone = new Color(0.33f, 0.315f, 0.28f), Dark = new Color(0.13f, 0.13f, 0.155f), Amber = new Color(1f, 0.55f, 0.16f), Drive = new Color(0.35f, 0.7f, 1f), Torch = new Color(0.42f, 0.56f, 0.68f), Lost = new Color(0.15f, 1f, 0.85f);
         const float Quarter = 27f, Size = 1.5f, Dive = 0.95f, Line = 1f, Chosen = 0.3f, Reach = 0.62f;
@@ -1206,15 +1207,22 @@ namespace StarGyre
             ship.localScale = Vector3.one * (R * Size);
             backlight = Around.Backlight(Hull, new Color(0.24f, 0.5f, 0.54f), 0.42f, R * 4.4f);
             Sculpt gun = new Sculpt(), navy = new Sculpt(), rust = new Sculpt(), bone = new Sculpt(), dark = new Sculpt(), lit = new Sculpt();
+            Sculpt innerGun = new Sculpt(), innerRust = new Sculpt(), innerDark = new Sculpt();
             Prow(gun, navy, rust, bone, dark, lit);
-            Works(gun, navy, rust, bone, dark, lit);
-            Bridge(navy, rust, dark, lit);
-            Forms.Put(ship, "Grey Plate", gun, Plated(Gun));
-            Forms.Put(ship, "Navy Plate", navy, Plated(Navy));
-            Forms.Put(ship, "Rusted Plate", rust, Plated(Rust, 1.3f));
-            Forms.Put(ship, "Bone Plate", bone, Plated(Bone * 0.85f, 1.5f));
-            Forms.Put(ship, "Frame", dark, Plated(Dark, 1f));
-            Forms.Put(ship, "Lights", lit, Look.Glow(Amber, 1.2f));
+            Works(innerGun, navy, innerRust, bone, innerDark, dark, lit);
+            // What is only bolted on round the ship, the bridge by itself, and the ship.
+            wreck = Smith.Node(ship, "Wreck Plating");
+            tower = Smith.Node(ship, "Bridge");
+            Forms.Put(wreck, "Grey Plate", gun, Plated(Gun));
+            Forms.Put(wreck, "Navy Plate", navy, Plated(Navy));
+            Forms.Put(wreck, "Rusted Plate", rust, Plated(Rust, 1.3f));
+            Forms.Put(wreck, "Bone Plate", bone, Plated(Bone * 0.85f, 1.5f));
+            Forms.Put(wreck, "Frame", dark, Plated(Dark, 1f));
+            Forms.Put(wreck, "Lights", lit, Look.Glow(Amber, 1.2f));
+            Sculpt navy2 = new Sculpt(), rust2 = new Sculpt(), dark2 = new Sculpt(), lit2 = new Sculpt();
+            Bridge(navy2, rust2, dark2, lit2);
+            Forms.Put(tower, "Navy Plate", navy2, Plated(Navy)); Forms.Put(tower, "Rusted Plate", rust2, Plated(Rust, 1.3f)); Forms.Put(tower, "Frame", dark2, Plated(Dark, 1f)); Forms.Put(tower, "Lights", lit2, Look.Glow(Amber, 1.2f));
+            Forms.Put(ship, "Grey Works", innerGun, Plated(Gun)); Forms.Put(ship, "Rusted Works", innerRust, Plated(Rust, 1.3f)); Forms.Put(ship, "Keel", innerDark, Plated(Dark, 1f));
             // Two small ships' drive sections, bolted on for the speed: real hulls where the fleet is here.
             for (int e = -1; e <= 1; e += 2)
             {
@@ -1254,6 +1262,7 @@ namespace StarGyre
             for (int k = 0; k < 12; k++) { Transform b = Lamp(hot, MeshKit.Box(new Vector3(W * 0.05f, W * 0.008f, W * 0.03f)), Yard.At(k * Mathf.PI / 6f, W * 0.107f)); b.localRotation = Quaternion.Euler(24f, 0f, k * 30f); }
             Core = new Part { Name = "Engine", T = hot, Hp = 100, Max = 100, Color = new Color(1f, 0.5f, 0.12f), Size = 2.2f };
             Guard(open = new Timed(4f), Core);
+            BuildLean();
         }
 
         static void Prow(Sculpt gun, Sculpt navy, Sculpt rust, Sculpt bone, Sculpt dark, Sculpt lit)
@@ -1275,7 +1284,7 @@ namespace StarGyre
             for (int k = -1; k <= 1; k++) dark.Limb(new[] { new Vector3(0.05f * k, 0.02f, 0.05f), new Vector3(0.06f * k, -0.03f, -0.4f), new Vector3(0.04f * k, 0.01f, -0.9f), new Vector3(0f, -0.03f, -1.2f) }, new[] { 0.018f, 0.02f, 0.016f, 0.01f }, 7, 4);
         }
 
-        static void Works(Sculpt gun, Sculpt navy, Sculpt rust, Sculpt bone, Sculpt dark, Sculpt lit)
+        static void Works(Sculpt gun, Sculpt navy, Sculpt rust, Sculpt bone, Sculpt dark, Sculpt cage, Sculpt lit)
         {
             // Behind the prow, no hull: a keel, seven frames and the stringers, with the works showing through.
             dark.Limb(new[] { new Vector3(0f, -0.38f, -0.24f), new Vector3(0f, -0.42f, 0.2f), new Vector3(0f, -0.3f, 0.86f) }, new[] { 0.05f, 0.06f, 0.045f }, 8, 5).Limb(new[] { new Vector3(0f, 0.38f, 0f), new Vector3(0f, 0.34f, 0.4f), new Vector3(0f, 0.25f, 0.86f) }, new[] { 0.045f, 0.04f, 0.035f }, 8, 4);
@@ -1286,8 +1295,8 @@ namespace StarGyre
                 for (int i = 0; i < 8; i++)
                 {
                     if ((k == 2 || k == 3) && i == 1) continue;
-                    dark.Beam(f[i], f[(i + 1) % 8], k % 2 == 0 ? 0.042f : 0.026f);
-                    if (last != null && (i % 2 == 0 || k == 1)) dark.Beam(last[i], f[i], 0.02f);
+                    cage.Beam(f[i], f[(i + 1) % 8], k % 2 == 0 ? 0.042f : 0.026f);
+                    if (last != null && (i % 2 == 0 || k == 1)) cage.Beam(last[i], f[i], 0.02f);
                 }
                 last = f;
             }
@@ -1533,6 +1542,7 @@ namespace StarGyre
             for (int k = 0; k < petals.Length; k++) petals[k].localRotation = Quaternion.Euler(-Mathf.Lerp(-16f, 34f, spread) - 2f * Mathf.Sin(t * 9f + k), 0f, 0f);
             Look.Fade(flare, Drive * (CoreOpen ? 0.1f : 0.3f + 0.55f * (1f - spread)), Color.black, 0.999f);
             dish.localRotation = Quaternion.Euler(-12f, 70f * Mathf.Sin(t * 0.7f), 0f);
+            if (Form == 2) { PoseLean(dt, t); return; }
             if (State == St.Dying) return;
             CoreOpen = open.Open(Core);
             if (Core.Hp < health) { sway.Kick(1.1f); pitch.Kick(Random.Range(-14f, 14f)); roll.Kick(Random.Range(-22f, 22f)); }
@@ -1602,6 +1612,7 @@ namespace StarGyre
         {
             CoreOpen = false;
             beam.enabled = false;
+            if (Form == 2) yield return CutLoose();
             Core.T.gameObject.SetActive(false);
             ship.gameObject.SetActive(true);
             float z0 = CurrentZ, yaw0 = yaw, out0 = BodyOut, trail = 0f;

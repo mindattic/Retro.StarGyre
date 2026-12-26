@@ -61,9 +61,9 @@ namespace StarGyre
     /// THE FATHOM. An attack submarine that went down with her crew and has two seasons of growth on her. She lies bow-on, nose a little
     /// down, so the sail and the planes stand over the bow: four armour plates hinged round her torpedo flat, each on its own ram. When she
     /// calls, the plates throw open, a mast runs her sonar out to one side on its gimbal, and with each call the water stands higher in
-    /// the ring.
+    /// the ring. When the hull goes, what was inside it goes on without it: Fathom.Second.cs (RSG-T313).
     /// </summary>
-    public sealed class Fathom : KitBoss
+    public sealed partial class Fathom : KitBoss
     {
         static readonly Color Bronze = new Color(0.2f, 0.27f, 0.235f), Rust = new Color(0.25f, 0.115f, 0.06f), Pale = new Color(0.42f, 0.44f, 0.38f), Sonar = new Color(0.1f, 1f, 0.35f), Steel = new Color(0.5f, 0.6f, 0.53f);
         const int Tubes = 6, Stages = 4, Weeds = 12;
@@ -121,11 +121,13 @@ namespace StarGyre
             sub = NewNode("Submarine");
             sub.localPosition = V(0f, -0.9f, 0.8f);
             sub.localRotation = Quaternion.Euler(19f, 180f, 0f);
-            Transform hull = Smith.Node(sub, "Pressure Hull");
+            Transform hull = plating = Smith.Node(sub, "Pressure Hull");
+            tower = Smith.Node(sub, "Sail Tower");
             Boat(hull);
-            Sail(hull);
+            Sail(tower);
             Growth(hull);
             Kitbash.Join(hull);
+            Kitbash.Join(tower);
             Lights();
             boat = Bones.Hang(sub, 0.5f, 0.4f); boat.Breath = 0.28f; boat.Roll = 1.6f;
             Planes();
@@ -134,6 +136,7 @@ namespace StarGyre
             Mast();
             weed = new Weave(Hull, "Weed", Skins.Of(Surface.Hide, new Color(0.13f, 0.24f, 0.1f), 1.5f, 0.1f));
             inner = MeshKit.Child(sub, "Light Inside", Look.HaloCard, Look.Halo(new Color(0.12f, 0.8f, 0.4f), 0.5f), V(0f, 0f, 0.4f), Vector3.zero, 4f).transform;
+            BuildCarcass();
         }
 
         // ---------------------------------------------------------------- the boat, bow along +z
@@ -470,6 +473,7 @@ namespace StarGyre
             pulse = Mathf.MoveTowards(pulse, 0f, dt * 1.1f);
             float t = FightTime + 0.01f;
             Around.Fade(backlight, CurrentZ - Z);
+            if (Form == 2) { PoseSilent(dt, t); return; }
             float y = yawing.Tick(wantYaw, 9f, 3.4f, dt);
             boat.Shift = V(0.5f * y, 0.35f * Mathf.Sin(t * 0.7f) + rise.Tick(dying ? 0f : wantRise, 1.6f, 2.2f, dt), 0f);
             boat.Lean = V((Halved ? 4f : 0f) + 2.5f * Mathf.Sin(t * 0.6f) - 3f * pulse, 13f * Mathf.Sin(t * 0.37f) * (1f - 0.7f * Mathf.Abs(wantYaw)) + 11f * y, 9f * y + (Halved ? 5f : 0f));
@@ -532,6 +536,7 @@ namespace StarGyre
 
         protected override IEnumerator Die()
         {
+            if (Form == 2) { yield return DieSilent(); yield break; }
             // The last call has no answer either. The bow falls open, her seams part from the bow aft, light fills her, and she goes in on herself.
             dying = true; open.Out = false; wantReach = 0.3f; wantYaw = 0f; turn = 0.2f;
             boat.Kick(Vector3.zero, V(0f, 0f, 70f * side));
@@ -585,8 +590,12 @@ namespace StarGyre
         const int Wide = 24, Along = 15;
         const float Front = -1.4f, Back = 84f, Dry = -1.7f;
         Weave water, foam, veil;
+        Weave[] sheets;
+        static readonly Vector2[] Kinds = { new Vector2(0f, 0.5f), new Vector2(0.85f, 1f) };
         float level = Dry, want = Dry, slop, age, hurt;
         bool draining;
+        /// <summary>It is only running out: she has gone to pieces (RSG-T313).</summary>
+        public bool Harmless;
 
         public static Flood Create(Transform parent, float slop)
         {
@@ -594,8 +603,10 @@ namespace StarGyre
             go.transform.SetParent(parent, false);
             var f = go.AddComponent<Flood>();
             f.slop = slop;
-            f.water = new Weave(go.transform, "Water", Look.Lit(Brine.Mid, 0.3f));
-            f.foam = new Weave(go.transform, "Foam", Look.Lit(Brine.Foam * 0.8f, 0.25f));
+            Material wet = Weave.Water(Brine.Deep, Brine.Mid * 1.4f, Brine.Foam * 0.8f);
+            f.water = new Weave(go.transform, "Water", wet);
+            f.foam = new Weave(go.transform, "Foam", wet);
+            f.sheets = new[] { f.water, f.foam };
             f.veil = new Weave(go.transform, "Under Water", Brine.Veil(new Color(0.03f, 0.2f, 0.25f, 0.5f)));
             f.Draw();
             return f;
@@ -617,7 +628,7 @@ namespace StarGyre
             level = Mathf.MoveTowards(level, want, dt * (draining ? 1.1f : 0.75f) * Mathf.Clamp(Mathf.Abs(want - level) * 6f, 0.15f, 1f));
             Draw();
             PlayerShip ship = game.Player;
-            if (ship.Alive && hurt <= 0f && !(draining && level < -1.02f) && Under((Vector2)ship.Position / Tunnel.RingRadius, HullHalf * 0.6f / Tunnel.RingRadius, 0f)) { hurt = 0.6f; Effects.I.Sparkle(ship.Position, Brine.Foam, 12, 1.4f); game.PlayerCrash(); }
+            if (!Harmless && ship.Alive && hurt <= 0f && !(draining && level < -1.02f) && Under((Vector2)ship.Position / Tunnel.RingRadius, HullHalf * 0.6f / Tunnel.RingRadius, 0f)) { hurt = 0.6f; Effects.I.Sparkle(ship.Position, Brine.Foam, 12, 1.4f); game.PlayerCrash(); }
             if (draining && level <= Dry + 0.02f) Remove();
         }
 
@@ -635,25 +646,25 @@ namespace StarGyre
             }
             for (int j = 0; j < Along; j++)
                 for (int i = 0; i < Wide; i++)
-                    water.Both(P(i, j), P(i, j + 1), P(i + 1, j + 1), P(i + 1, j));
+                    water.Quad(P(i, j), P(i, j + 1), P(i + 1, j + 1), P(i + 1, j));
             // Foam lies on it in long thin streaks, thickest in the middle, drawn out to nothing.
             for (int n = 0; n < 34; n++)
             {
                 float a = (Forms.Hash(n, 2) - 0.5f) * 46f, z = 1f + Mathf.Repeat(60f * Forms.Hash(n, 4) - age * 9f, 60f), long1 = 2f + 3f * Forms.Hash(n, 6), wide = (0.12f + 0.2f * Forms.Hash(n, 7)) * Mathf.Clamp01((60f - z) / 12f);
                 Vector3 On(float x1, float z1) => x * x1 + u * (y + Height(x1, z1) * (0.5f + Mathf.Sqrt((z1 - Front) / (Back - Front))) + (y > 0f ? -0.1f : 0.1f)) + new Vector3(0f, 0f, z1) + Brine.Bend(z1) * Tunnel.EaseInOut(z1 / 24f);
-                foam.Both(On(a - long1, z), On(a, z + wide), On(a + long1, z + 0.4f), On(a, z - wide));
+                foam.Quad(On(a - long1, z), On(a, z + wide), On(a + long1, z + 0.4f), On(a, z - wide));
             }
             for (int i = 0; i < Wide; i++)
             {
                 Vector3 a = P(i, 0), b = P(i + 1, 0), n = Vector3.back * 0.06f;
                 float h = 0.3f + 0.25f * Mathf.Sin(i * 1.9f + age * 3f), h2 = 0.3f + 0.25f * Mathf.Sin((i + 1) * 1.9f + age * 3f);
-                foam.Both(a + n, b + n, b + n - u * h2, a + n - u * h);
+                foam.Quad(a + n, b + n, b + n - u * h2, a + n - u * h);
                 veil.Quad(a, b, b - u * 26f, a - u * 26f);
             }
-            water.Done(); foam.Done(); veil.Done();
+            Weave.Wet(sheets, Kinds); veil.Done();
         }
 
-        public override bool Threatens(float angle, float within) => Under(new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)), 0.12f, 0f) || Under(new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)), 0.12f, within);
+        public override bool Threatens(float angle, float within) => Harmless ? false : Under(new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)), 0.12f, 0f) || Under(new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)), 0.12f, within);
         public override float LaneAt(float angle) => Threatens(angle, 0.7f) ? Mathf.PI * 0.5f + (Tunnel.Delta(Mathf.PI * 0.5f, angle) > 0f ? 0.6f : -0.6f) : float.NaN;
         public override bool ShotHits(float angle, float prevZ, float z, Vector3 a, Vector3 b, int damage, Game game)
         {
@@ -1163,15 +1174,15 @@ namespace StarGyre
         protected override void OnDestroy() => Brine.Release(gameObject);
     }
 
-    // ================================================================ 23
+    // ================================================================ 24
 
     /// <summary>
     /// THE MANTLE. A cephalopod that fills the well: a long sac that breathes, fins that never stop rippling, lidded eyes that follow
     /// you, eight arms with skin slung between them. Every arm is one long chain that moves from the root and is followed late by its tip.
     /// It takes the colour of the water until it wants to be seen. Then the arms come past you on every side, the web shuts, and there
-    /// is one slit of light left.
+    /// is one slit of light left. Hurt enough, it turns itself inside out: Mantle.Second.cs (RSG-T313).
     /// </summary>
-    public sealed class Mantle : KitBoss
+    public sealed partial class Mantle : KitBoss
     {
         const int Arms = 8, Joints = 17, Rings = 16, Sides = 20;
         const float Water = 0.62f;
@@ -1263,6 +1274,7 @@ namespace StarGyre
             Guard(open = new Clear(), Core);
             for (int j = 0; j < Joints; j++) thick[j] = 0.92f * Mathf.Pow(1f - j / (Joints - 1f), 0.8f) + (j == Joints - 1 ? 0f : 0.05f);
             wrap.X = 0f; seen = 1f;
+            BuildFunnel();
         }
 
         // ---------------------------------------------------------------- the fight
@@ -1326,6 +1338,7 @@ namespace StarGyre
             clock += dt * (death >= 0f ? Mathf.Lerp(1f, 0.25f, death) : 1f);
             float t = clock;
             Around.Fade(backlight, CurrentZ - Z);
+            if (Form == 2) { PoseFunnel(dt, t); return; }
             bool over = shroud == null || shroud.Dead;
             if (over && wantWrap > 0.5f) wantWrap = 0f;
             // Shut exactly when it starts to kill, and away as it lets go.
@@ -1397,18 +1410,18 @@ namespace StarGyre
         void Reach(float t, float dt, float w)
         {
             limbs.Clear(); suckers.Clear(); web.Clear(); lights.Clear(); belly.Clear();
-            Vector3 centre = new Vector3(0f, -0.3f - 1.9f * (1f - w), 0f);
+            Vector3 centre = new Vector3(0f, (-0.3f - 1.9f * (1f - w)) * (1f - flare), 0f);
             bool lashing = lash != null && !lash.Dead;
             float half = shroud != null && !shroud.Dead ? shroud.Half : 0.45f, draw = Mathf.Max(0f, -wrap.X) * 1.7f;
             for (int k = 0; k < Arms; k++)
             {
-                float rest = 1.2f + k / (Arms - 1f) * (Tunnel.TwoPi - 2.4f), shut = half + 0.15f + k / (Arms - 1f) * (Tunnel.TwoPi - 2f * half - 0.3f), a = slit + Mathf.Lerp(rest, shut, Mathf.Clamp01(w * 1.3f));
+                float rest = 1.2f + k / (Arms - 1f) * (Tunnel.TwoPi - 2.4f), shut = half + 0.15f + k / (Arms - 1f) * (Tunnel.TwoPi - 2f * half - 0.3f), a = slit + Mathf.Lerp(Mathf.Lerp(rest, shut, Mathf.Clamp01(w * 1.3f)), k * Tunnel.TwoPi / Arms, back);
                 int mine = -1;
                 if (lashing) for (int i = 0; i < lash.Count; i++) if (k == Mathf.RoundToInt(i * Arms / (float)lash.Count) % Arms) mine = i;
                 float hit = 0f, pull = 0f, la = 0f;
                 if (mine >= 0) { hit = lash.Out(out pull); la = lash.Line(mine); }
                 Vector3 at = centre + Brine.At(a, 1.55f, -0.9f);
-                float head = a, grown = rise[k] < 0f ? 0.68f : 1f;
+                float head = a, grown = 1f + 0.32f * Mathf.Min(0f, rise[k]);
                 for (int j = 0; j < Joints; j++)
                 {
                     float u = j / (Joints - 1f);
@@ -1432,9 +1445,10 @@ namespace StarGyre
                         p = Vector3.Lerp(p, back, pull);
                         p = Vector3.Lerp(p, z, Mathf.Clamp01(hit * 2f - u * (hit < 1f ? 1f : 0f)));
                     }
+                    if (Form == 2) p = Turned(k, u, a, t, p);
                     if (death >= 0f) p += Vector3.up * (4.6f * death * u * u) + Vector3.forward * (3f * death * u) - Brine.At(a, 3.5f * death * u);
                     // The tip follows late.
-                    float quick = mine >= 0 && hit > 0f || w > 0.7f ? 34f : Mathf.Lerp(16f, 5.5f, u);
+                    float quick = mine >= 0 && hit > 0f || w > 0.7f || Form == 2 && Turning ? 34f : Form == 2 && Down(k) > 0f ? 30f : Mathf.Lerp(16f, 5.5f, u);
                     arm[k, j] = set ? Vector3.Lerp(arm[k, j], p, 1f - Mathf.Exp(-dt * quick)) : p;
                     line[j] = arm[k, j];
                 }
@@ -1445,14 +1459,14 @@ namespace StarGyre
                 for (int j = 1; j < count - 1; j++)
                 {
                     // Suckers in two rows on the side toward the middle, and the lights along the back of each.
-                    Vector3 along = (line[j + 1] - line[j - 1]).normalized, inward = Vector3.ProjectOnPlane(Vector3.Lerp(Vector3.back, new Vector3(-line[j].x, -line[j].y, 0f).normalized, w), along).normalized, side = Vector3.Cross(along, inward);
+                    Vector3 along = (line[j + 1] - line[j - 1]).normalized, inward = Vector3.ProjectOnPlane(Vector3.Lerp(Vector3.back, new Vector3(-line[j].x, -line[j].y, 0f).normalized, Mathf.Max(w, flare * 0.75f)), along).normalized, side = Vector3.Cross(along, inward);
                     for (int e = -1; e <= 1; e += 2) for (int n = 0; n < 2; n++)
                     {
                         float r = thick[j] * 0.36f; if (r < 0.05f) continue;
                         Vector3 p = Vector3.Lerp(line[j], line[j + 1], n * 0.5f) + (inward * 0.86f + side * (e * 0.46f)) * thick[j], y = (inward + side * (e * 0.5f)).normalized, x = Vector3.Cross(along, y).normalized;
                         Cup(p, x, along, y, r);
                     }
-                    float beat = Mathf.Pow(0.5f + 0.5f * Mathf.Sin(t * 3.4f - j * 0.7f + k * 0.4f), 3f), s = (0.05f + 0.15f * beat) * (0.7f + 0.5f * (1f - seen)) * (death > 0.6f ? 0f : 1f);
+                    float beat = Form == 2 ? Along(k, j, t) : Mathf.Pow(0.5f + 0.5f * Mathf.Sin(t * 3.4f - j * 0.7f + k * 0.4f), 3f), s = (0.05f + 0.15f * beat) * (0.7f + 0.5f * (1f - seen)) * (death > 0.6f ? 0f : 1f);
                     for (int e = -1; e <= 1; e += 2)
                     {
                         Vector3 p = line[j] + (side * (e * 0.95f) + inward * 0.35f) * (thick[j] + 0.03f);
@@ -1467,6 +1481,7 @@ namespace StarGyre
                 int n = (k + 1) % Arms;
                 bool gap = n == 0;       // the slit is always between the last arm and the first
                 float upTo = gap ? Mathf.Lerp(0.2f, 0f, w * 2.5f) : Mathf.Lerp(0.42f, 1f, w);
+                upTo = Mathf.Lerp(upTo, 0.6f, back);
                 if (upTo <= 0.02f) continue;
                 const int cross = 5;
                 Vector3 Hang(int j, int c, float f)
@@ -1486,6 +1501,7 @@ namespace StarGyre
                 for (int j = 0; j < rows; j++)
                     for (int c = 0; c < cross; c++) web.Both(Hang(j, c, reach), Hang(j + 1, c, reach), Hang(j + 1, c + 1, reach), Hang(j, c + 1, reach));
             }
+            if (Form == 2) Throat(t);
             // The pale ring of flesh the arms grow from.
             for (int i = 0; i < 24; i++)
                 for (int j = 0; j < 4; j++)
@@ -1546,6 +1562,7 @@ namespace StarGyre
 
         protected override IEnumerator Die()
         {
+            if (Form == 2) { yield return DieFunnel(); yield break; }
             open.Of = null; wantWrap = 0f; wantLean = 30f; wantSeen = 1f; jet = 1f;
             flinch = 1f;
             AudioHub.I.Play(Sfx.BigBoom, 0.8f, 0.4f);

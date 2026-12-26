@@ -9,8 +9,9 @@ namespace StarGyre
     /// jointed arms on it, the upper bone of each the hull of another ship, and on each a different weapon: boring lance, iron mass, cutting
     /// disc, ram, tractor beam, autocannon, and the claw. The collar slews to bring the claw round to you. Everything is armoured until the
     /// claw opens to grab. Wreck the claw and the rest seizes, and the shutters over the furnace at her heart let go.
+    /// Then the arms go too, and it takes the ship it lay in: Wrecker.Second.cs (RSG-T313).
     /// </summary>
-    public sealed class Wrecker : KitBoss
+    public sealed partial class Wrecker : KitBoss
     {
         enum Weapon { Lance, Mass, Disc, Ram, Tractor, Gun, Claw }
 
@@ -78,6 +79,7 @@ namespace StarGyre
             // Her two empty launch bays are the middle of it, their mouths just ahead of the collar.
             Transform ship = Slipway.Warship(body, "VoidWhale", 11, 22.7f, new Vector3(11.5f, 9.4f, 22.7f), new Color(3f, 3f, 3.1f), hull, dark);
             ship.localPosition = new Vector3(0f, 0.7f, 9.4f);
+            warship = ship;
             BuildScars();
             BuildFurnace();
             BuildCollar();
@@ -90,12 +92,13 @@ namespace StarGyre
             pull = Slipway.Bit(NewNode("Pull"), "Field", Slipway.Sleeve, pullMat);
             pull.gameObject.SetActive(false);
             Spin = Random.value * Tunnel.TwoPi;
+            BuildCrusher();
         }
 
         /// <summary>What killed her: ribs showing through the flanks, embers in the bays, plates from other ships bolted over the holes.</summary>
         void BuildScars()
         {
-            Transform t = Slipway.Joint(body, "Scars");
+            Transform t = scars = Slipway.Joint(body, "Scars");
             for (int s = -1; s <= 1; s += 2)
             {
                 for (int k = 0; k < 6; k++) Slipway.Bit(t, "Embers", MeshKit.Box(new Vector3(0.62f - 0.09f * (k % 3), 0.09f, 0.08f)), ember, new Vector3(s * 1.25f, -1.45f + k * 0.58f, -1.54f));
@@ -185,6 +188,7 @@ namespace StarGyre
             Transform c = a.Cradle;
             Slipway.Bit(c, "Collar", Slipway.Turned("wrecker wrist", 12, -0.35f, 0f, -0.35f, 0.42f, 0f, 0.56f, 0.35f, 0.56f, 0.45f, 0.44f, 0.45f, 0f), dark);
             a.Part = WeakPoint(kind.ToString(), a.Offset, kind == Weapon.Claw ? 0.3f : 0.22f, kind == Weapon.Claw ? 66 : 2, Open, 1f, -6f, kind == Weapon.Claw ? 1.6f : 1.1f);
+            a.Part.Form = 1;
             Ride(a.Part, c);
             if (kind != Weapon.Claw) Lamp(a.Part.T, Slipway.Turned("wrecker lamp band", 14, 0.1f, 0.57f, 0.12f, 0.63f, 0.26f, 0.63f, 0.28f, 0.57f), Vector3.zero);
             BuildWeapon(a);
@@ -299,6 +303,7 @@ namespace StarGyre
         protected override void Pose(float dt)
         {
             Around.Fade(backlight, CurrentZ - Z);
+            if (Form == 2) { PoseCrusher(dt); return; }
             Slew(dt);
             collar.localRotation = Quaternion.Euler(0f, 0f, Spin * Mathf.Rad2Deg);
             frame.Lean = new Vector3(0f, 0f, -SpinSpeed * 4f);
@@ -613,6 +618,7 @@ namespace StarGyre
 
         protected override void OnPartDestroyed(Part p)
         {
+            if (Form == 2) { RamGone(p); return; }
             foreach (Arm a in arms) if (a.Part == p && a != claw) Drop(a);
             if (p != claw.Part) return;
             // Without the claw's sensor every arm seizes, and the furnace shutters let go.
@@ -668,6 +674,7 @@ namespace StarGyre
         {
             dying = true;
             StopSights();
+            if (Form == 2) { yield return DieCrushed(); yield break; }
             foreach (Arm a in arms)
             {
                 if (a == claw || a.Dropped) continue;

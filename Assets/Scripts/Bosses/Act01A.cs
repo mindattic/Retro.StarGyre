@@ -593,9 +593,10 @@ namespace StarGyre
     /// Stage 6, THE LATTICE: eleven wedge-hulled attack drones and a larger lead drone, locked in formation and strung together with heavy
     /// conducting cable. Two of them glow; a moment later current jumps from one to the other, down onto the ring and straight across it.
     /// A glowing drone can be shot, and burns out for good, and hurts the one it was linked to. Now and then all but one discharge
-    /// together: only its place on the ring is safe. The last one left is the lead drone.
+    /// together: only its place on the ring is safe. The last one left is the lead drone. When that is burnt out too it couples up what is
+    /// left of them: Lattice.Second.cs (RSG-T313).
     /// </summary>
-    public sealed class Lattice : KitBoss
+    public sealed partial class Lattice : KitBoss
     {
         const int Rim = 11, Sag = 6;
         static readonly Color Steel = new Color(1f, 1.1f, 1.3f), Dark = new Color(0.12f, 0.13f, 0.16f), Spark = new Color(1f, 0.55f, 0.22f), Current = new Color(1f, 0.2f, 0.03f);
@@ -649,12 +650,13 @@ namespace StarGyre
                 float a = Mathf.PI * 0.5f + i * Tunnel.TwoPi / Rim;
                 outs[i] = i % 3 == 0 ? 1.02f : i % 3 == 1 ? 0.66f : 0.88f;
                 Part p = drones[i] = WeakPoint("Drone " + (i + 1), a, 0.28f, 7, Current, outs[i], -1.2f + 1.2f * (i % 2));
+                p.Form = 1;
                 crafts[i] = Drone(p.T, 1f, false);
                 Lamp(p.T, Eye(0.8f), p.T.InverseTransformPoint(crafts[i].Nose.position));
                 Guard(line, p);
                 // What is left when it has burnt out: the same drone, black, a fin gone and the rest hanging.
                 husks[i] = NewNode("Husk");
-                Drone(husks[i], 1f, true);
+                burnt[i] = Drone(husks[i], 1f, true);
                 husks[i].gameObject.SetActive(false);
                 ropes.Add((i, (i + 1) % Rim));
             }
@@ -671,6 +673,7 @@ namespace StarGyre
             // Ribbed conductor, a metre long, with a clamp at the joint.
             Mesh lay = Foundry.Lathe("lattice cable", 8, new Vector2(-0.52f, 0f), new Vector2(-0.52f, 0.19f), new Vector2(-0.4f, 0.19f), new Vector2(-0.4f, 0.12f), new Vector2(-0.06f, 0.12f), new Vector2(0f, 0.15f), new Vector2(0.06f, 0.12f), new Vector2(0.52f, 0.12f), new Vector2(0.52f, 0f));
             for (int i = 0; i < ropes.Count * Sag; i++) cable.Add(MeshKit.Child(transform, "Cable", lay, cold, Vector3.zero, Vector3.zero).GetComponent<MeshRenderer>());
+            BuildCrawler();
         }
 
         /// <summary>
@@ -854,7 +857,7 @@ namespace StarGyre
         protected override void OnPartDestroyed(Part p)
         {
             int i = Array.IndexOf(drones, p);
-            if (i < 0) return;
+            if (i < 0) { Uncouple(p); return; }
             husks[i].gameObject.SetActive(true);
             // Its charge has nowhere to go but back: the drone on the other end takes most of it.
             Part other = drones[partner[i]];
@@ -874,6 +877,7 @@ namespace StarGyre
         protected override void Pose(float dt)
         {
             Around.Fade(backlight, CurrentZ - Z);
+            if (Form == 2) { PoseCrawler(dt); return; }
             charged = Mathf.Max(0f, charged - dt);
             if (State != St.Dying)
             {
@@ -934,6 +938,7 @@ namespace StarGyre
         /// falls apart, each drone rolling off on its own dead weight.</summary>
         protected override IEnumerator Die()
         {
+            if (Form == 2) { yield return DieCrawling(); yield break; }
             var lamps = new MeshRenderer[Rim + 1];
             for (int i = 0; i <= Rim; i++)
             {

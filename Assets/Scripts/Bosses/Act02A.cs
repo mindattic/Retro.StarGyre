@@ -94,7 +94,7 @@ namespace StarGyre
     }
 
     /// <summary>
-    /// Stage 12, THE BRISTLE: a Concord warship made over into a minelayer. The ship stands through the middle of a great armoured
+    /// Stage 11, THE BRISTLE: a Concord warship made over into a minelayer. The ship stands through the middle of a great armoured
     /// disc, with telescoping launchers all round the disc's edge and a mine locked on each; the disc turns, the ship stays upright. It drops on
     /// to the rim of the ring, throws mines either side of you off its own launchers and comes round at you: roll across as it
     /// passes, and it doubles back. After the third lap it stops to draw its launchers in, and the reactor pod under its chin opens.
@@ -1160,12 +1160,12 @@ namespace StarGyre
     }
 
     /// <summary>
-    /// Stage 14, THE GAOLER: a black high-sterned prison cruiser, bow on, a ram bolted to its prow and on its deck a bridge
+    /// Stage 15, THE GAOLER: a black high-sterned prison cruiser, bow on, a ram bolted to its prow and on its deck a bridge
     /// tower over an armoured signal furnace, towing seven cell hulls from a turning tow ring at its stern. It drops a cage round your ship and marches it about the ring; the
     /// tower's mast shows how many bars that coupling wears, the coupling turns red, and the cage is walked past it. Shoot it and the cage falls away, the cell hull
-    /// goes free, and the furnace opens.
+    /// goes free, and the furnace opens. When the furnace is shot out it lets its whole block go and keeps the chains: Gaoler.Second.cs (RSG-T313).
     /// </summary>
-    public sealed class Gaoler : KitBoss
+    public sealed partial class Gaoler : KitBoss
     {
         static readonly Color Black = new Color(0.34f, 0.38f, 0.46f), Link_ = new Color(0.33f, 0.36f, 0.41f), Iron = new Color(0.2f, 0.24f, 0.29f), Dark = new Color(0.07f, 0.085f, 0.11f), Flame = new Color(1f, 0.58f, 0.12f), Bars = new Color(0.75f, 1f, 0.3f), Cabin = new Color(1f, 0.62f, 0.26f);
         static readonly Color Cold = new Color(0.7f, 0.86f, 1f), Live = new Color(1f, 0.1f, 0.07f);
@@ -1207,6 +1207,7 @@ namespace StarGyre
             BuildShip(steel, pale, dark);
             Guard(match = new Match(), couplings);
             Guard(lamp = new Timed(4f), Core);
+            BuildFlails(steel, pale, dark);
         }
 
         static Kitbash.Job Hull_(string part) => Kitbash.Of(part).Paint(Livery.Grey, Black, 0f);
@@ -1220,7 +1221,7 @@ namespace StarGyre
                 Hull_("VoidWhale_Parts_Bridge").Fill(3.4f, 1.3f, 2.4f).Put(t, new Vector3(0f, 2.4f, -1.4f));
             });
             // The ram: a bolted chisel of plate under and before her own bow, on two long shoes, with a lit edge to it.
-            Transform ram = SiegeYard.Node(ship, "Ram", new Vector3(0f, -1.35f, 4f));
+            Transform ram = prow = SiegeYard.Node(ship, "Ram", new Vector3(0f, -1.35f, 4f));
             SiegeYard.Put(ram, "Chisel", Foundry.Hull("gaoler ram", new Foundry.Rib(-1.4f, 3.5f, 1.8f, 0.4f), new Foundry.Rib(0.8f, 3f, 1.9f, 0.45f, 0.05f), new Foundry.Rib(2.6f, 1.6f, 1.3f, 0.35f, -0.15f), new Foundry.Rib(4.3f, 0.22f, 0.5f, 0.06f, -0.45f)), steel);
             Hull_("StriderOx_Thruster").Fill(1.1f, 0.6f, 2.6f).Put(ram, new Vector3(0f, 0.95f, 0f));
             for (int s = -1; s <= 1; s += 2)
@@ -1246,7 +1247,7 @@ namespace StarGyre
             for (int k = 0; k < Blocks; k++) signs.Add(SiegeYard.Put(mast, "Signal bar", MeshKit.Box(new Vector3(0.52f, 0.26f, 0.12f)), Look.Lit(Dark), new Vector3(0f, 0.45f + 0.55f * k, 0.16f)).GetComponent<MeshRenderer>());
 
             // The signal furnace in the tower's foot: rods in a rack, sunk in an armoured box behind two blast doors, one up and one down.
-            Transform post = SiegeYard.Node(ship, "Furnace", new Vector3(0f, 2.75f, 2.5f)), house = SiegeYard.Node(post, "House", Vector3.zero);
+            Transform post = furnace = SiegeYard.Node(ship, "Furnace", new Vector3(0f, 2.75f, 2.5f)), house = SiegeYard.Node(post, "House", Vector3.zero);
             for (int e = -1; e <= 1; e += 2)
             {
                 SiegeYard.Put(house, "Wall", Foundry.Hull("gaoler wall", new Foundry.Rib(-1.4f, 0.5f, 2.9f, 0.12f), new Foundry.Rib(0.5f, 0.5f, 2.7f, 0.12f), new Foundry.Rib(0.85f, 0.3f, 2.3f, 0.1f)), steel, new Vector3(e * 1.62f, 0f, 0f));
@@ -1259,7 +1260,7 @@ namespace StarGyre
             Transform fire = NewNode("Furnace");
             for (int k = 0; k < 4; k++) Lamp(fire, MeshKit.Prism(8, 0.19f, 1.9f), new Vector3(-0.9f + 0.6f * k, 0f, 0f)).localRotation = Quaternion.Euler(90f, 0f, 0f);
             Core = new Part { Name = "Lamp", T = fire, Hp = 100, Max = 100, Color = Flame, Size = 2.2f };
-            Ride(Core, SiegeYard.Node(post, "Rods", new Vector3(0f, 0f, 0.1f)));
+            Ride(Core, rods = SiegeYard.Node(post, "Rods", new Vector3(0f, 0f, 0.1f)));
             for (int i = 0; i < 2; i++)
             {
                 float up = i == 0 ? 1f : -1f;
@@ -1310,21 +1311,29 @@ namespace StarGyre
         void BuildTow(Material steel, Material pale, Material dark)
         {
             Transform ring = SiegeYard.Node(Hull, "Tow ring", Vector3.zero);
+            var spokes = new Transform[Blocks];
             Hull_("Cylinderical_WarpRing").Fill(7.6f, 7.6f, 1.3f).Put(ring, new Vector3(0f, 0f, 3.6f));
             for (int i = 0; i < Blocks; i++)
             {
                 float a = i * Tunnel.TwoPi / Blocks + 0.2f;
                 Vector3 root = Forge.Polar(a, 3.5f, 3.5f), tip = Forge.Polar(a, R * 0.86f, -0.2f), along = tip - root;
                 Quaternion q = Quaternion.LookRotation(along, Vector3.back);
-                Hull_("StriderOx_Arm").Fill(0.9f, 1.4f, along.magnitude + 0.8f).Put(ring, (root + tip) * 0.5f).localRotation = q;
-                Hull_("Cylinderical_Joint").Fill(1.1f, 1.1f, 1.1f).Put(ring, root).localRotation = q;
-                for (int e = -1; e <= 1; e += 2) SiegeYard.Put(ring, "Brace", Foundry.Rod("gaoler brace" + i + e, 6, 0.13f, 0.09f, Forge.Polar(a + e * 0.36f, 3.6f, 3.5f), Forge.Polar(a + e * 0.17f, R * 0.68f, 1.8f), tip), dark);
+                // Each boom on its own bearing in the ring, so that it can come round, or off.
+                spokes[i] = SiegeYard.Node(ring, "Bearing", Vector3.zero);
+                Transform boom = booms[i] = SiegeYard.Node(spokes[i], "Boom", root, q);
+                Vector3 In(Vector3 v) => Quaternion.Inverse(q) * (v - root);
+                Hull_("StriderOx_Arm").Fill(0.9f, 1.4f, along.magnitude + 0.8f).Put(boom, new Vector3(0f, 0f, along.magnitude * 0.5f));
+                Hull_("Cylinderical_Joint").Fill(1.1f, 1.1f, 1.1f).Put(boom);
+                for (int e = -1; e <= 1; e += 2) SiegeYard.Put(boom, "Brace", Foundry.Rod("gaoler boom brace" + i + e, 6, 0.13f, 0.09f, In(Forge.Polar(a + e * 0.36f, 3.6f, 3.5f)), In(Forge.Polar(a + e * 0.17f, R * 0.68f, 1.8f)), In(tip)), dark);
+                Kitbash.Join(boom);
+                tips[i] = SiegeYard.Node(boom, "Tip", new Vector3(0f, 0f, along.magnitude));
             }
-            Kitbash.Join(ring);
+            Kitbash.Join(ring, spokes);
             for (int i = 0; i < Blocks; i++)
             {
                 float a = i * Tunnel.TwoPi / Blocks + 0.2f;
                 Part k = couplings[i] = WeakPoint("Coupling " + (i + 1), a, 0.36f, 5, Cold, 1f, -0.8f, 1.2f);
+                k.Form = 1;
                 // The node's +y looks at the middle.
                 Transform on = k.T, head = SiegeYard.Node(on, "Head", Vector3.zero);
                 SiegeYard.Put(head, "Drum", Foundry.Lathe("gaoler coupling", 6, new Vector2(-0.12f, 0.6f), new Vector2(-0.25f, 0.75f), new Vector2(-0.2f, 0.98f), new Vector2(0.35f, 1.05f), new Vector2(0.7f, 0.8f), new Vector2(0.7f, 0f)), steel);
@@ -1480,6 +1489,7 @@ namespace StarGyre
 
         protected override void OnPartDestroyed(Part p)
         {
+            if (p.Form == 2) { WinchGone(p); return; }
             if (cell != null && !cell.Dead) cell.Open();
             for (int i = 0; i < Blocks; i++) if (couplings[i] == p) Release(blocks[i]);
             Effects.I.Debris(PartPos(p), Link_, 10, 1.5f);
@@ -1538,6 +1548,7 @@ namespace StarGyre
         {
             Around.Fade(backlight, CurrentZ - Z);
             strain = Mathf.MoveTowards(strain, 0f, dt * 0.8f);
+            if (Form == 2) { PoseFlails(dt); return; }
             bool dying = State == St.Dying;
             foreach (Block b in blocks)
             {
@@ -1566,6 +1577,7 @@ namespace StarGyre
         /// out, and the cruiser rolls over, empty, and burns.</summary>
         protected override IEnumerator Die()
         {
+            if (Form == 2) { yield return DieArmed(); yield break; }
             Sign(Blocks, new Color(0.2f, 1f, 0.5f));
             foreach (Skeleton.Hinge s in shutters) s.Aim = 104f;
             float next = 0.2f, launch = 0.5f;
@@ -1724,7 +1736,7 @@ namespace StarGyre
     }
 
     /// <summary>
-    /// Stage 15, THE BATTERY: a warship run aground on an asteroid and built into it, unmanned, that never ceased fire. One colossal gun stands
+    /// Stage 14, THE BATTERY: a warship run aground on an asteroid and built into it, unmanned, that never ceased fire. One colossal gun stands
     /// on a carriage across its deck. To load, it swings its breech round to you; six rammers round the breech strike home one after another,
     /// and the breech shuts at the fifth. On the sixth the whole gun trains round until its mouth is on you, and it fires a shell that fills
     /// half the tunnel. Halved, there is a second round behind the first.

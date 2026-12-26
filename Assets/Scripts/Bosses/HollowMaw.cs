@@ -8,9 +8,9 @@ namespace StarGyre
     /// coils away into the dark; round the muzzle six jointed mandibles hang from a collar of plates, and two hinged jaws
     /// close over a gullet lined with three grinding rings of teeth. The jaws open after it spits a spiral stream,
     /// exposing the glowing gullet (the core) for a few seconds; it also rears back, lunges and looses bat swarms.
-    /// Breaking all the mandibles leaves the jaws open longer.
+    /// Breaking all the mandibles leaves the jaws open longer. When the gullet bursts it turns inside out: HollowMaw.Second.cs (RSG-T313).
     /// </summary>
-    public sealed class HollowMaw : Boss
+    public sealed partial class HollowMaw : Boss
     {
         public override string Title => "HOLLOW MAW";
         public override string Subtitle => "Shoot down its throat when the jaw opens";
@@ -58,13 +58,14 @@ namespace StarGyre
             BuildBody(R);
             for (int j = 0; j < 2; j++) Cheek(j, R);
             for (int i = 0; i < Mandibles; i++) BuildMandible(i);
+            BuildBore(R);
             Kitbash.Join(head, Kept());
             SpinSpeed = 0.18f;
         }
 
         Transform[] Kept()
         {
-            var keep = new System.Collections.Generic.List<Transform>(plates) { jaws[0].T, jaws[1].T, Core.T };
+            var keep = new System.Collections.Generic.List<Transform>(plates) { jaws[0].T, jaws[1].T, Core.T, crown };
             keep.AddRange(rows);
             foreach (Transform c in head) if (c.name == "Tendon") keep.Add(c);
             return keep.ToArray();
@@ -134,7 +135,7 @@ namespace StarGyre
                 f.localScale = new Vector3(1f, 0.55f + 0.3f * Mathf.Abs(Mathf.Sin(i * 2.1f)), 1f);
                 folds[i] = bones.Bend(f, Vector3.right, -20f, 80f, 2.4f, 0.4f);
             }
-            Core = new Part { Name = "Maw", T = maw, Hp = 120, Max = 120, Color = glow, Size = 2f };
+            Core = new Part { Name = "Maw", T = maw, Hp = 84, Max = 84, Color = glow, Size = 2f };
         }
 
         /// <summary>Half the muzzle: a domed jaw under bone plates, its fangs along the edge it bites with. 0 is the upper one, with the eyes.</summary>
@@ -210,7 +211,7 @@ namespace StarGyre
                 float a = Mathf.PI * i / (seam.Length - 1f);
                 seam[i] = new Vector3(Mathf.Cos(a) * R * 0.64f, Mathf.Sin(a) * R * 0.64f * (j == 0 ? 1f : -1f), -0.75f);
             }
-            Membrane.Stretch(front, head, jaws[j].T, gum, 0.12f, seam);
+            cheeks[j] = Membrane.Stretch(front, head, jaws[j].T, gum, 0.12f, seam).transform;
         }
 
         /// <summary>What works the jaws: a pair of tendons each side of either one, from the collar to the jaw's shoulder.</summary>
@@ -296,18 +297,21 @@ namespace StarGyre
             Kitbash.Join(arm, blade);
             arms[i] = bones.Bend(arm, Vector3.right, -26f, 22f, 2.4f, 0.7f);
             blades[i] = bones.Bend(blade, Vector3.right, -45f, 40f, 3f, 0.65f);
-            AddPart("Fang" + i, root, i * Tunnel.TwoPi / Mandibles + Mathf.PI / 6f, 0.3f, 16, venom, 1f, 1f).ZOffset = -0.6f;
+            Part fang1 = AddPart("Fang" + i, root, i * Tunnel.TwoPi / Mandibles + Mathf.PI / 6f, 0.3f, 11, venom, 1f, 1f);
+            fang1.ZOffset = -0.6f;
+            fang1.Form = 1;
         }
 
         // ---------------------------------------------------------------- how it moves
 
         /// <summary>The mandibles go with the head when it lunges.</summary>
-        protected override Vector3 PartPos(Part p) => base.PartPos(p) + new Vector3(0f, 0f, -reach);
+        protected override Vector3 PartPos(Part p) => p.Form == 2 ? RootPos(p) : base.PartPos(p) + new Vector3(0f, 0f, -reach);
 
         /// <summary>Shots stop where the muzzle is, lunging or not.</summary>
         public override bool SweepShot(float angle, float prevZ, float z, int damage)
         {
             if (State == St.Done) return false;
+            if (Form == 2) return SweepBore(angle, prevZ, z, damage);
             float rest = CurrentZ - 1.5f, plane = Mathf.Min(rest, rest - reach);
             return prevZ < rest && z >= plane && TakeShot(angle, damage, Tunnel.Point(angle, plane));
         }
@@ -318,6 +322,7 @@ namespace StarGyre
             lunge.Tick(dt);
             spit.Tick(dt);
             if (State == St.Dying) Slacken(dt);
+            else if (Form == 2) PoseBore(dt);
             else
             {
                 float ready = lunge.Draw, blow = lunge.Blow, cough = spit.Blow - spit.Draw * 0.5f;
@@ -348,13 +353,14 @@ namespace StarGyre
             }
             for (int i = 0; i < fins.Length; i++) fins[i].Aim = (i % 2 == 0 ? 1f : -1f) * 26f * Mathf.Sin(t * 3f - (i / 2) * 0.6f);
             heart.localScale = Vector3.one * (1f + 0.09f * Mathf.Pow(Mathf.Abs(Mathf.Sin(t * 2.6f)), 6f) + (CoreOpen ? 0.06f : 0f));
-            float grind = State == St.Dying ? 0f : CoreOpen || spewing ? 60f : 14f;
+            float grind = State == St.Dying ? 0f : Form == 2 ? 90f : CoreOpen || spewing ? 60f : 14f;
             for (int r = 0; r < Rows; r++) rows[r].Rotate(0f, 0f, grind * dt * (r % 2 == 0 ? 1f : -1f), Space.Self);
 
             front.localPosition = new Vector3(0f, 0f, -reach);
             front.localRotation = Quaternion.Euler(0f, 0f, Spin * Mathf.Rad2Deg);
             Flinch(dt);
             bones.Tick(dt);
+            planeWas = Plane;
         }
 
         /// <summary>Every joint jolts at a hit, and the worse it is hurt the slower and less surely they answer.</summary>
@@ -369,7 +375,7 @@ namespace StarGyre
                 healthWas = health;
             }
             bones.Harm = 1f - health;
-            if (halved || health > 0.5f || State != St.Fight) return;
+            if (Form == 2 || halved || health > 0.5f || State != St.Fight) return;
             // Half gone: plates tear off the collar and the lower jaw hangs crooked from then on.
             halved = true;
             bones.Jolt(1.5f);
@@ -395,6 +401,7 @@ namespace StarGyre
                 AudioHub.I.Play(Sfx.Roll, 1f, 0.35f);
             }
             dying += dt;
+            if (Form == 2) { SlackenBore(dt); return; }
             reach = Mathf.MoveTowards(reach, 0f, dt * 6f);
             float gag = Mathf.Max(0f, 1f - dying / 1.4f);
             jaws[0].Aim = 40f + 40f * Mathf.Sin(dying * 9f) * gag;
@@ -412,6 +419,7 @@ namespace StarGyre
         {
             Juice.I.Shake(0.3f);
             bones.Jolt(1.2f);
+            if (Form == 2) { RootGone(p); return; }
             if (!AnyPartAlive) SpinSpeed = 0.35f;
         }
 
