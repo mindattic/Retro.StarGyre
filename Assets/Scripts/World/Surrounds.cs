@@ -182,6 +182,7 @@ namespace StarGyre
         readonly Vector3[] verts = new Vector3[BankCount * 4];
         readonly Color[] colours = new Color[BankCount * 4];
         readonly Vector2[] uvs = new Vector2[BankCount * 4];
+        readonly Vector4[] cards = new Vector4[BankCount * 4];      // for Roil: the place on the card, which bank, 1
         Mesh sheet;
 
         void MakeBanks()
@@ -190,7 +191,18 @@ namespace StarGyre
             if (shader == null || !shader.isSupported) { Debug.LogWarning("[StarGyre] no fog banks on this device"); return; }
             var m = new Material(shader) { name = "mist" };
             m.SetTexture("_Sheet", Resources.Load<Texture2D>("Surfaces/mist"));
-            m.SetFloat("_Far", SkyDome.VeilEnd);
+            SkyDome.Hazed(m, x => x.SetFloat("_Far", SkyDome.VeilEnd));
+            // The banks roil like every other cloud (RSG-T289), where that shader runs.
+            Shader roil = Churn.Of("Roil");
+            if (roil != null)
+            {
+                m = Look.Roil(Color.white, false, 0.3f);
+                m.SetVector("_Near", new Vector4(9f, 30f, 0f, 0f));
+                SkyDome.Hazed(m, x => x.SetVector("_CameraFadeParams", new Vector4(SkyDome.VeilEnd, 1f / (SkyDome.VeilEnd * -0.28f), 0f, 0f)));
+                m.SetFloat("_Soft", 7f);
+                m.SetFloat("_Fogged", 0f);
+                m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent - 40;
+            }
             var idx = new int[BankCount * 6];
             for (int i = 0; i < BankCount; i++)
             {
@@ -219,6 +231,8 @@ namespace StarGyre
             float u = (banks[i].Cell % 2) * 0.5f, w = (banks[i].Cell / 2) * 0.5f;
             int v = i * 4;
             uvs[v] = new Vector2(u, w); uvs[v + 1] = new Vector2(u + 0.5f, w); uvs[v + 2] = new Vector2(u + 0.5f, w + 0.5f); uvs[v + 3] = new Vector2(u, w + 0.5f);
+            float seed = Random.Range(0f, 40f);
+            cards[v] = new Vector4(-1f, -1f, seed, 1f); cards[v + 1] = new Vector4(1f, -1f, seed, 1f); cards[v + 2] = new Vector4(1f, 1f, seed, 1f); cards[v + 3] = new Vector4(-1f, 1f, seed, 1f);
         }
 
         /// <summary>Runs after the scenery, which sets the fog this takes its colour from.</summary>
@@ -255,6 +269,7 @@ namespace StarGyre
             }
             sheet.vertices = verts;
             sheet.uv = uvs;
+            sheet.SetUVs(1, cards);
             sheet.colors = colours;
         }
     }
