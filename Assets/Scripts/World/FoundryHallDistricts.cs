@@ -150,16 +150,19 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the way into the Quench: a sluice
 
-        void Sluice()
+        async void Sluice()
         {
             Transform g = Node("Sluice", Vector3.zero);
+            await Slices.Breath;
             Mesh[] made = Bore((a, u) => 14.5f + 1.2f * Mathf.Abs(u - 0.5f), a => 88f, -11f, 11f, 48, 0.4f, 3, (a, r, face) => face == 0 ? 1 : r < 21f ? 2 : 0);
             var mats = new[] { stone, damp, metal };
+            await Slices.Breath;
             for (int i = 0; i < 3; i++) if (made[i] != null) MeshKit.Child(g, "Dam", made[i], mats[i], Vector3.zero, Vector3.zero);
             // Buttresses up both faces, the ring's bolts, and the gate itself drawn up into its slot above.
             var c = new Cast(1f);
             foreach (float z in new[] { -13f, 13f })
             {
+                await Slices.Breath;
                 foreach (float x in new[] { -46f, -34f, -23f, 23f, 34f, 46f })
                     for (int k = 0; k < 4; k++) c.Box(stone, x, -30f + 20f * k, z, 3.4f, 20.4f, 6f - 1.2f * k);
                 for (int k = 0; k < 24; k++) { float a = k * Tunnel.TwoPi / 24f; c.Of(metal).Lump(new Vector3(Mathf.Cos(a) * 18.4f, Mathf.Sin(a) * 18.4f, Mathf.Sign(z) * 11.6f), Vector3.one * 0.7f, Quaternion.identity, 0f, 8, 5); }
@@ -168,13 +171,15 @@ namespace StarGyre
                 for (int e = -1; e <= 1; e += 2) c.Pipe(metal, 0.7f, new Vector3(e * 8f, 29f, z), new Vector3(e * 8f, 60f, z)).Box(glint, e * 16.6f, 21f, z + Mathf.Sign(z) * 0.4f, 1.6f, 0.5f, 0.4f);
             }
             c.On(g);
+            await Slices.Breath;
             Weld(g);
+            await Slices.Breath;
             Portal(g);
         }
 
         // ---------------------------------------------------------------- the Quench
 
-        void Quench()
+        async void Quench()
         {
             stone = Solid(t => t.Rock * 0.52f, 0.07f, Surface.Stone, 12f);
             damp = Solid(t => Color.Lerp(t.Rock * 0.38f, t.Background, 0.25f), 0.06f, Surface.Stone, 9f);
@@ -186,6 +191,7 @@ namespace StarGyre
             glint = Shine(t => t.Accent * 1.3f);
             for (int s = -1; s <= 1; s += 2)
             {
+                await Slices.Breath;
                 float side = s;
                 // Quays in steps, a wet foot to each, then the yards the towers stand in.
                 Loft("Quay", Period, 20, r => new[]
@@ -194,13 +200,18 @@ namespace StarGyre
                     new Vector2(side * 34f, -11f), new Vector2(side * 34.6f, -5.6f), new Vector2(side * 110f, -4.6f)
                 }, new[] { stone, damp, metal }, (r, e) => e == 0 || e == 3 ? 1 : e == 5 ? 2 : 0, side);
             }
+            await Slices.Breath;
             Loft("Water", Period, 10, r => new[] { new Vector2(-19.8f, Bed + 0.4f), new Vector2(0f, Bed + 0.45f), new Vector2(19.8f, Bed + 0.4f) }, new[] { water }, (r, e) => 0, 1f);
+            await Slices.Breath;
             for (int i = 0; i < 8; i++) Tower(i);
+            await Slices.Breath;
             for (int i = 0; i < 10; i++) Dip(i);
+            await Slices.Breath;
             for (int i = 0; i < 5; i++) Spray(i);
             // Steam lying on the water and going over the quays.
             for (int i = 0; i < 24; i++)
             {
+                await Slices.Breath;
                 Transform t = Node("Steam", Vector3.zero);
                 Item it = Stream(t, new Vector3(Mathf.Lerp(-24f, 24f, Hash(i, 200)), -19.5f, Back + (i + 0.5f) * Span / 24f));
                 Smoke(it, t, Vector3.zero, new Vector3(3f, 3.4f, 0f), 6.5f + 3f * Hash(i, 201), 0.09f + 0.05f * Hash(i, 202), 0.3f, 2);
@@ -370,33 +381,39 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the way out: a wall of old slag
 
-        void SlagWall()
+        async void SlagWall()
         {
             Transform g = Node("Slag Wall", Vector3.zero);
+            await Slices.Breath;
             Mesh[] made = Bore((a, u) => 14.4f + 2.6f * Mathf.Abs(Mathf.Sin(a * 3.5f + 2f * u)) + 2.5f * Mathf.Abs(u - 0.5f), a => 84f, -12f, 12f, 52, 3.4f, 3, (a, r, face) => face == 0 ? 2 : r < 24f ? 1 : 0);
             var mats = new[] { cinder, clinker, live };
+            await Slices.Breath;
             for (int i = 0; i < 3; i++) if (made[i] != null) MeshKit.Child(g, "Slag", made[i], mats[i], Vector3.zero, Vector3.zero);
             // Old pours that ran down both faces and set there, one over another.
             var c = new Cast(1f);
             for (int i = 0; i < 34; i++)
             {
+                await Slices.Breath;
                 float a = i * 2.399f, big = 3f + 4f * Hash(i, 230), r = 16f + big * 1.25f + 16f * Hash(i, 231), z = i % 2 == 0 ? -13f : 13f;
                 c.Of(i % 3 == 0 ? clinker : cinder).Lump(new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, z), new Vector3(big, big * 1.25f, 3f), Quaternion.Euler(0f, 0f, 12f * (Hash(i, 232) - 0.5f)), 0.14f, 11, 7);
             }
             for (int i = 0; i < 9; i++)
             {
+                await Slices.Breath;
                 float a = 0.35f + 0.3f * i, r = 21f + 5f * Hash(i, 233);
                 var top = new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, -16.4f);
                 c.Of(live).Tube(new[] { top, top + new Vector3(0.4f, -2.4f, -0.2f), top + new Vector3(0.1f, -5.5f, 0.2f) }, new[] { 0.5f, 0.4f, 0f }, 6, 0.5f);
             }
             c.On(g);
+            await Slices.Breath;
             Weld(g);
+            await Slices.Breath;
             Portal(g);
         }
 
         // ---------------------------------------------------------------- the Heaps
 
-        void Heaps()
+        async void Heaps()
         {
             cinder = Solid(t => t.Rock * 0.34f, 0.04f, Surface.Rock, 10f);
             clinker = Solid(t => Color.Lerp(t.Rock * 0.2f, t.Background, 0.3f), 0.04f, Surface.Rock, 7f);
@@ -410,6 +427,7 @@ namespace StarGyre
             const int rows = 44;
             for (int s = -1; s <= 1; s += 2)
             {
+                await Slices.Breath;
                 float side = s;
                 // Tip upon tip: each a long slope at the angle cinder lies at, and a flat where the track once ran.
                 float[] x = { 15.5f, 19f, 26f, 31f, 42f, 49f, 66f, 78f, 120f }, y = { Bed - 1f, -17f, -7f, -5.4f, 9f, 11f, 30f, 32f, 26f };
@@ -426,6 +444,7 @@ namespace StarGyre
                 }, new[] { cinder, clinker, pale, live }, (r, e) => e == 0 ? 3 : e == 2 || e == 4 || e == 6 ? 2 : e == 1 ? 1 : 0, side);
             }
             // The floor: slag that has skinned over, with one live channel winding down it.
+            await Slices.Breath;
             Loft("Slag Field", Period, rows, r =>
             {
                 float u = r * Tunnel.TwoPi / rows, mid = 5f * Mathf.Sin(u) + 1.6f * Mathf.Sin(u * 3f);
@@ -435,12 +454,16 @@ namespace StarGyre
                     new Vector2(mid + 1.5f + 0.7f * Hash(r, 263), Bed), new Vector2(mid + 3.4f + Hash(r, 264), Bed + 0.7f), new Vector2(12f, Bed + 0.5f + 0.4f * Hash(r, 265)), new Vector2(20f, Bed + 1.2f)
                 };
             }, new[] { clinker, live, bright }, (r, e) => e == 3 ? 2 : e == 2 || e == 4 ? 1 : 0, 1f);
+            await Slices.Breath;
             for (int i = 0; i < 8; i++) Tip(i);
+            await Slices.Breath;
             for (int i = 0; i < 14; i++) Cone(i);
+            await Slices.Breath;
             for (int i = 0; i < 5; i++) Chimney(i);
             Mesh flake = MeshKit.Octa(0.5f, 0.12f, 0.5f);
             for (int i = 0; i < 50; i++)
             {
+                await Slices.Breath;
                 float size = 0.1f + 0.14f * Hash(i, 270);
                 Transform t = Part(transform, "Ash", flake, i % 4 == 0 ? ember2 : pale, Vector3.zero, Vector3.zero, Vector3.one * size);
                 ash.Add(Stream(t, Around(6.283f * Hash(i, 271), 15.5f + 12f * Hash(i, 272), Back + (i + 0.5f) * Span / 50f), new Vector3(60f, 90f, 40f), 1.1f + 0.3f * Hash(i, 273)));

@@ -6,10 +6,10 @@ namespace StarGyre
 {
     /// <summary>
     /// Stage 19 (RSG-T281): the hour the war stops, in three districts. In the Gun Line the monitors of both fleets lie over and under the
-    /// lane and fire across it, and a fort ahead never stops. Through the boom is the Mined Water: dead ships, nets and moored mines, every
-    /// one of them live, and one siege gun still answering. As the last district comes in the silence runs down the line toward you: gun
+    /// lane and fire across it, and a ship of the line lies alongside whose batteries never stop. Through the boom is the Mined Water: dead ships, nets and moored mines, every
+    /// one of them live, and one siege gun on its island still answering. As the last district comes in the silence runs down the line toward you: gun
     /// after gun stops, and the red lamps on the mines go white. Past the signal arch is the Quiet: both fleets at rest in rows, boats
-    /// going over between them, and the two flagships bow to bow with a lamp between.
+    /// going over between them, and the two flagships bow to bow over the lane with a lamp between.
     /// </summary>
     public sealed class TruceLine : Theatre
     {
@@ -29,7 +29,8 @@ namespace StarGyre
         readonly List<Gun> battery = new List<Gun>();
         readonly List<Signal> lamps = new List<Signal>();
         readonly List<MeshRenderer> salvo = new List<MeshRenderer>(), boats = new List<MeshRenderer>();
-        MeshRenderer siege, siegeSmoke, between, dawn, blaze;
+        Item firstRate, island;
+        MeshRenderer siege, siegeSmoke;
         float silence, siegeAt = -9f;
 
         protected override District[] Course() => new[]
@@ -43,7 +44,7 @@ namespace StarGyre
                     t.Fog = new Color(0.2f, 0.145f, 0.15f); t.Background = new Color(0.075f, 0.05f, 0.062f); t.FogStart = 42f; t.FogEnd = 176f;
                 },
                 Air = new Surrounds.Place { Banks = 40, Thick = 0.36f, Size = 38f, Tint = 0.22f },
-                Build = GunLine, Mark = Fort, Up = 5f
+                Build = GunLine
             },
             mines = new District
             {
@@ -54,7 +55,7 @@ namespace StarGyre
                     t.Fog = new Color(0.115f, 0.165f, 0.165f); t.Background = new Color(0.032f, 0.055f, 0.06f); t.FogStart = 38f; t.FogEnd = 166f;
                 },
                 Air = new Surrounds.Place { Banks = 40, Thick = 0.32f, Size = 40f, Tint = 0.06f, Pale = 0.2f },
-                Build = MinedWater, Mark = SiegeGun, Gate = Boom, Up = 2f
+                Build = MinedWater, Gate = Boom
             },
             quiet = new District
             {
@@ -65,7 +66,7 @@ namespace StarGyre
                     t.Fog = new Color(0.125f, 0.155f, 0.225f); t.Background = new Color(0.04f, 0.055f, 0.095f); t.FogStart = 56f; t.FogEnd = 190f;
                 },
                 Air = new Surrounds.Place { Banks = 16, Thick = 0.14f, Size = 56f, Tint = 0.1f, Pale = 0.3f },
-                Build = Quiet, Mark = BowToBow, Gate = SignalArch, Up = 9f
+                Build = Quiet, Gate = SignalArch
             }
         };
 
@@ -74,7 +75,7 @@ namespace StarGyre
         protected override void Live(float dt, float speed)
         {
             // The order runs down the line from the far end, over some seconds, once the quiet is in sight.
-            bool coming = Marked == quiet;
+            bool coming = Reaches(quiet, out float from, out _) && from < 112f;
             silence = coming ? Mathf.Min(1f, silence + dt / 5.5f) : 0f;
             float still = Mathf.Lerp(150f, Back - 1f, silence);       // whatever lies beyond this has stopped
 
@@ -100,32 +101,26 @@ namespace StarGyre
                 Look.Fade(l.R, Color.Lerp(new Color(1f, 0.16f, 0.06f) * wink, Truce * 0.8f, told) * near, Color.black, 0.999f);
             }
 
-            if (Marked == guns)
+            if (firstRate.T.gameObject.activeSelf)
             {
-                float s = Sight(guns);
+                float s = Ease(135f, 90f, firstRate.Pos.z);
                 for (int i = 0; i < salvo.Count; i++)
                 {
                     // Down her side, one battery after another.
                     float beat = Mathf.Repeat(Clock * 0.42f - i * 0.085f, 1f), k = Mathf.Exp(-beat * 11f) * s;
-                    salvo[i].enabled = k > 0.02f;
-                    if (salvo[i].enabled) Look.Fade(salvo[i], Color.Lerp(Flame, Hask, 0.3f) * (0.95f * Thinned * k), Color.black, 0.999f);
+                    salvo[i].enabled = k > 0.02f && firstRate.Pos.z < still;
+                    if (salvo[i].enabled) Look.Fade(salvo[i], Color.Lerp(Flame, Hask, 0.3f) * (1.2f * k), Color.black, 0.999f);
                 }
-                Look.Fade(blaze, Hask * ((0.2f + 0.05f * Mathf.PerlinNoise(Clock * 3f, 2f)) * Thinned * s), Color.black, 0.999f);
             }
-            if (Marked == mines)
+            if (island.T.gameObject.activeSelf)
             {
                 // One gun, a long time between rounds.
-                if (Clock - siegeAt > 4.2f) siegeAt = Clock;
-                float age = Clock - siegeAt, s = Sight(mines) * Thinned;
-                Look.Fade(siege, Flame * (1.3f * Mathf.Exp(-age * 5.5f) * s), Color.black, 0.999f);
+                if (Clock - siegeAt > 4.2f && island.Pos.z < still) siegeAt = Clock;
+                float age = Clock - siegeAt, s = Ease(135f, 90f, island.Pos.z);
+                Look.Fade(siege, Flame * (1.5f * Mathf.Exp(-age * 5.5f) * s), Color.black, 0.999f);
+                siegeSmoke.enabled = age < 4.5f;
                 siegeSmoke.transform.localScale = new Vector3(15f + 9f * age, 12f + 7f * age, 1f);
                 Look.Fade(siegeSmoke, new Color(0.7f, 0.5f, 0.36f) * (0.24f * Mathf.Exp(-age * 1.1f) * s), Color.black, 0.999f);
-            }
-            if (Marked == quiet)
-            {
-                float s = Sight(quiet) * Thinned;
-                Look.Fade(between, Truce * ((0.75f + 0.06f * Mathf.Sin(Clock * 1.3f)) * s), Color.black, 0.999f);
-                Look.Fade(dawn, new Color(0.55f, 0.68f, 0.92f) * (0.2f * s), Color.black, 0.999f);
             }
         }
 
@@ -183,10 +178,11 @@ namespace StarGyre
             }
         }
 
-        void GunLine()
+        async void GunLine()
         {
             Material works = Solid(t => t.Rock * 0.24f, 0.05f, Surface.Plate, 4f);
             Monitors(12, 1200);
+            FirstRate();
 
             // What they have fired: cases thrown out over the side, singly and by the rack.
             Material brass = Solid(t => new Color(0.56f, 0.4f, 0.2f), 0.1f), soot = Solid(t => t.Rock * 0.16f, 0.04f);
@@ -199,6 +195,7 @@ namespace StarGyre
             var cases = new Transform[4];
             for (int n = 0; n < cases.Length; n++)
             {
+                await Slices.Breath;
                 int kind = n;
                 cases[n] = Model("Spent Case", of =>
                 {
@@ -207,33 +204,28 @@ namespace StarGyre
                     if (kind == 3) for (int i = 0; i < 4; i++) of(works).Beam(new Vector3(i % 2 * 3f - 1.5f, i / 2 * 3f - 1.5f, -3f), new Vector3(i % 2 * 3f - 1.5f, i / 2 * 3f - 1.5f, 3f), 0.24f);
                 });
             }
+            await Slices.Breath;
             for (int i = 0; i < 44; i++)
                 Adrift(Pick(cases, i), i * 2.4f + 0.4f, 13.6f + 17f * Hash(i, 1214) * Hash(i, 1215), (i + Hash(i, 1216)) * Span / 44f, 0.4f + 0.5f * Hash(i, 1217), new Vector3(Hash(i, 1218), Hash(i, 1219), Hash(i, 1220)) * 360f, (new Vector3(Hash(i, 1221), Hash(i, 1222), Hash(i, 1223)) - Vector3.one * 0.5f) * 70f);
             Specks(80, Shine(t => t.Accent * 1.1f), new Vector3(0.05f, 0.05f, 0.09f), Vector3.zero, 28f, 1.05f, 1224);
         }
 
-        /// <summary>The landmark of the Gun Line: the biggest ship of either fleet, side on, her batteries going one after another.</summary>
-        Transform Fort()
+        /// <summary>The biggest ship of either fleet, lying along the left of the lane, her batteries going one after another.</summary>
+        void FirstRate()
         {
-            Transform end = Node("Ship of the Line", Vector3.zero);
-            Material steel = Ramp(t => t.Background * 0.5f, t => Color.Lerp(t.Background, t.Fog, 0.6f), t => Color.Lerp(t.Fog, t.Rock, 0.4f), t => Color.Lerp(t.Rock, t.Accent, 0.25f) * 0.75f);
-            Sculpt hull = new Sculpt(), works = new Sculpt();
-            Quaternion q = Quaternion.Euler(-4f, 68f, 5f);
-            Flagship(hull, works, new Vector3(0f, -3f, 0f), q, 116f, 1230);
-            var sun = new Vector3(0.45f, 0.75f, -0.35f);
-            Painted(end, hull.Done("ship of the line"), steel, sun);
-            Painted(end, works.Done("ship's works"), steel, sun, 0.1f);
-            for (int i = 0; i < 9; i++) salvo.Add(Lit(end, q * new Vector3(9f, i % 2 == 0 ? 1f : 8f, -40f + 9.5f * i) + new Vector3(0f, -3f, -8f), 13f, 9f, Color.white, 1f));
-            blaze = Lit(end, new Vector3(4f, -2f, 14f), 150f, 66f, Color.white, 1f);
-            return end;
+            Material plain = Solid(t => t.Rock * 0.46f, 0.06f, Surface.Plate, 7f), steel = Solid(t => t.Rock * 0.26f, 0.05f, Surface.Plate, 4f);
+            Transform ship = Model("Ship of the Line", of => Flagship(of(plain), of(steel), Vector3.zero, Quaternion.identity, 76f, 1230));
+            for (int i = 0; i < 9; i++) salvo.Add(Lit(ship, new Vector3(7f, i % 2 == 0 ? -0.6f : 4f, -26f + 6f * i), 12f, 9f, Color.white, 1f));
+            firstRate = Set(ship, new Vector2(-34f, -3f), Span * 0.55f, new Vector3(3f, 0f, -8f));
         }
 
         // ---------------------------------------------------------------- the boom and the Mined Water
 
         /// <summary>The way in: the net across the way has been drawn aside round a ring of floats, with a barge at each end of it.</summary>
-        void Boom()
+        async void Boom()
         {
             Material float0 = Solid(t => Color.Lerp(t.Rock, new Color(0.6f, 0.32f, 0.16f), 0.5f) * 0.5f, 0.07f, Surface.Plate, 4f), wire = Solid(t => t.Rock * 0.24f, 0.06f), plate = Solid(t => t.Rock * 0.44f, 0.06f, Surface.Plate, 6f);
+            await Slices.Breath;
             Portal(Model("Boom Net", of =>
             {
                 const int round = 30;
@@ -255,6 +247,7 @@ namespace StarGyre
             }, float0));
             for (int side = -1; side <= 1; side += 2)
             {
+                await Slices.Breath;
                 // A gate vessel, end on to the lane, with the winch that hauls it.
                 int s = side;
                 Transform barge = Model("Gate Vessel", of =>
@@ -269,12 +262,13 @@ namespace StarGyre
             }
         }
 
-        void MinedWater()
+        async void MinedWater()
         {
             Material shell = Solid(t => t.Rock * 0.36f, 0.05f, Surface.Plate, 3.4f), dark = Solid(t => t.Rock * 0.2f, 0.05f), rust = Solid(t => Color.Lerp(t.Rock, new Color(0.5f, 0.26f, 0.14f), 0.6f) * 0.4f, 0.05f, Surface.Plate, 3f), plain = Solid(t => t.Rock * 0.4f, 0.05f, Surface.Plate, 5f);
             var bed = new Transform[3];
             for (int n = 0; n < bed.Length; n++)
             {
+                await Slices.Breath;
                 int salt = 1250 + n * 6, kind = n;
                 bed[n] = Model("Moored Mine", of =>
                 {
@@ -295,9 +289,11 @@ namespace StarGyre
                 }, shell, rust);
             }
             Monitors(6, 1264);
+            SiegeGun();
             Mesh dot = Look.HaloCard;
             for (int i = 0; i < 26; i++)
             {
+                await Slices.Breath;
                 Transform m = Pick(bed, i);
                 Item it = Flank(m, i * 2.4f + 0.3f, 13.6f + 14f * Hash(i, 1360) * Hash(i, 1361), (i + 0.7f * Hash(i, 1272)) * Span / 26f, 0.8f + 0.5f * Hash(i, 1273));
                 lamps.Add(new Signal { It = it, Late = Hash(i, 1274), R = Part(it.T, "Mine Lamp", dot, Look.Halo(Color.white, 1f), new Vector3(-2f, 0.5f, -2.4f), Vector3.zero, new Vector3(4.6f, 4.6f, 1f)).GetComponent<MeshRenderer>() });
@@ -307,6 +303,7 @@ namespace StarGyre
             var nets = new Transform[2];
             for (int n = 0; n < nets.Length; n++)
             {
+                await Slices.Breath;
                 int salt = 1276 + n * 4;
                 nets[n] = Model("Net", of =>
                 {
@@ -321,12 +318,14 @@ namespace StarGyre
                     for (int i = 0; i <= 12; i += 3) of(rust).Lump(P(i, 0), new Vector3(1f, 1f, 1.5f), Quaternion.identity, 0f, 9, 6);
                 }, rust);
             }
+            await Slices.Breath;
             for (int i = 0; i < 8; i++) Flank(Pick(nets, i), 0.6f + i * 1.7f, 16f + 9f * Hash(i, 1285), (i + 0.3f) * Span / 8f, 1f + 0.3f * Hash(i, 1286));
 
             // Those that found the mines before.
             string[] kinds = { "ForceBadger", "StriderOx", "CraizanStar", "GalacticLeopard", "VoidWhale" };
             for (int i = 0; i < 7; i++)
             {
+                await Slices.Breath;
                 Transform hulk = Vessel(kinds[i % kinds.Length], i * 3 + 1, i % 2 == 0 ? Livery.Red : Livery.Blue, 22f + 10f * Hash(i, 1290), 0f, plain, dark);
                 float a = i * 2.4f + 1.4f;
                 Set(hulk, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (20f + 9f * Hash(i, 1291)), (i + 0.8f) * Span / 7f, new Vector3(50f * (Hash(i, 1292) - 0.5f), 360f * Hash(i, 1293), 360f * Hash(i, 1294)));
@@ -334,42 +333,40 @@ namespace StarGyre
             Specks(60, Shine(t => Color.Lerp(t.Rock, Color.white, 0.2f) * 0.6f), new Vector3(0.05f, 0.05f, 0.05f), Vector3.zero, 26f, 1f, 1296);
         }
 
-        /// <summary>The landmark of the Mined Water: a siege gun on its island, a barrel as long as a cruiser, firing over everything.</summary>
-        Transform SiegeGun()
+        /// <summary>A siege gun on its island, a barrel as long as a cruiser, laid across over the lane and firing over everything.</summary>
+        void SiegeGun()
         {
-            Transform end = Node("Siege Gun", Vector3.zero);
-            Material steel = Ramp(t => t.Background * 0.6f, t => Color.Lerp(t.Background, t.Fog, 0.7f), t => Color.Lerp(t.Fog, t.Rock, 0.45f), t => Color.Lerp(t.Rock, new Color(0.8f, 0.72f, 0.58f), 0.3f) * 0.74f);
-            Sculpt body = new Sculpt(), works = new Sculpt();
-            // A drum of a fort in three stages, buttressed, on a raft of old hulls.
-            Vector2[] drum = { new Vector2(0f, -34f), new Vector2(10f, -32f), new Vector2(16f, -24f), new Vector2(27f, -21f), new Vector2(27f, -15f), new Vector2(23f, -14f), new Vector2(22f, -6f), new Vector2(17.5f, -5f), new Vector2(17f, 2f), new Vector2(12f, 3f), new Vector2(0f, 3f) };
-            body.Lathe(drum, 28, Vector3.zero, Quaternion.identity);
-            for (int i = 0; i < 14; i++) { float a = i * Tunnel.TwoPi / 14f; body.Box(new Vector3(Mathf.Cos(a) * 23f, -11f, Mathf.Sin(a) * 23f), new Vector3(3f, 9f, 2.2f), Quaternion.Euler(0f, -a * Mathf.Rad2Deg, 0f)); }
-            for (int i = 0; i < 9; i++) works.Lump(new Vector3((i - 4) * 9f, -29f + 1.4f * Mathf.Abs(i - 4), 4f * Mathf.Sin(i * 2f)), new Vector3(7f, 3.4f, 9f), Quaternion.Euler(0f, 40f * Hash(i, 1300), 14f * (Hash(i, 1301) - 0.5f)), 0.16f, 10, 6);
-            Quaternion lay = Quaternion.Euler(-31f, 62f, 0f);
-            var pin = new Vector3(0f, 9f, 0f);
-            Vector3 On(float x, float y, float z) => pin + lay * new Vector3(x, y, z);
-            for (int e = -1; e <= 1; e += 2) body.Face(new Vector3(-9f, 2f, 0f) + lay * new Vector3(e * 5f, 0f, 0f), new Vector3(9f, 2f, 0f) + lay * new Vector3(e * 5f, 0f, 0f), On(e * 5f, 3f, 4f), On(e * 5f, 3f, -5f), lay * new Vector3(e, 0f, 0f));
-            works.Box(On(0f, 0f, -3f), new Vector3(9f, 8.5f, 16f), lay);
-            body.Tube(new[] { On(0f, 0f, -15f), On(0f, 0f, -13f), On(0f, 0f, 8f), On(0f, 0f, 8.2f), On(0f, 0f, 27f), On(0f, 0f, 27.2f), On(0f, 0f, 52f), On(0f, 0f, 52.2f), On(0f, 0f, 57f) }, new[] { 2.8f, 4.2f, 4f, 3.2f, 2.8f, 2.3f, 1.8f, 2.6f, 2.5f }, 14);
-            // Trussed along the top, so that it does not droop.
-            for (int i = 0; i < 8; i++) works.Beam(On(0f, 3f, 4f + 5f * i), On(0f, 7.4f - 0.5f * i, 6.5f + 5f * i), 0.5f).Beam(On(0f, 7.4f - 0.5f * i, 6.5f + 5f * i), On(0f, 2.8f, 9f + 5f * i), 0.5f).Beam(On(0f, 7.4f - 0.5f * i, 6.5f + 5f * i), On(0f, 6.9f - 0.5f * i, 11.5f + 5f * i), 0.6f);
-            Girders(works, new Vector3(-20f, -6f, 0f), new Vector3(-22f, 21f, 0f), 3f, 0.6f, 8);
-            Girders(works, new Vector3(-22f, 21f, 0f), new Vector3(-6f, 24f, 0f), 2.4f, 0.5f, 5);
-            var sun = new Vector3(-0.5f, 0.75f, -0.4f);
-            Mesh rounded = body.Done("siege fort");
-            Smooth(0.6f, rounded);
-            Painted(end, rounded, steel, sun);
-            Painted(end, works.Done("siege works"), steel, sun, 0.12f);
-            Vector3 mouth = On(0f, 0f, 61f);
-            siege = Lit(end, mouth + Vector3.back * 6f, 44f, 38f, Color.white, 1f);
-            siegeSmoke = Lit(end, mouth + new Vector3(4f, 2f, -5f), 16f, 12f, Color.white, 1f);
-            return end;
+            Material plate = Solid(t => t.Rock * 0.42f, 0.06f, Surface.Plate, 9f), steel = Solid(t => t.Rock * 0.24f, 0.05f, Surface.Plate, 5f);
+            Vector3 mouth = Vector3.zero;
+            Transform fort = Model("Siege Gun", of =>
+            {
+                Sculpt body = of(plate), works = of(steel);
+                // A drum of a fort in three stages, buttressed, on a raft of old hulls.
+                Vector2[] drum = { new Vector2(0f, -34f), new Vector2(10f, -32f), new Vector2(16f, -24f), new Vector2(27f, -21f), new Vector2(27f, -15f), new Vector2(23f, -14f), new Vector2(22f, -6f), new Vector2(17.5f, -5f), new Vector2(17f, 2f), new Vector2(12f, 3f), new Vector2(0f, 3f) };
+                body.Lathe(drum, 28, Vector3.zero, Quaternion.identity);
+                for (int i = 0; i < 14; i++) { float a = i * Tunnel.TwoPi / 14f; body.Box(new Vector3(Mathf.Cos(a) * 23f, -11f, Mathf.Sin(a) * 23f), new Vector3(3f, 9f, 2.2f), Quaternion.Euler(0f, -a * Mathf.Rad2Deg, 0f)); }
+                for (int i = 0; i < 9; i++) works.Lump(new Vector3((i - 4) * 9f, -29f + 1.4f * Mathf.Abs(i - 4), 4f * Mathf.Sin(i * 2f)), new Vector3(7f, 3.4f, 9f), Quaternion.Euler(0f, 40f * Hash(i, 1300), 14f * (Hash(i, 1301) - 0.5f)), 0.16f, 10, 6);
+                Quaternion lay = Quaternion.Euler(-31f, 62f, 0f);
+                var pin = new Vector3(0f, 9f, 0f);
+                Vector3 On(float x, float y, float z) => pin + lay * new Vector3(x, y, z);
+                for (int e = -1; e <= 1; e += 2) body.Face(new Vector3(-9f, 2f, 0f) + lay * new Vector3(e * 5f, 0f, 0f), new Vector3(9f, 2f, 0f) + lay * new Vector3(e * 5f, 0f, 0f), On(e * 5f, 3f, 4f), On(e * 5f, 3f, -5f), lay * new Vector3(e, 0f, 0f));
+                works.Box(On(0f, 0f, -3f), new Vector3(9f, 8.5f, 16f), lay);
+                body.Tube(new[] { On(0f, 0f, -15f), On(0f, 0f, -13f), On(0f, 0f, 8f), On(0f, 0f, 8.2f), On(0f, 0f, 27f), On(0f, 0f, 27.2f), On(0f, 0f, 52f), On(0f, 0f, 52.2f), On(0f, 0f, 57f) }, new[] { 2.8f, 4.2f, 4f, 3.2f, 2.8f, 2.3f, 1.8f, 2.6f, 2.5f }, 14);
+                // Trussed along the top, so that it does not droop.
+                for (int i = 0; i < 8; i++) works.Beam(On(0f, 3f, 4f + 5f * i), On(0f, 7.4f - 0.5f * i, 6.5f + 5f * i), 0.5f).Beam(On(0f, 7.4f - 0.5f * i, 6.5f + 5f * i), On(0f, 2.8f, 9f + 5f * i), 0.5f).Beam(On(0f, 7.4f - 0.5f * i, 6.5f + 5f * i), On(0f, 6.9f - 0.5f * i, 11.5f + 5f * i), 0.6f);
+                Girders(works, new Vector3(-20f, -6f, 0f), new Vector3(-22f, 21f, 0f), 3f, 0.6f, 8);
+                Girders(works, new Vector3(-22f, 21f, 0f), new Vector3(-6f, 24f, 0f), 2.4f, 0.5f, 5);
+                mouth = On(0f, 0f, 61f);
+            }, plate);
+            siege = Lit(fort, mouth + Vector3.back * 4f, 44f, 38f, Color.white, 1f);
+            siegeSmoke = Lit(fort, mouth + new Vector3(4f, 2f, -3f), 16f, 12f, Color.white, 1f);
+            island = Set(fort, new Vector2(-46f, -17f), Span * 0.45f, Vector3.zero, 0.62f);
         }
 
         // ---------------------------------------------------------------- the signal arch and the Quiet
 
         /// <summary>The way in: a hoop of girder put up between two tenders, every lamp on it lit and none of them blinking.</summary>
-        void SignalArch()
+        async void SignalArch()
         {
             Material truss = Solid(t => t.Rock * 0.5f, 0.1f), dark = Solid(t => t.Rock * 0.24f, 0.05f, Surface.Plate, 5f), lamp = Shine(t => t.Accent * 1.25f);
             Transform arch = Model("Signal Arch", of =>
@@ -384,24 +381,30 @@ namespace StarGyre
                 }
                 for (int e = -1; e <= 1; e += 2) for (int k = -1; k <= 1; k += 2) Girders(of(truss), new Vector3(e * 19f, k * 5f, 0f), new Vector3(e * 33f, k * 2.4f, 0f), 1.4f, 0.24f, 7);
             });
+            await Slices.Breath;
             for (int i = 0; i < 24; i += 2) Lit(arch, Around((i + 0.5f) * Tunnel.TwoPi / 24f, 16.2f, -1.9f), 3.6f, 3.6f, Truce, 0.5f);
+            await Slices.Breath;
             Portal(arch);
+            await Slices.Breath;
             for (int side = -1; side <= 1; side += 2) Set(Vessel(side < 0 ? "StriderOx" : "ForceBadger", 4, side < 0 ? Livery.Red : Livery.Blue, 34f, 1.6f, dark, truss), new Vector2(side * 38f, 0f), 1f, new Vector3(0f, side < 0 ? 0f : 180f, 0f), 1f, true);
         }
 
-        void Quiet()
+        async void Quiet()
         {
             Material plain = Solid(t => t.Rock * 0.5f, 0.06f, Surface.Plate, 5f), works = Solid(t => t.Rock * 0.26f, 0.05f, Surface.Plate, 4f), white = Solid(t => t.Rock * 0.9f, 0.14f), lamp = Shine(t => t.Accent * 1.3f);
             // Both fleets at rest: rows of them over and under the lane, evenly spaced, all level, every one with a white light at her side.
             string[][] line = { new[] { "VoidWhale", "CraizanStar", "StriderOx" }, new[] { "GalacticLeopard", "ForceBadger", "CosmicShark" } };
             for (int i = 0; i < 12; i++)
             {
+                await Slices.Breath;
                 int side = i % 2;
                 bool over = i / 2 % 2 == 0, big = i % 6 < 2;
                 Transform ship = Vessel(line[side][i / 2 % 3], i * 2 + 1, side == 0 ? Livery.Red : Livery.Blue, big ? 44f : 27f, 1.1f, plain, works);
                 Item it = Set(ship, new Vector2((side == 0 ? -1f : 1f) * (over ? 15f : 13f), over ? 21f : -20f), (i / 2 + 0.25f * side) * Span / 6f, new Vector3(0f, side == 0 ? 0f : 180f, 0f));
                 Lit(it.T, new Vector3(side == 0 ? 3f : -3f, over ? -2.5f : 3f, 0f), 5f, 5f, Truce, 0.55f);
             }
+
+            BowToBow();
 
             // Spar buoys, two and two, marking the lane that has been swept.
             Transform buoy = Model("Lane Buoy", of =>
@@ -413,6 +416,7 @@ namespace StarGyre
             }, white);
             Lit(buoy, new Vector3(0f, 0f, -0.6f), 4.4f, 4.4f, Truce, 0.6f);
             var one = new[] { buoy };
+            await Slices.Breath;
             for (int i = 0; i < 24; i++) Flank(Pick(one, i), i % 2 * Mathf.PI + 0.1f, 14f, (i / 2 + 0.5f) * Span / 12f);
 
             // Boats going over from one side to the other.
@@ -426,6 +430,7 @@ namespace StarGyre
             one = new[] { boat };
             for (int i = 0; i < 12; i++)
             {
+                await Slices.Breath;
                 float a = (i % 2 == 0 ? 0.5f : 1.5f) * Mathf.PI + 1.7f * (Hash(i, 1330) - 0.5f);
                 Set(Pick(one, i), new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (14f + 5f * Hash(i, 1331)), (i + Hash(i, 1332)) * Span / 12f, new Vector3(0f, i % 3 == 0 ? 82f : -98f, 0f), 0.9f);
             }
@@ -434,26 +439,24 @@ namespace StarGyre
             Material brass = Solid(t => Color.Lerp(new Color(0.5f, 0.38f, 0.22f), t.Rock, 0.3f), 0.08f);
             Transform spent = Model("Spent Case", of => of(brass).Tube(new[] { new Vector3(0f, 0f, -2f), new Vector3(0f, 0f, -1.8f), new Vector3(0f, 0f, -1.78f), new Vector3(0f, 0f, 1.3f), new Vector3(0f, 0f, 1.6f), new Vector3(0f, 0f, 2.2f) }, new[] { 0.66f, 0.66f, 0.56f, 0.54f, 0.44f, 0.44f }, 10));
             one = new[] { spent };
+            await Slices.Breath;
             for (int i = 0; i < 16; i++) Adrift(Pick(one, i), i * 2.4f, 14f + 12f * Hash(i, 1340), (i + Hash(i, 1341)) * Span / 16f, 0.5f, new Vector3(Hash(i, 1342), Hash(i, 1343), 0f) * 360f, new Vector3(5f, 3f, 0f));
         }
 
-        /// <summary>The landmark of the Quiet: the two flagships, bow to bow, guns fore and aft, and one lamp between them.</summary>
-        Transform BowToBow()
+        /// <summary>The two flagships, lying across over the lane bow to bow, and one lamp between them.</summary>
+        void BowToBow()
         {
-            Transform end = Node("Bow to Bow", Vector3.zero);
-            Material red = Ramp(t => t.Background * 0.7f, t => Color.Lerp(t.Background, t.Fog, 0.8f), t => Color.Lerp(t.Fog, new Color(0.42f, 0.27f, 0.27f), 0.55f), t => new Color(0.56f, 0.44f, 0.44f));
-            Material blue = Ramp(t => t.Background * 0.7f, t => Color.Lerp(t.Background, t.Fog, 0.8f), t => Color.Lerp(t.Fog, new Color(0.25f, 0.34f, 0.5f), 0.55f), t => new Color(0.44f, 0.52f, 0.66f));
-            var sun = new Vector3(0f, 0.85f, -0.3f);
             for (int e = -1; e <= 1; e += 2)
             {
-                Sculpt hull = new Sculpt(), works = new Sculpt();
-                Flagship(hull, works, new Vector3(e * 38f, 0f, 6f), Quaternion.Euler(0f, -e * 82f, 0f), 68f, 1350 + e);
-                Painted(end, hull.Done("flagship"), e < 0 ? red : blue, sun);
-                Painted(end, works.Done("flagship's works"), e < 0 ? red : blue, sun, 0.1f);
+                Color paint = e < 0 ? new Color(0.5f, 0.32f, 0.32f) : new Color(0.32f, 0.42f, 0.6f);
+                Material hull = Solid(t => Color.Lerp(t.Rock, paint, 0.75f) * 0.62f, 0.07f, Surface.Plate, 7f), works = Solid(t => Color.Lerp(t.Rock, paint, 0.5f) * 0.32f, 0.05f, Surface.Plate, 4f);
+                Transform ship = Model("Flagship at Rest", of => Flagship(of(hull), of(works), Vector3.zero, Quaternion.identity, 60f, 1350 + e));
+                Set(ship, new Vector2(e * 35f, 28f), Span * 0.5f, new Vector3(0f, -e * 90f, 0f));
             }
-            between = Lit(end, new Vector3(0f, 1f, -6f), 12f, 12f, Color.white, 1f);
-            dawn = Lit(end, new Vector3(0f, -10f, 20f), 190f, 52f, Color.white, 1f);
-            return end;
+            Material lamp = Shine(t => t.Accent * 1.4f);
+            Transform light = Model("Lamp Between", of => of(lamp).Lump(Vector3.zero, Vector3.one * 0.8f, Quaternion.identity, 0f, 10, 7));
+            Lit(light, new Vector3(0f, 0f, -1f), 13f, 13f, Truce, 0.7f);
+            Set(light, new Vector2(0f, 27f), Span * 0.5f, Vector3.zero);
         }
     }
 }

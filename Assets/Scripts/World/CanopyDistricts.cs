@@ -103,17 +103,20 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the hollow bough
 
-        void HollowBough()
+        async void HollowBough()
         {
             Transform g = Node("Hollow Bough", Vector3.zero);
             // Bark in deep folds outside, dead wood inside, the hole worn uneven.
+            await Slices.Breath;
             Mesh[] m = Bore((a, u) => 14.5f + 1.5f * Mathf.Abs(Mathf.Sin(a * 4.5f + 2f * u)) + 1.4f * (0.5f + 0.5f * Mathf.Sin(a * 2f + 1f)), a => 95f, -15f, 13f, 56, 4.5f, 3,
                 (a, r, face) => face == 0 ? 1 : r < 20f ? 2 : (int)(a * 5.4f + 1.6f * Mathf.Sin(r * 0.15f)) % 2);
+            await Slices.Breath;
             for (int i = 0; i < 3; i++) if (m[i] != null) MeshKit.Child(g, "Bole", m[i], bark[i], Vector3.zero, Vector3.zero);
             // Its rim, swollen where the tree tried to close the wound, and roots gone over it.
             Faces f = Bark();
             for (int k = 0; k < 3; k++)
             {
+                await Slices.Breath;
                 var p = new Vector3[33];
                 var r = new float[33];
                 for (int i = 0; i < 33; i++)
@@ -125,6 +128,7 @@ namespace StarGyre
             }
             for (int k = 0; k < 13; k++)
             {
+                await Slices.Breath;
                 float a = k * Tunnel.TwoPi / 13f + 0.3f * Hash(k, 240), thick = 1.1f + 1.3f * Hash(k, 241);
                 Vector3 P(float r, float turn, float z) => new Vector3(Mathf.Cos(a + turn) * r, Mathf.Sin(a + turn) * r, z);
                 f.Limb(new[] { P(19.6f, 0f, -20f), P(26f, 0.12f, -21.5f), P(36f, 0.05f, -20.5f), P(50f, 0.22f, -21f), P(68f, 0.16f, -18f) }, new[] { thick * 0.5f, thick, thick * 1.3f, thick * 1.7f, thick * 2.2f }, 9, 0.12f);
@@ -132,8 +136,10 @@ namespace StarGyre
             f.On(g, "Healed Rim", bark);
             var caps = new Sculpt();
             var edge = new Sculpt();
+            await Slices.Breath;
             for (int k = 0; k < 24; k++) { float a = k * 2.399f, r = 20f + 9f * Hash(k, 242), s = 0.8f + 1.4f * Hash(k, 243); Shelf(caps, edge, new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, -18.6f), Quaternion.LookRotation(Vector3.back), s * 1.5f, k); }
             Put(g, "Shelf Fungus", caps, bracket); Put(g, "Living Edge", edge, glowing);
+            await Slices.Breath;
             Portal(g);
         }
 
@@ -156,7 +162,7 @@ namespace StarGyre
             Modelled.Smooth(System.Array.ConvertAll(made, l => l.Mesh));
         }
 
-        void Understory()
+        async void Understory()
         {
             Palette();
             glowing = Shine(t => Color.Lerp(t.Accent, Color.white, 0.12f) * 1.15f);
@@ -164,23 +170,31 @@ namespace StarGyre
             thread = Shine(t => t.Accent * 0.75f);
             blackWater = Solid(t => Color.Lerp(t.Background, t.Accent, 0.09f), 0.3f);
             Ground("Forest Floor", new[] { bark[3] }, (y, x) => 0);
+            await Slices.Breath;
             Loft("Still Water", Period, Rows, r => new[] { new Vector2(-60f, -17.7f), new Vector2(-20f, -17.7f), new Vector2(20f, -17.7f), new Vector2(60f, -17.7f) }, new[] { blackWater }, (r, e) => 0, 1f);
             // The underside of the roof, a long way up and quite black, a little day lost in it.
             float step = Period / Rows;
             const int n = 23;
+            await Slices.Breath;
             Loft("Under The Leaves", Period, Rows, r =>
             {
                 var p = new Vector2[n];
                 for (int i = 0; i < n; i++) { float x = (i - 11f) * 7f; p[i] = new Vector2(x, 42f + 4f * Mathf.Sin(x * 0.17f + r * step / Period * Tunnel.TwoPi * 2f) + 6f * Hash(i, r + 260) - 0.004f * x * x); }
                 return p;
             }, new[] { leaf[0], leaf[1] }, (r, e) => Hash(e, r + 270) > 0.75f ? 1 : 0, -1f);
+            await Slices.Breath;
             for (int i = 0; i < 13; i++) Stilts(i);
+            await Slices.Breath;
             for (int i = 0; i < 7; i++) RootArch(i);
+            await Slices.Breath;
             for (int i = 0; i < 12; i++) Logs(i);
+            await Slices.Breath;
             for (int i = 0; i < 10; i++) Threads(i);
+            await Slices.Breath;
             for (int i = 0; i < 8; i++) Specks(i, 8, 0.34f, 1.1f, 0.8f);
             for (int i = 0; i < 18; i++)
             {
+                await Slices.Breath;
                 float x = (Hash(i, 282) * 2f - 1f) * 44f;
                 Transform m = Part(transform, "Mist", Look.CloudCard(i), cloud, Vector3.zero, Vector3.zero, new Vector3(15f + 8f * Hash(i, 283), 3.4f + 2f * Hash(i, 284), 1f));
                 soft.Add(new Soft { It = Stream(m, new Vector3(x, -16.4f + 2f * Hash(i, 285), Back + (i + 0.5f) * Span / 18f), default, 0.95f), R = m.GetComponent<MeshRenderer>(), Strength = 0.24f, Gas = true });
@@ -438,12 +452,14 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the torn hull
 
-        void TornHull()
+        async void TornHull()
         {
             Transform g = Node("Torn Hull", Vector3.zero);
             // Earth and charred roots thrown up round a drum of her hull, open at both ends.
+            await Slices.Breath;
             Mesh[] m = Bore((a, u) => 16.4f, a => 95f, -9f, 13f, 48, 6f, 3, (a, r, face) => face == 0 ? 2 : r < 24f ? 1 : 0);
             Material[] with = { bark[0], bark[1], hullSkin };
+            await Slices.Breath;
             for (int i = 0; i < 3; i++) if (m[i] != null) MeshKit.Child(g, "Wreckage", m[i], with[i], Vector3.zero, Vector3.zero);
             var skin = new Sculpt();
             var frame = new Sculpt();
@@ -452,6 +468,7 @@ namespace StarGyre
             Vector3 P(float r, float a, float z) => new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, z);
             for (int k = 0; k < parts; k++)
             {
+                await Slices.Breath;
                 float a0 = k * Tunnel.TwoPi / parts, a1 = (k + 0.94f) * Tunnel.TwoPi / parts, torn = -17f - 9f * Hash(k, 340), flare = 1.5f + 7f * Hash(k, 341) * Hash(k, 342), mid = (a0 + a1) * 0.5f;
                 // Plating run on past the last frame, each strake torn off at its own length and curled back.
                 Vector3 a = P(17f, a0, -8f), b = P(17f, a1, -8f), c = P(17.4f + flare * 0.4f, a1, torn * 0.6f - 4f), d = P(17.4f + flare * 0.4f, a0, torn * 0.6f - 4f), e = P(18f + flare, a1 - 0.03f, torn), f = P(18.6f + flare * 1.2f, a0 + 0.05f, torn + 2.5f);
@@ -459,31 +476,41 @@ namespace StarGyre
                 hot.Beam(e, f, 0.16f);
                 frame.Beam(P(16.2f, mid, -10f), P(16.2f, mid, 13f), 0.6f);
             }
+            await Slices.Breath;
             for (int k = 0; k < 4; k++)
                 for (int j = 0; j < 40; j++) { float a = j * Tunnel.TwoPi / 40f, b = (j + 1.02f) * Tunnel.TwoPi / 40f, z = -9f + k * 7f; frame.Face(P(14.9f, a, z), P(14.9f, b, z), P(16.6f, b, z), P(16.6f, a, z), Vector3.back).Face(P(14.9f, a, z), P(14.9f, b, z), P(14.9f, b, z + 0.8f), P(14.9f, a, z + 0.8f), -P(1f, (a + b) * 0.5f, 0f)); }
+            await Slices.Breath;
             for (int k = 0; k < 9; k++) { float a = k * 0.72f + 0.2f; frame.Tube(new[] { P(16f, a, -9f), P(15.6f, a + 0.06f, -15f), P(17f, a + 0.16f, -20f - 3f * Hash(k, 343)) }, new[] { 0.3f, 0.3f, 0.22f }, 7); }
             Put(g, "Strakes", skin, hullSkin); Put(g, "Frames", frame, hullFrame); Put(g, "Hot Edges", hot, ember);
+            await Slices.Breath;
             Portal(g);
         }
 
         // ---------------------------------------------------------------- the Burn
 
-        void Burn()
+        async void Burn()
         {
             Palette();
+            await Slices.Breath;
             for (int i = 0; i < 4; i++) { float dark = 0.12f + 0.07f * i; bark[i] = Solid(t => Color.Lerp(t.Background, t.Rock, 0.5f + 0.16f * dark) * (0.4f + dark), 0.08f, Surface.Rock, 7f); }
             ash = Solid(t => Color.Lerp(t.Rock, new Color(0.42f, 0.39f, 0.38f), 0.5f) * 0.46f, 0.08f, Surface.Rock, 13f);
             ember = Shine(t => Color.Lerp(t.Accent, new Color(1f, 0.3f, 0.06f), 0.5f) * 1.5f);
             hullSkin = Solid(t => Color.Lerp(t.Rock, new Color(0.33f, 0.36f, 0.4f), 0.5f) * 0.5f, 0.1f, Surface.Plate, 7f);
             hullFrame = Solid(t => Color.Lerp(t.Background, t.Rock, 0.5f) * 0.55f, 0.08f, Surface.Plate, 3f);
             Ground("Ash", new[] { ash, bark[1] }, (y, x) => y < -18.2f ? 1 : 0);
+            await Slices.Breath;
             for (int i = 0; i < 16; i++) Snag(i);
+            await Slices.Breath;
             for (int i = 0; i < 9; i++) HullFrame(i);
+            await Slices.Breath;
             for (int i = 0; i < 5; i++) Windfall(i);
+            await Slices.Breath;
             for (int i = 0; i < 20; i++) Embers(i);
+            await Slices.Breath;
             for (int i = 0; i < 8; i++) Specks(i, 8, 0.26f, 4.6f, 1.2f);
             for (int i = 0; i < 16; i++)
             {
+                await Slices.Breath;
                 // Smoke lying among the trunks.
                 float side = i % 2 * 2f - 1f;
                 Transform m = Part(transform, "Smoke", Look.CloudCard(i), cloud, Vector3.zero, Vector3.zero, new Vector3(16f + 10f * Hash(i, 350), 9f + 6f * Hash(i, 351), 1f));

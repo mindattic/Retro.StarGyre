@@ -100,15 +100,17 @@ namespace StarGyre
         readonly List<(Item It, MeshRenderer R, float Late, Vector3 At)> sprays = new List<(Item, MeshRenderer, float, Vector3)>();
         Material sprayed;
 
-        void SeaCave()
+        async void SeaCave()
         {
             Quarry();
             var side = new Mesh[3][];
             var roof = new Mesh[3][];
+            await Slices.Breath;
             for (int i = 0; i < 3; i++) { side[i] = CaveWall(i); roof[i] = CaveRoof(i); }
             int[] kinds = { 0, 1, 2, 0, 2, 1, 0, 1, 2, 1, 2 };
             for (int i = 0; i < Sections; i++)
             {
+                await Slices.Breath;
                 float z = Back + (i + 0.5f) * Long;
                 for (int s = 0; s < 2; s++)
                 {
@@ -123,6 +125,7 @@ namespace StarGyre
             Water(Tide, 30f, 0.35f);
             Foam(Tide, 16.4f, 1.1f);
             // The swell runs in and breaks along the feet of the walls.
+            await Slices.Breath;
             for (int i = 0; i < 14; i++) Spray(i, 14, new Vector3((i % 2 * 2f - 1f) * (17f + 2f * Hash(i, 230)), Tide + 1.5f, 5f));
         }
 
@@ -323,14 +326,16 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the Causeway
 
-        void Causeway()
+        async void Causeway()
         {
             Quarry();
             var pave = new Mesh[4][];
+            await Slices.Breath;
             for (int i = 0; i < 4; i++) pave[i] = Paving(i);
             int[] kinds = { 0, 1, 2, 3, 1, 0, 3, 2, 0, 1, 3 };
             for (int i = 0; i < Sections; i++)
             {
+                await Slices.Breath;
                 Transform t = Dressed("Causeway", pave[kinds[i]], rock);
                 t.localRotation = Quaternion.Euler(0f, i % 2 * 180f, 0f);
                 Aim(Stream(t, new Vector3(0f, 0f, Back + (i + 0.5f) * Long)));
@@ -338,6 +343,7 @@ namespace StarGyre
             Mesh[][] stack = { Bundle(1.9f, 2, -30f, 9f, 9f, 3.4f, 281), Bundle(1.7f, 3, -30f, 3f, 14f, 3.2f, 282), Bundle(2.1f, 2, -30f, 21f, 8f, 4f, 283) };
             for (int i = 0; i < 12; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f;
                 Transform t = Dressed("Sea Stack", stack[i % 3], rock);
                 t.localRotation = Quaternion.Euler(3f * Mathf.Sin(i * 2f), i * 67f, 4f * Mathf.Sin(i * 1.3f));
@@ -347,6 +353,7 @@ namespace StarGyre
             WindSeen();
             Water(-22.8f, 128f, 0.5f);
             Foam(-22.8f, 11.5f, 1.5f);
+            await Slices.Breath;
             for (int i = 0; i < 20; i++) Spray(i, 20, new Vector3((i % 2 * 2f - 1f) * (14.5f + 9f * Hash(i, 285)), -18.5f, 8f));
         }
 

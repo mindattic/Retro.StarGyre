@@ -45,6 +45,9 @@ namespace StarGyre
             };
         }
 
+        /// <summary>What it is, without making it; null for the older ones (RSG-T295).</summary>
+        internal static Type ClassOf(int stage) => entries.TryGetValue(stage, out Entry e) ? e.Class : null;
+
         /// <summary>Makes stage N's boss (1-based), or null when it has none yet.</summary>
         public static Func<Boss> For(int stage)
         {

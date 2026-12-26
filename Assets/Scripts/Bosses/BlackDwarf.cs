@@ -46,7 +46,7 @@ namespace StarGyre
         bool held;
         int thrower, fired;
 
-        protected override float Uptime => 0.3f;
+        protected override float Uptime => 0.42f;
         protected override bool HullTurns => false;
 
         static Vector3 P(float x, float y, float z) => new Vector3(x, y, z);

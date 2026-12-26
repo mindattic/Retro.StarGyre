@@ -49,7 +49,7 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the Gill Halls
 
-        void GillHalls()
+        async void GillHalls()
         {
             Material[] rock = Tones(t => t.Rock, 0.55f, 1.15f, Surface.Rock, 15f), flesh = Felts(t => Color.Lerp(Flesh, t.Rock, 0.4f), 0.32f, 0.52f, 5f, 3);
             Material gill = Shine(t => t.Accent * 0.2f), vein = Shine(t => t.Accent * 0.6f), mat = Felt(t => Color.Lerp(Growth, t.Rock, 0.35f) * 0.9f, 0.1f, 6f);
@@ -64,6 +64,7 @@ namespace StarGyre
             // Brackets out of the walls, one over another, each a deck with its gills lit under it.
             for (int i = 0; i < 16; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 * 2f - 1f;
                 Transform t = Node("Brackets", Vector3.zero);
                 Sculpt top = new Sculpt(), under = new Sculpt();
@@ -81,6 +82,7 @@ namespace StarGyre
             // Young growth crowding the foot of the way.
             for (int i = 0; i < 12; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 * 2f - 1f;
                 Transform t = Node("Young Caps", Vector3.zero);
                 var stem = new Sculpt();
@@ -164,11 +166,12 @@ namespace StarGyre
         // ---------------------------------------------------------------- the Survey Hulls
 
         /// <summary>The wreck's end wall, square in the corners, its doors jammed back and growth out over the sill.</summary>
-        void Bulkhead()
+        async void Bulkhead()
         {
             Transform g = Node("Bulkhead", Vector3.zero);
             Material[] plate = { Solid(t => Hull * 0.34f, 0.08f, Surface.Plate, 8f), Solid(t => Hull * 0.5f, 0.08f, Surface.Plate, 5f), Solid(t => Hull * 0.72f, 0.08f, Surface.Plate, 5f) };
             float Square(float a, float r) => r / Mathf.Pow(Mathf.Pow(Mathf.Abs(Mathf.Cos(a)), 6f) + Mathf.Pow(Mathf.Abs(Mathf.Sin(a)), 6f), 1f / 6f);
+            await Slices.Breath;
             Bored(g, "Bulkhead", Bore((a, u) => Square(a, 15.4f), a => 96f, -9f, 11f, 56, 0.6f, 3, (a, r, face) => face == 0 ? 1 : r < 22f ? 2 : (int)(r / 9f) % 2), plate);
             Put(g, "Frames", plate[2], s =>
             {
@@ -181,6 +184,7 @@ namespace StarGyre
                 for (int k = 0; k < 20; k++) { float a = (k + 0.5f) * Tunnel.TwoPi / 20f; s.Beam(Around(a, Square(a, 18f), -11f), Around(a, 70f, -11f), 0.8f); }
             });
             // The two leaves of the door, run back into the wall and bent.
+            await Slices.Breath;
             for (int s = -1; s <= 1; s += 2)
                 Put(g, "Door", plate[1], d =>
                 {
@@ -189,15 +193,19 @@ namespace StarGyre
             var flesh = new Sculpt();
             for (int k = 0; k < 30; k++)
             {
+                await Slices.Breath;
                 float a = -2.6f + 2.1f * Hash(k, 20), r = 18.5f + 12f * Hash(k, 21), big = 1.2f + 2.4f * Hash(k, 22);
                 Boulder(flesh, Around(a, r, -13f - big * 0.3f), new Vector3(big, big * 0.4f, big), k, 0.07f, 12, 5);
             }
+            await Slices.Breath;
             Part(g, "Growth", flesh.Done("growth"), Felt(t => Flesh * 0.38f, 0.12f, 4f), Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             for (int k = 0; k < 4; k++) Light(g, new Vector3((k % 2 * 2 - 1) * 19f, (k / 2 * 2 - 1) * 19f, -13.4f), 0.8f, Alarm, 0.25f * k, 0.6f);
+            await Slices.Breath;
             Portal(g);
         }
 
-        void SurveyHulls()
+        async void SurveyHulls()
         {
             Material[] rock = Tones(t => t.Rock, 0.3f, 0.62f, Surface.Rock, 18f);
             Material iron = Solid(t => Hull * 0.42f, 0.08f, Surface.Plate, 5f), dark = Solid(t => Hull * 0.24f, 0.08f, Surface.Plate, 7f), pale = Solid(t => Hull * 0.66f, 0.08f, Surface.Plate, 6f), flesh = Felt(t => Flesh * 0.4f, 0.14f, 4f), gill = Shine(t => new Color(0.49f, 1f, 0.6f) * 0.5f);
@@ -206,8 +214,10 @@ namespace StarGyre
             // Her skin: long strakes, a good half of them gone, torn off at the ribs.
             const int strakes = 24, frames = 24;
             var skin = new Vector2[strakes * 2];
+            await Slices.Breath;
             for (int k = 0; k < strakes; k++)
                 for (int e = 0; e < 2; e++) { float a = -(k + 0.03f + e * 0.94f) * Tunnel.TwoPi / strakes; skin[k * 2 + e] = Section(a, 32f + 0.35f * (k % 2)); }
+            await Slices.Breath;
             Loft("Strakes", Period, frames, r => skin, new[] { dark, iron, pale }, (r, e) =>
             {
                 int k = e / 2;
@@ -217,6 +227,7 @@ namespace StarGyre
             // Ribs, stringers and the keel she was built on.
             for (int i = 0; i < 20; i++)
             {
+                await Slices.Breath;
                 Transform t = Node("Rib", Vector3.zero);
                 int gone = i * 7 % 24;
                 Put(t, "Rib", i % 4 == 0 ? pale : iron, s =>
@@ -249,10 +260,12 @@ namespace StarGyre
                 for (int k = -2; k <= 2; k++) s.Box(new Vector3(k * 5.4f, -27.4f + 0.5f * k * k, Period / 24f), new Vector3(0.8f, 1.4f, Period / 12f));
                 for (int k = 0; k < 2; k++) s.Box(new Vector3((k * 2 - 1) * 8f, -25.8f, Period / 24f), new Vector3(3.4f, 0.24f, Period / 13f));
             });
+            await Slices.Breath;
             Strew(keel, Period / 12f);
             // What she carried and what came aboard: lockers and tanks torn loose, and growth pouring out of the airlocks.
             for (int i = 0; i < 9; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 * 2f - 1f;
                 Transform t = Node("Airlock", Vector3.zero);
                 Vector3 at = new Vector3(side * 27.4f, -8f + 15f * Hash(i, 34), 0f);
@@ -275,6 +288,7 @@ namespace StarGyre
             // Light from outside, coming in level where the strakes are off.
             for (int i = 0; i < 6; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 * 2f - 1f;
                 Glow(Set(Node("Shaft", Vector3.zero), i, 6, 0.8f), new Vector3(side * 34f, 20f, 0f), new Vector2(46f, 9f), Lit, 0.1f, new Vector3(0f, 0f, side * 38f));
             }
@@ -320,11 +334,13 @@ namespace StarGyre
         // ---------------------------------------------------------------- the Rent
 
         /// <summary>A wall of matted thread as thick as a house, worn through in one place.</summary>
-        void MatWall()
+        async void MatWall()
         {
             Transform g = Node("Mat Wall", Vector3.zero);
             Material[] mat = Felts(t => Growth, 0.7f, 1.25f, 5f, 3);
+            await Slices.Breath;
             Bored(g, "Mat", Bore((a, u) => 15f + 1.5f * Mathf.Abs(Mathf.Sin(a * 6f + 3f * u)) + 2.5f * (0.5f + 0.5f * Mathf.Sin(a * 2f + 1f)) * u, a => 95f, -13f, 13f, 56, 4f, 3, (a, r, face) => face == 0 ? 1 : 0), mat);
+            await Slices.Breath;
             for (int tone = 0; tone < 3; tone++)
                 Put(g, "Threads", mat[2 - tone], s =>
                 {
@@ -334,10 +350,11 @@ namespace StarGyre
                         s.Tube(new[] { Around(a, 17f + thick, 1f), Around(a, 18f + thick, -14.5f - thick), Around(a + turn * 0.3f, 30f, -17.5f - 2f * Hash(k, 62)), Around(a + turn * 0.8f, 48f, -18f), Around(a + turn, 76f, -15f) }, new[] { thick * 0.4f, thick * 0.8f, thick, thick * 1.4f, thick * 2.2f }, 7);
                     }
                 });
+            await Slices.Breath;
             Portal(g);
         }
 
-        void Threadbed()
+        async void Threadbed()
         {
             Material[] rock = Tones(t => t.Rock, 0.5f, 0.95f, Surface.Rock, 14f), mat = Felts(t => Growth, 0.72f, 1.2f, 4.5f, 3), veil = Felts(t => Color.Lerp(Growth, t.Fog, 0.3f), 0.62f, 1f, 3f, 2);
             Material bead = Shine(t => Color.Lerp(t.Accent, Color.white, 0.2f) * 1.1f);
@@ -347,6 +364,7 @@ namespace StarGyre
             // Threads wound together from floor to roof, drawn in at the waist and spread wide at both ends.
             for (int i = 0; i < 18; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 * 2f - 1f, x = side * (22f + (i / 2 % 3) * 10f + 5f * Hash(i, 70)), waist = -2f + 9f * Hash(i, 71), big = 0.7f + 0.5f * Hash(i, 72);
                 Transform t = Node("Threads", Vector3.zero);
                 for (int half = 0; half < 2; half++)
@@ -373,6 +391,7 @@ namespace StarGyre
             // Shrouds: skins of it as thin as film, let down from the roof and gone to ribbons.
             for (int i = 0; i < 9; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 * 2f - 1f;
                 Transform t = Node("Shroud", Vector3.zero);
                 for (int tone = 0; tone < 2; tone++)

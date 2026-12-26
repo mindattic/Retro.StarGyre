@@ -94,7 +94,7 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the Crystal Shoals
 
-        void Shoals()
+        async void Shoals()
         {
             Material[] glass =
             {
@@ -104,6 +104,7 @@ namespace StarGyre
             var reefs = new Transform[4];
             for (int n = 0; n < reefs.Length; n++)
             {
+                await Slices.Breath;
                 int salt = 800 + n * 20;
                 reefs[n] = Model("Crystal Reef", of =>
                 {
@@ -119,12 +120,14 @@ namespace StarGyre
                     }
                 }, stone);
             }
+            await Slices.Breath;
             for (int i = 0; i < 13; i++) Flank(Pick(reefs, i), i * 2.4f + 0.3f, i % 4 == 0 ? 13.6f : 17f + 12f * Hash(i, 890), (i + 0.5f) * Span / 13f, 0.85f + 0.6f * Hash(i, 891));
 
             // Broken off and drifting: single points and stars of them.
             var loose = new Transform[4];
             for (int n = 0; n < loose.Length; n++)
             {
+                await Slices.Breath;
                 int kind = n;
                 loose[n] = Model("Loose Crystal", of =>
                 {
@@ -132,6 +135,7 @@ namespace StarGyre
                     for (int i = 0; i < 9; i++) Crystal(of(glass[i % 3 == 0 ? 2 : kind - 2]), Vector3.zero, new Vector3(Hash(i, 893 + kind) - 0.5f, Hash(i, 895 + kind) - 0.5f, Hash(i, 897 + kind) - 0.5f).normalized * (2.2f + 2f * Hash(i, 899)), 0.6f);
                 });
             }
+            await Slices.Breath;
             for (int i = 0; i < 26; i++)
                 Adrift(Pick(loose, i), i * 2.4f + 1.2f, 13.6f + 20f * Hash(i, 901), (i + Hash(i, 902)) * Span / 26f, 0.5f + 0.9f * Hash(i, 903), new Vector3(Hash(i, 904), Hash(i, 905), Hash(i, 906)) * 360f, (new Vector3(Hash(i, 907), Hash(i, 908), Hash(i, 909)) - Vector3.one * 0.5f) * 34f);
             Specks(70, Shine(t => Color.Lerp(t.Rock, t.Accent, 0.6f) * 0.9f), new Vector3(0.05f, 0.05f, 0.16f), new Vector3(60f, 40f, 0f), 30f, 1f, 910);
@@ -174,11 +178,12 @@ namespace StarGyre
         // ---------------------------------------------------------------- the torn hull and the Wreck Line
 
         /// <summary>The way in: straight through the middle of a cruiser that has lost both her ends. Three lengths of her, so that she bends with the rail.</summary>
-        void TornHull()
+        async void TornHull()
         {
             Material skin = Solid(t => t.Rock * 0.42f, 0.06f, Surface.Plate, 7f), belt = Solid(t => t.Rock * 0.24f, 0.05f, Surface.Plate, 5f), lining = Solid(t => t.Rock * 0.15f, 0.05f, Surface.Plate, 4f), rib = Solid(t => t.Rock * 0.3f, 0.05f), hot = Shine(t => t.Accent * 1.25f);
             for (int n = -1; n <= 1; n++)
             {
+                await Slices.Breath;
                 int part = n;
                 Portal(Model("Torn Hull", of =>
                 {
@@ -212,7 +217,7 @@ namespace StarGyre
             }
         }
 
-        void WreckLine()
+        async void WreckLine()
         {
             Material ember = Shine(t => t.Accent * 1.2f), bones = Solid(t => t.Rock * 0.2f, 0.05f);
             Material[] red = { Solid(t => Color.Lerp(t.Rock, new Color(0.62f, 0.2f, 0.17f), 0.6f) * 0.5f, 0.07f, Surface.Plate, 5f), Solid(t => t.Rock * 0.2f, 0.05f, Surface.Plate, 4f) };
@@ -220,6 +225,7 @@ namespace StarGyre
             var hulls = new Transform[4];
             for (int n = 0; n < hulls.Length; n++)
             {
+                await Slices.Breath;
                 Material[] own = n % 2 == 0 ? red : blue;
                 int seed = 940 + n * 6;
                 float wide = n < 2 ? 5.4f : 4f, high = n < 2 ? 4.6f : 5.4f, length = n < 2 ? 34f : 24f;
@@ -233,6 +239,7 @@ namespace StarGyre
             // Some lie as they were in line, along the lane; the rest have swung.
             for (int i = 0; i < 12; i++)
             {
+                await Slices.Breath;
                 float a = i * 2.4f + 0.7f, z = (i + 0.5f) * Span / 12f, size = 0.62f + 0.4f * Hash(i, 966);
                 if (i % 2 == 0) Flank(Pick(hulls, i), a, 15f + 6f * Hash(i, 965), z, size);
                 else Adrift(Pick(hulls, i), a, 14f, z, size, new Vector3(50f * (Hash(i, 967) - 0.5f), 360f * Hash(i, 968), 360f * Hash(i, 969)), new Vector3(1.2f, 2f, 1.6f) * (Hash(i, 970) - 0.5f) * 4f);
@@ -242,6 +249,7 @@ namespace StarGyre
             var ribs = new Transform[2];
             for (int n = 0; n < ribs.Length; n++)
             {
+                await Slices.Breath;
                 int salt = 972 + n * 4;
                 Material[] own = n == 0 ? red : blue;
                 ribs[n] = Model("Stripped Keel", of =>
@@ -258,12 +266,14 @@ namespace StarGyre
                         }
                 });
             }
+            await Slices.Breath;
             for (int i = 0; i < 5; i++) Flank(Pick(ribs, i), 0.8f + i * 1.9f, 14f + 5f * Hash(i, 980), (i + 0.2f) * Span / 5f, 1f + 0.3f * Hash(i, 981));
 
             // Plate, frames and barrels, thick along the lane.
             var scrap = new Transform[5];
             for (int n = 0; n < scrap.Length; n++)
             {
+                await Slices.Breath;
                 int kind = n;
                 Material[] own = n % 2 == 0 ? red : blue;
                 scrap[n] = Model("Scrap", of =>
@@ -274,6 +284,7 @@ namespace StarGyre
                     if (kind == 0) of(ember).Beam(new Vector3(-1.6f, 1.3f, 0f), new Vector3(1.5f, 1.5f, 0f), 0.1f);
                 });
             }
+            await Slices.Breath;
             for (int i = 0; i < 40; i++)
                 Adrift(Pick(scrap, i), i * 2.4f, 13.5f + 16f * Hash(i, 990) * Hash(i, 991), (i + Hash(i, 992)) * Span / 40f, 0.5f + 1.2f * Hash(i, 993) * Hash(i, 994), new Vector3(Hash(i, 995), Hash(i, 996), Hash(i, 997)) * 360f, (new Vector3(Hash(i, 998), Hash(i, 999), Hash(i, 1000)) - Vector3.one * 0.5f) * 50f);
             Specks(60, Shine(t => t.Accent * 1.1f), new Vector3(0.05f, 0.05f, 0.05f), Vector3.zero, 28f, 0.95f, 1002);
@@ -323,7 +334,7 @@ namespace StarGyre
             return m;
         }
 
-        void FusedRing()
+        async void FusedRing()
         {
             Material[] glass = { Solid(t => new Color(0.035f, 0.075f, 0.08f), 0.1f, Surface.Ice, 9f), Solid(t => new Color(0.05f, 0.12f, 0.12f), 0.15f, Surface.Ice, 6f), Solid(t => new Color(0.02f, 0.045f, 0.05f), 0.1f) };
             Material skin = SeeThrough(0.05f, 0.25f, 5f), vein = Shine(t => t.Accent * 0.95f), bright = Solid(t => t.Accent * 0.42f, 0.35f);
@@ -331,8 +342,11 @@ namespace StarGyre
             // Bottle glass that ran and set round the hole a reactor burnt: black in its depth, folded where it flowed, drawn out in long points.
             float Hole(float a, float u) => 14.9f + 3.6f * Mathf.Pow(Mathf.Abs(u - 0.5f) * 2f, 2f) + 0.3f * Mathf.Sin(a * 9f + u * 5f) + 0.2f * Mathf.Sin(a * 17f - u * 7f);
             float Edge(float a) => 23f + 21f * Mathf.Pow(Mathf.Abs(Mathf.Sin(a * 6.5f + 0.7f * Mathf.Sin(a * 2f))), 7f) * (0.45f + 0.55f * Mathf.Abs(Mathf.Sin(a * 2.3f + 1f))) + 2f * Mathf.Sin(a * 3f);
+            await Slices.Breath;
             Mesh[] made = Bore(Hole, Edge, -5f, 5f, 128, 0.5f, glass.Length, (a, r, face) => face == 0 ? 2 : r < 22f ? 1 : 0);
+            await Slices.Breath;
             for (int i = 0; i < made.Length; i++) if (made[i] != null) { Smooth(made[i]); MeshKit.Child(g, "Glass", made[i], glass[i], Vector3.zero, Vector3.zero); }
+            await Slices.Breath;
             if (skin != null)
             {
                 // The gloss of it lies over that as a skin of its own, a hand's breadth off.
@@ -345,6 +359,7 @@ namespace StarGyre
             const int round = 128;
             for (int i = 0; i < round; i++)
             {
+                await Slices.Breath;
                 float a = i * Tunnel.TwoPi / round, b = (i + 1) * Tunnel.TwoPi / round;
                 for (int k = 0; k < 3; k++)
                 {
@@ -354,8 +369,11 @@ namespace StarGyre
                 }
                 lip.Beam(Around(a, Hole(a, 0f) + 0.1f, -5.2f), Around(b, Hole(b, 0f) + 0.1f, -5.2f), 0.2f);
             }
+            await Slices.Breath;
             MeshKit.Child(g, "Threads", threads.Done("glass threads"), vein, Vector3.zero, Vector3.zero);
+            await Slices.Breath;
             MeshKit.Child(g, "Lip", lip.Done("glass lip"), bright, Vector3.zero, Vector3.zero);
+            await Slices.Breath;
             Portal(g);
         }
 
@@ -387,7 +405,7 @@ namespace StarGyre
             }
         }
 
-        void MirrorField()
+        async void MirrorField()
         {
             // Clear sheets, and some silvered behind: those show only what is round them. The edges catch the sun.
             Material sheet = SeeThrough(0.13f, 0.6f, 2.6f) ?? Solid(t => t.Rock * 0.3f, 0.12f, Surface.Ice, 11f), silver = Solid(t => t.Background * 0.45f, 0.03f), edge = Solid(t => Color.Lerp(t.Rock, t.Accent, 0.7f) * 0.7f, 0.45f);
@@ -395,6 +413,7 @@ namespace StarGyre
             var scarps = new Transform[3];
             for (int n = 0; n < scarps.Length; n++)
             {
+                await Slices.Breath;
                 int salt = 1030 + n * 12;
                 scarps[n] = Model("Mirror Scarp", of =>
                 {
@@ -405,9 +424,12 @@ namespace StarGyre
                     }
                 });
             }
+            await Slices.Breath;
             for (int i = 0; i < 9; i++) Flank(Pick(scarps, i), i * 2.4f + 0.2f, i % 3 == 0 ? 13.8f : 17f + 9f * Hash(i, 1070), (i + 0.5f) * Span / 9f, 0.95f + 0.45f * Hash(i, 1071));
             var loose = new Transform[6];
+            await Slices.Breath;
             for (int n = 0; n < loose.Length; n++) { int seed = 1074 + n * 3; bool backed = n % 3 == 2; loose[n] = Model("Loose Mirror", of => Shard(of(sheet), of(edge), backed ? of(silver) : null, Vector3.zero, Quaternion.identity, 3f, seed)); }
+            await Slices.Breath;
             for (int i = 0; i < 34; i++)
                 Adrift(Pick(loose, i), i * 2.4f + 0.9f, 13.6f + 17f * Hash(i, 1090) * Hash(i, 1091), (i + Hash(i, 1092)) * Span / 34f, 0.35f + 0.9f * Hash(i, 1093) * Hash(i, 1094), new Vector3(Hash(i, 1095), Hash(i, 1096), Hash(i, 1097)) * 360f, (new Vector3(Hash(i, 1098), Hash(i, 1099), Hash(i, 1100)) - Vector3.one * 0.5f) * 44f);
             Specks(80, Shine(t => t.Accent * 0.95f), new Vector3(0.09f, 0.05f, 0.01f), new Vector3(150f, 90f, 0f), 30f, 1f, 1102);

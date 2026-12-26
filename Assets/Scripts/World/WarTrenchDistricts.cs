@@ -64,7 +64,7 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the breach
 
-        void Breach()
+        async void Breach()
         {
             Transform g = Node("Breach", Vector3.zero);
             // Coursed stone, burnt round the hole that was blown in it, with the rubble core showing in the thickness.
@@ -72,20 +72,24 @@ namespace StarGyre
                 face == 0 ? (Hash((int)(a * 9f), 612) > 0.5f ? 1 : 0) : r < 21f ? 0 : Hash((int)(a * 9f), (int)(r * 0.4f) + 613) > 0.78f ? 1 : Mathf.Cos(a) > 0f ? 3 : 2);
             var c = new Chisel(1f);
             // Buttresses either side, bars and beams torn out of it, and what fell.
+            await Slices.Breath;
             foreach (float x in new[] { -39f, -27f, 27f, 39f })
                 for (int k = 0; k < 4; k++) c.Panel(stone[x > 0f ? 1 : 0], x - 2f, -15f + k * 9.6f, -9f, 9.2f, 3.6f + 0.5f * (3 - k), 5f, 0.5f).Box(block[1], x, -15f + k * 9.6f, -10f + 0.4f * k, 4.6f, 9f, 3.6f - 0.6f * k);
             for (int i = 0; i < 22; i++)
             {
+                await Slices.Breath;
                 float a = i * Tunnel.TwoPi / 22f + 0.2f * Hash(i, 620), near = 14f + 1.6f * Hash(i, 621), z = Mathf.Lerp(-7f, 6f, Hash(i, 622)), off = 0.16f * (Hash(i, 623) - 0.5f);
                 c.Bar(iron, Mathf.Cos(a) * 21f, Mathf.Sin(a) * 21f, z, Mathf.Cos(a + off) * near, Mathf.Sin(a + off) * near, z - 1.6f * Hash(i, 624), 0.2f);
             }
             for (int i = 0; i < 24; i++)
             {
+                await Slices.Breath;
                 float size = 0.8f + 2.1f * Hash(i, 625) * Hash(i, 626), x = 40f * (Hash(i, 627) - 0.5f), y = -19.4f + 0.02f * x * x;
                 c.Of(i % 3 == 0 ? block[1] : stone[1]).Box(new Vector3(x, y, i % 2 == 0 ? -12f - 7f * Hash(i, 628) : 11f + 7f * Hash(i, 628)), new Vector3(size * 1.6f, size, size * 1.9f), Quaternion.Euler(60f * (Hash(i, 629) - 0.5f), 360f * Hash(i, 630), 40f * (Hash(i, 631) - 0.5f)));
             }
             c.Bar(wood, -21f, -15f, -11f, -15.5f, 7f, -10f, 0.9f).Bar(wood, 23f, -17f, -11.5f, 16.5f, 5f, -9.6f, 0.9f).Bar(iron, 26f, 12f, -10f, 15f, 15f, -9.5f, 0.6f);
             c.On(g);
+            await Slices.Breath;
             Portal(g);
         }
 
@@ -98,7 +102,7 @@ namespace StarGyre
             new Vector2(33f, 9.6f), new Vector2(41f, 7f), new Vector2(54f, 9f), new Vector2(76f, 5f)
         };
 
-        void Craters()
+        async void Craters()
         {
             Paint();
             puff = Look.Cloud(Color.white, false);
@@ -107,6 +111,7 @@ namespace StarGyre
             float step = Period / rows;
             for (int s = -1; s <= 1; s += 2)
             {
+                await Slices.Breath;
                 float side = s;
                 int salt = s + 640;
                 Loft("Bank", Period, rows, r =>
@@ -135,6 +140,7 @@ namespace StarGyre
                 }
                 return all;
             }
+            await Slices.Breath;
             Loft("Ground", Period, 40, r =>
             {
                 var p = new Vector2[14];
@@ -142,8 +148,10 @@ namespace StarGyre
                 return p;
             }, new[] { mud, earth }, (r, e) => Hash(r, e + 653) > 0.55f ? 0 : 1, 1f);
             Material water = Solid(t => t.Background * 0.3f, 0.05f);
+            await Slices.Breath;
             Loft("Water", Period, 10, r => new[] { new Vector2(-15f, -22.1f), new Vector2(15f, -22.1f) }, new[] { water }, (r, e) => 0, 1f);
 
+            await Slices.Breath;
             for (int s = -1; s <= 1; s += 2)
                 for (int b = 0; b < Bays; b++)
                 {
@@ -156,6 +164,7 @@ namespace StarGyre
                 }
             for (int i = 0; i < 12; i++)
             {
+                await Slices.Breath;
                 Transform t = Part(transform, "Smoke", Look.CloudCard(i), puff, Vector3.zero, Vector3.zero, new Vector3(13f + 7f * Hash(i, 655), 3f + 2f * Hash(i, 656), 1f));
                 now.Smoke.Add(new KeyValuePair<Item, MeshRenderer>(Stream(t, new Vector3((Hash(i, 657) - 0.5f) * 34f, -17f + 2f * Hash(i, 658), Back + (i + 0.5f) * Span / 12f), default, 0.95f), t.GetComponent<MeshRenderer>()));
             }
@@ -422,7 +431,7 @@ namespace StarGyre
         // ---------------------------------------------------------------- the lock and the Steel Line
 
         /// <summary>A bulkhead of armour across the way, with the lock's collars standing in it.</summary>
-        void Lock()
+        async void Lock()
         {
             Transform g = Throat();
             g.name = "Lock";
@@ -432,22 +441,26 @@ namespace StarGyre
             // Ribs up its face, a walk along its head, guns on it, and a lamp at either hand.
             foreach (float x in new[] { -47f, -37f, -27f, 27f, 37f, 47f })
             {
+                await Slices.Breath;
                 int i = x > 0f ? 1 : 0;
                 c.Box(plate[i], x, 3f, -4.6f, 2.6f, 60f, 3.4f).Box(trim[i], x, 3f, -6.5f, 1.2f, 58f, 0.6f);
                 for (int k = 0; k < 7; k++) c.Box(iron, x, -21f + k * 8f, -6.4f, 3.2f, 0.8f, 1f);
             }
             c.Box(plate[1], 0f, 33.4f, 1f, 112f, 1.4f, 15f).Box(dark[1], 0f, 31.6f, -4f, 112f, 1.6f, 2.4f).Box(glow, 0f, 29.8f, -3.2f, 70f, 0.3f, 0.2f);
+            await Slices.Breath;
             for (int k = 0; k < 13; k++) c.Panel(k % 2 == 0 ? plate[1] : trim[1], -50f + k * 8f, 35.4f, -4f, 3f, 5f, 4f, 0.4f);
             for (int s = -1; s <= 1; s += 2)
             {
+                await Slices.Breath;
                 c.Box(dark[1], s * 21f, 24f, -5f, 6.4f, 4.4f, 5f).Box(iron, s * 21f, 26.8f, -5.6f, 7.4f, 0.9f, 6f);
                 for (int k = -1; k <= 1; k += 2) c.Of(iron).Tube(new[] { new Vector3(s * 21f + k * 1.2f, 24f, -7f), new Vector3(s * 20.4f + k * 1.2f, 23.4f, -13f) }, new[] { 0.5f, 0.42f }, 8);
             }
             c.On(g);
+            await Slices.Breath;
             Portal(g);
         }
 
-        void SteelLine()
+        async void SteelLine()
         {
             Paint();
             const int rows = 20;
@@ -455,6 +468,7 @@ namespace StarGyre
             const float wall = Steel + SetBack;
             for (int s = -1; s <= 1; s += 2)
             {
+                await Slices.Breath;
                 float side = s;
                 Loft("Wall", Period, rows, r => new[]
                 {
@@ -477,16 +491,21 @@ namespace StarGyre
                 new Vector2(-24.5f, -17.6f), new Vector2(-16.4f, -17.6f), new Vector2(-15.8f, Floor), new Vector2(-6.4f, Floor), new Vector2(-5.8f, -19.8f),
                 new Vector2(5.8f, -19.8f), new Vector2(6.4f, Floor), new Vector2(15.8f, Floor), new Vector2(16.4f, -17.6f), new Vector2(24.5f, -17.6f)
             };
+            await Slices.Breath;
             Loft("Bed", 22f, 4, r => bed, new[] { deep, dark[0], dark[1] }, (r, e) => e == 0 || e == 8 || e == 4 ? 0 : (r + e) % 2 == 0 ? 1 : 2, 1f);
+            await Slices.Breath;
             Loft("Rail", 22f, 2, r => new[] { new Vector2(-3.4f, -19.5f), new Vector2(-2.9f, -19.5f), new Vector2(2.9f, -19.5f), new Vector2(3.4f, -19.5f) }, new[] { trim[1] }, (r, e) => e == 1 ? -1 : 0, 1f);
 
+            await Slices.Breath;
             for (int i = 0; i < 3; i++) Walkway(Back + (i * 3 + 1.95f) * Bay, 17f + 2.5f * (i % 2));
+            await Slices.Breath;
             for (int i = 0; i < 6; i++) Searchlight(i);
             Smoke();
             // Sleet, driving down the trench and a little across it.
             Material ice = Shine(t => Color.Lerp(t.Fog, t.Accent, 0.4f) * 0.9f);
             for (int i = 0; i < 90; i++)
             {
+                await Slices.Breath;
                 float r = Mathf.Lerp(12.5f, 24f, Hash(i, 730)), a = Hash(i, 731) * Tunnel.TwoPi;
                 Stream("Sleet", MeshKit.Octa(1f, 1f, 1f), ice, Around(a, r, Back + (i + Hash(i, 732)) * Span / 90f), new Vector3(7f, -5f, 0f), new Vector3(0.035f, 0.035f, 1.1f + 1.3f * Hash(i, 733)), default, 1.7f + 0.7f * Hash(i, 734));
             }

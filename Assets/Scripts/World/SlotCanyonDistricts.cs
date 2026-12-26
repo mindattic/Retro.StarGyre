@@ -67,16 +67,18 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the way under: a fall of roof
 
-        void RoofFall()
+        async void RoofFall()
         {
             Transform g = Node("Roof Fall", Vector3.zero);
             // The cliff the river went in under, darker toward the hole.
+            await Slices.Breath;
             Face(g, Bore((a, u) => 14.6f + 3.4f * Mathf.Abs(Mathf.Sin(a * 2.5f + 0.7f)) + 4f * Mathf.Abs(u - 0.5f), a => 95f, -15f, 13f, 48, 5f, Tones,
                 (a, r, face) => face == 0 ? 1 : r < 19f ? 1 : r < 34f ? 2 : 3));
             // What came down: boulders as big as houses, heaped round the hole and leaning on one another.
             var s = new[] { new Sculpt(), new Sculpt(), new Sculpt() };
             for (int i = 0; i < 26; i++)
             {
+                await Slices.Breath;
                 float a = i * 2.399f, big = Mathf.Lerp(2.6f, 7.5f, Hash(i, 420)) * (Mathf.Sin(a) < 0f ? 1.15f : 0.85f), r = 14.2f + big * 1.12f + 7f * Hash(i, 421) * Hash(i, 422);
                 s[i % 3].Lump(new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, -17f + 5f * Hash(i, 423) - (Mathf.Sin(a) < 0f ? 5f * Hash(i, 424) : 0f)), new Vector3(big, big * 0.68f, big * 0.85f),
                     Quaternion.Euler(50f * (Hash(i, 425) - 0.5f), 360f * Hash(i, 426), 70f * (Hash(i, 427) - 0.5f)), 0.1f, 11, 7);
@@ -86,10 +88,12 @@ namespace StarGyre
             var slab = new Sculpt();
             for (int i = 0; i < 6; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 * 2f - 1f;
                 slab.Lump(new Vector3(side * (24f + 3f * Hash(i, 430)), -12f + 11f * (i / 2), -22f + 3f * i), new Vector3(1.9f, 9f, 6f), Quaternion.Euler(8f * i - 20f, 0f, side * (-14f - 5f * Hash(i, 431))), 0.08f, 12, 7);
             }
             Rock(g, slab, 3);
+            await Slices.Breath;
             Portal(g);
         }
 
@@ -99,7 +103,7 @@ namespace StarGyre
         static readonly float[] Holes = { 26f, 82f };
         static float Hole(float z) => Mathf.Max(Hump(z, Holes[0], 7f), Hump(z, Holes[1], 6f));
 
-        void Undercut()
+        async void Undercut()
         {
             Palette(13f);
             float step = Period / VaultRows;
@@ -114,6 +118,7 @@ namespace StarGyre
                 float r = p.magnitude;
                 return p * (Mathf.Max(14.4f, r - scoop) / r);
             }
+            await Slices.Breath;
             Smooth(Loft("Vault", Period, VaultRows, r =>
             {
                 var p = new Vector2[n];
@@ -127,11 +132,13 @@ namespace StarGyre
                 // One tone to a bed, all along it: the water throws its light on the feet of the walls, and the roof has least.
                 return Mathf.Clamp(Mathf.RoundToInt(1.6f - 1.5f * up + 1.3f * (Hash(e, 440) - 0.5f)), 0, Tones - 2);
             }, -1f));
+            await Slices.Breath;
             Loft("Daylight", Period, VaultRows, r => new[] { new Vector2(-13f, 36f), new Vector2(13f, 36f) }, new[] { now.Thread }, (r, e) => Hole((r + 0.5f) * step) > 0.4f ? 0 : -1, -1f);
 
             // The river, still, between low banks, with what light there is lying on it.
             Material water = Solid(t => Color.Lerp(t.Background, t.Accent, 0.17f), 0.55f);
             int[] shore = { 2, 3, 2, 1, 2, 3, 3, 2, 1, 2, 3 };
+            await Slices.Breath;
             Smooth(Loft("Bank", Period, VaultRows, r =>
             {
                 float u = r * step / Period * Tunnel.TwoPi;
@@ -143,11 +150,16 @@ namespace StarGyre
                 }
                 return p;
             }, now.Rock, (r, e) => shore[e], 1f));
+            await Slices.Breath;
             Loft("Water", Period, 18, r => new[] { new Vector2(-16f, -20.3f), new Vector2(0f, -20.25f), new Vector2(16f, -20.3f) }, new[] { water }, (r, e) => 0, 1f);
 
+            await Slices.Breath;
             for (int i = 0; i < 16; i++) Column(i);
+            await Slices.Breath;
             for (int i = 0; i < 9; i++) Rubble(i);
+            await Slices.Breath;
             for (int i = 0; i < 6; i++) Seep(i);
+            await Slices.Breath;
             for (int c = 0; c < 2; c++)
                 foreach (float at in Holes) Skylight(at + c * Period);
         }
@@ -281,20 +293,23 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the way out: the cave's mouth
 
-        void CaveMouth()
+        async void CaveMouth()
         {
             Transform g = Node("Cave Mouth", Vector3.zero);
             // Flaring toward the day, with a heavy brow, in beds that show on the hole's sides and on the cliff.
+            await Slices.Breath;
             Face(g, Bore((a, u) => 14.8f + 2.2f * Mathf.Abs(Mathf.Sin(a * 1.5f + 0.4f + u)) + 1.5f * Mathf.Abs(Mathf.Sin(a * 4f + 2.6f * u)) + 1.1f * Hash(Mathf.RoundToInt(a * 7.6f), 519) + 7f * u * u * (1.2f + Mathf.Cos(a) * Mathf.Cos(a)), a => 92f, -13f, 17f, 48, 4f, Tones,
                 (a, r, face) => face < 0 ? (r < 20f ? 2 : 1) : face == 0 ? 2 : r < 24f ? 3 : r < 40f ? 4 : 3));
             // Blocks off the brow, lying under it.
             var s = new Sculpt();
             for (int i = 0; i < 11; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 * 2f - 1f, big = 1.6f + 2.6f * Hash(i, 522);
                 s.Lump(new Vector3(side * (8f + 11f * Hash(i, 523)), -20.5f - 0.3f * big + 5f * Ease(12f, 20f, 8f + 11f * Hash(i, 523)), 16f + 9f * Hash(i, 524)), new Vector3(big * 1.2f, big * 0.8f, big), Quaternion.Euler(30f * Hash(i, 525), 360f * Hash(i, 526), 20f), 0.12f, 10, 7);
             }
             Rock(g, s, 3);
+            await Slices.Breath;
             Portal(g);
         }
 
@@ -307,7 +322,7 @@ namespace StarGyre
             new Vector2(60f, 15f), new Vector2(62.5f, 25f), new Vector2(63f, 31f), new Vector2(82f, 32f), new Vector2(120f, 24f)
         };
 
-        void Sinks()
+        async void Sinks()
         {
             Palette(17f);
             const int rows = 40;
@@ -320,6 +335,7 @@ namespace StarGyre
             }
             for (int s = -1; s <= 1; s += 2)
             {
+                await Slices.Breath;
                 float side = s;
                 Smooth(Loft("Terrace", Period, rows, r =>
                 {
@@ -334,6 +350,7 @@ namespace StarGyre
             }
             // The floor: hard pan in worn beds winding down it, with sand in long low waves across.
             int[] pan = { 3, 4, 4, 3, 4, 5, 4, 3, 4, 4, 5, 4, 3, 4, 3, 4, 4, 3 };
+            await Slices.Breath;
             Smooth(Loft("Pan", Period, rows, r =>
             {
                 float u = r * step / Period * Tunnel.TwoPi;
@@ -347,11 +364,14 @@ namespace StarGyre
                 return p;
             }, now.Rock, (r, e) => pan[e], 1f));
 
+            await Slices.Breath;
             for (int i = 0; i < 18; i++) Towers(i);
+            await Slices.Breath;
             for (int i = 0; i < 6; i++) Drums(i);
             // Sand going by low and fast, in sheets.
             for (int i = 0; i < 30; i++)
             {
+                await Slices.Breath;
                 float x = 64f * (Hash(i, 560) - 0.5f), low = Mathf.Abs(x) < 15f ? -18.4f : Mathf.Lerp(-18f, 4f, Hash(i, 561));
                 Transform t = Part(transform, "Blown Sand", Look.CloudCard(i), cloud, Vector3.zero, new Vector3(0f, 0f, 10f * (Hash(i, 562) - 0.5f)), new Vector3(11f + 8f * Hash(i, 563), 1.8f + 2f * Hash(i, 564), 1f));
                 now.Dust.Add(new Soft { It = Stream(t, new Vector3(x, low, Back + (i + 0.5f) * Span / 30f), default, 1.25f + 0.35f * Hash(i, 565)), R = t.GetComponent<MeshRenderer>(), Strength = 0.2f + 0.16f * Hash(i, 566) });

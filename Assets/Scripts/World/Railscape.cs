@@ -67,6 +67,8 @@ namespace StarGyre
         float scenicBreakIn;
         Scenic scenic;
         Surrounds surrounds;     // the land, roof and fog outside the course (RSG-T174)
+        Atmosphere atmosphere;   // specks, mist and shafts of light (RSG-T291)
+        Props dressing;          // what makes a place lived in (RSG-T310)
         readonly System.Collections.Generic.Dictionary<Scenery, Scenic> scenics = new System.Collections.Generic.Dictionary<Scenery, Scenic>();
         readonly System.Collections.Generic.Dictionary<int, Scenic> places = new System.Collections.Generic.Dictionary<int, Scenic>();     // by stage (RSG-T253)
 
@@ -115,9 +117,74 @@ namespace StarGyre
         public float Speed { get; private set; } = OpenSpeed;
         float steadyFor, steady;
 
+        // ---------------------------------------------------------------- from one world to the next (RSG-T295)
+
+        Crossing crossing;
+        float reachNow = -1f;
+        /// <summary>One world is going and another coming: nothing outside the course is thrown away and scattered anew.</summary>
+        internal bool Between => crossing != null && crossing.Busy;
+        internal bool Changing => crossing != null && crossing.Swapping;
+
+        /// <summary>The place a stage would fly through, if it stands ready.</summary>
+        internal Scenic Built(Theme t)
+        {
+            if (t.Scenery == Scenery.None) return null;
+            if (Biomes.Owned(t.Stage)) return places.TryGetValue(t.Stage, out Scenic own) ? own : null;
+            return scenics.TryGetValue(StandIn(t.Scenery), out Scenic s) && s.MadeFor == t.Stage && t.Stage > 0 ? s : null;
+        }
+
+        /// <summary>A new one, not built yet, kept away from the rail; null for a scenery that is not of the Scenic kind.</summary>
+        internal Scenic Bring(Theme t, Transform under)
+        {
+            if (t.Scenery == Scenery.None) return null;
+            bool own = Biomes.Owned(t.Stage);
+            var go = new GameObject(own ? "Stage " + t.Stage : t.Scenery.ToString());
+            go.transform.SetParent(under, false);
+            Scenic s = own ? Biomes.MakeOwn(t.Stage, go) : Put(StandIn(t.Scenery), go);
+            if (s == null) Destroy(go);
+            return s;
+        }
+
+        /// <summary>It is built: from now on SetTheme finds it.</summary>
+        internal void Adopt(Theme t, Scenic s)
+        {
+            Scenic was = null;
+            if (Biomes.Owned(t.Stage)) { places.TryGetValue(t.Stage, out was); places[t.Stage] = s; }
+            else { scenics.TryGetValue(StandIn(t.Scenery), out was); scenics[StandIn(t.Scenery)] = s; }
+            if (was != null && was != s && was != scenic) crossing.Discard(was);
+            if (s.transform.parent == transform) return;
+            s.gameObject.SetActive(false);
+            s.transform.SetParent(transform, false);
+        }
+
+        internal void Forget(Scenic s)
+        {
+            int stage = -1;
+            foreach (var kv in places) if (kv.Value == s) stage = kv.Key;
+            if (stage >= 0) places.Remove(stage);
+            Scenery kind = Scenery.None;
+            foreach (var kv in scenics) if (kv.Value == s) kind = kv.Key;
+            if (kind != Scenery.None) scenics.Remove(kind);
+        }
+
+        /// <summary>Every place but the one that is showing, and its land.</summary>
+        internal void LetGoOthers(Crossing to)
+        {
+            var others = new System.Collections.Generic.List<Scenic>();
+            foreach (Scenic s in places.Values) if (s != scenic) others.Add(s);
+            foreach (Scenic s in scenics.Values) if (s != scenic) others.Add(s);
+            foreach (Scenic s in others) to.Discard(s);
+            surrounds.LetGoOthers(to);
+        }
+
+        internal void ReadyLand(Theme t) => surrounds.Ready(t);
+
         /// <summary>Something solid is standing in the scenery: for as long as this is called the ride neither surges with a roll
         /// nor with the slope, so a wall that moves with the world still arrives on the beat it was sent for.</summary>
         public void Hold() => steadyFor = 0.25f;
+        float easedFor;
+        /// <summary>Asked for each frame by what has to be shot from afar (RSG-T309): the bends open out, so that a shot can get to it.</summary>
+        public void Ease() => easedFor = 0.25f;
 
         public static Railscape I { get; private set; }
         public bool Active => theme.Scenery != Scenery.None;
@@ -144,17 +211,20 @@ namespace StarGyre
             -Mathf.Sin(u) - 0.797f * Mathf.Sin(u * 1.63f + 1.7f) - 0.252f * Mathf.Sin(u * 0.41f + 0.6f),
             -0.468f * Mathf.Sin(u * 0.79f + 2.1f) - 0.469f * Mathf.Sin(u * 1.37f) - 0.098f * Mathf.Sin(u * 0.33f + 4f));
 
-        float Reach => Mathf.Max(26f, Active ? theme.RailSpeed : OpenSpeed);
+        float ReachHere => Mathf.Max(26f, Active ? theme.RailSpeed : OpenSpeed);
+        float Reach => reachNow > 0f ? reachNow : ReachHere;
 
         /// <summary>Which way, and how sharply, the rail is turning at depth z.</summary>
         public Vector2 TurnAhead(float z) => CurveAt(along + (z - Tunnel.CameraZ) / Reach);
 
         void FollowPath(float dt, float speed)
         {
+            reachNow = reachNow > 0f ? Mathf.MoveTowards(reachNow, ReachHere, dt * 7f) : ReachHere;       // never at a jump: the whole way ahead would jump with it (RSG-T295)
             float reach = Reach;
             along += speed / reach * dt;
             flown += speed * dt;
             float want = Active ? 0.0032f + 0.0042f * theme.RailBend + 0.0014f * theme.RailSwoop : 0.0075f;
+            if ((easedFor -= dt) > 0f) want *= 0.45f;
             curl = Mathf.Lerp(curl, want, 1f - Mathf.Exp(-dt * 0.8f));
             float size = curl * reach * reach;
             Vector2 here = PathAt(along), slope = SlopeAt(along);
@@ -216,6 +286,13 @@ namespace StarGyre
             surrounds = new GameObject("Surrounds").AddComponent<Surrounds>();
             surrounds.transform.SetParent(transform, false);
             surrounds.Init(this);
+            crossing = new GameObject("Crossing").AddComponent<Crossing>();
+            crossing.transform.SetParent(transform, false);
+            crossing.Init(this);
+            atmosphere = new GameObject("Atmosphere").AddComponent<Atmosphere>();
+            atmosphere.transform.SetParent(transform, false);
+            atmosphere.Init(this);
+            dressing = Props.Create(this);
             battle = new GameObject("Battle").AddComponent<Battle>();
             battle.transform.SetParent(transform, false);
             battle.Init(this);
@@ -264,6 +341,7 @@ namespace StarGyre
 
         public void SetTheme(Theme t)
         {
+            if (!Changing) { crossing.Drop(); reachNow = -1f; }
             theme = t;
             dustRenderer.enabled = Active && (t.Scenery == Scenery.Battle || t.Scenery == Scenery.Cavern);   // the ocean brings its own spray and bubbles
             dustRenderer.sharedMaterial = Look.Glow(t.Dust, 0.85f);
@@ -281,6 +359,7 @@ namespace StarGyre
                 if (live) Dress(p, i, Random.Range(NearZ + 4f, FarSpawnMax));
             }
             surrounds.SetTheme(t);
+            atmosphere.SetTheme(t);
             battle.Show(t.Scenery == Scenery.Battle);
             ocean.Show((t.Scenery == Scenery.Ocean || t.Scenery == Scenery.Rig) && !Biomes.Owned(t.Stage));
             // The rig sector rides the sea already in place: a second Skim skips the levelling-out and the planet.
@@ -294,9 +373,10 @@ namespace StarGyre
             jungle.Show(t.Scenery == Scenery.Jungle && !Biomes.Owned(t.Stage));
             facility.Show(t.Scenery == Scenery.Facility && !Biomes.Owned(t.Stage));
             labyrinth.Show(t.Scenery == Scenery.Labyrinth && !Biomes.Owned(t.Stage));
-            if (scenic != null) scenic.Show(false);
+            if (scenic != null && !crossing.Keeps(scenic)) scenic.Show(false);
             scenic = Active && Biomes.Owned(t.Stage) ? PlaceOf(t.Stage) : ScenicFor(t.Scenery);
             if (scenic != null) scenic.Show(true);
+            dressing.SetTheme(t);
             Lift = 0f;
             // RSG-T75: quitting mid-ascent left the soot fog on for every later sector. The ascent's own loop sets the
             // weight again in the same step it switches theme, so clearing it here costs it nothing.
@@ -330,6 +410,16 @@ namespace StarGyre
             if (scenics.TryGetValue(kind, out Scenic s)) return s;
             var go = new GameObject(kind.ToString());
             go.transform.SetParent(transform, false);
+            s = Put(kind, go);
+            if (s == null) { Destroy(go); return null; }
+            s.Init(this);
+            scenics[kind] = s;
+            return s;
+        }
+
+        static Scenic Put(Scenery kind, GameObject go)
+        {
+            Scenic s;
             switch (kind)
             {
                 case Scenery.Clockwork: s = go.AddComponent<Clockwork>(); break;
@@ -352,12 +442,8 @@ namespace StarGyre
                 case Scenery.RingPlane: s = go.AddComponent<RingPlane>(); break;
                 default:
                     s = Biomes.Make(kind, go);
-                    if (s != null) break;
-                    Destroy(go);
-                    return null;
+                    break;
             }
-            s.Init(this);
-            scenics[kind] = s;
             return s;
         }
 
@@ -491,7 +577,8 @@ namespace StarGyre
                 Juice.I.Sway = new Vector3(-bendX * 0.3f, bendY * 0.4f, 0f) * theme.RailSwoop;
                 banking = true;
             }
-            if (!Active) { surrounds.Tick(dt, speed); return; }
+            crossing.Before(dt, speed);
+            if (!Active) { crossing.After(dt, speed); surrounds.Tick(dt, speed); atmosphere.Tick(dt, speed); dressing.Tick(dt, speed); return; }
 
             if (theme.Scenery == Scenery.Battle) battle.Tick(dt, speed);
             if ((theme.Scenery == Scenery.Ocean || theme.Scenery == Scenery.Rig) && !Biomes.Owned(theme.Stage)) ocean.Tick(dt, speed);
@@ -505,6 +592,7 @@ namespace StarGyre
             if (theme.Scenery == Scenery.Facility && !Biomes.Owned(theme.Stage)) facility.Tick(dt, speed);
             if (theme.Scenery == Scenery.Labyrinth && !Biomes.Owned(theme.Stage)) labyrinth.Tick(dt, speed);
             if (scenic != null) scenic.Tick(dt, speed);
+            crossing.After(dt, speed);
             if (OverrideWeight > 0f)
             {
                 float w = Mathf.Clamp01(OverrideWeight);
@@ -515,6 +603,8 @@ namespace StarGyre
             }
 
             surrounds.Tick(dt, speed);
+            atmosphere.Tick(dt, speed);
+            dressing.Tick(dt, speed);
 
             for (int i = 0; i < DustCount && dustRenderer.enabled; i++)
             {

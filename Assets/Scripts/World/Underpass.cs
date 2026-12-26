@@ -78,7 +78,7 @@ namespace StarGyre
                 sets[open] = now = new Set { Open = open };
                 int first = transform.childCount;
                 if (open) { Palette(); Well(); } else now.Run = Course();
-                for (int i = first; i < transform.childCount; i++) now.All.Add(transform.GetChild(i).gameObject);
+                Then(() => { for (int i = first; i < transform.childCount; i++) now.All.Add(transform.GetChild(i).gameObject); });
             }
             foreach (Set s in sets.Values) foreach (GameObject g in s.All) g.SetActive(s == now);
             Take(now.Run, t);
@@ -140,14 +140,18 @@ namespace StarGyre
         static bool Slot(int r) => r >= 7 && r < 14 || r >= 27 && r < 32;
         static bool HighSlot(int r) => r >= 9 && r < 12 || r >= 15 && r < 18;
 
-        void Shut()
+        async void Shut()
         {
             Palette();
             Tube();
             const int lines = 10;
+            await Slices.Breath;
             for (int i = 0; i < lines; i++) PierLine(i, (i + 0.5f) * Span / lines);
+            await Slices.Breath;
             for (int i = 0; i < 20; i++) Sodium(i, i * Span / 20f);
+            await Slices.Breath;
             for (int i = 0; i < 8; i++) Haul(i);
+            await Slices.Breath;
             for (int i = 0; i < 7; i++) Overdeck(i);
         }
 

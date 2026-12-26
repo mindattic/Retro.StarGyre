@@ -54,10 +54,11 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- building
 
-        void Field()
+        async void Field()
         {
             for (int i = 0; i < Phases; i++)
             {
+                await Slices.Breath;
                 wave[i] = Shine(t => t.Accent);
                 rim[i] = Far(Shine(t => t.Accent));
             }
@@ -77,6 +78,7 @@ namespace StarGyre
             Mesh spark = MeshKit.Octa(0.32f, 0.32f, 2.6f);
             for (int i = 0; i < Pulses; i++)
             {
+                await Slices.Breath;
                 pulses[i] = Part(transform, "Signal", spark, wave[i % Phases], Vector3.zero, Vector3.zero, Vector3.one);
                 pulseAt[i] = Back + (i * 0.618f % 1f) * Span;
                 pulseSpeed[i] = i % 3 == 0 ? -34f : 22f + i % 5 * 9f;

@@ -35,7 +35,7 @@ namespace StarGyre
                     t.Fog = new Color(0.062f, 0.036f, 0.062f); t.Background = new Color(0.014f, 0.008f, 0.022f); t.FogStart = 52f; t.FogEnd = 230f;
                 },
                 Air = new Surrounds.Place { Banks = 14, Thick = 0.13f, Size = 52f, Tint = 0.3f },
-                Build = LongOrbit, Mark = FromAfar
+                Build = LongOrbit, Mark = FromAfar, Reached = true
             },
             torn = new District
             {
@@ -46,7 +46,7 @@ namespace StarGyre
                     t.Fog = new Color(0.085f, 0.046f, 0.032f); t.Background = new Color(0.022f, 0.011f, 0.012f); t.FogStart = 46f; t.FogEnd = 205f;
                 },
                 Air = new Surrounds.Place { Banks = 16, Thick = 0.16f, Size = 44f, Tint = 0.35f },
-                Build = TornRing, Mark = AlongTheRing, Gate = Bulkhead
+                Build = TornRing, Mark = AlongTheRing, Reached = true, Gate = Bulkhead
             },
             count = new District
             {
@@ -57,7 +57,7 @@ namespace StarGyre
                     t.Fog = new Color(0.04f, 0.036f, 0.056f); t.Background = new Color(0.008f, 0.007f, 0.016f); t.FogStart = 50f; t.FogEnd = 220f;
                 },
                 Air = new Surrounds.Place { Banks = 10, Thick = 0.1f, Size = 50f, Tint = 0.12f },
-                Build = Count, Mark = TheLip, Gate = Jaws
+                Build = Count, Mark = TheLip, Reached = true, Gate = Jaws
             }
         };
 
@@ -185,12 +185,13 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the Long Orbit
 
-        void LongOrbit()
+        async void LongOrbit()
         {
             Material plain = Solid(t => t.Rock * 0.42f, 0.06f, Surface.Plate, 5f), works = Solid(t => t.Rock * 0.22f, 0.05f, Surface.Plate, 4f), lit = Solid(t => Color.Lerp(t.Rock, Amber, 0.55f) * 0.6f, 0.22f), lamp = Shine(t => t.Accent * 1.1f);
             // Four files of them, each hull behind the last at the same distance and leaning at the same angle, all dark.
             string[] kinds = { "VoidWhale", "ForceBadger", "CraizanStar", "StriderOx", "GalacticLeopard", "CosmicShark", "NightAye", "GalaxyRaptor" };
             float[] bearing = { 200f, 322f, 48f, 142f }, gap = { 15f, 19f, 24f, 29f };
+            await Slices.Breath;
             for (int file = 0; file < 4; file++)
                 for (int i = 0; i < 4; i++)
                 {
@@ -210,6 +211,7 @@ namespace StarGyre
             }, plain);
             Lit(post, new Vector3(0f, 0f, -1.5f), 4f, 5f, Amber, 0.45f);
             var one = new[] { post };
+            await Slices.Breath;
             for (int i = 0; i < 10; i++) Flank(Pick(one, i), bearing[i % 4] * Mathf.Deg2Rad + 0.62f, 14.4f + 4f * Hash(i, 1440), (i + 0.5f) * Span / 10f);
 
             // What has worn off them, going round with them.
@@ -220,6 +222,7 @@ namespace StarGyre
                 of(works).Beam(new Vector3(-0.8f, -0.14f, -0.8f), new Vector3(-0.8f, -0.14f, 1.3f), 0.16f).Beam(new Vector3(0.5f, -0.14f, -0.7f), new Vector3(0.5f, -0.14f, 1f), 0.16f);
             });
             one = new[] { bit };
+            await Slices.Breath;
             for (int i = 0; i < 30; i++) Adrift(Pick(one, i), i * 2.4f, 13.6f + 16f * Hash(i, 1441), (i + Hash(i, 1442)) * Span / 30f, 0.4f + 0.8f * Hash(i, 1443), new Vector3(Hash(i, 1444), Hash(i, 1445), Hash(i, 1446)) * 360f, (new Vector3(Hash(i, 1447), Hash(i, 1448), 0.5f) - Vector3.one * 0.5f) * 40f);
             Dust();
         }
@@ -229,9 +232,10 @@ namespace StarGyre
         // ---------------------------------------------------------------- the bulkhead and the Torn Ring
 
         /// <summary>The way in: one of the ring's own bulkheads, its middle torn through, its plates peeled back.</summary>
-        void Bulkhead()
+        async void Bulkhead()
         {
             Material plate = Solid(t => t.Rock * 0.4f, 0.06f, Surface.Plate, 6f), rib = Solid(t => t.Rock * 0.22f, 0.05f), hot = Shine(t => Color.Lerp(t.Accent, Alarm, 0.3f) * 0.8f), lit = Solid(t => Color.Lerp(t.Rock, Amber, 0.5f) * 0.6f, 0.2f);
+            await Slices.Breath;
             Portal(Model("Torn Bulkhead", of =>
             {
                 const int round = 40;
@@ -304,17 +308,20 @@ namespace StarGyre
             });
         }
 
-        void TornRing()
+        async void TornRing()
         {
             Material plate = Solid(t => t.Rock * 0.42f, 0.07f, Surface.Plate, 6f), works = Solid(t => t.Rock * 0.22f, 0.05f, Surface.Plate, 4f), lit = Solid(t => Color.Lerp(t.Rock, Amber, 0.6f) * 0.75f, 0.32f), lamp = Shine(t => Color.Lerp(t.Accent, Alarm, 0.6f) * 1.2f);
             float[] worn = { 0f, 0.14f, 0f, 0.34f, 0.72f, 0.5f, 0.2f, 0.08f };
+            await Slices.Breath;
             for (int i = 0; i < 8; i++) Flank(Stretch(worn[i], 1460 + i * 6, plate, works, lit, lamp), -0.22f, 15f, i * Span / 8f);
             // Its other flank has gone: a length here and there, and what is left between them.
+            await Slices.Breath;
             for (int i = 0; i < 3; i++) Flank(Stretch(0.45f + 0.15f * i, 1520 + i * 6, plate, works, lit, lamp), Mathf.PI - 0.5f + 0.75f * i, 23f + 5f * i, (i + 0.4f) * Span / 3f, 0.9f);
 
             var bits = new Transform[4];
             for (int n = 0; n < bits.Length; n++)
             {
+                await Slices.Breath;
                 int salt = 1540 + n * 5, kind = n;
                 bits[n] = Model("Piece of the Ring", of =>
                 {
@@ -334,6 +341,7 @@ namespace StarGyre
                     }
                 });
             }
+            await Slices.Breath;
             for (int i = 0; i < 26; i++)
                 Adrift(Pick(bits, i), 0.9f + 3.9f * Hash(i, 1560), 13.8f + 15f * Hash(i, 1561), (i + Hash(i, 1562)) * Span / 26f, 0.45f + 0.75f * Hash(i, 1563), new Vector3(Hash(i, 1564), Hash(i, 1565), Hash(i, 1566)) * 360f, (new Vector3(Hash(i, 1567), Hash(i, 1568), Hash(i, 1569)) - Vector3.one * 0.5f) * 30f);
             Dust();
@@ -342,7 +350,7 @@ namespace StarGyre
         // ---------------------------------------------------------------- the jaws and the Count
 
         /// <summary>The way in: a pair of jaws as big as a dock, open just wide enough, with the light they measure by along their edges.</summary>
-        void Jaws()
+        async void Jaws()
         {
             Material plate = Solid(t => t.Rock * 0.4f, 0.06f, Surface.Plate, 6f), works = Solid(t => t.Rock * 0.2f, 0.05f), scan = Shine(t => Scan * 0.9f);
             Transform jaws = Model("Measuring Jaws", of =>
@@ -368,6 +376,7 @@ namespace StarGyre
                     of(plate).Box(new Vector3(e * 26f, 0f, 1f), new Vector3(9f, 6f, 6f)).Box(new Vector3(e * 37f, 0f, 2f), new Vector3(16f, 3.4f, 4f));
                 }
             });
+            await Slices.Breath;
             Portal(jaws);
         }
 
@@ -402,7 +411,7 @@ namespace StarGyre
             return t;
         }
 
-        void Count()
+        async void Count()
         {
             Material plate = Solid(t => t.Rock * 0.4f, 0.06f, Surface.Plate, 5f), works = Solid(t => t.Rock * 0.2f, 0.05f, Surface.Plate, 4f), hull = Solid(t => Color.Lerp(t.Rock, Amber, 0.22f) * 0.42f, 0.07f, Surface.Plate, 5f), dark = Solid(t => t.Rock * 0.16f, 0.04f), lamp = Shine(t => t.Accent * 1.2f), clear = Shine(t => Scan * 1.1f);
             Transform[] kinds = { Cradle(1f, true, 1570, plate, works, hull, dark, lamp), Cradle(1f, true, 1571, plate, works, hull, dark, lamp), Cradle(0.05f, false, 0, plate, works, hull, dark, clear), Cradle(0.9f, true, 1575, plate, works, hull, dark, lamp) };
@@ -410,6 +419,7 @@ namespace StarGyre
             float[] bearing = { -0.12f, Mathf.PI + 0.12f, 0.62f, Mathf.PI - 0.62f };
             for (int i = 0; i < 20; i++)
             {
+                await Slices.Breath;
                 int row = i % 4, kind = i * 7 % 10 < 2 ? 2 : i % 3 == 2 ? 3 : i % 2;
                 Transform c = i < kinds.Length ? kinds[i] : Instantiate(kinds[kind].gameObject).transform;
                 Flank(c, bearing[row], row < 2 ? 15f : 22f, (i / 4 + (row < 2 ? 0f : 0.5f)) * Span / 5f, row < 2 ? 1f : 1.15f);
@@ -423,6 +433,7 @@ namespace StarGyre
                 for (int k = 0; k < 4; k++) of(works).Box(new Vector3(-0.2f, 0f, -half + (k + 0.5f) * half * 0.5f), new Vector3(0.5f, 5.4f, 0.5f));
             });
             var one = new[] { rail };
+            await Slices.Breath;
             for (int i = 0; i < 16; i++) Flank(Pick(one, i), (i < 8 ? 0.5f : 1.5f) * Mathf.PI, i < 8 ? 25f : 21f, (i % 8 + 0.5f) * Span / 8f);
             Dust();
         }

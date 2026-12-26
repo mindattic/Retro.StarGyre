@@ -94,13 +94,14 @@ namespace StarGyre
         const float Out = 31f;
         static Vector3 Arbor(int k) { float a = (k * 60f + 24f) * Mathf.Deg2Rad; return new Vector3(Mathf.Cos(a) * Out, Mathf.Sin(a) * Out, 0f); }
 
-        void Movement()
+        async void Movement()
         {
             // Two sizes that mesh across the side of a six-sided ring of arbors: 48 teeth on 16, 45 on 15.
             var large = new Made[3];
             var small = new Made[3];
             for (int i = 0; i < 3; i++)
             {
+                await Slices.Breath;
                 Cast a = new Cast(), b = new Cast();
                 Wheelwork.Wheel(a[i == 1 ? pale : brass], a[blued], 16.35f, 48, 1.5f, 4 + i, 0.95f);
                 Wheelwork.Wheel(b[i == 2 ? pale : brass], b[blued], 15.35f, 45, 1.3f, 5 - i % 2, 0.95f);
@@ -112,6 +113,7 @@ namespace StarGyre
             const int stations = 26;
             for (int i = 0; i < stations; i++)
             {
+                await Slices.Breath;
                 // Round the ring by twos, never the same pair twice running.
                 int k = i * 5 % 6, even = k % 2 == 0 ? k : (k + 1) % 6, odd = k % 2 == 0 ? k + 1 : k;
                 float z = (i + 0.5f) * Span / stations;
@@ -126,14 +128,18 @@ namespace StarGyre
             var c = new Cast();
             for (int k = 0; k < 6; k++)
             {
+                await Slices.Breath;
                 Vector3 at = Arbor(k);
                 Wheelwork.Drum(c[steel], new[] { new Vector2(0.9f, period), new Vector2(0.9f, period * 0.62f), new Vector2(1.5f, period * 0.6f), new Vector2(1.5f, period * 0.3f), new Vector2(0.9f, period * 0.28f), new Vector2(0.9f, 0f) }, 12, at);
             }
+            await Slices.Breath;
             Raised(c.Done("arbors", steel), run);
+            await Slices.Breath;
             Strew(run, period);
             var g = new Cast();
             for (int k = 0; k < 6; k++)
             {
+                await Slices.Breath;
                 Vector3 a = Arbor(k), b = Arbor(k + 1), o = a.normalized;
                 if (k != 1 && k != 4) Bar(g[brass], a, b, 4.4f, 1.6f);
                 Wheelwork.Turned(g[brass], 28, a, 4.2f, 1.1f, 0.2f);
@@ -141,7 +147,9 @@ namespace StarGyre
                 Bar(g[brass], a, o * 47f, 5.4f, 1.6f);
                 for (int j = 0; j < 2; j++) Wheelwork.Screw(g[blued], o * (38f + 5f * j) + Vector3.back * 1f, 1f, -1f, k + j);
             }
+            await Slices.Breath;
             Made bridge = g.Done("bridge");
+            await Slices.Breath;
             for (int i = 0; i < 6; i++) Stand(bridge, new Vector3(0f, 0f, (i + 0.96f) * period));
             Case(brass, dark, 47f);
         }
@@ -211,7 +219,7 @@ namespace StarGyre
             return m;
         }
 
-        void Pallets()
+        async void Pallets()
         {
             // Four racks run the length of it, low and high on either hand, their teeth raked the way they go.
             for (int s = -1; s <= 1; s += 2)
@@ -236,13 +244,18 @@ namespace StarGyre
             var seat = new Cast();
             // Its cock: a finger of plate from the wall, the jewel the staff turns in looking at you.
             seat[dark].Box(new Vector3(28.4f, 0f, 0f), new Vector3(11f, 5f, 5f)).Box(new Vector3(24.4f, 0f, 0f), new Vector3(2.4f, 7.6f, 7.6f)).Box(new Vector3(33.4f, 0f, 0f), new Vector3(2f, 13f, 12f));
+            await Slices.Breath;
             for (int k = 0; k < 4; k++) seat[blued].Lump(new Vector3(32.2f, (k % 2 * 2 - 1) * 4.8f, (k / 2 * 2 - 1) * 4.2f), new Vector3(0.6f, 1.1f, 1.1f), Quaternion.identity, 0f, 10, 6);
             var gem = new Cast();
             Wheelwork.Jewel(gem[pale], gem[ruby], gem[blued], Vector3.zero, 1.4f, 1f);
+            await Slices.Breath;
             Made held = gem.Done("staff jewel");
+            await Slices.Breath;
             foreach (var part in held.Parts) { Mesh m = Sideways(part.Value); Vector3[] v = m.vertices; Vector3[] nn = m.normals; for (int i = 0; i < v.Length; i++) { v[i] = new Vector3(18.7f - v[i].x, v[i].y, -v[i].z); nn[i] = new Vector3(-nn[i].x, nn[i].y, -nn[i].z); } m.vertices = v; m.normals = nn; m.RecalculateBounds(); }
+            await Slices.Breath;
             Made cock = seat.Done("anchor cock");
             const int bays = 9;
+            await Slices.Breath;
             for (int i = 0; i < bays; i++)
                 for (int k = 0; k < 4; k++)
                 {
@@ -258,31 +271,39 @@ namespace StarGyre
                     Raised(held, t);
                 }
             // The walls: tall plates, their stripes running up and down, seams between, and dim slots of light.
+            await Slices.Breath;
             for (int s = -1; s <= 1; s += 2)
                 Loft("Wall", Span / 10f, 4, r => { float d = r == 0 ? 1.2f : 0f; return new[] { new Vector2(s * (34f - d), -30f), new Vector2(s * (34f - d), -9f), new Vector2(s * (35.4f - d), -7.6f), new Vector2(s * (35.4f - d), 7.6f), new Vector2(s * (34f - d), 9f), new Vector2(s * (34f - d), 30f) }; }, new[] { dark, blued }, (r, e) => e == 2 ? 1 : 0, s);
+            await Slices.Breath;
             for (int up = -1; up <= 1; up += 2)
                 Loft("Plate", Span / 10f, 4, r => { float d = r == 0 ? 1.4f : 0f; return new[] { new Vector2(-35f, up * (30f - d)), new Vector2(-9f, up * (30f - d)), new Vector2(-7.6f, up * (32f - d)), new Vector2(7.6f, up * (32f - d)), new Vector2(9f, up * (30f - d)), new Vector2(35f, up * (30f - d)) }; }, new[] { dark, steel }, (r, e) => e == 1 || e == 3 ? 1 : 0, -up);
             var slot = new Cast();
+            await Slices.Breath;
             for (int s = -1; s <= 1; s += 2) for (int k = 0; k < 3; k++) slot[lamp].Box(new Vector3(s * 35.1f, -4f + 4f * k, 0f), new Vector3(0.2f, 0.4f, 5.4f));
+            await Slices.Breath;
             Made slots = slot.Done("slots");
+            await Slices.Breath;
             for (int i = 0; i < 10; i++) Stand(slots, new Vector3(0f, 0f, (i + 0.55f) * Span / 10f));
         }
 
-        void PalletsAir()
+        async void PalletsAir()
         {
             for (int i = 0; i < 20; i++)
                 Wisp(true, i, new Vector3((i % 2 * 2 - 1) * 30f, 0f, (i / 2 + 0.55f) * Span / 10f), default, new Vector2(26f, 20f), 0.2f, t => t.Accent);
+            await Slices.Breath;
             for (int i = 0; i < 10; i++)
                 Wisp(true, i, new Vector3(0f, -24f, i * Span / 10f), default, new Vector2(40f, 9f), 0.1f, t => t.Accent);
         }
 
         // ---------------------------------------------------------------- the mainspring
 
-        void Mainspring()
+        async void Mainspring()
         {
             // The spring itself, wound round the lane: a broad blade on edge, and outside it the next turn of it wound the other way.
             const float near = Span / 14f, far = Span / 9f;
+            await Slices.Breath;
             Length a = Lay("Spring", Coil(new[] { new Vector2(18.4f, -2.9f), new Vector2(18.4f, 2.9f), new Vector2(17f, 2.9f), new Vector2(16.4f, 2.2f), new Vector2(16.4f, -2.2f), new Vector2(17f, -2.9f) }, near, 1f, 44, Span + near), spring, near);
+            await Slices.Breath;
             Length b = Lay("Outer Spring", Coil(new[] { new Vector2(28.4f, -5f), new Vector2(28.4f, 5f), new Vector2(26.6f, 5f), new Vector2(26f, 4f), new Vector2(26f, -4f), new Vector2(26.6f, -5f) }, far, -1f, 40, Span + far), springDark, far);
             // It tightens by a tenth of a turn at every beat.
             jumps.Add(a); strides.Add(near * 0.1f);
@@ -294,6 +315,7 @@ namespace StarGyre
             var c = new Cast();
             for (int k = 0; k < 6; k++)
             {
+                await Slices.Breath;
                 float t = (k + 0.5f) * Tunnel.TwoPi / 6f;
                 Quaternion q = Quaternion.Euler(0f, 0f, t * Mathf.Rad2Deg);
                 Vector3 o = q * Vector3.right;
@@ -301,7 +323,9 @@ namespace StarGyre
                 c[blued].Lump(o * 21f + Vector3.forward * period * 0.25f, new Vector3(0.9f, 0.9f, 0.9f), Quaternion.identity, 0f, 10, 6);
                 if (k % 2 == 0) c[lamp].Box(o * 23.4f + new Vector3(0f, 0f, period * 0.5f) + q * Vector3.up * 1.6f, new Vector3(0.5f, 0.3f, 2.6f), q);
             }
+            await Slices.Breath;
             Raised(c.Done("stays"), run);
+            await Slices.Breath;
             Strew(run, period);
         }
 
@@ -314,15 +338,18 @@ namespace StarGyre
         // ---------------------------------------------------------------- the way between
 
         /// <summary>The plate between two parts of the works, pierced once right through, with the jewels of a dozen arbors set round the hole.</summary>
-        void Bridge()
+        async void Bridge()
         {
             Transform g = Node("Plate", Vector3.zero);
             var mats = new[] { brass, dark, pale };
+            await Slices.Breath;
             Mesh[] made = Bore((a, u) => 14.9f + 0.7f * Mathf.Abs(u * 2f - 1f), a => 95f, -3f, 3f, 72, 0f, mats.Length, (a, r, face) => face == 0 || r < 16.6f ? 2 : r > 30f && r < 34f ? 1 : 0);
+            await Slices.Breath;
             for (int i = 0; i < made.Length; i++) if (made[i] != null) MeshKit.Child(g, "Plate", made[i], mats[i], Vector3.zero, Vector3.zero);
             var c = new Cast();
             for (int s = -1; s <= 1; s += 2)
             {
+                await Slices.Breath;
                 for (int k = 0; k < 12; k++)
                 {
                     float a = (k + 0.5f) * Tunnel.TwoPi / 12f, r = k % 2 == 0 ? 21.6f : 25.4f;
@@ -332,7 +359,9 @@ namespace StarGyre
                 // Dressed in long curved stripes, each a hair proud of the next.
                 for (int k = -5; k <= 5; k++) if (Mathf.Abs(k) > 3) c[pale].Box(new Vector3(k * 8.6f, 0f, s * 3.12f), new Vector3(3.6f, 150f, 0.2f));
             }
+            await Slices.Breath;
             Raised(c.Done("jewelled plate"), g);
+            await Slices.Breath;
             Portal(g);
         }
     }

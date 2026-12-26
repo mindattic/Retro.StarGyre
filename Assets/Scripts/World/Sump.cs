@@ -203,13 +203,14 @@ namespace StarGyre
             return Standing(c.Done("sump column", iron, tide, rust));
         }
 
-        void Cistern()
+        async void Cistern()
         {
             const int bays = 10;
             Made[] near = { Column(0, 2.3f, 13f), Column(1, 2.3f, 13f), Column(2, 2.3f, 13f) }, far = { Column(0, 3.2f, 17f), Column(1, 3.2f, 17f) };
             Made rib = Rib(), side = Aisle();
             for (int i = 0; i < bays; i++)
             {
+                await Slices.Breath;
                 float z = (i + 0.5f) * Span / bays;
                 for (int s = -1; s <= 1; s += 2)
                 {
@@ -225,6 +226,7 @@ namespace StarGyre
                 return new[] { new Vector2(58f, Pool), new Vector2(58f - d, 6f), new Vector2(52f - d, 18f - d), new Vector2(38f, 24f - d), new Vector2(18.6f, 20f - d), new Vector2(11f, 27f - d), new Vector2(0f, 30f - d), new Vector2(-11f, 27f - d), new Vector2(-18.6f, 20f - d), new Vector2(-38f, 24f - d), new Vector2(-52f + d, 18f - d), new Vector2(-58f + d, 6f), new Vector2(-58f, Pool) };
             }, new[] { iron, rust }, (r, e) => (r / 2 + e) % 4 == 0 ? 1 : 0, 1f);
             Rafts(18, 26f);
+            await Slices.Breath;
             for (int i = 0; i < 16; i++) Leak(new Vector3((i % 2 * 2 - 1) * (14f + 12f * Hash(i, 30)), 0f, (i + Hash(i, 31)) * Span / 16f), 16f, Hash(i, 32));
         }
 
@@ -262,11 +264,13 @@ namespace StarGyre
             return Standing(c.Done("sump mains", rust));
         }
 
-        void CisternAir()
+        async void CisternAir()
         {
             Gleam(14);
+            await Slices.Breath;
             for (int i = 0; i < 10; i++)
                 Wisp(true, i, new Vector3((i % 2 * 2 - 1) * 18f, -6.4f, (i + 0.5f) * Span / 10f - 4f), default, new Vector2(10f, 10f), 0.26f, t => t.Accent);
+            await Slices.Breath;
             for (int i = 0; i < 14; i++)
                 Wisp(false, i, new Vector3(-20f + 40f * Hash(i, 33), Pool + 1.4f, i * Span / 14f), default, new Vector2(15f, 2f), 0.2f, t => Color.Lerp(t.Fog, t.Accent, 0.1f));
         }
@@ -374,11 +378,12 @@ namespace StarGyre
 
         static float Silt(float x, float u) => Pool - 1f + 4.6f * Ease(12.5f, 25f, Mathf.Abs(x)) + 1.5f * Mathf.Sin(u * 2f + x * 0.2f) * Ease(12f, 18f, Mathf.Abs(x)) + 0.6f * Mathf.Sin(u * 5f - x * 0.4f);
 
-        void Beds()
+        async void Beds()
         {
             const int rows = 24;
             for (int s = -1; s <= 1; s += 2)
             {
+                await Slices.Breath;
                 float side = s;
                 Vector2[] Bank(int r)
                 {
@@ -396,16 +401,20 @@ namespace StarGyre
             }, new[] { iron, rust }, (r, e) => (r + e * 2) % 5 == 0 ? 1 : 0, 1f);
             // Girders under the deck, close and low: this is a cellar, not a hall.
             Made joist = Joist();
+            await Slices.Breath;
             for (int i = 0; i < 20; i++) Stand(joist, new Vector3(0f, 0f, i * Span / 20f), i % 2 * 180f);
             var heaps = new[] { Heap(0), Heap(1), Heap(2), Heap(3) };
             for (int i = 0; i < 20; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 * 2f - 1f;
                 Stand(heaps[(i / 2 + i) % 4], new Vector3(side * (22.5f + 3f * Hash(i, 60)), 0f, (i + 0.5f * Hash(i, 61)) * Span / 20f), side > 0f ? 0f : 180f);
             }
             Made walk = Walk();
+            await Slices.Breath;
             for (int i = 0; i < 9; i++) if (i != 3 && i != 7) Stand(walk, new Vector3(-17.4f, 0f, (i + 0.5f) * Span / 9f));
             Rafts(22, 14f);
+            await Slices.Breath;
             for (int i = 0; i < 18; i++) Leak(new Vector3((i % 2 * 2 - 1) * (14f + 4f * Hash(i, 62)), 0f, (i + Hash(i, 63)) * Span / 18f), 15f, Hash(i, 64));
         }
 
@@ -484,11 +493,13 @@ namespace StarGyre
             return Standing(c.Done("inspection walk"), true);
         }
 
-        void BedsAir()
+        async void BedsAir()
         {
             Gleam(12);
+            await Slices.Breath;
             for (int i = 0; i < 22; i++)
                 Wisp(false, i, new Vector3((i % 2 * 2 - 1) * (14f + 16f * Hash(i, 110)), Pool + 2.2f, i * Span / 22f), default, new Vector2(13f, 3f), 0.3f, t => Color.Lerp(t.Fog, t.Accent, 0.16f));
+            await Slices.Breath;
             for (int i = 0; i < 10; i++)
                 Wisp(true, i, new Vector3(17f * (i % 2 * 2 - 1), 13.6f, i * Span / 10f), default, new Vector2(18f, 13f), 0.34f, t => t.Accent);
         }
@@ -546,16 +557,19 @@ namespace StarGyre
         /// The way from one part to the next: a riveted bulkhead across the whole sump, its round door run back into the wall on a
         /// rack, dogs standing open round the frame, and a lamp over it. The pool goes through under it.
         /// </summary>
-        void Bulkhead()
+        async void Bulkhead()
         {
             Transform g = Node("Bulkhead", Vector3.zero);
             var mats = new[] { iron, plate, rust, tide };
+            await Slices.Breath;
             Mesh[] made = Bore((a, u) => 14.7f + 0.7f * Mathf.Abs(u * 2f - 1f), a => 95f, -5f, 5f, 48, 0f, mats.Length, (a, r, face) =>
                 face == 0 ? 1 : r * Mathf.Sin(a) < Pool + 3f ? 3 : Hash((int)(a * 6f), (int)(r * 0.2f) + 240) > 0.8f ? 2 : 0);
+            await Slices.Breath;
             for (int i = 0; i < made.Length; i++) if (made[i] != null) MeshKit.Child(g, "Wall", made[i], mats[i], Vector3.zero, Vector3.zero);
             var c = new Cast();
             for (int end = -1; end <= 1; end += 2)
             {
+                await Slices.Breath;
                 // The frame: two collars, rivets, and the dogs that would hold the door.
                 Quaternion q = Quaternion.Euler(end * 90f, 0f, 0f);
                 var at = new Vector3(0f, 0f, end * 5f);
@@ -582,10 +596,14 @@ namespace StarGyre
             // The door itself, rolled aside on its rack: a ribbed disc half behind the stiffeners.
             var disc = new Vector3(33f, 0f, -10.4f);
             c[rust].Lathe(new[] { new Vector2(0f, 1.6f), new Vector2(4f, 1.5f), new Vector2(4.4f, 0.8f), new Vector2(14.6f, 0.4f), new Vector2(15.4f, 0.9f), new Vector2(16.4f, 0.9f), new Vector2(16.4f, -0.8f), new Vector2(0f, -0.8f) }, 36, disc, Quaternion.Euler(-90f, 0f, 0f));
+            await Slices.Breath;
             for (int i = 0; i < 8; i++) { float a = (i + 0.5f) * Tunnel.TwoPi / 8f; c[iron].Box(disc + new Vector3(Mathf.Cos(a) * 9.4f, Mathf.Sin(a) * 9.4f, -1.2f), new Vector3(10.6f, 1f, 1.2f), Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg)); }
             c[plate].Box(new Vector3(26f, -16.6f, -10.4f), new Vector3(46f, 0.7f, 2.4f));
+            await Slices.Breath;
             for (int i = 0; i < 30; i++) c[plate].Box(new Vector3(4f + i * 1.5f, -16f, -10.4f), new Vector3(0.7f, 0.7f, 2f));
+            await Slices.Breath;
             Raised(c.Done("bulkhead"), g);
+            await Slices.Breath;
             Portal(g);
         }
 
@@ -623,13 +641,14 @@ namespace StarGyre
             return Standing(c.Done("heat exchanger", tide));
         }
 
-        void Stacks()
+        async void Stacks()
         {
             const int bays = 9;
             Made[] banks = { Exchanger(0), Exchanger(1), Exchanger(2) };
             Made over = Manifold();
             for (int i = 0; i < bays; i++)
             {
+                await Slices.Breath;
                 float z = (i + 0.5f) * Span / bays;
                 for (int s = -1; s <= 1; s += 2)
                 {
@@ -645,6 +664,7 @@ namespace StarGyre
                 return new[] { new Vector2(44f, Pool), new Vector2(44f - d, 24f), new Vector2(34f, 33f - d), new Vector2(0f, 36f - d), new Vector2(-34f, 33f - d), new Vector2(-44f + d, 24f), new Vector2(-44f, Pool) };
             }, new[] { iron, rust }, (r, e) => (r + e) % 4 == 0 ? 1 : 0, 1f);
             Rafts(10, 12f);
+            await Slices.Breath;
             for (int i = 0; i < 12; i++) Leak(new Vector3((i % 2 * 2 - 1) * (13.8f + 1.2f * Hash(i, 140)), 0f, (i + Hash(i, 141)) * Span / 12f), 20f, Hash(i, 142));
         }
 
@@ -664,10 +684,11 @@ namespace StarGyre
             return Standing(c.Done("manifold", rust));
         }
 
-        void StacksAir()
+        async void StacksAir()
         {
             Gleam(16);
             // Cold air pouring down off the fins and lying out over the pool.
+            await Slices.Breath;
             for (int i = 0; i < 26; i++)
                 Wisp(false, i, new Vector3((i % 2 * 2 - 1) * (15.4f - 2f * Hash(i, 150)), Pool + (i % 3 == 0 ? 6f : 1.8f), i * Span / 26f), new Vector3(0f, 0f, i % 3 == 0 ? 90f : 0f), i % 3 == 0 ? new Vector2(7f, 2.4f) : new Vector2(12f, 2f), 0.26f, t => Color.Lerp(t.Fog, Color.Lerp(t.Accent, Color.white, 0.5f), 0.22f));
         }

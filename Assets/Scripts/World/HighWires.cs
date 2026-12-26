@@ -144,7 +144,7 @@ namespace StarGyre
         }
         static Vector3 Hung(Vector3 at, float tall, float size, int k, int e) => at + new Vector3(e * (k == 1 ? 9f : 7f) * size, (0.672f + k * 0.12f) * tall - 2.6f * size, 0f);
 
-        void Rooftops()
+        async void Rooftops()
         {
             Material[] wall = { Rooms(t => new Color(0.17f, 0.19f, 0.29f), Warm * 0.8f, 8f), Rooms(t => new Color(0.2f, 0.18f, 0.24f), Warm * 0.65f, 7f), Rooms(t => new Color(0.13f, 0.18f, 0.26f), Cold * 0.75f, 9f) };
             Material stone = Concrete(0.84f, 8f), shade = Concrete(0.52f, 12f), iron = Iron(0.62f), dark = Iron(0.34f), tar = Solid(t => t.Rock * 0.3f, 0.06f, Surface.Plate, 6f);
@@ -154,6 +154,7 @@ namespace StarGyre
             const int bays = 10; const float bay = Span / bays;
             for (int i = 0; i < bays; i++)
             {
+                await Slices.Breath;
                 int id = i;
                 Transform n = Node("High Road", Vector3.zero);
                 Put(n, "Deck", shade, k =>
@@ -171,6 +172,7 @@ namespace StarGyre
             // Blocks shoulder to shoulder down both sides, their roofs at every height; a second rank, higher, behind.
             for (int i = 0; i < 28; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f; int kind = (i * 5 + i / 6) % 6; float y = -14.5f + 8f * Hash(i, 561) - (i % 5 == 0 ? 3f : 0f);
                 Transform n = Node("Block", Vector3.zero), h = Joint(n, new Vector3(s * (20.6f + 1.6f * Hash(i, 562)), y, 0f));
                 h.localRotation = Quaternion.Euler(0f, s > 0f ? 0f : 180f, 0f);
@@ -181,6 +183,7 @@ namespace StarGyre
             }
             for (int i = 0; i < 16; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f, h = 34f + 46f * Hash(i, 563) * Hash(i, 564), w = 15f + 5f * Hash(i, 565);
                 Transform n = Node("Tower", Vector3.zero);
                 Raise(n, Tower(i % 5, i % 4, w, h + 30f, 17f), wall[i % 3], stone, dark, red, new Vector3(s * (57f + 16f * Hash(i, 566)), -54f, 0f), s > 0f ? 180f : 0f);
@@ -190,6 +193,7 @@ namespace StarGyre
             const float tall = 58f, size = 1.05f, gap = Span / 5f;
             for (int e = -1; e <= 1; e += 2)
             {
+                await Slices.Breath;
                 var foot = new Vector3(e * 36f, -24.2f, 0f);
                 Transform n = Node("Power Line", Vector3.zero);
                 Put(n, "Pylon", iron, k => Pylon(k, foot, tall, size));
@@ -202,6 +206,7 @@ namespace StarGyre
             Material spark = Shine(t => Spark * 1.7f);
             for (int i = 0; i < 5; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f; int arm = i % 3;
                 Vector3 low = Hung(new Vector3(s * 36f, -24.2f, 0f), tall, size, arm, s > 0f ? -1 : 1), top = low + new Vector3(0f, 2.9f, 0f);
                 Transform n = Node("Flashover", Vector3.zero); var path = new Transform[3];
@@ -265,16 +270,18 @@ namespace StarGyre
         // ---------------------------------------------------------------- the way out
 
         /// <summary>The last tower of all, with the road going in at one side of it and nothing on the other.</summary>
-        void RoadTower()
+        async void RoadTower()
         {
             Transform g = Node("Road Tower", Vector3.zero);
             Material wall = Rooms(t => new Color(0.13f, 0.16f, 0.25f), Warm * 0.8f, 9f), stone = Concrete(0.8f, 9f), iron = Iron(0.5f), lamp = Shine(t => new Color(1f, 0.86f, 0.55f) * 1.6f), red = Shine(t => Warning * 1.8f);
             const float in_ = 16.6f, deep = 22f;
+            await Slices.Breath;
             Part(g, "Walls", new Sculpt().With(s =>
             {
                 for (int e = -1; e <= 1; e += 2) s.Box(new Vector3(e * 31f, -20f, deep * 0.5f), new Vector3(26f, 150f, deep)).Box(new Vector3(e * 56f, -34f, deep * 0.5f + 1f), new Vector3(22f, 122f, deep - 3f));
                 s.Box(new Vector3(0f, 41f, deep * 0.5f), new Vector3(36.2f, 44f, deep)).Box(new Vector3(0f, -58f, deep * 0.5f), new Vector3(36.2f, 72f, deep));
             }).Done("road tower"), wall, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Part(g, "Frame", new Sculpt().With(s =>
             {
                 for (int e = -1; e <= 1; e += 2)
@@ -286,9 +293,13 @@ namespace StarGyre
                 s.Box(new Vector3(0f, 19.4f, deep * 0.5f), new Vector3(37f, 2.2f, deep + 2.6f)).Box(new Vector3(0f, -19f, deep * 0.5f), new Vector3(37f, 2.4f, deep + 5f));
                 for (int k = 0; k < 6; k++) s.Box(new Vector3(0f, 28f + k * 6.4f, -0.4f), new Vector3(34f, 0.9f, 1.4f));
             }).Done("road tower frame"), stone, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Part(g, "Ragged End", new Sculpt().With(s => { for (int k = 0; k < 13; k++) { float x = (k - 6f) * 2.5f, l = 2f + 6f * Hash(k, 572); s.Beam(new Vector3(x, -18.6f, deep + 2f), new Vector3(x + 0.6f * (Hash(k, 573) - 0.5f), -18.9f - 0.5f * l * Hash(k, 574), deep + 2.6f + l), 0.36f); } }).Done("road tower rods"), iron, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Part(g, "Strips", new Sculpt().With(s => { for (int e = -1; e <= 1; e += 2) for (int k = 0; k < 4; k++) s.Box(new Vector3(e * 8f, 18.1f, 2.5f + k * 5.6f), new Vector3(0.5f, 0.4f, 3.6f)); }).Done("road tower strips"), lamp, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Part(g, "Beacons", new Sculpt().With(s => { for (int e = -1; e <= 1; e += 2) for (int k = 0; k < 4; k++) s.Lump(new Vector3(e * 19.6f, -12f + k * 11f, -1.2f), Vector3.one * 0.5f, Quaternion.identity, 0f, 7, 5); }).Done("road tower beacons"), red, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Portal(g, 0f);
         }
 
@@ -309,13 +320,14 @@ namespace StarGyre
             }
         }).Done("wind wheel"));
 
-        void Drop()
+        async void Drop()
         {
             Material[] wall = { Rooms(t => new Color(0.11f, 0.14f, 0.24f), Warm * 0.95f, 9f), Rooms(t => new Color(0.1f, 0.15f, 0.22f), Cold * 0.85f, 10f), Rooms(t => new Color(0.15f, 0.14f, 0.22f), Warm * 0.7f, 8f) };
             Material stone = Concrete(0.7f, 10f), iron = Iron(0.55f), dark = Iron(0.3f), blade = Solid(t => new Color(0.62f, 0.68f, 0.8f), 0.16f, Surface.Plate, 6f), red = Shine(t => Warning * 2f), cold = Shine(t => t.Accent * 1.3f), wire = Solid(t => t.Fog * 0.4f, 0.06f), crown = Shine(t => new Color(1f, 0.76f, 0.42f) * 0.9f);
             // Tall ones, few and far apart, running down out of sight; most carry a wind engine on the head.
             for (int i = 0; i < 14; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f, x = s * (34f + 22f * Hash(i, 580)), head = -6f + 26f * Hash(i, 581), h = 84f + head; int id = i;
                 Transform n = Node("High Tower", Vector3.zero);
                 Raise(n, Tower(i % 3 == 0 ? 2 : i % 3 == 1 ? 4 : 0, i % 4, 13f, h, 13f), wall[i % 3], stone, dark, red, new Vector3(x, head - h, 0f), s > 0f ? 180f : 0f);
@@ -333,6 +345,7 @@ namespace StarGyre
             // Crowns of the lower ones, their lamps on, between here and the streets.
             for (int i = 0; i < 26; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f, x = s * (15f + 58f * Hash(i, 584)), head = -27f - 22f * Hash(i, 585) - (Mathf.Abs(x) < 24f ? 6f : 0f), w = 9f + 6f * Hash(i, 586); int id = i;
                 Transform n = Node("Crown", Vector3.zero);
                 Raise(n, Tower(i % 5, i % 3, w, 44f, w), wall[(i + 1) % 3], stone, dark, i % 3 == 0 ? red : cold, new Vector3(x - s * 0.8f, head - 44f, 1.3f), 90f * (i % 4));
@@ -341,6 +354,7 @@ namespace StarGyre
             // Cables from head to head, far over and to the sides, with lamps on some and a maintenance cage on one or two.
             for (int i = 0; i < 9; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f, y = 24f + 14f * Hash(i, 587), x = s * (21f + 5f * Hash(i, 588)); int id = i;
                 Transform n = Node("Span Wires", Vector3.zero);
                 Put(n, "Wires", wire, k => { for (int c = 0; c < 3; c++) Cable(k, new Vector3(-62f, y + 14f + c * 1.2f, c * 1.4f), new Vector3(62f, y + 10f + c * 1.2f, 9f + c * 1.4f), 9f, 0.15f, 14); });
@@ -386,13 +400,14 @@ namespace StarGyre
         // ---------------------------------------------------------------- the wind break
 
         /// <summary>A frame of louvres hung between two towers to take the wind off the masts, with one bay left out.</summary>
-        void WindBreak()
+        async void WindBreak()
         {
             Transform g = Node("Wind Break", Vector3.zero);
             Material wall = Rooms(t => Color.Lerp(t.Rock, new Color(0.3f, 0.32f, 0.42f), 0.6f), Warm * 0.5f, 9f), steel = Solid(t => Color.Lerp(t.Rock, new Color(0.36f, 0.38f, 0.47f), 0.5f), 0.1f, Surface.Plate, 6f), slat = Solid(t => new Color(0.62f, 0.56f, 0.56f), 0.13f, Surface.Plate, 5f), dark = Iron(0.45f), lamp = Shine(t => new Color(1f, 0.8f, 0.5f) * 1.6f), red = Shine(t => Warning * 1.8f);
             // An eight-sided bay of 15.4, framed deep, and stout members from its corners to the edges.
             const int sides = 8; const float r = 17.6f;
             Vector3 C(int i, float far, float z) { float a = (i + 0.5f) * Tunnel.TwoPi / sides; return Around(a, far, z); }
+            await Slices.Breath;
             Part(g, "Bay", new Sculpt().With(s =>
             {
                 for (int i = 0; i < sides; i++)
@@ -408,6 +423,7 @@ namespace StarGyre
                     for (int k = -1; k <= 1; k += 2) s.Box(new Vector3(e * 39f, k * 19.4f, 2.6f), new Vector3(42f, 1.8f, 6.4f)).Box(new Vector3(0f, k * 40f, 2.6f), new Vector3(120f, 1.6f, 6.4f)).Box(new Vector3(0f, k * 60f, 2.6f), new Vector3(120f, 2.4f, 6.4f));
                 }
             }).Done("wind break bay"), steel, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Part(g, "Louvres", new Sculpt().With(s =>
             {
                 Quaternion q = Quaternion.Euler(38f, 0f, 0f);
@@ -419,9 +435,13 @@ namespace StarGyre
                     for (int e = -1; e <= 1; e += 2) s.Box(new Vector3(e * (from + 60f) * 0.5f, y, 3f), new Vector3(60f - from, 0.24f, 3.3f), q);
                 }
             }).Done("wind break louvres"), slat, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Part(g, "Rams", new Sculpt().With(s => { for (int e = -1; e <= 1; e += 2) for (int c = 0; c < 3; c++) for (int k = -1; k <= 1; k += 2) { float x = e * (25f + c * 14f); s.Rod(new Vector3(x, k * 5f, 0.4f), new Vector3(x, k * 34f, 0.4f), 0.3f, 7).Rod(new Vector3(x, k * 12f, 0.2f), new Vector3(x, k * 19f, 0.2f), 0.7f, 9); } }).Done("wind break rams"), dark, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             for (int e = -1; e <= 1; e += 2) Raise(g, Tower(0, 9, 24f, 130f, 20f), wall, steel, dark, red, new Vector3(e * 71f, -84f, 4f), e > 0 ? 180f : 0f);
+            await Slices.Breath;
             Part(g, "Lamps", new Sculpt().With(s => { for (int i = 0; i < sides; i++) s.Lump(C(i, r + 0.6f, -2.7f), Vector3.one * 0.5f, Quaternion.identity, 0f, 7, 5); }).Done("wind break lamps"), lamp, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Portal(g, 0f);
         }
 
@@ -451,23 +471,26 @@ namespace StarGyre
             return new[] { skin, frame, car, lamp }[part].Done("lift ship");
         });
 
-        void FirstLight()
+        async void FirstLight()
         {
             Material mist = Solid(t => Color.Lerp(t.Fog, new Color(0.86f, 0.72f, 0.74f), 0.42f), 0.34f), stone = Concrete(0.84f, 10f), iron = Iron(0.66f), dark = Iron(0.42f), red = Shine(t => Warning * 1.6f), lamp = Shine(t => new Color(1f, 0.82f, 0.52f) * 1.3f), wire = Solid(t => t.Rock * 0.5f, 0.08f);
             Material[] wall = { Rooms(t => new Color(0.36f, 0.35f, 0.46f), Warm * 0.55f, 9f), Rooms(t => new Color(0.42f, 0.36f, 0.42f), Warm * 0.4f, 8f) };
             Material[] skin = { Felt(t => new Color(0.55f, 0.52f, 0.56f), 0.12f, 7f), Felt(t => new Color(0.46f, 0.3f, 0.26f), 0.12f, 7f), Felt(t => new Color(0.3f, 0.38f, 0.46f), 0.12f, 7f) };
             // The mist, lying in the streets like water, humped where there is something under it.
             const int rows = 20;
+            await Slices.Breath;
             Length[] sea = Loft("Street Mist", Span * 0.5f, rows, r =>
             {
                 float u = r * Tunnel.TwoPi / rows; var o = new Vector2[29];
                 for (int i = 0; i < 29; i++) { float k = i / 14f - 1f, x = Mathf.Sign(k) * Mathf.Pow(Mathf.Abs(k), 1.3f) * 160f; o[i] = new Vector2(x, Mist + 3f * Mathf.Sin(x * 0.09f + 1.6f * Mathf.Sin(u)) * Mathf.Cos(u + x * 0.03f) + 1.5f * Mathf.Sin(u * 3f + x * 0.17f) + 0.0006f * x * x); }
                 return o;
             }, new[] { mist }, (r, e) => 0, 1f, 2f);
+            await Slices.Breath;
             Smooth(-2f, Array.ConvertAll(sea, l => l.Mesh));
             // Tops standing out of it.
             for (int i = 0; i < 22; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f, x = s * (22f + 52f * Hash(i, 600)), head = -28f + 20f * Hash(i, 601) * Mathf.InverseLerp(18f, 50f, Mathf.Abs(x)), w = 10f + 6f * Hash(i, 602);
                 Transform n = Node("Top", Vector3.zero);
                 Raise(n, Tower(i % 5, i % 3, w, 40f, w), wall[i % 2], stone, dark, red, new Vector3(x, head - 40f, 0f), 90f * (i % 4));
@@ -476,6 +499,7 @@ namespace StarGyre
             // Mooring masts, stayed, and a lift ship riding at most of them, all with their heads to the same wind.
             for (int i = 0; i < 8; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f, x = s * (32f + 8f * Hash(i, 603)), head = 6f + 14f * Hash(i, 604) - (i % 4 < 2 ? 0f : 9f), size = 46f + 14f * Hash(i, 605);
                 Transform n = Node("Mooring", Vector3.zero);
                 Put(n, "Mast", iron, k =>
@@ -498,6 +522,7 @@ namespace StarGyre
             // Aerials with nothing on them, thin, near the lane, to feel the speed by.
             for (int i = 0; i < 12; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f, x = s * (20f + 5f * Hash(i, 607)), head = -9f + 17f * Hash(i, 608); int id = i;
                 Transform n = Node("Aerial", Vector3.zero);
                 Put(n, "Pole", dark, k => { k.Tube(new[] { new Vector3(x, Mist - 4f, 0f), new Vector3(x, head - 8f, 0f), new Vector3(x, head, 0f) }, new[] { 0.5f, 0.3f, 0.1f }, 6); for (int c = 0; c < 5; c++) k.Beam(new Vector3(x - 1.8f + 0.25f * c, head - 1.4f - c * 1.5f, 0f), new Vector3(x + 1.8f - 0.25f * c, head - 1.4f - c * 1.5f, 0f), 0.13f); });

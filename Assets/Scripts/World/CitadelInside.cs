@@ -70,18 +70,21 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the Inner Ways
 
-        void Ways()
+        async void Ways()
         {
             Material wall = Solid(t => t.Rock * 0.5f, 0.09f, Surface.Plate, 9f), dark = Solid(t => t.Rock * 0.25f, 0.07f, Surface.Plate, 5f), pale = Solid(t => t.Rock * 0.86f, 0.11f, Surface.Plate, 7f), hollow = Solid(t => t.Background * 0.7f, 0.03f), hazard = Solid(t => new Color(0.5f, 0.4f, 0.12f), 0.1f, Surface.Hazard, 2f);
             Material strip = Shine(t => White * 1.3f), faint = Shine(t => White * 0.5f), alarm = Shine(t => Red * 1.3f);
             const float Bay = Span / 10f;
             // Floor and ceiling run on; the walls are let in bay by bay, so that a passage can go off between two.
+            await Slices.Breath;
             Loft("Passage", Bay, 4, r => new[] { new Vector2(-26f, -17f), new Vector2(-15.4f, -17f), new Vector2(-13.4f, -18.4f), new Vector2(-4f, -18.4f), new Vector2(-3f, -17.8f), new Vector2(3f, -17.8f), new Vector2(4f, -18.4f), new Vector2(13.4f, -18.4f), new Vector2(15.4f, -17f), new Vector2(26f, -17f) }, new[] { dark, wall, pale }, (r, e) => e == 4 ? 2 : e == 2 || e == 6 ? (r == 1 ? 1 : 0) : 1, 1f);
+            await Slices.Breath;
             Loft("Passage", Bay, 4, r => { float d = r == 0 ? 0f : 1.6f; return new[] { new Vector2(26f, 17f), new Vector2(15.4f, 17f), new Vector2(12.4f, 18.6f + d), new Vector2(5f, 18.6f + d), new Vector2(4f, 17.2f), new Vector2(-4f, 17.2f), new Vector2(-5f, 18.6f + d), new Vector2(-12.4f, 18.6f + d), new Vector2(-15.4f, 17f), new Vector2(-26f, 17f) }; }, new[] { dark, wall, pale }, (r, e) => e == 4 ? 2 : e == 2 || e == 6 ? 0 : 1, 1f);
 
             var bays = new Transform[4];
             for (int n = 0; n < bays.Length; n++)
             {
+                await Slices.Breath;
                 int kind = n;
                 bays[n] = Model("Passage Wall", of =>
                 {
@@ -125,6 +128,7 @@ namespace StarGyre
             var put = new bool[4];
             for (int i = 0; i < 20; i++)
             {
+                await Slices.Breath;
                 Transform kind = bays[order[i]], t = kind;
                 if (put[order[i]]) { t = Instantiate(kind.gameObject).transform; t.name = kind.name; }
                 put[order[i]] = true;
@@ -135,7 +139,9 @@ namespace StarGyre
                 beacons.Add(new Beacon { R = MeshKit.Child(lamp, "Beacon", new Sculpt().Tube(new[] { new Vector3(0f, -0.5f, 0f), new Vector3(0f, 0.5f, 0f) }, new[] { 0.62f, 0.62f }, 10).Done("beacon"), Look.Glow(Color.white, 1f), Vector3.zero, Vector3.zero).GetComponent<MeshRenderer>(), Late = i * 0.7f });
             }
             Transform lights = Node("Ceiling Lights", Vector3.zero);
+            await Slices.Breath;
             for (int s = -1; s <= 1; s += 2) { Block(lights, strip, new Vector3(s * 9f, 19.6f, Bay * 0.55f), new Vector3(2.6f, 0.3f, 9f)); Block(lights, alarm, new Vector3(s * 3.4f, -17.66f, Bay * 0.5f), new Vector3(0.3f, 0.2f, 14f)); }
+            await Slices.Breath;
             Strew(lights, Bay);
         }
 
@@ -170,7 +176,7 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the Archive
 
-        void VaultDoor()
+        async void VaultDoor()
         {
             Material[] mats = { Solid(t => t.Rock * 0.3f, 0.07f, Surface.Plate, 5f), Solid(t => t.Rock * 0.5f, 0.09f, Surface.Plate, 8f), Solid(t => t.Rock * 0.86f, 0.1f, Surface.Plate, 6f), Solid(t => new Color(0.44f, 0.31f, 0.16f), 0.1f, Surface.Plate, 5f) };
             Material lamp = Shine(t => Lamplight * 1.4f);
@@ -192,17 +198,20 @@ namespace StarGyre
                 for (int i = 0; i < 14; i++) { float a = i * Tunnel.TwoPi / 14f; of(mats[3]).Tube(new[] { c + q * Around(a, 13.5f, 4f), c + q * Around(a, 13.5f, 6.2f) }, new[] { 1.1f, 0.9f }, 8); }
                 for (int e = -1; e <= 1; e += 2) { of(mats[0]).Tube(new[] { new Vector3(-24.6f, e * 9f - 3f, -9.6f), new Vector3(-24.6f, e * 9f + 3f, -9.6f) }, new[] { 2.6f, 2.6f }, 14); Slab(of(mats[1]), new Vector3(-26.4f, e * 9f, -13f), new Vector3(4f, 4.6f, 8f), 1f); }
             });
+            await Slices.Breath;
             Portal(g);
         }
 
-        void Archive()
+        async void Archive()
         {
             Material frame = Solid(t => t.Rock * 0.34f, 0.08f, Surface.Plate, 5f), shelf = Solid(t => t.Rock * 0.6f, 0.1f, Surface.Plate, 6f), brass = Solid(t => new Color(0.62f, 0.44f, 0.21f), 0.13f, Surface.Plate, 3f), hollow = Solid(t => t.Background * 0.6f, 0.03f), stone = Solid(t => t.Rock * 0.36f, 0.09f, Surface.Plate, 14f);
             Material[] cans = { Solid(t => t.Rock * 0.78f, 0.12f, Surface.Plate, 2.4f), Solid(t => new Color(0.4f, 0.29f, 0.19f), 0.11f, Surface.Plate, 2.4f), Solid(t => new Color(0.34f, 0.36f, 0.33f), 0.11f, Surface.Plate, 2.4f) };
             Material lamp = Shine(t => t.Accent * 1.35f), tell = Shine(t => t.Accent * 1f), one = Shine(t => new Color(0.66f, 0.92f, 1f) * 1.4f);
             const float Bay = Span / 10f;
+            await Slices.Breath;
             Loft("Archive Floor", Bay, 4, r => new[] { new Vector2(-40f, -25f), new Vector2(-17.6f, -25f), new Vector2(-17f, -23.6f), new Vector2(-9f, -23.6f), new Vector2(-8.4f, -24.6f), new Vector2(8.4f, -24.6f), new Vector2(9f, -23.6f), new Vector2(17f, -23.6f), new Vector2(17.6f, -25f), new Vector2(40f, -25f) }, new[] { stone, shelf, frame }, (r, e) => e == 2 || e == 6 ? (r % 2 == 0 ? 0 : 1) : e == 4 ? 0 : 2, 1f);
             // A vault over it, rib and panel, springing from the tops of the racks.
+            await Slices.Breath;
             Loft("Archive Vault", Bay, 4, r =>
             {
                 var p = new Vector2[13];
@@ -214,6 +223,7 @@ namespace StarGyre
             var racks = new Transform[3];
             for (int n = 0; n < racks.Length; n++)
             {
+                await Slices.Breath;
                 int kind = n;
                 racks[n] = Model("Rack", of =>
                 {
@@ -235,6 +245,7 @@ namespace StarGyre
                     if (kind == 1) { for (int e = -1; e <= 1; e += 2) of(brass).Beam(new Vector3(-1.7f, -5.6f, 4f + e * 0.7f), new Vector3(0f, 17f, 4f + e * 0.7f), 0.2f); for (int i = 0; i < 12; i++) { float u = (i + 0.5f) / 12f; of(brass).Beam(new Vector3(-1.7f + 1.7f * u, -5.6f + 22.6f * u, 3.3f), new Vector3(-1.7f + 1.7f * u, -5.6f + 22.6f * u, 4.7f), 0.14f); } }
                 });
             }
+            await Slices.Breath;
             for (int i = 0; i < 20; i++) Beside(Pick(racks, i), i % 2 == 0 ? 1f : -1f, 0f, 16f, (i / 2 + 0.5f) * Bay);
 
             // Lamps hung down the middle of the vault, and the crane that fetches: a carriage on the ceiling rail with a can in its grip.
@@ -246,6 +257,7 @@ namespace StarGyre
                     for (int e = -1; e <= 1; e += 2) of(brass).Beam(new Vector3(0f, 22f, 0f), new Vector3(e * 14f, 26f, 0f), 0.16f);
                 })
             };
+            await Slices.Breath;
             for (int i = 0; i < 5; i++) Astride(Pick(lampOf, i), (i + 0.5f) * Span / 5f);
             Transform[] fetch =
             {
@@ -254,6 +266,7 @@ namespace StarGyre
                     Slab(of(frame), new Vector3(11f, 21.4f, 0f), new Vector3(4.4f, 2f, 5f), 0.6f); Lattice(of(brass), new Vector3(11f, 21f, 0f), new Vector3(14.4f, 12.6f, 0f), 1f, 0.2f, 4); Slab(of(frame), new Vector3(14.6f, 12f, 0f), new Vector3(2.2f, 1.6f, 2.2f), 0.4f); of(cans[1]).Tube(new[] { new Vector3(13.6f, 11f, 0f), new Vector3(16.6f, 11f, 0f) }, new[] { 0.98f, 0.98f }, 10); of(one).Box(new Vector3(14.6f, 12f, -1.16f), new Vector3(0.6f, 0.4f, 0.1f));
                 })
             };
+            await Slices.Breath;
             for (int i = 0; i < 3; i++) { Item it = Astride(Pick(fetch, i), (i + 0.24f) * Span / 3f); it.T.localScale = new Vector3(i % 2 == 0 ? 1f : -1f, 1f, 1f); it.Mul = i == 1 ? 1.12f : 0.9f; }
             Specks(70, Shine(t => Color.Lerp(t.Fog, t.Accent, 0.6f)), new Vector3(0.04f, 0.04f, 0.04f), Vector3.zero, 17f, 0.98f, 7090);
         }
@@ -290,7 +303,7 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the Containment
 
-        void Bulkhead()
+        async void Bulkhead()
         {
             Material[] mats = { Solid(t => t.Rock * 0.26f, 0.07f, Surface.Plate, 5f), Solid(t => t.Rock * 0.46f, 0.08f, Surface.Plate, 9f), Solid(t => t.Rock * 0.7f, 0.09f, Surface.Plate, 12f), Solid(t => new Color(0.56f, 0.44f, 0.12f), 0.12f, Surface.Hazard, 3.4f) };
             Material alarm = Shine(t => Red * 1.6f), white = Shine(t => White * 1.4f);
@@ -309,16 +322,18 @@ namespace StarGyre
                     of(white).Box(Quaternion.Euler(0f, 0f, 90f * e) * new Vector3(17.4f, 0f, -7.3f), new Vector3(0.5f, 10f, 0.3f), Quaternion.Euler(0f, 0f, 90f * e));
                 }
             });
+            await Slices.Breath;
             Portal(g);
         }
 
-        void Containment()
+        async void Containment()
         {
             Material coil = Solid(t => new Color(0.6f, 0.38f, 0.24f), 0.13f, Surface.Plate, 2.4f), casing = Solid(t => t.Rock * 0.86f, 0.12f, Surface.Plate, 7f), dark = Solid(t => t.Rock * 0.3f, 0.08f, Surface.Plate, 5f), wall = Solid(t => t.Rock * 0.5f, 0.1f, Surface.Plate, 10f);
             Material white = Shine(t => White * 1.45f), cold = Shine(t => t.Accent * 0.36f), alarm = Shine(t => Red * 1.3f);
             const float Period = Span / 8f;
             const int Round = 8;
             // The shell it all stands in, white-lit seams between its staves.
+            await Slices.Breath;
             Loft("Shell", Period, 2, r =>
             {
                 var p = new Vector2[Round * 4 + 1];
@@ -330,6 +345,7 @@ namespace StarGyre
             var coils = new Transform[2];
             for (int n = 0; n < 2; n++)
             {
+                await Slices.Breath;
                 int kind = n;
                 coils[n] = Model("Magnets", of =>
                 {
@@ -352,12 +368,14 @@ namespace StarGyre
                     }
                 });
             }
+            await Slices.Breath;
             for (int i = 0; i < 8; i++) Astride(Pick(coils, i), (i + 0.5f) * Period);
 
             // Between them, the yoke rings that hold the pull, cooling mains wrapped round them and frost on the flanges.
             var rings = new Transform[2];
             for (int n = 0; n < 2; n++)
             {
+                await Slices.Breath;
                 int kind = n;
                 rings[n] = Model("Yoke Ring", of =>
                 {
@@ -370,6 +388,7 @@ namespace StarGyre
                     }
                 });
             }
+            await Slices.Breath;
             for (int i = 0; i < 8; i++) Astride(Pick(rings, i), i * Period);
             Specks(90, Shine(t => Color.Lerp(t.Accent, Color.white, 0.5f) * 1.2f), new Vector3(0.04f, 0.04f, 0.5f), Vector3.zero, 17f, 1.3f, 7120);
         }

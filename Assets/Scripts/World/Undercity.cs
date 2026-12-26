@@ -122,7 +122,7 @@ namespace StarGyre
             return new[] { wall.Done("old house"), stone.Done("old house stone"), roof.Done("old house roof"), lit.Done("old house lit"), dark.Done("old house dark") };
         }
 
-        void OldTown()
+        async void OldTown()
         {
             Material[] wall = { Masonry(1f, new Color(0.45f, 0.19f, 0.13f)), Masonry(0.95f, new Color(0.5f, 0.36f, 0.23f)), Masonry(0.9f, new Color(0.3f, 0.2f, 0.2f)), Masonry(1f, new Color(0.42f, 0.41f, 0.36f)) };
             Material[] slate = { Solid(t => new Color(0.17f, 0.16f, 0.21f), 0.07f, Surface.Plate, 2.4f), Solid(t => new Color(0.3f, 0.14f, 0.1f), 0.07f, Surface.Plate, 2.4f) };
@@ -132,10 +132,12 @@ namespace StarGyre
             // The quays, stone to the water, a kerb along the top of each.
             for (int s = -1; s <= 1; s += 2)
             {
+                await Slices.Breath;
                 float e = s;
                 Loft("Quay", Span * 0.25f, 5, r => new[] { new Vector2(e * 19.6f, Canal - 2f), new Vector2(e * 20.1f, Quay + 0.5f), new Vector2(e * 21.2f, Quay + 0.5f), new Vector2(e * 21.2f, Quay), new Vector2(e * 27f, Quay), new Vector2(e * 140f, Quay + 1f) }, new[] { kerb, dressed }, (r, k) => k == 1 || k == 2 ? 1 : 0, -s);
             }
             // Two rows of houses either side, the front ones shoulder to shoulder, the ones behind taller and seen over them.
+            await Slices.Breath;
             for (int side = -1; side <= 1; side += 2)
                 for (int row = 0; row < 2; row++)
                 {
@@ -158,6 +160,7 @@ namespace StarGyre
             // Gas lamps, bollards and moored barges down the quays.
             for (int i = 0; i < 18; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f, x = s * 22.4f;
                 Transform n = Node("Quay Lamp", Vector3.zero);
                 Put(n, "Post", iron, k => k.Tube(new[] { new Vector3(x, Quay - 0.2f, 0f), new Vector3(x, Quay + 0.8f, 0f), new Vector3(x, Quay + 1f, 0f), new Vector3(x, Quay + 5.6f, 0f) }, new[] { 0.42f, 0.32f, 0.15f, 0.11f }, 7).Beam(new Vector3(x - 0.6f, Quay + 5f, 0f), new Vector3(x + 0.6f, Quay + 5f, 0f), 0.09f).Lathe(new[] { new Vector2(0.5f, 6.7f), new Vector2(0.62f, 6.75f), new Vector2(0.12f, 7.4f), new Vector2(0f, 7.5f) }, 6, new Vector3(x, Quay, 0f), Quaternion.identity).Rod(new Vector3(x - s * 1.4f, Quay - 0.2f, 5f), new Vector3(x - s * 1.4f, Quay + 1.2f, 5f), 0.32f, 7));
@@ -166,6 +169,7 @@ namespace StarGyre
             }
             for (int i = 0; i < 8; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f; int seed = i;
                 Transform n = Node("Barge", Vector3.zero), b = Joint(n, new Vector3(s * 17.9f, Canal - 0.9f, 0f));
                 b.localRotation = Quaternion.Euler(0f, i % 3 == 0 ? 180f : 0f, 0f);
@@ -177,6 +181,7 @@ namespace StarGyre
             // What was put on top of it: piers come down between the houses and carry the deck of the next city, slot after slot of it.
             for (int i = 0; i < 6; i++)
             {
+                await Slices.Breath;
                 Transform n = Node("Deck Above", Vector3.zero);
                 Put(n, "Deck", above, k =>
                 {
@@ -253,7 +258,7 @@ namespace StarGyre
         // ---------------------------------------------------------------- the weir
 
         /// <summary>The dam at the end of the canal: masonry with one arch through it, water going over the crest either side.</summary>
-        void Weir()
+        async void Weir()
         {
             Transform g = Node("The Weir", Vector3.zero);
             Material stone = Masonry(0.95f, new Color(0.36f, 0.34f, 0.36f), 8f), dressed = Worn(t => new Color(0.5f, 0.5f, 0.52f), 0.1f, 6f), water = Solid(t => Color.Lerp(t.Accent, new Color(0.7f, 0.85f, 0.9f), 0.6f) * 0.55f, 0.24f), iron = Iron(0.4f), lamp = Shine(t => Gas * 1.8f);
@@ -268,6 +273,7 @@ namespace StarGyre
                 return new Vector2(half, Mathf.Lerp(foot, spring, (u - 0.85f) / 0.15f));
             }
             Vector2 Rim(int i) { Vector2 p = Hole(i) - new Vector2(0f, -4f); float k = Mathf.Min(88f / Mathf.Max(0.01f, Mathf.Abs(p.x)), (p.y > 0f ? 28f : 66f) / Mathf.Max(0.01f, Mathf.Abs(p.y))); return p * k + new Vector2(0f, -4f); }
+            await Slices.Breath;
             Part(g, "Dam", new Sculpt().With(s =>
             {
                 for (int i = 0; i < 40; i++)
@@ -278,6 +284,7 @@ namespace StarGyre
                 }
                 for (int c = -3; c <= 3; c++) if (Mathf.Abs(c) > 1) s.Box(new Vector3(c * 14f, -20f, -1.4f), new Vector3(5f, 84f, 3.4f)).Box(new Vector3(c * 14f, -46f, -3f), new Vector3(6.4f, 44f, 6f));
             }).Done("weir"), stone, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Part(g, "Voussoirs", new Sculpt().With(s =>
             {
                 for (int i = 0; i < 19; i++) { float a = (i + 0.5f) / 19f * Mathf.PI, w = i == 9 ? 3.4f : 2.3f; s.Box(new Vector3(Mathf.Cos(a) * (half + 1.5f), spring + Mathf.Sin(a) * (half + 1.5f), -0.6f), new Vector3(w, 2.44f, 1.9f), Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg)); }
@@ -287,6 +294,7 @@ namespace StarGyre
                 s.Box(new Vector3(0f, 28.1f, -1.6f), new Vector3(174f, 0.5f, 1.4f));
             }).Done("weir dressings"), dressed, Vector3.zero, Vector3.zero, Vector3.one);
             // The falls, in tongues, each its own depth off the wall.
+            await Slices.Breath;
             Part(g, "Falls", new Sculpt().With(s =>
             {
                 for (int e = -1; e <= 1; e += 2)
@@ -297,8 +305,11 @@ namespace StarGyre
                         for (int k = 0; k < 7; k++) { float a = k / 7f, b = (k + 1f) / 7f; Vector3 P(float u, float q) => new Vector3(x + q * w * (1f + 0.5f * u + 0.1f * Mathf.Sin(u * 20f + c)), 24f - 92f * u * u - 3f * u, 13.4f + 6f * Mathf.Sqrt(u) + 0.3f * c - (q == 0f ? 0f : 0.7f)); s.Face(P(a, -1f), P(a, 0f), P(b, 0f), P(b, -1f), Vector3.forward).Face(P(a, 0f), P(a, 1f), P(b, 1f), P(b, 0f), Vector3.forward); }
                     }
             }).Done("weir falls"), water, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Part(g, "Sluice Gear", new Sculpt().With(s => { for (int e = -1; e <= 1; e += 2) for (int k = 0; k < 2; k++) { float x = e * (21f + k * 14f); s.Beam(new Vector3(x - 1.6f, 25f, 3f), new Vector3(x - 1.6f, 34f, 3f), 0.6f).Beam(new Vector3(x + 1.6f, 25f, 3f), new Vector3(x + 1.6f, 34f, 3f), 0.6f).Box(new Vector3(x, 34.3f, 3f), new Vector3(5f, 0.9f, 2f)).Hoop(new Vector3(x, 31f, 1.6f), Vector3.right, Vector3.up, 2f, 0.2f, 16, 5).Rod(new Vector3(x, 26f, 3f), new Vector3(x, 36.4f, 3f), 0.3f, 6); } }).Done("sluice gear"), iron, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Part(g, "Lamps", new Sculpt().With(s => { for (int e = -1; e <= 1; e += 2) for (int k = 0; k < 4; k++) s.Lump(new Vector3(e * (17.6f + k * 14f), k == 0 ? 3f : 20f, -2.2f), new Vector3(0.5f, 0.7f, 0.5f), Quaternion.identity, 0f, 6, 4); }).Done("weir lamps"), lamp, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Portal(g, 0f);
         }
 
@@ -339,7 +350,7 @@ namespace StarGyre
             return new[] { wall.Done("flats"), slab.Done("flats slabs"), iron.Done("flats iron"), lit.Done("flats lit"), cloth.Done("flats washing") };
         }
 
-        void Levels()
+        async void Levels()
         {
             Material[] wall = { Rooms(t => new Color(0.2f, 0.23f, 0.33f), new Color(0.75f, 0.6f, 0.34f), 9f), Solid(t => new Color(0.25f, 0.25f, 0.33f), 0.08f, Surface.Plate, 6f), Rooms(t => new Color(0.16f, 0.25f, 0.29f), new Color(0.35f, 0.8f, 0.75f), 9f) };
             Material slab = Concrete(0.72f, 9f), iron = Iron(0.42f), shade = Concrete(0.45f, 9f), deep = Shine(t => t.Accent * 0.5f), under = Solid(t => Color.Lerp(t.Rock, t.Accent, 0.4f) * 0.7f, 0.2f, Surface.Plate, 5f);
@@ -349,6 +360,7 @@ namespace StarGyre
             const int n = 17;
             for (int i = 0; i < n * 2; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f; int kind = (i * 7 + i / 5) % 6;
                 float x = 25.5f + 6f * Hash(i, 517), y = -6.2f * Mathf.Floor(3f * Hash(i, 518)) + 2f * Hash(i, 519);
                 Transform t = Node("Flats", Vector3.zero), h = Joint(t, new Vector3(s * x, y, 0f));
@@ -361,6 +373,7 @@ namespace StarGyre
             float[] level = { -31f, -47f, 35.4f, -66f, 50f, -38f, 41f, -56f, 29.5f, -74f };
             for (int i = 0; i < 20; i++)
             {
+                await Slices.Breath;
                 float y = level[i % 10] + 2f * Hash(i, 520), tilt = 12f * (Hash(i, 521) - 0.5f), wide = 1.6f + 1.4f * Hash(i, 522); bool low = y < 0f; int id = i;
                 Transform t = Node("Bridge", Vector3.zero), b = Joint(t, new Vector3(0f, y, 0f));
                 b.localRotation = Quaternion.Euler(0f, 24f * (Hash(i, 523) - 0.5f), tilt * 0.3f);
@@ -370,6 +383,7 @@ namespace StarGyre
                 Aim(Stream(t, new Vector3(0f, 0f, Back + (i + 0.5f) * Span / 20f)));
             }
             // The deep: a street of light so far down that only its colour gets here.
+            await Slices.Breath;
             Loft("Lit Deep", Span * 0.5f, 12, r => { var o = new Vector2[7]; for (int i = 0; i < 7; i++) o[i] = new Vector2((i - 3f) * 7f, -92f + 3f * Mathf.Sin(r * Tunnel.TwoPi / 12f + i)); return o; }, new[] { deep }, (r, e) => 0, 1f, 6f);
         }
 
@@ -410,11 +424,12 @@ namespace StarGyre
         // ---------------------------------------------------------------- the collar
 
         /// <summary>The bedplate the city stands on, and the riveted collar let into it for whatever used to come up here.</summary>
-        void Collar()
+        async void Collar()
         {
             Transform g = Node("The Collar", Vector3.zero);
             Material plate = Solid(t => Color.Lerp(t.Rock, new Color(0.3f, 0.33f, 0.35f), 0.6f) * 0.75f, 0.09f, Surface.Plate, 8f), bed = Concrete(0.62f, 16f), iron = Iron(0.5f), brass = Solid(t => new Color(0.46f, 0.36f, 0.2f), 0.12f, Surface.Plate, 4f), lamp = Shine(t => Day * 1.7f);
             const int round = 48;
+            await Slices.Breath;
             Part(g, "Bedplate", new Sculpt().With(s =>
             {
                 for (int i = 0; i < round; i++)
@@ -426,6 +441,7 @@ namespace StarGyre
                 for (int k = -5; k <= 5; k++) { if (Mathf.Abs(k) < 2) { for (int e = -1; e <= 1; e += 2) s.Box(new Vector3(k * 13.4f, e * 47f, 0f), new Vector3(3f, 46f, 5f)); continue; } s.Box(new Vector3(k * 13.4f, 0f, 0f), new Vector3(3f, 138f, 5f)); }
                 for (int k = -3; k <= 3; k++) if (Mathf.Abs(k) > 1) s.Box(new Vector3(0f, k * 16f, 0.8f), new Vector3(180f, 2.4f, 4.4f)); else for (int e = -1; e <= 1; e += 2) s.Box(new Vector3(e * 58f, k * 16f, 0.8f), new Vector3(66f, 2.4f, 4.4f));
             }).Done("bedplate"), bed, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Part(g, "Collar", new Sculpt().With(s =>
             {
                 var line = new[] { new Vector2(24f, 1f), new Vector2(23f, -3f), new Vector2(19.4f, -4.6f), new Vector2(17.6f, -3f), new Vector2(17f, 0f), new Vector2(17f, 17f), new Vector2(18f, 20f), new Vector2(23.4f, 20.6f), new Vector2(24.2f, 17f) };
@@ -435,15 +451,19 @@ namespace StarGyre
                         s.Face(Around(a, line[k].x, line[k].y), Around(b, line[k].x, line[k].y), Around(b, line[k + 1].x, line[k + 1].y), Around(a, line[k + 1].x, line[k + 1].y), new Vector3(Mathf.Cos(m) * -o.x, Mathf.Sin(m) * -o.x, -o.y));
                     }
             }).Done("collar"), plate, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Part(g, "Bolts", new Sculpt().With(s => { for (int i = 0; i < 32; i++) { float a = i * Tunnel.TwoPi / 32f; s.Rod(Around(a, 21.6f, -3.2f), Around(a, 21.6f, -5.4f), 0.62f, 6); } for (int i = 0; i < 8; i++) { float a = (i + 0.5f) * Tunnel.TwoPi / 8f; Quaternion q = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg); s.Box(Around(a, 26.4f, -1.6f), new Vector3(7f, 4.6f, 4.4f), q).Rod(Around(a, 23f, -4.6f), Around(a, 33f, -3f), 0.9f, 8); } }).Done("collar bolts"), brass, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Part(g, "Mains", new Sculpt().With(s => { for (int e = -1; e <= 1; e += 2) for (int k = 0; k < 3; k++) { float x = e * (31f + k * 13.4f); s.Rod(new Vector3(x, -68f, -2.2f), new Vector3(x, 68f, -2.2f), 1.7f - k * 0.3f, 10); for (int j = -3; j <= 3; j++) s.Rod(new Vector3(x, j * 16f + 7f, -2.2f), new Vector3(x, j * 16f + 8.2f, -2.2f), 2.3f - k * 0.3f, 10); } }).Done("collar mains"), iron, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Part(g, "Lamps", new Sculpt().With(s => { for (int i = 0; i < 16; i++) { float a = (i + 0.5f) * Tunnel.TwoPi / 16f; s.Lump(Around(a, 18.6f, -4.3f), Vector3.one * 0.42f, Quaternion.identity, 0f, 6, 4); } }).Done("collar lamps"), lamp, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Portal(g, 0f);
         }
 
         // ---------------------------------------------------------------- the Footings
 
-        void Footings()
+        async void Footings()
         {
             Material pile = Concrete(0.84f, 12f), shade = Concrete(0.6f, 12f), wet = Concrete(0.42f, 9f), iron = Iron(0.6f), rust = Solid(t => new Color(0.4f, 0.26f, 0.19f), 0.1f, Surface.Plate, 5f), weed = Felt(t => new Color(0.2f, 0.34f, 0.25f), 0.12f, 5f), lamp = Shine(t => t.Accent * 1.5f), lane = Solid(t => Color.Lerp(t.Fog, Color.white, 0.12f), 0.3f);
             Water(Lit, lane, 0.8f);
@@ -451,6 +471,7 @@ namespace StarGyre
             Mesh[] shaft = new Mesh[3], band = new Mesh[3];
             for (int v = 0; v < 3; v++)
             {
+                await Slices.Breath;
                 float r = 4.6f + v * 1.1f; int seed = v;
                 shaft[v] = MeshKit.Keep("footing pile" + v, () => new Sculpt().With(s =>
                 {
@@ -463,6 +484,7 @@ namespace StarGyre
             }
             for (int i = 0; i < 40; i++)
             {
+                await Slices.Breath;
                 int rank = i % 4 < 2 ? 0 : i % 8 < 4 ? 1 : 2; float s = i % 2 * 2f - 1f, x = rank == 0 ? 31f + 3f * Hash(i, 530) : rank == 1 ? 58f + 6f * Hash(i, 531) : 90f + 8f * Hash(i, 532); int v = (i * 5 + rank) % 3;
                 Transform n = Node("Pile", Vector3.zero);
                 Part(n, "Pile", shaft[v], rank == 0 ? pile : shade, new Vector3(s * x, Lit - 0.7f, 0f), new Vector3(0f, 40f * Hash(i, 533), 0f), Vector3.one);
@@ -485,10 +507,12 @@ namespace StarGyre
             // The underside of the bed: ribs from pile to pile, and mains slung beneath them.
             for (int i = 0; i < 10; i++)
             {
+                await Slices.Breath;
                 Transform n = Node("Bed", Vector3.zero);
                 Put(n, "Ribs", shade, k => { k.Box(new Vector3(0f, 44f, 0f), new Vector3(220f, 6f, 3.4f)); for (int c = -4; c <= 4; c++) k.Box(new Vector3(c * 24f + 12f, 45.4f, 11f), new Vector3(2.6f, 4f, 18.6f)); k.Box(new Vector3(0f, 50f, 11f), new Vector3(220f, 5f, 22.4f)); });
                 Aim(Stream(n, new Vector3(0f, 0f, Back + i * Span / 10f)));
             }
+            await Slices.Breath;
             for (int s = -1; s <= 1; s += 2)
                 for (int k = 0; k < 2; k++)
                 {
@@ -500,6 +524,7 @@ namespace StarGyre
             // Heads of rubble and old works in the water, and the punts of whoever tends them.
             for (int i = 0; i < 22; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f, x = s * (21f + 26f * Hash(i, 536)); int seed = i;
                 Transform n = Node("Old Works", Vector3.zero);
                 Put(n, "Blocks", wet, k => { for (int c = 0; c < 4; c++) k.Pier(new Vector3(x + 3f * (Hash(seed * 4 + c, 537) - 0.5f), Lit - 2f, (c - 1.5f) * 2f), new[] { new Vector3(0f, 1.3f, 1.2f), new Vector3(2.8f + 2.6f * Hash(seed * 4 + c, 538), 1.1f, 1f) }, 0.4f, Quaternion.Euler(14f * (Hash(c, 539 + seed) - 0.5f), 90f * Hash(c, 540 + seed), 16f * (Hash(c, 541 + seed) - 0.5f))); });

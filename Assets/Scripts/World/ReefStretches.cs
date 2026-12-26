@@ -58,10 +58,11 @@ namespace StarGyre
             return Flat + 2.4f * Mathf.Abs(Mathf.Sin(x * 0.13f + 0.5f * Mathf.Sin(u) + 0.25f * Mathf.Sin(u * 3f))) - 1.2f + 0.5f * Mathf.Sin(u * 5f + x * 0.3f) + 17f * Mathf.Pow(far, 1.4f);
         }
 
-        void Crest()
+        async void Crest()
         {
             Material[] sand = Run(4, 0.62f, 1.05f, Surface.Sand, 13f, t => Color.Lerp(t.Rock, new Color(0.62f, 0.6f, 0.48f), 0.7f), 0.14f), paint = Paints(Shallow, 0.92f, 0.3f);
             int[] bed = new int[30];
+            await Slices.Breath;
             for (int i = 0; i < 30; i++) bed[i] = Mathf.Clamp((int)(Hash(i / 2, 11) * 4f), 0, 3);
             Sweep("Reef Flat", Half, 26, z => { var p = new Vector2[31]; for (int i = 0; i < 31; i++) { float x = (i - 15) * 6.1f; p[i] = new Vector2(x, Spur(x, z)); } return p; }, sand, (r, e) => bed[e], 1f);
 
@@ -71,6 +72,7 @@ namespace StarGyre
             var garden = new Mesh[5][];
             for (int k = 0; k < garden.Length; k++)
             {
+                await Slices.Breath;
                 var c = new Reef.Colony();
                 // One great table on its trunk, a second lower beside it, and thickets about their feet.
                 float x = 21f + 3f * Hash(k, 1), z = 0f;
@@ -88,18 +90,21 @@ namespace StarGyre
                 }
                 garden[k] = c.Done("coral garden", true);
             }
+            await Slices.Breath;
             for (int i = 0; i < 24; i++) Set("Coral Garden", garden[i * 3 % 5], paint, (i + 0.35f * Hash(i, 20)) * Span / 24f, 0f, i % 2 == 0);
 
             // Old heads of brain coral, house high, farther out.
             Mesh[] head = { Brain(1, 3), Brain(2, 3) };
             for (int i = 0; i < 12; i++)
             {
+                await Slices.Breath;
                 float big = 7f + 7f * Hash(i, 30), side = i % 2 * 2f - 1f, x = side * (38f + big + 24f * Hash(i, 31));
                 Transform t = Node("Old Head", Vector3.zero);
                 Part(t, "Old Head", head[i % 2], paint[1 + (i * 2) % 5], Vector3.zero, new Vector3(0f, i * 70f, 0f), new Vector3(big, big * 0.9f, big));
                 Stand(t, x, Spur(x, 0f) + big * 0.35f, Back + (i + 0.5f) * Span / 12f);
             }
             Fishes(5, new Vector3(22f, 8f, 0f), new Vector3(7f, 5f, 8f), 30, 0.75f, t => Color.Lerp(t.Accent, new Color(1f, 0.62f, 0.2f), 0.5f) * 0.8f);
+            await Slices.Breath;
             for (int i = 0; i < 12; i++) { float side = i % 2 * 2f - 1f; Card(true, i, new Vector3(side * (17f + 26f * Hash(i, 40)), 9f, (i + 0.5f) * Span / 12f), new Vector3(0f, 0f, side * -4f - 13f), new Vector2(7f + 8f * Hash(i, 41), 62f), 0.17f, t => new Color(0.72f, 1f, 0.86f), 0.6f + 0.4f * Hash(i, 42)); }
         }
 
@@ -146,7 +151,7 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the way over the edge
 
-        void Cut()
+        async void Cut()
         {
             Material[] rock = Run(4, 0.42f, 0.95f, Surface.Rock, 11f, t => Color.Lerp(t.Rock, new Color(0.46f, 0.38f, 0.34f), 0.5f));
             Transform g = Hole("The Cut", rock, (a, u) => 14.8f + 3.2f * Mathf.Abs(Mathf.Sin(a * 2f + 0.5f + u)) + 1.2f * Mathf.Abs(Mathf.Sin(a * 7f + u * 3f)), a => 84f, -13f, 15f, 4f, (a, r, face) => face == 0 ? 1 : r < 21f ? 2 : r < 36f ? 3 : 2);
@@ -154,13 +159,17 @@ namespace StarGyre
             var c = new Reef.Colony();
             for (int i = 0; i < 26; i++)
             {
+                await Slices.Breath;
                 float a = i * Tunnel.TwoPi / 26f, r = 19.5f + 9f * Hash(i, 70);
                 Vector3 outward = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
                 Reef.Plant(c, i, outward * r + Vector3.back * 14f, (Vector3.back + outward * 0.5f + Vector3.up * 0.4f).normalized, 4f + 3.5f * Hash(i, 71));
             }
+            await Slices.Breath;
             Mesh[] m = c.Done("cut growth", true);
             Material[] paint = Paints(Shallow, 0.7f, 0.24f);
+            await Slices.Breath;
             for (int i = 0; i < m.Length; i++) if (m[i].vertexCount > 0) MeshKit.Child(g, "Growth", Press(m[i], 14.2f), paint[i], Vector3.zero, Vector3.zero);
+            await Slices.Breath;
             Portal(g);
         }
 
@@ -175,7 +184,7 @@ namespace StarGyre
             return -(16.4f + 6.2f * Mathf.Pow(1f - saw, 1.6f) + 1.5f * (1f + Mathf.Sin(u * 2f + y * 0.09f)) + 0.6f * (1f + Mathf.Sin(u * 7f + y * 0.4f)) + 0.0032f * Mathf.Max(0f, y) * y);
         }
 
-        void Drop()
+        async void Drop()
         {
             Material[] rock = Run(5, 0.34f, 1f, Surface.Rock, 13f, t => t.Rock), paint = Paints(Deep, 1f, 0.26f);
             const int n = 34;
@@ -185,6 +194,7 @@ namespace StarGyre
             var grown = new Mesh[4][];
             for (int k = 0; k < grown.Length; k++)
             {
+                await Slices.Breath;
                 var c = new Reef.Colony();
                 for (int i = 0; i < 12; i++)
                 {
@@ -211,12 +221,14 @@ namespace StarGyre
                 }
                 grown[k] = c.Done("wall growth", true);
             }
+            await Slices.Breath;
             for (int i = 0; i < 13; i++) Set("Wall Growth", grown[i * 3 % 4], paint, (i + 0.4f) * Span / 13f);
 
             // Cargo off the ship above, lodged where the wall caught it.
             Material[] box = { Solid(t => new Color(0.4f, 0.2f, 0.14f), 0.08f, Surface.Plate, 5f), Solid(t => new Color(0.2f, 0.3f, 0.34f), 0.08f, Surface.Plate, 5f) };
             for (int i = 0; i < 4; i++)
             {
+                await Slices.Breath;
                 var s = new Sculpt();
                 Quaternion q = Quaternion.Euler(-24f + 14f * i, 30f + 50f * i, 12f * (i - 1.5f));
                 Vector3 at = new Vector3(-15.5f - i % 2, -14.5f - 3f * (i % 3), 0f);
@@ -230,6 +242,7 @@ namespace StarGyre
             Material[] far = Run(3, 0.3f, 0.62f, Surface.Rock, 20f, t => Color.Lerp(t.Rock, t.Fog, 0.4f));
             for (int i = 0; i < 9; i++)
             {
+                await Slices.Breath;
                 const int rings = 11;
                 var p = new Vector3[rings];
                 var r = new float[rings];
@@ -242,6 +255,7 @@ namespace StarGyre
                 Stand(t, 58f + 44f * Hash(i, 113), 0f, Back + (i + 0.5f) * Span / 9f);
             }
             Fishes(4, new Vector3(30f, 6f, 0f), new Vector3(11f, 9f, 12f), 54, 0.9f, t => Color.Lerp(t.Accent, Color.white, 0.2f) * 0.55f);
+            await Slices.Breath;
             for (int i = 0; i < 9; i++) Card(true, i, new Vector3(6f + 40f * Hash(i, 120), 22f, (i + 0.5f) * Span / 9f), new Vector3(0f, 0f, -24f), new Vector2(8f + 9f * Hash(i, 121), 80f), 0.1f, t => t.Accent, 0.4f);
         }
 
@@ -269,7 +283,7 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- in under the wall
 
-        void Undershelf()
+        async void Undershelf()
         {
             Material[] rock = Run(4, 0.3f, 0.8f, Surface.Rock, 12f, t => Color.Lerp(t.Rock, new Color(0.3f, 0.3f, 0.4f), 0.4f));
             // Wide and low: a long crack at the foot of the wall.
@@ -278,16 +292,18 @@ namespace StarGyre
             var fringe = new Sculpt();
             for (int i = 0; i < 34; i++)
             {
+                await Slices.Breath;
                 float x = (i - 16.5f) * 1.5f, top = Mathf.Sqrt(Mathf.Max(0f, 22f * 22f - x * x * 0.55f)), low = Mathf.Max(Mathf.Sqrt(Mathf.Max(0f, 15f * 15f - x * x)), top - 2f - 5f * Hash(i, 140));
                 fringe.Tube(new[] { new Vector3(x, top + 1f, -14.5f), new Vector3(x + 0.3f, (top + low) * 0.5f, -16.4f), new Vector3(x, low, -15.6f) }, new[] { 0.6f, 0.36f, 0f }, 5);
             }
             On(g, rock[2], fringe);
+            await Slices.Breath;
             Portal(g);
         }
 
         // ---------------------------------------------------------------- the Brood Hall
 
-        void BroodHall()
+        async void BroodHall()
         {
             Material[] rock = Run(5, 0.34f, 1f, Surface.Rock, 12f, t => t.Rock);
             const int n = 33;
@@ -308,7 +324,9 @@ namespace StarGyre
             }, rock, (r, e) => { float up = Mathf.Sin((e + 0.5f) / (n - 1f) * Tunnel.TwoPi); return Open(e, (r + 0.5f) * Half / 30f) ? -1 : Mathf.Clamp(Mathf.RoundToInt(2.2f - 1.4f * up + 1.5f * (Hash(e, 150) - 0.5f)), 0, 4); }, 1f);
             // What is seen through the holes in its sides: water with the last of the day in it.
             Material blue = Shine(t => new Color(0.1f, 0.3f, 0.42f));
+            await Slices.Breath;
             Loft("Outside", Half, 12, r => { var p = new Vector2[9]; for (int i = 0; i < 9; i++) { float a = Mathf.Lerp(12f, 168f, i / 8f) * Mathf.Deg2Rad; p[i] = new Vector2(Mathf.Cos(a) * 47f, Mathf.Sin(a) * 40f); } return p; }, new[] { blue }, (r, e) => 0, 1f);
+            await Slices.Breath;
             for (int c = 0; c < 2; c++) for (int k = 0; k < 2; k++)
                 {
                     float side = k == 0 ? 1f : -1f, z = (c + (k == 0 ? 0.28f : 0.75f)) * Half;
@@ -321,6 +339,7 @@ namespace StarGyre
             Mesh[] ball = { Brain(5, 3), Brain(6, 3), Brain(7, 3) };
             for (int i = 0; i < 18; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 * 2f - 1f;
                 Transform t = Node("Brain Coral", Vector3.zero);
                 Sculpt a = new Sculpt(), b = new Sculpt();
@@ -347,6 +366,7 @@ namespace StarGyre
             var hung = new Mesh[3][];
             for (int k = 0; k < 3; k++)
             {
+                await Slices.Breath;
                 Sculpt thread = new Sculpt(), bead = new Sculpt();
                 for (int i = 0; i < 11; i++)
                 {
@@ -358,15 +378,18 @@ namespace StarGyre
                 hung[k] = Cast("spawn strings", false, thread, bead);
             }
             Material pale = Solid(t => new Color(0.46f, 0.42f, 0.44f), 0.22f);
+            await Slices.Breath;
             for (int i = 0; i < 12; i++) Set("Spawn Strings", hung[i % 3], new[] { pale, pearl }, (i + 0.6f) * Span / 12f, 0f, i % 2 == 0);
             var bone = new Mesh[3][];
             for (int k = 0; k < 3; k++)
             {
+                await Slices.Breath;
                 var c = new Reef.Colony();
                 for (int i = 0; i < 5; i++) { float x = -11f + 5.5f * i; Reef.Staghorn(c, new Vector3(x, -20f, 7f * (Hash(i, k + 190) - 0.5f)), Vector3.up, 4.5f + 2.5f * Hash(i, k + 191), 0); }
                 bone[k] = c.Done("bleached coral", true);
             }
             Material[] dead = { pale, pale, pale, pale, pale, pale, pearl };
+            await Slices.Breath;
             for (int i = 0; i < 12; i++) Set("Bleached Coral", bone[i % 3], dead, (i + 0.1f) * Span / 12f, 0f, i % 2 == 1);
         }
 

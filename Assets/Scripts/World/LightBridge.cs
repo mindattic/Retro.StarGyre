@@ -25,7 +25,6 @@ namespace StarGyre
         District abutment, span, harbour;
         readonly Material[] road = new Material[2], kerb = new Material[2];
         readonly List<(MeshRenderer R, int Phase, Item It)> throwers = new List<(MeshRenderer, int, Item)>();
-        MeshRenderer rise, rim, far;
 
         protected override District[] Course() => new[]
         {
@@ -37,7 +36,7 @@ namespace StarGyre
                     t.Rock = new Color(0.58f, 0.62f, 0.7f); t.Accent = new Color(1f, 0.93f, 0.7f);
                     t.Fog = new Color(0.12f, 0.165f, 0.26f); t.Background = new Color(0.035f, 0.052f, 0.1f); t.FogStart = 42f; t.FogEnd = 176f;
                 },
-                Build = Abutment, Mark = RisingRoad, Up = 2f
+                Build = Abutment
             },
             span = new District
             {
@@ -48,7 +47,7 @@ namespace StarGyre
                     t.Fog = new Color(0.055f, 0.08f, 0.15f); t.Background = new Color(0.013f, 0.02f, 0.045f); t.FogStart = 46f; t.FogEnd = 182f;
                 },
                 Air = new Surrounds.Place { Banks = 14, Thick = 0.14f, Size = 50f, Tint = 0.06f, From = 200f, To = 340f },
-                Build = Road, Mark = GreatHole, Gate = TollGate, Up = -5f
+                Build = Road, Gate = TollGate
             },
             harbour = new District
             {
@@ -58,7 +57,7 @@ namespace StarGyre
                     t.Rock = new Color(0.45f, 0.5f, 0.6f); t.Accent = new Color(1f, 0.86f, 0.56f);
                     t.Fog = new Color(0.07f, 0.09f, 0.135f); t.Background = new Color(0.02f, 0.027f, 0.046f); t.FogStart = 42f; t.FogEnd = 174f;
                 },
-                Build = Harbour, Mark = Slips, Gate = HarbourGate, Up = 5f
+                Build = Harbour, Gate = HarbourGate
             }
         };
 
@@ -77,9 +76,6 @@ namespace StarGyre
                 float u = Mathf.Repeat(Clock / Beat + l.Phase * 0.5f, 1f), on = Mathf.Max(Ease(0.8f, 0.98f, u), Ease(0.54f, 0.47f, u));
                 Look.Fade(l.R, Pale * ((0.12f + 0.55f * on) * Ease(135f, 85f, l.It.Pos.z)), Color.black, 0.999f);
             }
-            if (Marked == abutment) Look.Fade(rise, Pale * ((0.27f + 0.03f * Mathf.Sin(Clock * 0.8f)) * Thinned * Sight(abutment)), Color.black, 0.999f);
-            if (Marked == span) Look.Fade(rim, new Color(0.7f, 0.84f, 1f) * (0.24f * Thinned * Sight(span)), Color.black, 0.999f);
-            if (Marked == harbour) Look.Fade(far, new Color(0.45f, 0.6f, 0.9f) * (0.12f * Thinned * Sight(harbour)), Color.black, 0.999f);
         }
 
         // ---------------------------------------------------------------- the builders' work
@@ -127,12 +123,13 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the Abutment
 
-        void Abutment()
+        async void Abutment()
         {
             Material pale = Plate(0.6f), dark = Plate(0.22f, 5f), lamp = Lamps();
             var towers = new Transform[3];
             for (int n = 0; n < towers.Length; n++)
             {
+                await Slices.Breath;
                 int salt = 2400 + n * 5, kind = n;
                 towers[n] = Model("Anchor Tower", of =>
                 {
@@ -145,6 +142,7 @@ namespace StarGyre
             }
             for (int i = 0; i < 10; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 * 2f - 1f;
                 Item it = Beside(Pick(towers, i), side, 2f + 5f * Hash(i, 2415), 15f + 5f * Hash(i, 2416), (i / 2 + 0.25f * (i % 2)) * Span / 5f);
                 throwers.Add((Part(it.T, "Eye", Look.HaloCard, Look.Halo(Color.white, 1f), new Vector3(-1.8f, 0.3f, -1.6f), Vector3.zero, new Vector3(11f, 11f, 1f)).GetComponent<MeshRenderer>(), i % 2, it));
@@ -154,6 +152,7 @@ namespace StarGyre
             const float period = Span * 0.25f;
             Transform deck = Node("Terraces", Vector3.zero);
             Sculpt a = new Sculpt(), b = new Sculpt(), c = new Sculpt();
+            await Slices.Breath;
             for (int e = -1; e <= 1; e += 2)
                 for (int k = 0; k < 5; k++)
                 {
@@ -163,10 +162,15 @@ namespace StarGyre
                     for (int j = 0; j < 4; j++) b.Box(new Vector3(x, y + 0.12f, period * (0.125f + 0.25f * j)), new Vector3(5.6f, 0.3f, period * 0.19f));
                     if (k % 2 == 1) for (int j = 0; j < 3; j++) c.Box(new Vector3(x - e * 3.7f, y + 0.2f, period * (0.17f + 0.33f * j)), new Vector3(0.2f, 0.16f, 3f));
                 }
+            await Slices.Breath;
             for (int j = 0; j < 3; j++) b.Tube(new[] { new Vector3((j - 1) * 1.5f, -25.6f, 0f), new Vector3((j - 1) * 1.5f, -25.6f, period) }, new[] { 0.6f, 0.6f }, 9);
+            await Slices.Breath;
             Part(deck, "Terraces", a.Done("terraces"), pale, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Part(deck, "Joints", b.Done("joints"), dark, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Part(deck, "Lamps", c.Done("lamps"), lamp, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Strew(deck, period);
 
             // Overhead, the stays from tower to tower, and a crossing beam now and then.
@@ -177,51 +181,17 @@ namespace StarGyre
                 for (int k = 0; k < 12; k++) of(k % 3 == 1 ? lamp : dark).Box(new Vector3(-25f + 4.55f * k, -1.2f, 0f), new Vector3(k % 3 == 1 ? 1.4f : 2.8f, 0.24f, k % 3 == 1 ? 0.4f : 3f));
             });
             var one = new[] { beam };
+            await Slices.Breath;
             for (int i = 0; i < 5; i++) Aim(Stream(Pick(one, i), new Vector3(0f, 19f + 5f * Hash(i, 2430), Back + (i + 0.6f) * Span / 5f)));
-        }
-
-        /// <summary>The landmark of the Abutment: the last two towers, and the road leaving from between them, up and over and out of sight.</summary>
-        Transform RisingRoad()
-        {
-            Transform end = Node("Rising Road", Vector3.zero);
-            Material steel = Ramp(t => Color.Lerp(t.Background, t.Fog, 0.4f), t => t.Fog, t => Color.Lerp(t.Fog, t.Rock, 0.5f), t => t.Rock * 1.05f);
-            Material lamp = Distant(t => Color.Lerp(t.Fog, t.Accent, 0.9f)), light = Ramp(t => Color.Lerp(t.Background, t.Fog, 0.9f), t => Color.Lerp(t.Fog, Pale, 0.25f), t => Color.Lerp(t.Fog, Pale, 0.6f), t => Pale * 1.05f);
-            Sculpt pale = new Sculpt(), dark = new Sculpt(), lit = new Sculpt(), planks = new Sculpt();
-            for (int e = -1; e <= 1; e += 2)
-            {
-                Tower(pale, dark, lit, new Vector3(e * 38f, -56f, 0f), Quaternion.identity, 25f, 112f, 6, 2440 + e);
-                Tower(pale, dark, lit, new Vector3(e * 68f, -56f, 10f), Quaternion.identity, 21f, 78f, 5, 2442 + e);
-                pale.Box(new Vector3(e * 30f, -20f, -2f), new Vector3(26f, 5f, 13f));
-            }
-            var sun = new Vector3(-0.45f, 0.6f, -0.5f);
-            Painted(end, pale.Done("towers"), steel, sun);
-            Painted(end, dark.Done("tower works"), steel, sun, 0.28f);
-            MeshKit.Child(end, "Lamps", lit.Done("tower lamps"), lamp, Vector3.zero, Vector3.zero);
-            // The road, bay by bay, each narrower than the last.
-            const int bays = 26;
-            Vector3 At(float u, float x) => new Vector3(x * Mathf.Lerp(23f, 0.9f, Mathf.Pow(u, 0.55f)) + 7f * u * u, -19f + 46f * Mathf.Sin(Mathf.Pow(u, 0.6f) * 1.9f), 2f + 24f * u);
-            for (int i = 0; i < bays; i++)
-            {
-                float u = i / (float)bays, w = (i + 0.74f) / bays;
-                planks.Face(At(u, -1f), At(u, 1f), At(w, 1f), At(w, -1f), Vector3.back + Vector3.up);
-            }
-            Modelling.Shade(end, planks.Done("far road"), light, (v, n) => 0.34f + 0.5f * Mathf.Pow(Mathf.Abs(Mathf.Sin(v.x * 0.35f)), 6f) + 0.3f * Ease(10f, 27f, v.z));
-            for (int e = -1; e <= 1; e += 2)
-            {
-                var edge = new Sculpt();
-                for (int i = 0; i < 60; i++) edge.Beam(At(i / 60f, e), At((i + 1) / 60f, e), Mathf.Lerp(0.8f, 0.16f, Mathf.Pow(i / 60f, 0.6f)));
-                MeshKit.Child(end, "Kerb", edge.Done("far kerb"), lamp, Vector3.zero, Vector3.zero);
-            }
-            rise = Lit(end, new Vector3(5f, 18f, 22f), 100f, 56f, Color.white, 1f);
-            return end;
         }
 
         // ---------------------------------------------------------------- the toll gate and the Span
 
         /// <summary>The way in: a frame of theirs as tall as a street, set across the road, its leaves folded back into it.</summary>
-        void TollGate()
+        async void TollGate()
         {
             Material pale = Plate(0.62f), dark = Plate(0.2f, 5f), lamp = Lamps(1.3f);
+            await Slices.Breath;
             Portal(Model("Toll Gate", of =>
             {
                 const int sides = 8;
@@ -247,11 +217,12 @@ namespace StarGyre
             }));
         }
 
-        void Road()
+        async void Road()
         {
             Material pale = Plate(0.56f), dark = Plate(0.2f, 5f), lamp = Lamps();
             for (int k = 0; k < 2; k++)
             {
+                await Slices.Breath;
                 road[k] = Woven(new Color(0.3f, 0.46f, 0.72f), 0.16f, 1.3f);
                 kerb[k] = Woven(new Color(0.95f, 1.15f, 1.4f), 0.95f, 1f);
             }
@@ -262,6 +233,7 @@ namespace StarGyre
             const int bays = 6;
             Transform way = Node("Road of Light", Vector3.zero);
             Sculpt[] slab = { new Sculpt(), new Sculpt() }, edge = { new Sculpt(), new Sculpt() };
+            await Slices.Breath;
             for (int i = 0; i < bays; i++)
                 for (int c = -1; c <= 1; c++)
                 {
@@ -276,9 +248,11 @@ namespace StarGyre
                 }
             for (int k = 0; k < 2; k++)
             {
+                await Slices.Breath;
                 Part(way, "Slabs", slab[k].Done("slabs of light"), road[k] != null ? road[k] : still, Vector3.zero, Vector3.zero, Vector3.one);
                 Part(way, "Kerbs", edge[k].Done("kerbs"), kerb[k] != null ? kerb[k] : lamp, Vector3.zero, Vector3.zero, Vector3.one);
             }
+            await Slices.Breath;
             Strew(way, period);
 
             // The ribs it is thrown between. Each comes up from under on both sides like a pair of hands, and there is nothing below it.
@@ -303,6 +277,7 @@ namespace StarGyre
             var ribs = new[] { rib };
             for (int i = 0; i < 8; i++)
             {
+                await Slices.Breath;
                 Item it = Aim(Stream(Pick(ribs, i), new Vector3(0f, 0f, Back + (i + 0.5f) * Span / 8f)));
                 for (int e = -1; e <= 1; e += 2) throwers.Add((Part(it.T, "Thrower", Look.HaloCard, Look.Halo(Color.white, 1f), new Vector3(e * 16.9f, -16f, -1.7f), Vector3.zero, new Vector3(8f, 6f, 1f)).GetComponent<MeshRenderer>(), i % 2, it));
             }
@@ -314,58 +289,18 @@ namespace StarGyre
                 of(lamp).Lump(new Vector3(3f, -11.6f, 0f), Vector3.one * 0.5f, Quaternion.identity, 0f, 8, 6);
             });
             var marks = new[] { mark };
+            await Slices.Breath;
             for (int i = 0; i < 12; i++) Beside(Pick(marks, i), i % 2 * 2f - 1f, 12f + 3f * (i / 2 % 2), 24f + 6f * (i / 2 % 3), (i / 2 + 0.25f) * Span / 6f);
             Specks(90, Shine(t => Pale * 0.9f), new Vector3(0.04f, 0.04f, 0.3f), Vector3.zero, 34f, 0.9f, 2480);
-        }
-
-        /// <summary>The landmark of the Span: what it crosses. A hole wider than the view, terraced down into the dark, and the road going to the far side of it like a thread.</summary>
-        Transform GreatHole()
-        {
-            Transform end = Node("The Great Hole", Vector3.zero);
-            Material wall = Ramp(t => t.Background * 0.8f, t => Color.Lerp(t.Background, t.Fog, 0.7f), t => Color.Lerp(t.Fog, t.Rock, 0.3f), t => Color.Lerp(t.Fog, t.Rock, 0.8f));
-            Material lamp = Distant(t => Color.Lerp(t.Fog, Candle, 0.75f)), light = Distant(t => Color.Lerp(t.Fog, Pale, 0.85f));
-            Quaternion lean = Quaternion.Euler(-19f, 0f, 3f);
-            const int around = 96, across = 22;
-            // Terraces: every step goes nearly straight down and then in.
-            Mesh pit = Modelling.Sheet("pit", around, across, (i, j) =>
-            {
-                float a = i % around * Tunnel.TwoPi / around, r = 104f - 7.6f * (j / 2) - 1.5f * (j % 2), y = 14f - 6.6f * ((j + 1) / 2) - (j > 16 ? 5f * (j - 16) : 0f);
-                float bay = i % 8 < 2 ? 1.6f : 0f;
-                return lean * new Vector3(Mathf.Cos(a) * (r + bay), y, Mathf.Sin(a) * (r + bay) * 0.8f);
-            }, lean * Vector3.up);
-            Modelling.Shade(end, pit, wall, (v, n) =>
-            {
-                Vector3 p = Quaternion.Inverse(lean) * v;
-                float deep = Ease(14f, -62f, p.y);
-                return (0.24f + 0.55f * Ease(0.2f, 1f, Vector3.Dot(n, new Vector3(-0.3f, 0.8f, -0.4f).normalized)) + 0.12f * Modelling.Noise(v * 0.2f, 3f)) * (1f - 0.92f * deep);
-            });
-            Sculpt lit = new Sculpt(), thread = new Sculpt();
-            for (int i = 0; i < 240; i++)
-            {
-                if (Hash(i, 2490) < 0.3f) continue;
-                int j = (int)(Hash(i, 2491) * 6f);
-                float a = Mathf.Lerp(0.1f, Mathf.PI - 0.1f, Hash(i, 2492)), r = 103f - 7.6f * j;
-                lit.Box(lean * new Vector3(Mathf.Cos(a) * r, 14.4f - 6.6f * j, Mathf.Sin(a) * r * 0.8f - 1f), new Vector3(1f + 1.6f * Hash(i, 2493), 0.26f, 0.3f));
-            }
-            for (int i = 0; i < 44; i++)
-            {
-                float u = i / 44f, w = (i + 0.7f) / 44f;
-                Vector3 P(float at, float e) => lean * new Vector3(e * Mathf.Lerp(7f, 0.5f, at) + 3f * at, 14f + 9f * Mathf.Sin(at * Mathf.PI), Mathf.Lerp(-40f, 82f, at));
-                for (int e = -1; e <= 1; e += 2) thread.Beam(P(u, e), P(w, e), Mathf.Lerp(0.5f, 0.14f, u));
-                thread.Beam(P(u, -1f), P(u, 1f), Mathf.Lerp(0.3f, 0.1f, u));
-            }
-            MeshKit.Child(end, "Lamps", lit.Done("pit lamps"), lamp, Vector3.zero, Vector3.zero);
-            MeshKit.Child(end, "Thread", thread.Done("far span"), light, Vector3.zero, Vector3.zero);
-            rim = Lit(end, lean * new Vector3(0f, 22f, 84f), 210f, 34f, Color.white, 1f);
-            return end;
         }
 
         // ---------------------------------------------------------------- the harbour gate and the Empty Harbour
 
         /// <summary>The way in: five great leaves locked round a ring, standing open by the width of one ship.</summary>
-        void HarbourGate()
+        async void HarbourGate()
         {
             Material pale = Plate(0.5f, 8f), dark = Plate(0.18f, 5f), mid = Plate(0.32f, 6f), lamp = Lamps(1.2f);
+            await Slices.Breath;
             Portal(Model("Harbour Gate", of =>
             {
                 const int leaves = 5, bits = 9;
@@ -391,7 +326,7 @@ namespace StarGyre
             }));
         }
 
-        void Harbour()
+        async void Harbour()
         {
             Material pale = Plate(0.52f), dark = Plate(0.18f, 5f), mid = Plate(0.32f, 6f), lamp = Lamps(1.15f);
             // A berth: a quay standing out from the harbour wall, clamps held open round nothing, and the lamps along its edge.
@@ -420,6 +355,7 @@ namespace StarGyre
             const int bays = 7;
             for (int i = 0; i < bays * 4; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 * 2f - 1f;
                 bool high = i / 2 % 2 == 1;
                 Beside(Pick(one, i), side, high ? 15f : -9f, high ? 19f : 17f, (i / 4 + 0.5f * (i / 2 % 2) + 0.15f * (i % 2)) * Span / bays);
@@ -430,11 +366,17 @@ namespace StarGyre
             Transform spine = Node("Spine", Vector3.zero);
             Sculpt a = new Sculpt(), b = new Sculpt(), c = new Sculpt();
             a.Box(new Vector3(0f, -23f, period * 0.5f), new Vector3(9f, 3f, period));
+            await Slices.Breath;
             for (int e = -1; e <= 1; e += 2) { b.Tube(new[] { new Vector3(e * 3f, -20.8f, 0f), new Vector3(e * 3f, -20.8f, period) }, new[] { 0.8f, 0.8f }, 10); a.Box(new Vector3(e * 6.6f, -25f, period * 0.5f), new Vector3(5f, 2f, period)); }
+            await Slices.Breath;
             for (int j = 0; j < 6; j++) { b.Box(new Vector3(0f, -21.2f, period * (j + 0.5f) / 6f), new Vector3(10.4f, 0.8f, 1.2f)); if (j % 2 == 0) c.Box(new Vector3(0f, -20.7f, period * (j + 0.5f) / 6f), new Vector3(1.8f, 0.24f, 0.4f)); }
+            await Slices.Breath;
             Part(spine, "Spine", a.Done("spine"), mid, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Part(spine, "Lines", b.Done("lines"), dark, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Part(spine, "Lamps", c.Done("spine lamps"), lamp, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Strew(spine, period);
             Transform hoist = Model("Hoist", of =>
             {
@@ -444,41 +386,10 @@ namespace StarGyre
                 of(pale).Box(new Vector3(7f, 16.4f, 0f), new Vector3(2.4f, 1f, 1.4f)); of(lamp).Box(new Vector3(7f, 22.2f, -2.3f), new Vector3(1.6f, 0.4f, 0.14f));
             });
             one = new[] { hoist };
+            await Slices.Breath;
             for (int i = 0; i < 5; i++) { Transform t = Pick(one, i); t.localScale = new Vector3(i % 2 == 0 ? 1f : -1f, 1f, 1f); Aim(Stream(t, new Vector3(0f, 0f, Back + (i + 0.35f) * Span / 5f))); }
             Specks(50, Shine(t => Color.Lerp(t.Rock, t.Accent, 0.4f) * 0.7f), new Vector3(0.05f, 0.05f, 0.05f), Vector3.zero, 22f, 1f, 2520);
         }
 
-        /// <summary>The landmark of the harbour: a crescent of slips, tier over tier, with a small light at the head of every one of them.</summary>
-        Transform Slips()
-        {
-            Transform end = Node("Empty Slips", Vector3.zero);
-            Material steel = Ramp(t => t.Background * 0.8f, t => Color.Lerp(t.Background, t.Fog, 0.8f), t => Color.Lerp(t.Fog, t.Rock, 0.3f), t => Color.Lerp(t.Fog, t.Rock, 0.8f));
-            Material lamp = Distant(t => Color.Lerp(t.Fog, t.Accent, 0.8f));
-            Sculpt pale = new Sculpt(), lit = new Sculpt();
-            for (int tier = 0; tier < 6; tier++)
-            {
-                const int n = 25;
-                float y = -34f + 13f * tier, r = 84f - 2f * tier;
-                Vector3 P(float i, float rr, float yy) { float a = Mathf.Lerp(-0.25f, Mathf.PI + 0.25f, i / n); return new Vector3(Mathf.Cos(a) * rr, yy, Mathf.Sin(a) * rr * 0.55f - 22f); }
-                for (int i = 0; i < n; i++)
-                {
-                    Vector3 mid = (P(i, r, y) + P(i + 1, r, y)) * 0.5f, inward = new Vector3(-mid.x, 0f, -mid.z - 22f).normalized;
-                    // Floor and roof of the tier, the wall behind it, and a pier between each slip and the next.
-                    pale.Face(P(i, r, y), P(i + 1, r, y), P(i + 1, r + 9f, y), P(i, r + 9f, y), Vector3.up).Face(P(i, r, y - 1.8f), P(i + 1, r, y - 1.8f), P(i + 1, r, y), P(i, r, y), inward).Face(P(i, r + 9f, y), P(i + 1, r + 9f, y), P(i + 1, r + 9f, y + 11.2f), P(i, r + 9f, y + 11.2f), inward);
-                    Vector3 pier = P(i, r + 3.4f, y + 5.6f);
-                    pale.Box(pier, new Vector3(1.6f, 11.2f, 8f), Quaternion.LookRotation(new Vector3(pier.x, 0f, pier.z + 22f)));
-                    if (Hash(i + tier * 30, 2530) > 0.12f) lit.Box(P(i + 0.5f, r - 0.2f, y + 0.4f), new Vector3(0.6f, 0.36f, 0.4f));
-                }
-            }
-            Modelling.Shade(end, pale.Done("slips"), steel, (v, n) =>
-            {
-                // Darker into the back of every slip, and across the middle where it is farthest.
-                float open = Ease(6f, 60f, Mathf.Abs(v.x));
-                return (0.14f + 0.46f * Ease(-0.1f, 1f, Vector3.Dot(n, new Vector3(-0.35f, 0.75f, -0.55f).normalized)) + 0.1f * Modelling.Noise(v * 0.2f, 7f)) * (0.55f + 0.55f * open);
-            });
-            MeshKit.Child(end, "Lamps", lit.Done("slip lamps"), lamp, Vector3.zero, Vector3.zero);
-            far = Lit(end, new Vector3(0f, 46f, 26f), 170f, 46f, Color.white, 1f);
-            return end;
-        }
     }
 }

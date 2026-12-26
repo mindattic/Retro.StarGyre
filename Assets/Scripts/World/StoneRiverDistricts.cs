@@ -57,10 +57,11 @@ namespace StarGyre
         // ---------------------------------------------------------------- the way under
 
         /// <summary>The cliff the river goes in beneath: a low wide mouth it melted for itself, hung with what ran down and froze.</summary>
-        void Swallowed()
+        async void Swallowed()
         {
             Transform g = Node("The Swallow", Vector3.zero);
             float Mouth(float a) => 15f + 1.6f * Mathf.Abs(Mathf.Sin(a * 3.5f + 0.4f)) + 11f * Ease(0.1f, -0.75f, Mathf.Sin(a)) + 2f * Mathf.Abs(Mathf.Cos(a));
+            await Slices.Breath;
             Hung(g, "Cliff", Bore((a, u) => Mouth(a) + 5f * Mathf.Abs(u - 0.45f), a => 96f, -15f, 13f, 54, 5f, 6, (a, r, face) =>
             {
                 float y = Mathf.Sin(a) * r;
@@ -71,6 +72,7 @@ namespace StarGyre
             Sculpt hang = new Sculpt(), tip = new Sculpt(), heap = new Sculpt();
             for (int i = 0; i < 17; i++)
             {
+                await Slices.Breath;
                 // Curtains of drip along the brow, the longest at the sides where there is room.
                 float a = Mathf.Lerp(18f, 162f, (i + 0.6f * Hash(i, 700)) / 17f) * Mathf.Deg2Rad, r = Mouth(a) + 2.6f, side = Mathf.Abs(Mathf.Cos(a));
                 float drop = 2f + 7f * side * side * Hash(i, 701), z = -16f - 2f * Hash(i, 702);
@@ -79,12 +81,14 @@ namespace StarGyre
             }
             for (int i = 0; i < 12; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f, big = 2.4f + 3f * Hash(i, 705);
                 heap.Lump(new Vector3(s * (24f + big + 9f * Hash(i, 706)), -22f + 6f * Hash(i, 707), -20f - 8f * Hash(i, 708)), new Vector3(big * 1.2f, big * 0.85f, big), Quaternion.Euler(40f * Hash(i, 709), 90f * Hash(i, 710), 20f), 0.16f, 10, 7);
             }
             Rounded(g, "Hanging Rock", hang, rock[Brown]);
             Rounded(g, "Hot Tips", tip, rock[Lit]);
             Rounded(g, "Fallen Rock", heap, rock[Red]);
+            await Slices.Breath;
             Portal(g);
         }
 
@@ -120,11 +124,12 @@ namespace StarGyre
         const float PipePeriod = Span * 0.5f;
         readonly List<(Item It, Vector3 From, float Late)> drops = new List<(Item, Vector3, float)>();
 
-        void Pipe()
+        async void Pipe()
         {
             Quarry();
             const int rows = 44;
             int half = Shell.Length, n = half * 2 + 1;
+            await Slices.Breath;
             Length[] shell = Loft("Lava Pipe", PipePeriod, rows, r =>
             {
                 float u = r / (float)rows * Tunnel.TwoPi;
@@ -143,9 +148,12 @@ namespace StarGyre
                 return o;
             }, rock, (r, e) => ShellTone[Mathf.Clamp(e < half ? e : n - 2 - e, 0, ShellTone.Length - 1)], -1f);
             var skins = new Mesh[shell.Length];
+            await Slices.Breath;
             for (int i = 0; i < skins.Length; i++) skins[i] = shell[i].Mesh;
+            await Slices.Breath;
             Modelling.Smooth(skins);
 
+            await Slices.Breath;
             LayRiver(25f, 0.55f);
             Crusts(12, 9f);
             Sparks(46);
@@ -153,6 +161,7 @@ namespace StarGyre
             // Hoops of thicker rock, where the roof froze in a surge: they show the bends ahead.
             for (int i = 0; i < 9; i++)
             {
+                await Slices.Breath;
                 const int m = 23;
                 var p = new Vector3[m];
                 var w = new float[m];
@@ -166,7 +175,9 @@ namespace StarGyre
                 k0.Limb(p, w, 9, 0.14f, i * 5 + 3);
                 Aim(Stream(Dressed("Frozen Surge", k0.Done("frozen-surge")), new Vector3(0f, 0f, Back + (i + 0.5f + 0.3f * Hash(i, 721)) * Span / 9f)));
             }
+            await Slices.Breath;
             for (int i = 0; i < 16; i++) Teeth(i);
+            await Slices.Breath;
             for (int i = 0; i < 7; i++) Post(i);
         }
 
@@ -304,15 +315,17 @@ namespace StarGyre
         // ---------------------------------------------------------------- the way out
 
         /// <summary>Where the roof fell in: the pipe's shell broken off in slabs, and the ash sky beyond.</summary>
-        void Breakout()
+        async void Breakout()
         {
             Transform g = Node("The Breakout", Vector3.zero);
             float Broken(float a) => 14.8f + 4.5f * Hash(Mathf.RoundToInt(a * 3.1f), 920) + 10f * Ease(0f, -0.75f, Mathf.Sin(a));
+            await Slices.Breath;
             Hung(g, "Broken Shell", Bore((a, u) => Broken(a) + 5f * u * u, a => 90f, -12f, 12f, 50, 6f, 6, (a, r, face) =>
                 face == 0 ? (Mathf.Sin(a) > 0.2f ? Lit : Tide) : Mathf.Sin(a) * r < -18f ? Hot : Hash((int)(a * 8f), (int)(r * 0.22f) + 921) < 0.55f ? Brown : Red));
             var slab = new[] { new Sculpt(), new Sculpt() };
             for (int i = 0; i < 13; i++)
             {
+                await Slices.Breath;
                 // Pieces of roof as they came down, still curved, on edge and leaning on one another.
                 float s = i % 2 * 2f - 1f, big = 4f + 4.5f * Hash(i, 925);
                 Quaternion q = Quaternion.Euler(24f * (Hash(i, 926) - 0.5f), 50f * (Hash(i, 927) - 0.5f), s * (38f * Hash(i, 928) - 8f));
@@ -321,6 +334,7 @@ namespace StarGyre
             }
             Rounded(g, "Roof Slabs", slab[0], rock[Brown]);
             Rounded(g, "Roof Slabs", slab[1], rock[Red]);
+            await Slices.Breath;
             Portal(g);
         }
 
@@ -332,22 +346,27 @@ namespace StarGyre
         readonly List<Item> ashes = new List<Item>();
         const float Vent = -19f, Heave = 13f;
 
-        void Caldera()
+        async void Caldera()
         {
             Quarry();
             Plain();
+            await Slices.Breath;
             for (int i = 0; i < 13; i++) LavaTrees(i);
+            await Slices.Breath;
             for (int i = 0; i < 8; i++) Dyke(i);
             Spatter(6, 24f, -21.6f);
+            await Slices.Breath;
             for (int i = 0; i < 6; i++) Fountain(i);
             Material flake = Shine(t => Color.Lerp(t.Rock, t.Fog, 0.25f) * 0.75f), smoke = Look.Cloud(Color.white, false);
             for (int i = 0; i < 110; i++)
             {
+                await Slices.Breath;
                 float a = Hash(i, 940) * Tunnel.TwoPi, r = 13f + 24f * Hash(i, 941), w = 0.5f + 0.9f * Hash(i, 942);
                 ashes.Add(Stream("Ash", MeshKit.Octa(0.11f, 0.03f, 0.08f), flake, new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, Back + (i + 0.5f) * Span / 110f), new Vector3(0f, i * 40f, 30f), Vector3.one * w, new Vector3(20f, 50f, 0f)));
             }
             for (int i = 0; i < 18; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f;
                 Item it = Stream("Smoke", Look.CloudCard(i), smoke, new Vector3(s * (25f + 26f * Hash(i, 945)), -16f + 34f * Hash(i, 946), Back + (i + 0.5f) * Span / 18f), Vector3.zero, new Vector3(9f + 6f * Hash(i, 947), 11f, 1f));
                 smokes.Add((it, it.T.GetComponent<MeshRenderer>()));

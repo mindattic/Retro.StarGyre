@@ -104,7 +104,7 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the Shoulder
 
-        void Shoulder()
+        async void Shoulder()
         {
             Material sun = Snow(0.66f), lee = Snow(0.44f), blue = Ice(0.5f, 0.5f), rock = Solid(t => Color.Lerp(t.Rock, new Color(0.17f, 0.17f, 0.21f), 0.8f) * 0.6f, 0.05f, Surface.Rock, 9f);
             // Great whalebacks above, and on the other hand the snow rolling over into nothing.
@@ -112,6 +112,7 @@ namespace StarGyre
             var ribs = new Mesh[3][];
             for (int v = 0; v < 3; v++)
             {
+                await Slices.Breath;
                 // Rock coming through the snow in blades, drifts banked in their lee, and a lip of snow curling off the top.
                 Sculpt[] s = Sculpts(3);
                 float x0 = -27f - 7f * v;
@@ -119,10 +120,12 @@ namespace StarGyre
                 for (int k = 0; k < 9; k++) { float u = k / 8f, x = x0 - 16f * u, top = Lie(x) + 5.6f + 13f * Mathf.Sin(u * 2.7f + 0.2f) + 2f * v; s[2].Lump(new Vector3(x + 0.4f, top, 10f * u - 6f), new Vector3(2f, 0.9f, 2.3f), Quaternion.Euler(16f, 0f, 0f), 0.14f, 10, 5).Lump(new Vector3(x, Lie(x) + 0.8f, 10f * u - 1f), new Vector3(3f, 3.4f, 6f), Quaternion.identity, 0.12f, 12, 6); }
                 ribs[v] = Cast("Rock Blade", true, s);
             }
+            await Slices.Breath;
             for (int i = 0; i < 9; i++) Set("Rock Blade", ribs[(i * 2) % 3], new[] { rock, rock, sun }, (i + 0.5f) * Span / 9f);
             // Off the other side: cornices, and stacks of ice far down in the cloud.
             for (int i = 0; i < 9; i++)
             {
+                await Slices.Breath;
                 Transform t = Node("Cornice", Vector3.zero);
                 float x = 25f + 9f * Hash(i, 1314);
                 int id = i;
@@ -131,9 +134,12 @@ namespace StarGyre
                 foreach (Transform c in t) Smooth(0.2f, c.GetComponent<MeshFilter>().sharedMesh);
                 Stand(t, 0f, 0f, Back + (i + 0.5f) * Span / 9f);
             }
+            await Slices.Breath;
             for (int i = 0; i < 26; i++) { float x = (i % 3 == 0 ? 1f : -1f) * (15f + 30f * Hash(i, 1318)), big = 0.6f + 1.9f * Hash(i, 1319); Tumble("Snow Block", Crag(i % 4 + 3, 2), i % 4 == 0 ? blue : lee, new Vector3(x, Lie(x) + 0.3f * big, Back + (i + 0.5f) * Span / 26f), new Vector3(big, big * 0.8f, big), i, 0f); }
             Spindrift(20, 0.4f, t => Color.Lerp(t.Rock, Color.white, 0.3f));
+            await Slices.Breath;
             for (int i = 0; i < 12; i++) Card(false, i, new Vector3(62f + 34f * Hash(i, 1320), -34f + 8f * Hash(i, 1321), (i + 0.5f) * Span / 12f), Vector3.zero, new Vector2(44f, 14f), 0.6f, t => Color.Lerp(t.Fog, t.Accent, 0.25f), 0.2f);
+            await Slices.Breath;
             for (int i = 0; i < 7; i++) Card(true, i, new Vector3(-34f - 20f * Hash(i, 1322), 12f, (i + 0.5f) * Span / 7f), new Vector3(0f, 0f, -38f), new Vector2(14f, 90f), 0.12f, t => t.Accent, 0.2f);
         }
 
@@ -141,19 +147,21 @@ namespace StarGyre
 
         Material iceDark, iceMid, icePale, drift, concrete, steel, hazard;
 
-        void SnowShed()
+        async void SnowShed()
         {
             Transform g = Hole("Snow Shed", new[] { concrete, concrete, drift }, (a, u) => 16.4f, a => Mathf.Sin(a) > 0f ? 40f + 40f * Mathf.Abs(Mathf.Cos(a)) : 78f, -12f, 12f, 0.2f, (a, r, face) => face == 0 ? 0 : r > 25f ? 2 : 1, false);
             Sculpt[] s = Sculpts(4);
             // Posts and beams down its open side, ribs overhead, the whole weight of the slope lying on its roof.
             for (int k = 0; k < 6; k++)
             {
+                await Slices.Breath;
                 float z = -12f + 4.8f * k;
                 for (int i = 0; i < 26; i++) { float a = i * Tunnel.TwoPi / 26f; s[0].Beam(Around(a, 15.7f, z), Around(a + Tunnel.TwoPi / 26f, 15.7f, z), 1.3f); }
                 for (int e = -1; e <= 1; e += 2) s[1].Box(Around(e > 0 ? 0.95f : Mathf.PI - 0.95f, 14.95f, z), new Vector3(0.7f, 0.24f, 0.5f), Quaternion.Euler(0f, 0f, e * 35f));
             }
             for (int e = -1; e <= 1; e += 2)
             {
+                await Slices.Breath;
                 float z = e * 12.6f;
                 for (int i = 0; i < 26; i++) { float a = i * Tunnel.TwoPi / 26f; s[i % 2 == 0 ? 3 : 0].Beam(Around(a, 18f, z), Around(a + Tunnel.TwoPi / 26f, 18f, z), 1.8f); }
                 for (int k = 0; k < 34; k++) { float a = Mathf.PI * (-0.1f + 1.2f * k / 33f), r = 24f + 5f * Hash(k, e + 1340); s[2].Lump(Around(a, r, z), new Vector3(5f + 3f * Hash(k, e + 1341), 3.4f, 4.6f), Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg - 90f), 0.14f, 12, 6); s[2].Lump(Around(a, r + 14f, z - e), new Vector3(9f, 7f, 5f), Quaternion.identity, 0.18f, 12, 6); }
@@ -164,6 +172,7 @@ namespace StarGyre
             On(g, on, s[1]);
             On(g, drift, s[2], true);
             On(g, hazard, s[3]);
+            await Slices.Breath;
             Portal(g);
         }
 
@@ -185,7 +194,7 @@ namespace StarGyre
             }
         }
 
-        void Icefall()
+        async void Icefall()
         {
             iceDark = Ice(0.42f, 0.75f); iceMid = Ice(0.56f, 0.45f); icePale = Ice(0.6f, 0.15f, 16f); drift = Snow(0.58f);
             concrete = Solid(t => Color.Lerp(t.Rock, new Color(0.36f, 0.36f, 0.36f), 0.7f) * 0.5f, 0.05f, Surface.Rock, 14f);
@@ -196,6 +205,7 @@ namespace StarGyre
             var towers = new Mesh[4][];
             for (int v = 0; v < 4; v++)
             {
+                await Slices.Breath;
                 Sculpt[] s = Sculpts(3);
                 float x = 25f + 3f * v;
                 Serac(s, new Vector3(x + 3f, -24f, 0f), 5.4f + v, 24f + 7f * Hash(v, 1355), 0.07f * (v % 2 == 0 ? 1f : -0.4f), v * 9 + 1356);
@@ -205,6 +215,7 @@ namespace StarGyre
             }
             for (int i = 0; i < 14; i++)
             {
+                await Slices.Breath;
                 // They stand on the slope: up it on the one hand, down it on the other.
                 float side = i % 2 * 2f - 1f, z = (i + 0.5f) * Span / 14f;
                 Transform t = Node("Serac", Vector3.zero), j = Joint(t, new Vector3(side < 0f ? -4f : 0f, side < 0f ? 7f : -3f, 0f));
@@ -215,6 +226,7 @@ namespace StarGyre
             // The crawlers' road: poles with lamps and flags either side of it, wind fences, the cut its tracks have left.
             for (int i = 0; i < 12; i++)
             {
+                await Slices.Breath;
                 float x = i % 2 == 0 ? -19f : 17f;
                 Transform t = Node("Route Marker", Vector3.zero);
                 float y = Lie(x);
@@ -225,11 +237,13 @@ namespace StarGyre
             }
             for (int i = 0; i < 6; i++)
             {
+                await Slices.Breath;
                 Transform t = Node("Wind Fence", Vector3.zero);
                 Put(t, "Slats", steel, s => { for (int k = 0; k < 7; k++) { float z = -9f + 3f * k, x = -23.6f + 0.5f * Mathf.Sin(k * 1.3f + i), y = Lie(x), lean = 0.6f * (Hash(k, i + 1370) - 0.5f); s.Beam(new Vector3(x, y - 1f, z), new Vector3(x + lean, y + 3.6f, z), 0.24f); if (k < 6 && Hash(k, i + 1371) > 0.2f) for (int b = 0; b < 4; b++) s.Beam(new Vector3(x + lean * 0.3f, y + 0.5f + 0.9f * b, z), new Vector3(x + lean * 0.3f, y + 0.5f + 0.9f * b, z + 3f), 0.16f); } });
                 Put(t, "Bank", drift, s => { for (int k = 0; k < 8; k++) { float x = -25.6f; s.Lump(new Vector3(x, Lie(x) + 0.2f, -9f + 2.6f * k), new Vector3(3f, 1.7f, 2.4f), Quaternion.identity, 0.12f, 12, 6); } });
                 Stand(t, 0f, 0f, Back + (i + 0.2f) * Span / 6f);
             }
+            await Slices.Breath;
             for (int i = 0; i < 10; i++) Card(true, i, new Vector3((i % 2 * 2f - 1f) * 30f, -13f, (i + 0.5f) * Span / 10f), Vector3.zero, new Vector2(18f, 24f), 0.13f, t => t.Accent, 0.2f);
             Spindrift(18, 0.42f, t => Color.Lerp(t.Rock, Color.white, 0.25f));
         }
@@ -238,18 +252,20 @@ namespace StarGyre
 
         Material duskSnow, duskLee, duskIce;
 
-        void SnowBridge()
+        async void SnowBridge()
         {
             Transform g = Hole("Snow Bridge", new[] { duskIce, duskSnow }, (a, u) => 15.2f + 2.4f * Uneven(a, u * 1.5f + 2f) + 2.5f * Mathf.Abs(2f * u - 1f), a => 76f, -11f, 11f, 2.8f, (a, r, face) => face == 0 ? 0 : 1);
             Sculpt[] s = Sculpts(2);
             for (int e = -1; e <= 1; e += 2)
             {
+                await Slices.Breath;
                 for (int k = 0; k < 24; k++) { float a = Mathf.PI * (-0.15f + 1.3f * k / 23f); s[0].Lump(Around(a, 24f + 6f * Hash(k, e + 1390), e * 11f), new Vector3(6f, 3.6f, 4f), Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg - 90f), 0.16f, 12, 6); }
                 for (int k = 0; k < 18; k++) { float a = Mathf.PI * (0.14f + 0.042f * k); s[1].Tube(new[] { Around(a, 21f, e * 11.6f), Around(a, 20.4f, e * 12f), Around(a, 20f, e * 12f) + Vector3.down * (2f + 4f * Hash(k, e + 1391)) }, new[] { 1.2f, 0.7f, 0f }, 7); }
                 for (int k = 0; k < 8; k++) Ashlar(s[1], new Vector3(-44f + 12.6f * k, -24f, e * 13f), new Vector3(8f, 7f, 6f), Quaternion.Euler(20f * Hash(k, e), 60f * Hash(k, e + 1392), 25f * (Hash(k, e + 1393) - 0.5f)), k);
             }
             On(g, duskSnow, s[0], true);
             On(g, duskIce, s[1]);
+            await Slices.Breath;
             Portal(g);
             Cableway();
             Freighter();
@@ -317,7 +333,7 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the Run-out
 
-        void Runout()
+        async void Runout()
         {
             duskSnow = Snow(0.5f); duskLee = Snow(0.34f); duskIce = Ice(0.42f, 0.45f);
             Material wall = Solid(t => Color.Lerp(t.Rock, new Color(0.3f, 0.21f, 0.17f), 0.7f) * 0.5f, 0.06f, Surface.Plate, 3.4f), dark = Solid(t => t.Background * 0.6f, 0.03f), lit = Shine(t => LampLight), trunk = Solid(t => t.Rock * 0.2f, 0.04f);
@@ -326,6 +342,7 @@ namespace StarGyre
             var houses = new Mesh[3][];
             for (int v = 0; v < 3; v++)
             {
+                await Slices.Breath;
                 // A lodge to its eaves in snow: gable towards you, deep roof, lamps on in some.
                 Sculpt[] s = Sculpts(4);
                 Quaternion q = Quaternion.Euler(4f * (Hash(v, 1400) - 0.5f), -34f + 24f * v, 6f * (Hash(v, 1401) - 0.5f));
@@ -353,6 +370,7 @@ namespace StarGyre
             Material[] of = { wall, dark, duskSnow, lit };
             for (int i = 0; i < 11; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 * 2f - 1f, x = side * (29f + 17f * Hash(i, 1406));
                 Transform t = Node("Buried Lodge", Vector3.zero), j = Joint(t, new Vector3(x, Lie(x) + 0.8f, 0f));
                 if (side < 0f) j.localRotation = Quaternion.Euler(0f, 60f, 0f);
@@ -362,15 +380,20 @@ namespace StarGyre
             // Poles with their wires down, blocks of the slide as big as the houses.
             for (int i = 0; i < 9; i++)
             {
+                await Slices.Breath;
                 float x = i % 2 == 0 ? 20f : -21f, lean = 0.5f * (Hash(i, 1410) - 0.4f);
                 Transform t = Node("Wire Pole", Vector3.zero);
                 Put(t, "Pole", trunk, s => { float y = Lie(x); var top = new Vector3(x + 9f * lean, y + 9f, 0f); s.Tube(new[] { new Vector3(x, y - 1f, 0f), top }, new[] { 0.26f, 0.18f }, 7).Beam(top + new Vector3(-1.4f, -0.8f, 0f), top + new Vector3(1.4f, -0.8f, 0f), 0.2f); s.Beam(top + new Vector3(1.2f, -0.6f, 0f), new Vector3(x + 2.4f, y + 0.4f, 8f), 0.07f); });
                 if (i % 2 == 0) Light(t, new Vector3(x + 9f * lean, Lie(x) + 8.6f, -0.3f), 0.36f, LampLight, i * 0.3f, 0.05f);
                 Stand(t, 0f, 0f, Back + (i + 0.3f) * Span / 9f);
             }
+            await Slices.Breath;
             for (int i = 0; i < 26; i++) { float x = (i % 2 * 2f - 1f) * (16f + 34f * Hash(i, 1412)), big = 0.8f + 3f * Hash(i, 1413) * Hash(i, 1414) + (Mathf.Abs(x) > 26f ? 1f : 0f); Tumble("Slide Block", Crag(i % 4 + 3, 2), i % 3 == 0 ? duskIce : duskLee, new Vector3(x, Lie(x) + 0.35f * big, Back + (i + 0.5f) * Span / 26f), new Vector3(big, big * 0.85f, big), i + 40, 0f); }
+            await Slices.Breath;
             for (int i = 0; i < 8; i++) falling.Add((Stream(Part(transform, "Snowfall", Fall(i % 2), Shine(t => Color.Lerp(t.Rock, Color.white, 0.2f) * 0.8f), Vector3.zero, Vector3.zero, Vector3.one), new Vector3(0f, 0f, Back + (i + 0.5f) * Span / 8f)), 24f, 0.09f, Hash(i, 1416)));
+            await Slices.Breath;
             for (int i = 0; i < 10; i++) Card(true, i, new Vector3((i % 2 * 2f - 1f) * 30f, -12f, (i + 0.5f) * Span / 10f), Vector3.zero, new Vector2(24f, 11f), 0.18f, t => LampLight, 0.2f);
+            await Slices.Breath;
             for (int i = 0; i < 18; i++) { float x = (i % 2 * 2f - 1f) * (5f + 40f * Hash(i, 1418)); Card(false, i, new Vector3(x, Lie(x) + 2f, (i + 0.5f) * Span / 18f), Vector3.zero, new Vector2(28f, 4f), 0.36f, t => Color.Lerp(t.Fog, t.Rock, 0.4f), 0.4f); }
         }
 

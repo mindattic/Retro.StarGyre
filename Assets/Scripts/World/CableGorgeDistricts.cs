@@ -130,16 +130,19 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the way in: through the hub of a reel
 
-        void Hub()
+        async void Hub()
         {
             Transform g = Node("Hub", Vector3.zero);
             // The eye it turns on, worn bright, in a flange of riveted plate.
+            await Slices.Breath;
             Mesh[] made = Bore((a, u) => 14.6f + 1.6f * Mathf.Abs(u - 0.5f), a => 92f, -7f, 7f, 60, 0f, 3, (a, r, face) => face == 0 ? 2 : r < 19f ? 2 : r > 47f ? 1 : 0);
             var mats = new[] { frame, sooty, painted };
+            await Slices.Breath;
             for (int i = 0; i < 3; i++) if (made[i] != null) MeshKit.Child(g, "Flange", made[i], mats[i], Vector3.zero, Vector3.zero);
             Sculpt spoke = new Sculpt(), bolt = new Sculpt(), wound = new Sculpt();
             foreach (float z in new[] { -8f, 8f })
             {
+                await Slices.Breath;
                 float way = Mathf.Sign(z);
                 for (int k = 0; k < 14; k++)
                 {
@@ -160,9 +163,13 @@ namespace StarGyre
                     wound.Tube(p, r, 8);
                 }
             }
+            await Slices.Breath;
             MeshKit.Child(g, "Spokes", spoke.Done("hub spokes"), frame, Vector3.zero, Vector3.zero);
+            await Slices.Breath;
             MeshKit.Child(g, "Bolts", bolt.Done("hub bolts"), painted, Vector3.zero, Vector3.zero);
+            await Slices.Breath;
             MeshKit.Child(g, "Wound Cable", wound.Done("hub cable"), line, Vector3.zero, Vector3.zero);
+            await Slices.Breath;
             Portal(g);
         }
 
@@ -170,7 +177,7 @@ namespace StarGyre
 
         const float SheaveX = 18.4f, SheaveY = -4f, Sheave = 9.4f;
 
-        void House()
+        async void House()
         {
             frame = Solid(t => t.Rock * 0.36f, 0.05f, Surface.Plate, 8f);
             sooty = Solid(t => Color.Lerp(t.Rock * 0.22f, t.Background, 0.3f), 0.05f, Surface.Plate, 6f);
@@ -186,6 +193,7 @@ namespace StarGyre
             Material pane = Shine(t => t.Accent * 0.34f);
             for (int s = -1; s <= 1; s += 2)
             {
+                await Slices.Breath;
                 float side = s;
                 // A long shed: pit, walkway, a plated wall set back behind the machines, one band of dirty glass, and the roof.
                 Loft("House", Period, 20, r =>
@@ -206,11 +214,15 @@ namespace StarGyre
                     }
                 for (int i = 0; i < 6; i++) for (int pair = 0; pair < 2; pair++) Rank(side, i, pair);
             }
+            await Slices.Breath;
             Loft("Pit", Period, 10, r => new[] { new Vector2(-14f, -28f), new Vector2(0f, -28.4f), new Vector2(14f, -28f) }, new[] { sooty }, (r, e) => 0, 1f);
+            await Slices.Breath;
             for (int i = 0; i < 10; i++) Crossbeam(i);
+            await Slices.Breath;
             for (int i = 0; i < 12; i++) Counterweight(i);
             for (int i = 0; i < 12; i++)
             {
+                await Slices.Breath;
                 Transform t = Part(transform, "Oil Haze", Look.CloudCard(i), cloud, Vector3.zero, new Vector3(0f, 0f, 30f * (Hash(i, 200) - 0.5f)), new Vector3(11f + 6f * Hash(i, 201), 3.6f, 1f));
                 cloudSea.Add(new Soft { R = t.GetComponent<MeshRenderer>(), Strength = 0.16f, It = Stream(t, new Vector3(24f * (Hash(i, 202) - 0.5f), i % 3 == 0 ? 26f : -19f, Back + (i + 0.5f) * Span / 12f)) });
             }
@@ -388,9 +400,10 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the way out: the anchorage
 
-        void Anchorage()
+        async void Anchorage()
         {
             Transform g = Node("Anchorage", Vector3.zero);
+            await Slices.Breath;
             Mesh[] made = Bore((a, u) =>
             {
                 // Eight-sided, as it was cast, flaring to the far side.
@@ -398,10 +411,12 @@ namespace StarGyre
                 return (14.4f + 4f * u * u) / Mathf.Cos(k);
             }, a => 90f, -14f, 14f, 48, 0.5f, 3, (a, r, face) => face == 0 ? 1 : r < 22f ? 1 : 0);
             var mats = new[] { concrete, stain, frame };
+            await Slices.Breath;
             for (int i = 0; i < 3; i++) if (made[i] != null) MeshKit.Child(g, "Block", made[i], mats[i], Vector3.zero, Vector3.zero);
             Sculpt cast = new Sculpt(), splay = new Sculpt(), shoe = new Sculpt();
             for (int s = -1; s <= 1; s += 2)
             {
+                await Slices.Breath;
                 // It steps back in lifts, near side and far.
                 for (int k = 0; k < 4; k++)
                     foreach (float z in new[] { -15f, 15f }) cast.Box(new Vector3(s * (39f + 5f * k), -26f + 15f * k, z), new Vector3(24f, 14.6f, 7f - 1.4f * k));
@@ -420,9 +435,13 @@ namespace StarGyre
                 }
             }
             cast.Box(new Vector3(0f, 31f, -14f), new Vector3(50f, 6f, 5f)).Box(new Vector3(0f, 31f, 14f), new Vector3(50f, 6f, 5f));
+            await Slices.Breath;
             MeshKit.Child(g, "Lifts", cast.Done("anchorage lifts"), concrete, Vector3.zero, Vector3.zero);
+            await Slices.Breath;
             MeshKit.Child(g, "Splay", splay.Done("anchorage strands"), line, Vector3.zero, Vector3.zero);
+            await Slices.Breath;
             MeshKit.Child(g, "Shoes", shoe.Done("anchorage shoes"), frame, Vector3.zero, Vector3.zero);
+            await Slices.Breath;
             Portal(g);
         }
 
@@ -430,7 +449,7 @@ namespace StarGyre
 
         const float Bays = Period * 0.5f;       // from pylon to pylon; the lines hang twice to a period
 
-        void Aloft()
+        async void Aloft()
         {
             frame = Solid(t => Color.Lerp(t.Rock, t.Background, 0.25f) * 0.4f, 0.05f, Surface.Plate, 7f);
             concrete = Solid(t => t.Rock * 0.42f, 0.06f, Surface.Stone, 13f);
@@ -442,6 +461,7 @@ namespace StarGyre
             Material far = Solid(t => Color.Lerp(t.Rock, t.Fog, 0.5f) * 0.4f, 0.05f, Surface.Rock, 20f);
             for (int s = -1; s <= 1; s += 2)
             {
+                await Slices.Breath;
                 float side = s;
                 // Ridges a long way down on either hand, with nothing but cloud between.
                 Loft("Ridge", Period, 32, r =>
@@ -463,14 +483,17 @@ namespace StarGyre
                 Markers(high[1], side);
                 for (int i = 0; i < 2; i++) Travel(high[i == 0 ? 0 : 2], above, i + (s > 0 ? 2 : 0));
             }
+            await Slices.Breath;
             for (int i = 0; i < 4; i++) Pylon(i);
             for (int i = 0; i < 34; i++)
             {
+                await Slices.Breath;
                 float x = Mathf.Lerp(-70f, 70f, Hash(i, 230)), size = 15f + 10f * Hash(i, 231);
                 Transform t = Part(transform, "Cloud Below", Look.CloudCard(i), cloud, Vector3.zero, new Vector3(0f, 0f, 14f * (Hash(i, 232) - 0.5f)), new Vector3(size, size * 0.42f, 1f));
                 cloudSea.Add(new Soft { R = t.GetComponent<MeshRenderer>(), Strength = 0.55f, It = Stream(t, new Vector3(x, -37f - 9f * Hash(i, 233), Back + (i + 0.5f) * Span / 34f)) });
             }
             Mesh streak = MeshKit.Octa(0.5f, 0.5f, 0.5f);
+            await Slices.Breath;
             for (int i = 0; i < 46; i++)
                 Stream("Rain", streak, line, Around(6.283f * Hash(i, 240), 15f + 13f * Hash(i, 241), Back + (i + Hash(i, 242)) * Span / 46f), new Vector3(24f, 10f, 0f), new Vector3(0.045f, 0.045f, 2.6f + 2f * Hash(i, 243)), default, 1.8f + 0.5f * Hash(i, 244));
         }

@@ -72,6 +72,11 @@ namespace StarGyre
             // The moment: a call goes down the canyon, and something built into it answers.
             l.Add(new BannerStep("", "The canyon is answering", 1.8f));
             l.Add(CanyonSpeaks(steel, stone));
+            // What the echoes have shaken down lies across the canyon (RSG-T309).
+            l.Add(new BannerStep("", "It shook the wall down ahead - dig through", 1.8f));
+            l.Add(new HazardStep()
+                .Add(0.1f, g => Digs.Fall(g, 33f, Digs.Ways(Digs.Weak(g.Player.Angle + 1.6f)), Digs.Crystals(g.Player.Angle - 0.9f)))
+                .Add(3.2f, g => Digs.Fall(g, 33f, null, Digs.Capsule(g.Player.Angle + 1f), Digs.Crystals(g.Player.Angle - 1.4f))));
             StageKit.Breather(l, "Echoes fading - free points", 1.8f);
             l.Add(new BannerStep("", "The whole wall is coming down", 1.6f));
             l.Add(new TogetherStep(

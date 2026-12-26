@@ -115,17 +115,20 @@ namespace StarGyre
         // From the backbone on the right, up over the lane and down into the dust on the left.
         static readonly Vector3[] Vaulting = { new Vector3(47f, -8f, 0f), new Vector3(45f, 10f, -2f), new Vector3(33f, 29f, -5f), new Vector3(10f, 39f, -8f), new Vector3(-13f, 35f, -10f), new Vector3(-28f, 18f, -11f), new Vector3(-32f, -5f, -10f), new Vector3(-28f, -30f, -8f) };
 
-        void Range()
+        async void Range()
         {
             Dunes(-21f, 3.2f, 10);
             const int joints = 13;
             var kinds = new Made[3];
             float[] upto = { 1f, 0.62f, 1f, 0.36f };
             var arch = new Made[4];
+            await Slices.Breath;
             for (int i = 0; i < 4; i++) { int n = i; var c = new Cast(); Rib(c[bone], u => Along(Vaulting, u) + new Vector3(n == 2 ? -2f * u : 0f, n == 2 ? 3f * Mathf.Sin(u * 3f) : 0f, 0f), 2.5f + 0.3f * n, upto[i], 26, 12); arch[i] = c.Done("arching rib", bone); }
+            await Slices.Breath;
             for (int i = 0; i < 3; i++) { var c = new Cast(); Joint(c[bone], c[worn], Vector3.zero, Quaternion.identity, 7.4f, i * 5 + 1); kinds[i] = c.Done("hill bone", bone); }
             for (int i = 0; i < joints; i++)
             {
+                await Slices.Breath;
                 float z = (i + 0.5f) * Span / joints;
                 Item at = Stand(new Made { Name = "Backbone" }, new Vector3(0f, 0f, z));
                 Transform hill = Joint(at.T, new Vector3(53f, -13f + 1.6f * Mathf.Sin(i * 1.9f), 0f));
@@ -140,6 +143,7 @@ namespace StarGyre
             var far = new Made[2];
             for (int i = 0; i < 2; i++)
             {
+                await Slices.Breath;
                 var c = new Cast();
                 for (int k = 0; k < 5; k++) Joint(c[old], c[old], new Vector3(0f, 2.4f * Mathf.Sin(k * 0.8f + i), (k - 2) * 9.6f), Quaternion.Euler(4f * Mathf.Cos(k * 0.8f + i), 0f, 6f * Mathf.Sin(k * 1.7f + i)), 5f, k + i * 7);
                 for (int k = 0; k < 4; k++) { float z = (k - 1.5f) * 11f, lean = 3f * Mathf.Sin(k * 2f + i); Rib(c[old], u => new Vector3(4f + 26f * Mathf.Sin(u * 2.5f), 4f + 34f * Mathf.Sin(u * 1.9f) - 26f * u * u, z + lean * u), 1.7f, Hash(k, i + 13) > 0.5f ? 1f : 0.55f, 16, 8); }
@@ -147,6 +151,7 @@ namespace StarGyre
             }
             for (int i = 0; i < 9; i++)
             {
+                await Slices.Breath;
                 int row = i % 3;
                 Item it = Stand(new Made { Name = "Far Skeleton" }, new Vector3(-58f - 22f * row, -14f, (i + 0.5f) * Span / 9f), 0f);
                 Transform t = Joint(it.T, Vector3.zero);
@@ -208,10 +213,11 @@ namespace StarGyre
                 Stream("Mote", MeshKit.Octa(0.05f, 0.05f, 0.5f), mote, Around(i * 2.39996f, 11.5f + 8f * Hash(i, 30), Back + (i + Hash(i, 31)) * Span / n), new Vector3(14f, 0f, 0f), Vector3.one * (0.6f + 0.9f * Hash(i, 32)), default, pace + 0.4f * Hash(i, 33));
         }
 
-        void RangeAir()
+        async void RangeAir()
         {
             for (int i = 0; i < 16; i++)
                 Wisp(false, i, new Vector3(-60f + 100f * Hash(i, 34), -17f, i * Span / 16f), default, new Vector2(52f, 9f), 0.34f, t => Color.Lerp(t.Fog, t.Rock, 0.4f));
+            await Slices.Breath;
             for (int i = 0; i < 12; i++)
                 // The light that falls here, coming in between the ribs from the open side.
                 Wisp(true, i, new Vector3(-20f - 8f * Hash(i, 35), 12f, (i + 0.5f) * Span / 12f), new Vector3(0f, 0f, 38f), new Vector2(9f, 64f), 0.15f, t => t.Accent);
@@ -261,22 +267,26 @@ namespace StarGyre
             return c.Done("marrow struts", spongy, worn);
         }
 
-        void Marrow()
+        async void Marrow()
         {
             Made[] kinds = { Sponge(0), Sponge(1), Sponge(2) };
+            await Slices.Breath;
             for (int i = 0; i < 10; i++) Stand(kinds[i % 3], new Vector3(0f, 0f, (i + 0.5f) * Bay));
             // The wall of the bone outside it all, thin enough for the day to come through red.
             const int around = 44, rows = 24;
             float Thin(int k, int r) => Mathf.Sin(k * Tunnel.TwoPi / around * 3f + r * Tunnel.TwoPi / rows) + Mathf.Sin(k * Tunnel.TwoPi / around * 5f - 2f * r * Tunnel.TwoPi / rows + 1f);
+            await Slices.Breath;
             Length[] wall = Loft("Bone Wall", Span * 0.5f, rows, r =>
             {
                 var p = new Vector2[around + 1];
                 for (int k = 0; k <= around; k++) { float a = k % around * Tunnel.TwoPi / around, f = 31f + 1.3f * Thin(k % around, r) + 1.2f * Hash(k % around, r + 60); p[k] = new Vector2(Mathf.Cos(a) * f, Mathf.Sin(a) * f); }
                 return p;
             }, new[] { red }, (r, e) => 0, 1f);
+            await Slices.Breath;
             Smooth(0.1f, Array.ConvertAll(wall, l => l.Mesh));
             // Drops of what was in it, still on the struts.
             Made bead = Bead();
+            await Slices.Breath;
             for (int i = 0; i < 24; i++) { Item it = Stand(bead, Around(i * 2.39996f, 17.6f + 3f * Hash(i, 61), 0f) + Vector3.forward * (i + 0.5f) * Span / 24f); it.T.localScale = Vector3.one * (0.5f + 0.6f * Hash(i, 62)); }
         }
 
@@ -287,10 +297,11 @@ namespace StarGyre
             return c.Done("marrow bead", ember);
         }
 
-        void MarrowAir()
+        async void MarrowAir()
         {
             for (int i = 0; i < 24; i++)
                 Wisp(true, i, Around(i * 2.4f, 25.5f, i * Span / 24f), new Vector3(0f, 0f, i * 57f), new Vector2(21f, 17f), 0.2f, t => t.Accent);
+            await Slices.Breath;
             for (int i = 0; i < 10; i++)
                 Wisp(false, i, Around(i * 2.4f + 1f, 20f, (i + 0.5f) * Span / 10f), default, new Vector2(24f, 10f), 0.24f, t => t.Fog * 1.5f);
             Falling(20, 1.05f);
@@ -298,19 +309,21 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the bed
 
-        void Bed()
+        async void Bed()
         {
             Dunes(-30f, 4.4f, 70);
             // Ribs of the first one, still standing where it settled: they come up from under the drifts wide of the lane and lean in over it.
             var tall = new Made[4];
             for (int i = 0; i < 4; i++)
             {
+                await Slices.Breath;
                 int n = i;
                 var c = new Cast();
                 Rib(c[bone], u => new Vector3(27f + 15f * Mathf.Sin(u * 2.5f) - 21f * u * u, -40f + 104f * u, 9f * Mathf.Sin(u * 2f + n)), 3f + 0.4f * n, i == 1 ? 0.5f : i == 3 ? 0.7f : 1f, 26, 12);
                 tall[i] = c.Done("standing rib", bone);
             }
             const int bays = 11;
+            await Slices.Breath;
             for (int i = 0; i < bays; i++)
                 for (int s = -1; s <= 1; s += 2)
                 {
@@ -324,17 +337,22 @@ namespace StarGyre
             Made[] heap = { Heap(0), Heap(1), Heap(2) };
             for (int i = 0; i < 18; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f;
                 Item it = Stand(heap[i % 3], new Vector3(s * (25f + 22f * (i / 2 % 3) * 0.7f), -29f + 3f * (i / 2 % 3), (i + 0.5f) * Span / 18f), 137f * i);
                 it.T.localScale = Vector3.one * (0.9f + 0.4f * Hash(i, 72));
             }
             // And some have not come down yet.
             var down = new Cast();
+            await Slices.Breath;
             for (int k = 0; k < 6; k++) Joint(down[old], down[old], new Vector3(1.6f * Mathf.Sin(k * 0.7f), 1.2f * Mathf.Cos(k * 0.6f), (k - 2.5f) * 3.5f), Quaternion.Euler(7f * Mathf.Sin(k * 0.6f), 9f * Mathf.Cos(k * 0.7f), 5f * k), 1.8f, k);
+            await Slices.Breath;
             for (int k = 0; k < 5; k++) for (int e = -1; e <= 1; e += 2) { float z = (k - 2f) * 3.5f; int side = e; Rib(down[old], u => new Vector3(side * (1.4f + 6.4f * Mathf.Sin(u * 2.6f)), 0.6f - 10f * u, z + 2f * u), 0.5f, Hash(k * 2 + e, 73) > 0.3f ? 1f : 0.5f, 10, 6); }
+            await Slices.Breath;
             Made falling = down.Done("falling bones", old);
             for (int i = 0; i < 6; i++)
             {
+                await Slices.Breath;
                 Transform t = Raised(falling);
                 t.localRotation = Quaternion.Euler(360f * Hash(i, 74), 360f * Hash(i, 75), 0f);
                 Stream(t, Around(0.5f + 2.1f * (i % 2) + 0.3f * Hash(i, 76), 32f + 9f * Hash(i, 77), Back + (i + 0.5f) * Span / 6f), new Vector3(4f, 3f, 5f) * (Hash(i, 78) - 0.3f), 1.05f);
@@ -365,10 +383,11 @@ namespace StarGyre
             return c.Done("bone heap", bone, old, dust);
         }
 
-        void BedAir()
+        async void BedAir()
         {
             for (int i = 0; i < 18; i++)
                 Wisp(true, i, new Vector3((i % 2 * 2 - 1) * (24f + 20f * Hash(i, 90)), -24f, i * Span / 18f), default, new Vector2(34f, 13f), 0.2f, t => t.Accent);
+            await Slices.Breath;
             for (int i = 0; i < 14; i++)
                 Wisp(false, i, new Vector3(-50f + 100f * Hash(i, 91), -25f, (i + 0.5f) * Span / 14f), default, new Vector2(56f, 11f), 0.4f, t => t.Fog * 1.5f);
             Falling(44, 1.2f);
@@ -402,21 +421,24 @@ namespace StarGyre
             }
         }
 
-        void Socket()
+        async void Socket()
         {
             Transform g = Node("Bone Mouth", Vector3.zero);
             var c = new Cast();
             End(g, c, 1, 0.3f);
+            await Slices.Breath;
             Raised(c.Done("bone mouth", bone, spongy), g);
+            await Slices.Breath;
             Portal(g);
         }
 
         /// <summary>The other end, where it snapped: long splinters all round standing out along the way.</summary>
-        void Snapped()
+        async void Snapped()
         {
             Transform g = Node("Snapped End", Vector3.zero);
             var c = new Cast();
             End(g, c, 5, 1.6f);
+            await Slices.Breath;
             for (int s = -1; s <= 1; s += 2)
                 for (int k = 0; k < 26; k++)
                 {
@@ -424,7 +446,9 @@ namespace StarGyre
                     Quaternion q = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg);
                     c[worn].Tube(new[] { q * new Vector3(r, 0f, s * 3f), q * new Vector3(r + 0.4f, 0.2f, s * (5f + len * 0.5f)), q * new Vector3(r + 1.4f, 0.6f, s * (5f + len)) }, new[] { 1.9f, 1.2f, 0f }, 6, 0.4f);
                 }
+            await Slices.Breath;
             Raised(c.Done("snapped end", bone, spongy), g);
+            await Slices.Breath;
             Portal(g);
         }
     }

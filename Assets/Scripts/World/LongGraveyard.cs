@@ -5,11 +5,11 @@ using UnityEngine;
 namespace StarGyre
 {
     /// <summary>
-    /// Stage 30 (RSG-T281): every ship the Gyre has killed on this stretch, in three districts, each on a larger scale than the last. The
-    /// Small Craft are boats, tugs and fighters, thick as driftwood, with a flagship of the Glass Front among them. Beyond them lies one
+    /// Stage 30 (RSG-T281): every ship the lane has killed on this stretch, in three districts, each on a larger scale than the last. The
+    /// Small Craft are boats, tugs and fighters, thick as driftwood, with a flagship of the Glass Front among them. After them comes one
     /// ship too big to see whole. The way goes in at her broken bow and down the Keel Road, between her frames, and out through one of
     /// her own dead drives. Behind her is the Line of Engines: drive bells the size of towers, chain and cut hulls sorted into heaps,
-    /// and the whole dead line of them pointing down to the centre.
+    /// and a file of dead hulls lying nose to tail beside them.
     /// </summary>
     public sealed class LongGraveyard : Theatre
     {
@@ -20,7 +20,6 @@ namespace StarGyre
 
         District small, keel, engines;
         readonly List<(MeshRenderer R, Item It, float Late, Color C)> dying = new List<(MeshRenderer, Item, float, Color)>();
-        MeshRenderer beyond, daylight, centre;
 
         protected override District[] Course() => new[]
         {
@@ -32,18 +31,18 @@ namespace StarGyre
                     t.Rock = new Color(0.42f, 0.45f, 0.52f); t.Accent = new Color(1f, 0.55f, 0.25f);
                     t.Fog = new Color(0.05f, 0.066f, 0.105f); t.Background = new Color(0.014f, 0.02f, 0.038f); t.FogStart = 46f; t.FogEnd = 178f;
                 },
-                Build = SmallCraft, Mark = Leviathan, Up = 4f
+                Build = SmallCraft
             },
             keel = new District
             {
-                Name = "The Keel Road", From = 0.3f, Closed = true,
+                Name = "The Keel Road", From = 0.3f,
                 Look = t =>
                 {
                     t.Rock = new Color(0.46f, 0.42f, 0.38f); t.Accent = new Color(1f, 0.64f, 0.32f);
-                    t.Fog = new Color(0.075f, 0.064f, 0.058f); t.Background = new Color(0.024f, 0.021f, 0.021f); t.FogStart = 32f; t.FogEnd = 156f;
+                    t.Fog = new Color(0.075f, 0.064f, 0.058f); t.Background = new Color(0.024f, 0.021f, 0.021f); t.FogStart = 28f; t.FogEnd = 134f;
                 },
                 Air = new Surrounds.Place { Banks = 20, Thick = 0.22f, Size = 22f, Tint = 0.08f, Pale = 0.12f },
-                Build = KeelRoad, Mark = LastBulkhead, Gate = OpenBow
+                Build = KeelRoad, Gate = OpenBow
             },
             engines = new District
             {
@@ -54,7 +53,7 @@ namespace StarGyre
                     t.Fog = new Color(0.052f, 0.09f, 0.105f); t.Background = new Color(0.014f, 0.028f, 0.036f); t.FogStart = 44f; t.FogEnd = 176f;
                 },
                 Air = new Surrounds.Place { Banks = 34, Thick = 0.28f, Size = 42f, Tint = 0.1f },
-                Build = LineOfEngines, Mark = DownToTheCentre, Gate = DriveBell, Up = 3f
+                Build = LineOfEngines, Gate = DriveBell
             }
         };
 
@@ -67,9 +66,6 @@ namespace StarGyre
                 float turn = Mathf.Repeat(Clock * 0.13f + l.Late, 1f), on = turn < 0.45f ? (Mathf.PerlinNoise(Clock * 9f, l.Late * 50f) > 0.36f ? 1f : 0.2f) * Ease(0f, 0.03f, turn) * Ease(0.45f, 0.38f, turn) : 0f;
                 Look.Fade(l.R, l.C * (on * Ease(135f, 90f, l.It.Pos.z)), Color.black, 0.999f);
             }
-            if (Marked == small) Look.Fade(beyond, new Color(0.45f, 0.58f, 0.85f) * (0.2f * Thinned * Sight(small)), Color.black, 0.999f);
-            if (Marked == keel) Look.Fade(daylight, new Color(0.5f, 0.72f, 0.85f) * (0.34f * Thinned * Sight(keel)), Color.black, 0.999f);
-            if (Marked == engines) Look.Fade(centre, new Color(0.35f, 0.7f, 0.8f) * ((0.27f + 0.02f * Mathf.Sin(Clock * 0.5f)) * Thinned * Sight(engines)), Color.black, 0.999f);
         }
 
         void Flicker(Item it, Vector3 at, float wide, Color c)
@@ -77,13 +73,14 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the Small Craft
 
-        void SmallCraft()
+        async void SmallCraft()
         {
             Material plain = Solid(t => t.Rock * 0.42f, 0.06f, Surface.Plate, 4f), works = Solid(t => t.Rock * 0.22f, 0.05f, Surface.Plate, 3f), bones = Solid(t => t.Rock * 0.26f, 0.05f), orange = Solid(t => Color.Lerp(t.Rock, new Color(0.7f, 0.34f, 0.12f), 0.65f) * 0.5f, 0.06f, Surface.Plate, 4f), ember = Shine(t => t.Accent * 1.1f);
             // Fighters and couriers of every make, at any angle, hardly turning.
             string[] craft = { "StarSparrow", "GalaxyRaptor", "LightFox", "HyperFalcon", "CosmicShark", "AstroEagle", "ProtonLegacy", "MeteorMantis", "SpaceExcalibur" };
             for (int i = 0; i < 30; i++)
             {
+                await Slices.Breath;
                 float a = i * 2.4f;
                 Transform t = Vessel(craft[i % craft.Length], i * 3, (Livery)(i % 3), 7f + 8f * Hash(i, 1710), 0f, plain, works);
                 Item it = Adrift(t, a, 13.8f + 17f * Hash(i, 1711) * Hash(i, 1712), (i + Hash(i, 1713)) * Span / 30f, 1f, new Vector3(Hash(i, 1714), Hash(i, 1715), Hash(i, 1716)) * 360f, (new Vector3(Hash(i, 1717), Hash(i, 1718), Hash(i, 1719)) - Vector3.one * 0.5f) * 9f);
@@ -94,6 +91,7 @@ namespace StarGyre
             var boats = new Transform[4];
             for (int n = 0; n < boats.Length; n++)
             {
+                await Slices.Breath;
                 int kind = n;
                 boats[n] = Model(n == 0 ? "Dead Tug" : n == 1 ? "Lost Tow" : n == 2 ? "Fuel Tank" : "Broken Barge", of =>
                 {
@@ -130,6 +128,7 @@ namespace StarGyre
             }
             for (int i = 0; i < 18; i++)
             {
+                await Slices.Breath;
                 Item it = Adrift(Pick(boats, i), i * 2.4f + 1.1f, 14f + 14f * Hash(i, 1730) * Hash(i, 1731), (i + Hash(i, 1732)) * Span / 18f, 0.8f + 0.5f * Hash(i, 1733), new Vector3(Hash(i, 1734), Hash(i, 1735), Hash(i, 1736)) * 360f, (new Vector3(Hash(i, 1737), Hash(i, 1738), Hash(i, 1739)) - Vector3.one * 0.5f) * 8f);
                 if (i % 4 == 0) Flicker(it, new Vector3(0f, 4.4f, 2.6f), 5f, Ember * 0.8f);
             }
@@ -137,27 +136,6 @@ namespace StarGyre
             Item flag = Set(Vessel("GalacticLeopard", 3, Livery.Blue, 58f, 0f, plain, works), new Vector2(-24f, 13f), Span * 0.55f, new Vector3(9f, 14f, 24f));
             Flicker(flag, new Vector3(5f, 0f, 4f), 9f, Cold * 0.7f);
             Specks(90, Shine(t => Color.Lerp(t.Rock, Color.white, 0.3f) * 0.6f), new Vector3(0.05f, 0.05f, 0.05f), Vector3.zero, 28f, 1f, 1742);
-        }
-
-        /// <summary>The landmark of the Small Craft: a ship that runs off both sides of the view, her back broken, small craft lying against her like leaves at a wall.</summary>
-        Transform Leviathan()
-        {
-            Transform end = Node("Leviathan", Vector3.zero);
-            Material steel = Ramp(t => t.Background * 0.7f, t => Color.Lerp(t.Background, t.Fog, 0.8f), t => Color.Lerp(t.Fog, t.Rock, 0.36f), t => Color.Lerp(t.Fog, t.Rock, 0.85f));
-            Sculpt hull = new Sculpt(), works = new Sculpt(), mites = new Sculpt();
-            var sun = new Vector3(-0.4f, 0.85f, -0.3f);
-            Flagship(hull, works, new Vector3(-52f, 3f, 2f), Quaternion.Euler(6f, 98f, 7f), 176f, 1750);
-            Flagship(hull, works, new Vector3(76f, 0f, 12f), Quaternion.Euler(9f, 74f, -5f), 120f, 1751);
-            Painted(end, hull.Done("leviathan"), steel, sun);
-            Painted(end, works.Done("leviathan's works"), steel, sun, 0.1f);
-            for (int i = 0; i < 70; i++)
-            {
-                float x = 130f * (Hash(i, 1752) - 0.5f);
-                mites.Tube(new[] { new Vector3(x, -14f + 20f * Hash(i, 1753), -13f), new Vector3(x + 1.6f * (Hash(i, 1754) - 0.5f) + 0.8f, -14f + 20f * Hash(i, 1753) + 1.2f * (Hash(i, 1755) - 0.5f), -13.5f) }, new[] { 0.36f, 0.1f }, 5);
-            }
-            Painted(end, mites.Done("small craft"), steel, sun, -0.1f);
-            beyond = Lit(end, new Vector3(-10f, 14f, 30f), 190f, 80f, Color.white, 1f);
-            return end;
         }
 
         // ---------------------------------------------------------------- the broken bow and the Keel Road
@@ -170,9 +148,10 @@ namespace StarGyre
         }
 
         /// <summary>The way in: her bow is gone, and the plating stands out round the hole in long torn leaves.</summary>
-        void OpenBow()
+        async void OpenBow()
         {
             Material skin = Solid(t => t.Rock * 0.4f, 0.06f, Surface.Plate, 8f), lining = Solid(t => t.Rock * 0.2f, 0.05f, Surface.Plate, 6f), rib = Solid(t => t.Rock * 0.27f, 0.05f);
+            await Slices.Breath;
             Portal(Model("Broken Bow", of =>
             {
                 const int around = 44;
@@ -201,7 +180,7 @@ namespace StarGyre
             }));
         }
 
-        void KeelRoad()
+        async void KeelRoad()
         {
             const float period = Span / 3f;
             const int frames = 5, round = 30;
@@ -211,6 +190,7 @@ namespace StarGyre
             Sculpt ribs = new Sculpt(), plate = new Sculpt(), old = new Sculpt(), pipes = new Sculpt(), lamps = new Sculpt();
             for (int f = 0; f < frames; f++)
             {
+                await Slices.Breath;
                 float z = f * bay;
                 for (int i = 0; i < round; i++)
                 {
@@ -244,11 +224,17 @@ namespace StarGyre
                 }
                 if (f % 2 == 0) for (int e = -1; e <= 1; e += 2) lamps.Box(Inside(Mathf.PI * 0.5f - e * 0.62f, z - 0.5f, 0.2f), new Vector3(1.5f, 0.3f, 0.4f), Quaternion.Euler(0f, 0f, e * -22f));
             }
+            await Slices.Breath;
             Part(one, "Frames", ribs.Done("frames"), rib, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Part(one, "Skin", plate.Done("skin"), inner, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Part(one, "Old Skin", old.Done("old skin"), worn, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Part(one, "Pipes", pipes.Done("pipes"), pipe, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Part(one, "Emergency Lamps", lamps.Done("lamps"), lamp, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Strew(one, period);
 
             // Cable hanging out of her, bulkheads with the middle burnt out, and what has come to rest in her.
@@ -262,6 +248,7 @@ namespace StarGyre
                 }
             });
             var kinds = new[] { cable };
+            await Slices.Breath;
             for (int i = 0; i < 9; i++) Flank(Pick(kinds, i), Mathf.PI * 0.5f + 2f * (Hash(i, 1780) - 0.5f), 14.2f, (i + Hash(i, 1781)) * Span / 9f, 0.9f + 0.3f * Hash(i, 1782));
             Transform wall = Model("Burnt Bulkhead", of =>
             {
@@ -276,51 +263,21 @@ namespace StarGyre
                 }
             });
             kinds = new[] { wall };
-            for (int i = 0; i < 2; i++) { Transform w = Pick(kinds, i); Aim(Stream(w, new Vector3(0f, 0f, Back + (i * 0.5f + 0.2f) * Span))); }
+            await Slices.Breath;
+            for (int i = 0; i < 3; i++) { Transform w = Pick(kinds, i); Aim(Stream(w, new Vector3(0f, 0f, Back + (i + 0.6f) * Span / 3f))); }
             var litter = new Transform[3];
             for (int n = 0; n < litter.Length; n++)
             {
+                await Slices.Breath;
                 int kind = n;
                 litter[n] = Model("Litter", of =>
                 {
                     for (int k = 0; k < 5; k++) of(k % 2 == 0 ? inner : worn).Box(new Vector3(1.4f * (Hash(k, 1786 + kind) - 0.5f), 1.4f * (Hash(k, 1788 + kind) - 0.5f), 1.6f * (Hash(k, 1790 + kind) - 0.5f)), new Vector3(0.4f + 1.4f * Hash(k, 1792), 0.2f + 0.5f * Hash(k, 1793 + kind), 0.6f + 1.2f * Hash(k, 1794)), Quaternion.Euler(360f * Hash(k, 1795), 360f * Hash(k, 1796 + kind), 0f));
                 });
             }
+            await Slices.Breath;
             for (int i = 0; i < 20; i++) Adrift(Pick(litter, i), i * 2.4f, 13.5f, (i + Hash(i, 1800)) * Span / 20f, 0.4f + 0.4f * Hash(i, 1801), new Vector3(Hash(i, 1802), Hash(i, 1803), 0f) * 360f, new Vector3(6f, 9f, 3f) * (Hash(i, 1804) - 0.5f));
             Specks(60, Shine(t => Color.Lerp(t.Rock, t.Accent, 0.3f) * 0.6f), new Vector3(0.04f, 0.04f, 0.04f), Vector3.zero, 15f, 1f, 1805);
-        }
-
-        /// <summary>What closes the Keel Road: her last bulkhead, webbed like a wheel, and past the shaft hole in it the light outside.</summary>
-        Transform LastBulkhead()
-        {
-            Transform end = Node("Last Bulkhead", Vector3.zero);
-            Material steel = Ramp(t => t.Background * 0.7f, t => Color.Lerp(t.Background, t.Fog, 0.7f), t => Color.Lerp(t.Fog, t.Rock, 0.3f), t => Color.Lerp(t.Fog, new Color(0.45f, 0.58f, 0.64f), 0.7f));
-            Material sky = Distant(t => new Color(0.05f, 0.085f, 0.105f));
-            Sculpt wall = new Sculpt(), web = new Sculpt();
-            const int n = 48;
-            const float hole = 12f;
-            for (int i = 0; i < n; i++)
-            {
-                float a = i * Tunnel.TwoPi / n, b = (i + 1) * Tunnel.TwoPi / n;
-                float[] at = { hole, 15f, 24f, 40f, 120f };
-                for (int k = 0; k < 4; k++) wall.Face(Around(a, at[k], k == 0 ? 0f : 1f), Around(b, at[k], k == 0 ? 0f : 1f), Around(b, at[k + 1], 1f), Around(a, at[k + 1], 1f), Vector3.back);
-                wall.Face(Around(a, hole, 0f), Around(b, hole, 0f), Around(b, hole, 9f), Around(a, hole, 9f), -Around((a + b) * 0.5f, 1f, 0f));
-                foreach (float r in new[] { 15.6f, 25f, 39f }) web.Beam(Around(a, r, -0.4f), Around(b, r, -0.4f), r < 20f ? 1.6f : 1f);
-                if (i % 4 == 0) web.Beam(Around(a, 15f, -0.7f), Around(a, 60f, -0.7f), 1.2f);
-                if (i % 8 == 2) web.Beam(Around(a, 25f, -0.4f), Around(a + Tunnel.TwoPi / 8f, 39f, -0.4f), 0.7f);
-            }
-            // The shaft that ran through it, sheared.
-            web.Tube(new[] { new Vector3(-2f, -9f, -14f), new Vector3(-0.6f, -7.4f, 6f) }, new[] { 2.6f, 2.6f }, 14);
-            Modelling.Shade(end, wall.Done("last bulkhead"), steel, (v, m) =>
-            {
-                // Light comes through the hole and dies away across the wall.
-                float r = new Vector2(v.x, v.y).magnitude;
-                return (m.z > -0.3f ? 0.95f : 0.12f + 0.42f * Ease(38f, 13f, r)) + 0.12f * Modelling.Noise(v * 0.16f, 11f);
-            });
-            Painted(end, web.Done("webs"), steel, new Vector3(-0.2f, 0.7f, -0.3f), 0.1f);
-            Part(end, "Sky", MeshKit.Prism(40, hole + 3f, 0.1f), sky, new Vector3(0f, 0f, 10f), Vector3.zero, Vector3.one);
-            daylight = Lit(end, new Vector3(0f, 0f, 7f), 44f, 44f, Color.white, 1f);
-            return end;
         }
 
         // ---------------------------------------------------------------- the drive bell and the Line of Engines
@@ -348,20 +305,23 @@ namespace StarGyre
         }
 
         /// <summary>The way out of her: down the throat of one of her own drives. In lengths, so that it bends with the rail.</summary>
-        void DriveBell()
+        async void DriveBell()
         {
             Material skin = Solid(t => t.Rock * 0.3f, 0.05f, Surface.Plate, 6f), soot = Solid(t => Color.Lerp(t.Rock * 0.2f, new Color(0.1f, 0.075f, 0.06f), 0.5f), 0.05f, Surface.Plate, 5f), pipe = Solid(t => t.Rock * 0.4f, 0.07f), scorched = Solid(t => new Color(0.2f, 0.13f, 0.09f), 0.07f), wall = Solid(t => t.Rock * 0.24f, 0.05f, Surface.Plate, 8f);
             // The bulkhead it is hung on, seen from inside.
             Transform back = Node("Thrust Plate", Vector3.zero);
+            await Slices.Breath;
             Mesh[] made = Bore((a, u) => 15.2f, a => 70f, -1.4f, 1.4f, 48, 0.1f, 2, (a, r, face) => face == 0 || r < 20f ? 1 : 0);
             MeshKit.Child(back, "Wall", made[0], wall, Vector3.zero, Vector3.zero);
             MeshKit.Child(back, "Throat", made[1], soot, Vector3.zero, Vector3.zero);
+            await Slices.Breath;
             Portal(back, -1f);
             const int parts = 4, around = 48;
             const float deep = 10f;
             float R(float z) => 15.4f + 15f * Mathf.Pow(z / (parts * deep), 0.75f);
             for (int n = 0; n < parts; n++)
             {
+                await Slices.Breath;
                 int part = n;
                 Portal(Model("Drive Bell", of =>
                 {
@@ -383,13 +343,14 @@ namespace StarGyre
             }
         }
 
-        void LineOfEngines()
+        async void LineOfEngines()
         {
             Material skin = Solid(t => t.Rock * 0.42f, 0.06f, Surface.Plate, 6f), soot = Solid(t => t.Rock * 0.15f, 0.05f, Surface.Plate, 5f), pipe = Solid(t => t.Rock * 0.3f, 0.06f), rust = Solid(t => Color.Lerp(t.Rock, new Color(0.46f, 0.25f, 0.14f), 0.6f) * 0.42f, 0.06f, Surface.Plate, 5f), cut = Shine(t => new Color(1.1f, 0.5f, 0.16f)), chainy = Solid(t => t.Rock * 0.34f, 0.06f);
             // Dead drives, singly and as they were mounted, with the gimbals and pumps behind them.
             var drives = new Transform[3];
             for (int n = 0; n < drives.Length; n++)
             {
+                await Slices.Breath;
                 int kind = n;
                 drives[n] = Model("Dead Drive", of =>
                 {
@@ -409,6 +370,7 @@ namespace StarGyre
             }
             for (int i = 0; i < 12; i++)
             {
+                await Slices.Breath;
                 float a = i * 2.4f + 0.4f, big = 0.8f + 0.7f * Hash(i, 1820);
                 Item it = Set(Pick(drives, i), new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (18f + 12f * Hash(i, 1821)), (i + 0.5f) * Span / 12f, new Vector3(70f * (Hash(i, 1822) - 0.5f), 180f + 110f * (Hash(i, 1823) - 0.5f), 360f * Hash(i, 1824)), big);
                 if (i % 3 == 0) Flicker(it, new Vector3(0f, 0f, 3f), 11f, Cold * 0.4f);
@@ -418,6 +380,7 @@ namespace StarGyre
             var heaps = new Transform[2];
             for (int n = 0; n < heaps.Length; n++)
             {
+                await Slices.Breath;
                 int kind = n;
                 heaps[n] = Model(n == 0 ? "Stacked Frames" : "Stacked Plate", of =>
                 {
@@ -443,6 +406,7 @@ namespace StarGyre
                         }
                 });
             }
+            await Slices.Breath;
             for (int i = 0; i < 8; i++) Flank(Pick(heaps, i), i * 2.4f + 1.7f, 17f + 10f * Hash(i, 1845), (i + 0.15f) * Span / 8f, 0.9f + 0.4f * Hash(i, 1846));
 
             // Anchor chain, run out between them for as far as one can see.
@@ -450,6 +414,7 @@ namespace StarGyre
             const float period = Span * 0.25f;
             Sculpt chain = new Sculpt();
             const int count = 18;
+            await Slices.Breath;
             for (int c = 0; c < 3; c++)
                 for (int i = 0; i < count; i++)
                 {
@@ -467,35 +432,23 @@ namespace StarGyre
                     }
                     chain.Beam(p - q * Vector3.right * 0.9f, p + q * Vector3.right * 0.9f, 0.4f);
                 }
+            await Slices.Breath;
             Part(links, "Links", chain.Done("anchor chain"), chainy, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Strew(links, period);
+
+            // The dead line itself, stern after stern, low on the left and as long as the way is.
+            string[] line = { "VoidWhale", "CraizanStar", "GalacticLeopard", "StriderOx" };
+            await Slices.Breath;
+            for (int i = 0; i < line.Length; i++)
+                Set(Vessel(line[i], i * 3 + 2, (Livery)(i % 3), 46f, 0f, skin, soot), new Vector2(-40f, -23f), (i + 0.5f) * Span / line.Length, new Vector3(4f * (Hash(i, 1860) - 0.5f), 7f * (Hash(i, 1861) - 0.5f), 70f * (Hash(i, 1862) - 0.5f)));
 
             Transform bolt = Model("Pump", of => { of(rust).Tube(new[] { new Vector3(0f, 0f, -1.4f), new Vector3(0f, 0f, -1.2f), new Vector3(0f, 0f, 0.8f), new Vector3(0f, 0f, 1f) }, new[] { 0.8f, 1.2f, 1.2f, 0.6f }, 12); of(pipe).Tube(new[] { new Vector3(0f, 1f, 0f), new Vector3(0f, 2.2f, 0.3f), new Vector3(0f, 2.6f, 1.6f) }, new[] { 0.4f, 0.4f, 0.34f }, 8).Tube(new[] { new Vector3(0f, 0f, 0.8f), new Vector3(0.3f, 0f, 2.4f) }, new[] { 0.4f, 0.3f }, 8); });
             var kinds = new[] { bolt };
+            await Slices.Breath;
             for (int i = 0; i < 18; i++) Adrift(Pick(kinds, i), i * 2.4f, 13.6f + 12f * Hash(i, 1850), (i + Hash(i, 1851)) * Span / 18f, 0.6f + 0.7f * Hash(i, 1852), new Vector3(Hash(i, 1853), Hash(i, 1854), 0f) * 360f, new Vector3(8f, 5f, 3f) * (Hash(i, 1855) - 0.5f));
             Specks(60, Shine(t => Color.Lerp(t.Rock, t.Accent, 0.4f) * 0.6f), new Vector3(0.05f, 0.05f, 0.05f), Vector3.zero, 28f, 1f, 1858);
         }
 
-        /// <summary>The landmark of the Line of Engines: the whole dead line, stern after stern, going down to the centre in one long curve.</summary>
-        Transform DownToTheCentre()
-        {
-            Transform end = Node("The Long Line", Vector3.zero);
-            Material steel = Ramp(t => t.Background * 0.6f, t => Color.Lerp(t.Background, t.Fog, 0.75f), t => Color.Lerp(t.Fog, t.Rock, 0.4f), t => Color.Lerp(t.Fog, t.Rock, 0.95f));
-            Sculpt hulls = new Sculpt(), works = new Sculpt();
-            var drain = new Vector3(15f, 7f, 30f);
-            for (int i = 0; i < 26; i++)
-            {
-                // Winding in: big and near out at the left, small and close together toward the middle.
-                float u = i / 25f, a = 3.5f + 4.4f * u, far = Mathf.Lerp(72f, 4f, Mathf.Pow(u, 0.62f)), wander = 1f + 0.16f * (Hash(i, 1860) - 0.5f);
-                Vector3 P(float at) { float v = Mathf.Clamp01(at), b = 3.5f + 4.4f * v, f = Mathf.Lerp(72f, 4f, Mathf.Pow(v, 0.62f)) * wander; return drain + new Vector3(Mathf.Cos(b) * f, Mathf.Sin(b) * f * 0.5f, -26f * (1f - v)); }
-                Vector3 p = P(u), d = (P(u + 0.03f) - P(u - 0.01f)).normalized;
-                Flagship(hulls, works, p, Quaternion.LookRotation(d + Vector3.forward * 0.35f) * Quaternion.Euler(0f, 0f, 120f * (Hash(i, 1861) - 0.5f)), Mathf.Lerp(40f, 3.5f, Mathf.Pow(u, 0.6f)), i);
-            }
-            var sun = new Vector3(0.35f, 0.75f, -0.35f);
-            Painted(end, hulls.Done("the long line"), steel, sun);
-            Painted(end, works.Done("the long line's works"), steel, sun, 0.1f);
-            centre = Lit(end, drain + Vector3.forward * 6f, 96f, 54f, Color.white, 1f);
-            return end;
-        }
     }
 }

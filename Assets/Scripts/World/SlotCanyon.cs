@@ -63,7 +63,7 @@ namespace StarGyre
                 int first = transform.childCount;
                 if (ringing) { Carve(); Keyhole(); }
                 else now.Run = Course();
-                for (int i = first; i < transform.childCount; i++) now.All.Add(transform.GetChild(i).gameObject);
+                Then(() => { for (int i = first; i < transform.childCount; i++) now.All.Add(transform.GetChild(i).gameObject); });
             }
             foreach (Set s in sets.Values) foreach (GameObject g in s.All) g.SetActive(s == now);
             Take(now.Run, t);

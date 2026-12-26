@@ -68,10 +68,11 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the Cut
 
-        void Cut()
+        async void Cut()
         {
             Material wall = Solid(t => t.Rock * 0.54f, 0.09f, Surface.Plate, 14f), dark = Solid(t => t.Rock * 0.28f, 0.07f, Surface.Plate, 7f), pale = Solid(t => t.Rock * 0.88f, 0.1f, Surface.Plate, 9f), iron = Solid(t => t.Rock * 0.4f, 0.08f, Surface.Plate, 5f), warn = Solid(t => new Color(0.52f, 0.17f, 0.13f), 0.1f, Surface.Plate, 5f);
             Material stop = Shine(t => t.Accent * 1.4f), lamp = Shine(t => new Color(0.86f, 0.93f, 1f) * 1.2f);
+            await Slices.Breath;
             for (int i = 0; i < chase.Length; i++) chase[i] = Shine(t => t.Accent);
             const float Period = Span / 4f;
             // The walls: a shelf at the foot, one long bulge of armour, a gutter cut back over it, and then sheer to a lip against the sky.
@@ -80,22 +81,26 @@ namespace StarGyre
                 float joint = r == 0 ? 0.9f : 0f;
                 return new[] { new Vector2(15f, -25f), new Vector2(16.4f, -21f), new Vector2(18.4f + joint, -20f), new Vector2(18.6f + joint, -13f), new Vector2(16.6f + joint, -10.4f), new Vector2(16.2f + joint, 5.4f), new Vector2(18.4f + joint, 8f), new Vector2(23.4f, 9f), new Vector2(23.4f, 14.4f), new Vector2(18.6f + joint, 15.6f), new Vector2(19.6f + joint, 36f), new Vector2(17.6f + joint, 38.4f), new Vector2(18f + joint, 43f), new Vector2(40f, 46f) };
             }, new[] { wall, dark, pale, iron }, (r, e) => r == 0 || r == 9 ? 1 : e == 4 || e == 11 ? 2 : e == 7 || e == 6 || e == 8 ? 1 : e == 9 ? (r < 5 ? 0 : 3) : e == 2 ? 3 : 0);
+            await Slices.Breath;
             Loft("Cut Floor", Period, 10, r => new[] { new Vector2(-15f, -25f), new Vector2(-9f, -25.8f), new Vector2(-8f, -24.6f), new Vector2(-5f, -24.6f), new Vector2(-4f, -26.6f), new Vector2(4f, -26.6f), new Vector2(5f, -24.6f), new Vector2(8f, -24.6f), new Vector2(9f, -25.8f), new Vector2(15f, -25f) }, new[] { wall, dark, iron }, (r, e) => e == 4 ? 1 : e == 2 || e == 6 ? 2 : r % 5 == 0 ? 1 : 0, 1f);
             // Everything on them runs the way you are going: mains in the gutter, rails on the bulge, and the lights in the floor.
             Transform run = Node("Mains", Vector3.zero);
             for (int s = -1; s <= 1; s += 2)
             {
+                await Slices.Breath;
                 for (int k = 0; k < 3; k++) Part(run, "Main", new Sculpt().Tube(new[] { new Vector3(0f, 0f, 0f), new Vector3(0f, 0f, Period) }, new[] { 1f, 1f }, 9).Done("main"), k == 1 ? pale : iron, new Vector3(s * (21.8f - 0.7f * (k % 2)), 10f + 1.7f * k, 0f), Vector3.zero, new Vector3(0.74f, 0.74f, 1f));
                 for (int k = 0; k < 5; k++) { Block(run, dark, new Vector3(s * 21.4f, 11.7f, (k + 0.5f) * Period / 5f), new Vector3(3.4f, 6f, 0.8f)); Block(run, lamp, new Vector3(s * 16.3f, -2.4f, (k + 0.5f) * Period / 5f), new Vector3(0.2f, 0.3f, 8f)); }
                 for (int k = 0; k < 8; k++) Block(run, chase[k % 4], new Vector3(s * 6.5f, -24.5f, (k + 0.5f) * Period / 8f), new Vector3(1.5f, 0.24f, 5.4f));
                 Block(run, pale, new Vector3(s * 16.1f, -6.6f, Period * 0.5f), new Vector3(0.7f, 0.6f, Period)); Block(run, pale, new Vector3(s * 16.1f, 1.8f, Period * 0.5f), new Vector3(0.7f, 0.6f, Period));
             }
+            await Slices.Breath;
             Strew(run, Period);
 
             // What breaks the run of it: housings the wall blocks come out of, a buttress the full height, and a bank of vents.
             var works = new Transform[3];
             for (int n = 0; n < works.Length; n++)
             {
+                await Slices.Breath;
                 int kind = n;
                 works[n] = Model("Wall Works", of =>
                 {
@@ -117,6 +122,7 @@ namespace StarGyre
                     }
                 });
             }
+            await Slices.Breath;
             for (int i = 0; i < 18; i++) Beside(Pick(works, i), (i + i / 3) % 2 == 0 ? 1f : -1f, 0f, i % 3 == 2 ? 17.2f : 14.9f, (i + 0.5f) * Span / 18f);
             // Struts that keep the walls apart, high over the lane.
             Transform[] strut =
@@ -127,6 +133,7 @@ namespace StarGyre
                     for (int e = -1; e <= 1; e += 2) { Slab(of(dark), new Vector3(e * 17.4f, 32f, 0f), new Vector3(5f, 10f, 9f), 1.6f); of(iron).Beam(new Vector3(e * 9f, 32f, 0f), new Vector3(e * 18f, 21f, 0f), 1.5f); } of(stop).Box(new Vector3(0f, 32f, -2.6f), new Vector3(12f, 0.5f, 0.3f));
                 })
             };
+            await Slices.Breath;
             for (int i = 0; i < 5; i++) Astride(Pick(strut, i), (i + 0.8f) * Span / 5f);
             Specks(70, Shine(t => new Color(0.75f, 0.85f, 1f) * 0.7f), new Vector3(0.03f, 0.03f, 1.6f), Vector3.zero, 15.4f, 1.7f, 6900);
         }
@@ -156,7 +163,7 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the Roll
 
-        void BrokenBow()
+        async void BrokenBow()
         {
             Material[] mats = { Solid(t => t.Rock * 0.3f, 0.06f, Surface.Plate, 5f), Solid(t => t.Rock * 0.58f, 0.08f, Surface.Plate, 9f), Solid(t => t.Rock * 0.86f, 0.08f, Surface.Plate, 12f) };
             Material lamp = Shine(t => Candle * 1.2f);
@@ -179,15 +186,17 @@ namespace StarGyre
                     of(mats[0]).Tube(new[] { On(0.55f, 0.42f) + Vector3.forward, On(0.55f, 0.42f) + Vector3.back * 1.2f }, new[] { 2.6f, 2.9f }, 14); of(lamp).Box(new Vector3(s * 23f, -20f, -26f), new Vector3(6f, 0.4f, 1.4f));
                 }
             });
+            await Slices.Breath;
             Portal(g);
         }
 
-        void Roll()
+        async void Roll()
         {
             Material black = Solid(t => t.Rock * 0.42f, 0.05f, Surface.Plate, 20f), stone = Solid(t => t.Rock * 0.95f, 0.08f, Surface.Plate, 12f), step = Solid(t => t.Rock * 0.68f, 0.07f, Surface.Plate, 14f), bronze = Solid(t => new Color(0.42f, 0.31f, 0.19f), 0.09f, Surface.Plate, 5f);
             Material lit = Shine(t => t.Accent * 0.7f), dim = Shine(t => t.Accent * 0.36f), flame = Shine(t => Candle * 1.6f), wash = Shine(t => t.Accent * 0.6f);
             const float Period = Span / 5f;
             // Broad steps up on either hand, and still water between them.
+            await Slices.Breath;
             Loft("Steps", Period, 4, r =>
             {
                 var p = new List<Vector2>();
@@ -201,6 +210,7 @@ namespace StarGyre
             var ranks = new Transform[4];
             for (int n = 0; n < ranks.Length; n++)
             {
+                await Slices.Breath;
                 int kind = n;
                 ranks[n] = Model("Tablets", of =>
                 {
@@ -237,6 +247,7 @@ namespace StarGyre
             }
             for (int i = 0; i < 20; i++)
             {
+                await Slices.Breath;
                 Item it = Beside(Pick(ranks, i), i % 2 == 0 ? 1f : -1f, 0f, 16.6f, (i / 2 + (i % 2 == 0 ? 0.25f : 0.6f)) * Span / 10f);
                 if (i % 4 < 2) Lit(it.T, new Vector3(4.6f, -15f, -4f), 15f, 13f, Candle, 0.42f);
             }
@@ -249,10 +260,13 @@ namespace StarGyre
                     for (int i = 0; i < 36; i++) { float u = (i + 0.5f) / 36f, y = 36f - 44f * u * (1f - u), slope = Mathf.Atan2(-44f * (1f - 2f * u), 72f) * Mathf.Rad2Deg; Slab(of(bronze), new Vector3(-36f + 72f * u, y, 0f), i % 2 == 0 ? new Vector3(2.5f, 1.3f, 0.4f) : new Vector3(2.5f, 0.4f, 1.3f), 0.18f, Quaternion.Euler(0f, 0f, slope)); }
                 })
             };
+            await Slices.Breath;
             for (int i = 0; i < 4; i++) Astride(Pick(span, i), (i + 0.5f) * Span / 4f);
             // The light lies on the water.
             Transform shine = Node("Water Light", Vector3.zero);
+            await Slices.Breath;
             for (int k = 0; k < 9; k++) Block(shine, k % 3 == 0 ? wash : dim, new Vector3((Hash(k, 6950) - 0.5f) * 23f, -24.93f, (k + 0.5f) * Period / 9f), new Vector3(1.6f + 3.4f * Hash(k, 6951), 0.04f, 0.18f));
+            await Slices.Breath;
             Strew(shine, Period);
             Specks(60, Shine(t => t.Accent * 1.1f), new Vector3(0.05f, 0.05f, 0.05f), Vector3.zero, 28f, 0.96f, 6955);
         }
@@ -281,7 +295,7 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the Burn
 
-        void FlameWall()
+        async void FlameWall()
         {
             Material[] mats = { Solid(t => t.Rock * 0.2f, 0.07f, Surface.Plate, 5f), Solid(t => t.Rock * 0.4f, 0.09f, Surface.Plate, 9f), Solid(t => new Color(0.4f, 0.31f, 0.36f), 0.09f, Surface.Plate, 11f) };
             Material hot = Shine(t => Ember * 1.4f);
@@ -299,15 +313,17 @@ namespace StarGyre
                         of(mats[0]).Beam(last0, last1, 0.8f); if (Hash(i, 6970 + k) > 0.3f) of(hot).Beam(Around(a + 0.05f, r + 7.7f, -10.4f), Around(b - 0.05f, r + 7.7f, -10.4f), 0.4f);
                     }
             });
+            await Slices.Breath;
             Portal(g);
         }
 
-        void Burn()
+        async void Burn()
         {
             Material scorch = Solid(t => t.Rock * 0.3f, 0.08f, Surface.Plate, 12f), blue = Solid(t => new Color(0.33f, 0.33f, 0.45f), 0.1f, Surface.Plate, 12f), straw = Solid(t => new Color(0.55f, 0.41f, 0.26f), 0.11f, Surface.Plate, 12f), iron = Solid(t => t.Rock * 0.5f, 0.09f, Surface.Plate, 6f), dark = Solid(t => t.Rock * 0.18f, 0.06f, Surface.Plate, 5f);
             Material hot = Shine(t => t.Accent * 1.3f), white = Shine(t => new Color(1f, 0.78f, 0.45f) * 1.5f), dull = Shine(t => new Color(0.6f, 0.14f, 0.05f));
             const float Period = Span / 5f;
             // One smooth trough, tempered in bands by the heat that goes down it: straw, then blue, then black where it is worst.
+            await Slices.Breath;
             Length[] trough = Loft("Trough", Period, 12, r =>
             {
                 const int n = 24;
@@ -316,17 +332,22 @@ namespace StarGyre
                 for (int i = 0; i <= n; i++) { float a = Mathf.Lerp(Mathf.PI * 1.11f, Mathf.PI * -0.11f, i / (float)n) * -1f; p[i] = new Vector2(-Mathf.Cos(a) * (43f + swell), Mathf.Sin(a) * -1f); p[i] = new Vector2((43f + swell) * -Mathf.Cos(i * Mathf.PI / n), -(29f + swell) * Mathf.Sin(i * Mathf.PI / n) + 3f); }
                 return p;
             }, new[] { scorch, blue, straw }, (r, e) => { float d = Mathf.Abs(e - 11.5f); return d < 3f ? 0 : d < 5f ? 1 : d < 7f ? 2 : d < 9f ? 1 : 0; }, 1f);
+            await Slices.Breath;
             foreach (Length l in trough) Smooth(l.Mesh);
             // Seams in its bed that have not cooled.
             Transform seams = Node("Seams", Vector3.zero);
+            await Slices.Breath;
             for (int s = -1; s <= 1; s += 2) for (int k = 0; k < 4; k++) Block(seams, k % 2 == 0 ? hot : dull, new Vector3(s * 5.7f, -25.1f, (k + 0.5f) * Period / 4f), new Vector3(0.7f, 0.5f, 9f));
+            await Slices.Breath;
             for (int k = 0; k < 2; k++) Block(seams, k == 0 ? dull : hot, new Vector3(0f, -25.6f, (k + 0.5f) * Period / 2f), new Vector3(1.1f, 0.5f, 15f));
+            await Slices.Breath;
             Strew(seams, Period);
 
             // Vanes: blades rooted in the rim that curl in over the trough, in ranks, their edges eaten and still glowing.
             var vanes = new Transform[3];
             for (int n = 0; n < vanes.Length; n++)
             {
+                await Slices.Breath;
                 int kind = n;
                 vanes[n] = Model("Vane", of =>
                 {
@@ -348,6 +369,7 @@ namespace StarGyre
                     Slab(of(dark), new Vector3(29f, -8f, 0f), new Vector3(9f, 11f, 12f), 2.4f); for (int e = -1; e <= 1; e += 2) of(iron).Tube(new[] { new Vector3(33f, -2f, e * 4f), new Vector3(27f, 8f, e * 2f) }, new[] { 1.1f, 0.9f }, 9);
                 });
             }
+            await Slices.Breath;
             for (int i = 0; i < 20; i++) Beside(Pick(vanes, i), i % 2 == 0 ? 1f : -1f, 0f, 16.4f, (i / 2 + 0.5f) * Span / 10f);
 
             // Burners let into the bed between the vanes, big as ships' engines, idling.
@@ -360,6 +382,7 @@ namespace StarGyre
                     for (int k = 0; k < 6; k++) { float a = k * Tunnel.TwoPi / 6f; of(dark).Beam(new Vector3(6f, 0f, 0f) + q * new Vector3(Mathf.Cos(a) * 3.4f, 0f, Mathf.Sin(a) * 3.4f), new Vector3(6f, 0f, 0f) + q * new Vector3(Mathf.Cos(a) * 6f, -5f, Mathf.Sin(a) * 6f), 0.8f); }
                 })
             };
+            await Slices.Breath;
             for (int i = 0; i < 10; i++) { Item it = Beside(Pick(burner, i), i % 2 == 0 ? 1f : -1f, -16.4f, 21f, (i / 2 + (i % 2 == 0 ? 0f : 0.5f)) * Span / 5f); Lit(it.T, new Vector3(4.6f, 1.6f, -2.4f), 17f, 17f, Ember, 0.62f); }
             Specks(130, Shine(t => t.Accent * 1.6f), new Vector3(0.05f, 0.05f, 0.4f), new Vector3(20f, 12f, 0f), 28f, 1.25f, 6980);
         }

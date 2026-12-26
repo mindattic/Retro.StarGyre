@@ -44,6 +44,23 @@ namespace StarGyre
         // ---------------------------------------------------------------- shapes
 
         static readonly Dictionary<string, Mesh> shared = new Dictionary<string, Mesh>();
+        // Which of them only one place has ever asked for, so that they can go with it (RSG-T295).
+        static readonly HashSet<Mesh> kept = new HashSet<Mesh>();
+        static readonly Dictionary<Mesh, (Scenic by, string key)> owned = new Dictionary<Mesh, (Scenic, string)>();
+        /// <summary>The place being built just now, if one is.</summary>
+        internal static Scenic Maker;
+        internal static bool IsKept(Mesh m) => kept.Contains(m);
+        /// <summary>A shape that came with the game, not made by it: never thrown away with a place that used it.</summary>
+        internal static void Keep(Mesh m) => kept.Add(m);
+
+        /// <summary>Take off the shelf what was made for this place and never asked for by anything else.</summary>
+        internal static List<Mesh> Release(Scenic by)
+        {
+            var all = new List<Mesh>();
+            foreach (var kv in owned) if (kv.Value.by == by) all.Add(kv.Key);
+            foreach (Mesh m in all) { shared.Remove(owned[m].key); owned.Remove(m); kept.Remove(m); }
+            return all;
+        }
 
         /// <summary>Destroy the meshes under root that were built for it alone (not shared from the cache).</summary>
         public static void ReleaseOwned(GameObject root)
@@ -51,7 +68,7 @@ namespace StarGyre
             foreach (MeshFilter f in root.GetComponentsInChildren<MeshFilter>(true))
             {
                 Mesh m = f.sharedMesh;
-                if (m != null && !shared.ContainsValue(m)) Object.Destroy(m);
+                if (m != null && !kept.Contains(m)) Object.Destroy(m);
             }
         }
 
@@ -60,9 +77,15 @@ namespace StarGyre
 
         static Mesh Cached(string key, System.Func<Mesh> make)
         {
-            if (shared.TryGetValue(key, out Mesh m) && m != null) return m;
+            if (shared.TryGetValue(key, out Mesh m) && m != null)
+            {
+                if (owned.TryGetValue(m, out var o) && o.by != Maker) owned.Remove(m);
+                return m;
+            }
             m = make();
             shared[key] = m;
+            kept.Add(m);
+            if (Maker != null) owned[m] = (Maker, key);
             return m;
         }
 
@@ -261,8 +284,9 @@ namespace StarGyre
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>();
             r.sharedMaterial = mat;
-            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            r.receiveShadows = false;
+            bool solid = Lighting.Casts(mat);       // RSG-T323
+            r.shadowCastingMode = solid ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = solid;
             return go;
         }
 

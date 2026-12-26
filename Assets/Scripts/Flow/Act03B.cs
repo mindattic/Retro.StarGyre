@@ -877,7 +877,8 @@ namespace StarGyre
             readonly Vector3[] grid = new Vector3[Nx * Nz];
             readonly Mesh mesh;
             readonly float y, up;
-            public Sea(Transform on, float y, float up, Material m)
+            readonly Water.Sheet wet;      // drawn as moving water in its place (RSG-T303)
+            public Sea(SeaGorge gorge, Transform on, float y, float up, Material m)
             {
                 this.y = y; this.up = up;
                 var t = new int[v.Length];
@@ -886,10 +887,12 @@ namespace StarGyre
                 mesh.MarkDynamic();
                 mesh.vertices = v; mesh.triangles = t;
                 mesh.bounds = new Bounds(new Vector3(0f, 0f, 80f), new Vector3(400f, 200f, 400f));
-                MeshKit.Child(on, mesh.name, mesh, m, Vector3.zero, Vector3.zero);
+                GameObject made = MeshKit.Child(on, mesh.name, mesh, m, Vector3.zero, Vector3.zero);
+                wet = Water.Cover(gorge, mesh.name, made, new[] { new Vector3(-Wide * 0.5f, y, 0f), new Vector3(Wide * 0.5f, y, 0f) }, null);
             }
             public void Run(float flown, float time)
             {
+                if (wet != null) wet.Ran = flown;
                 float slip = Mathf.Repeat(flown, Step);
                 int row = Mathf.FloorToInt(flown / Step);
                 for (int k = 0; k < Nz; k++)
@@ -928,8 +931,8 @@ namespace StarGyre
         public static void Create(Game g)
         {
             var s = live = Begin<SeaGorge>(g, "Sea Gorge");
-            s.below = new Sea(s.transform, -Level, 1f, Look.Lit(new Color(0.07f, 0.25f, 0.29f), 0.28f));
-            s.above = new Sea(s.transform, Level, -1f, Look.Lit(new Color(0.09f, 0.3f, 0.34f), 0.34f));
+            s.below = new Sea(s, s.transform, -Level, 1f, Look.Lit(new Color(0.07f, 0.25f, 0.29f), 0.28f));
+            s.above = new Sea(s, s.transform, Level, -1f, Look.Lit(new Color(0.09f, 0.3f, 0.34f), 0.34f));
             for (int i = 0; i < PerSide * 2; i++)
             {
                 float side = i % 2 == 0 ? 1f : -1f;

@@ -59,7 +59,7 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the Breakers
 
-        void Breakers()
+        async void Breakers()
         {
             Material[] sand = Sand(0.62f, 0.95f);
             Material[] glass =
@@ -82,6 +82,7 @@ namespace StarGyre
             // Two waves in turn, one down each side, each standing up out of the sand, curling over and going down again.
             for (int s = -1; s <= 1; s += 2)
             {
+                await Slices.Breath;
                 int side = s;
                 const int face = 18;
                 Sweep("Breaker", Half, 64, z =>
@@ -110,6 +111,7 @@ namespace StarGyre
             var splash = new Mesh[3][];
             for (int k = 0; k < 3; k++)
             {
+                await Slices.Breath;
                 var s = Sculpts(2);
                 for (int i = 0; i < 9; i++)
                 {
@@ -120,6 +122,7 @@ namespace StarGyre
                 }
                 splash[k] = Cast("splash", true, s);
             }
+            await Slices.Breath;
             for (int i = 0; i < 10; i++) Set("Splash", splash[i % 3], new[] { glass[1], glass[3] }, (i + 0.5f) * Span / 10f, 0f, i % 2 == 0);
             Flecks(Shine(t => Color.Lerp(t.Rock, Color.white, 0.3f) * 0.7f), 10, 8, 0.07f, 14.6f, 30f, 1.5f, 9f);
         }
@@ -147,11 +150,12 @@ namespace StarGyre
             Solid(t => t.Rock * (0.72f * bright), 0.1f, Surface.Stone, 9f), Solid(t => Color.Lerp(t.Rock, t.Accent, 0.18f) * (0.85f * bright), 0.12f, Surface.Stone, 11f), Solid(t => Color.Lerp(t.Rock, t.Background, 0.4f) * 0.2f, 0.03f)
         };
 
-        void CityGate()
+        async void CityGate()
         {
             Material[] stone = Courses();
             Transform g = Hole("City Wall", new[] { stone[0], stone[2] }, (a, u) => 16.4f, a => 62f, -7f, 7f, 0.5f, (a, r, f) => f == 0 ? 1 : 0, false);
             var ring = Sculpts(3);
+            await Slices.Breath;
             for (int f = -1; f <= 1; f += 2)
                 for (int i = 0; i < 30; i++)
                 {
@@ -161,14 +165,17 @@ namespace StarGyre
                 }
             for (int k = -1; k <= 1; k += 2)
             {
+                await Slices.Breath;
                 Tower(ring, new Vector3(34f * k, -34f, -7f), Quaternion.Euler(0f, 0f, -2f * k), 15f, 13f, 9, 8f, 4, 5 + k);
                 for (int i = 0; i < 9; i++) Ashlar(ring[0], new Vector3((22f + 3f * i) * k, -19f + 2.5f * Hash(i, k + 212), -10f - 4f * Hash(i, k + 213)), new Vector3(3f, 2f, 2.4f), Quaternion.Euler(50f * Hash(i, 1), 90f * Hash(i, 2), 40f * Hash(i, 3)), i + 50);
             }
+            await Slices.Breath;
             for (int i = 0; i < 3; i++) On(g, stone[i], ring[i]);
+            await Slices.Breath;
             Portal(g);
         }
 
-        void Avenue()
+        async void Avenue()
         {
             Material[] sand = Sand(0.72f, 1f), stone = Courses();
             Material pour = Solid(t => Color.Lerp(t.Rock, t.Accent, 0.12f), 0.14f, Surface.Sand, 9f);
@@ -187,6 +194,7 @@ namespace StarGyre
             var tower = new Mesh[kinds][];
             for (int k = 0; k < kinds; k++)
             {
+                await Slices.Breath;
                 var s = Sculpts(4);
                 float lean = new[] { 3f, -9f, 5f, -14f, 0f }[k], w = 12f + 2f * (k % 3), foot = -40f + 5f * (k % 4), x = 24f + w * 0.5f + (lean < 0f ? 9f : 1f);
                 Quaternion q = Quaternion.Euler(4f * (k % 3 - 1), 6f * (k % 3 - 1), lean);
@@ -211,6 +219,7 @@ namespace StarGyre
                 Smooth(tower[k][3]);
             }
             Material[] of = { stone[0], stone[1], stone[2], pour };
+            await Slices.Breath;
             for (int i = 0; i < rows; i++)
                 for (int s = 0; s < 2; s++)
                     Set("Tower", tower[(i * 2 + s * 3) % kinds], of, (i + 0.25f + 0.5f * s) * Span / rows, 0f, s == 1);
@@ -219,6 +228,7 @@ namespace StarGyre
             var fallen = new Mesh[3][];
             for (int k = 0; k < 3; k++)
             {
+                await Slices.Breath;
                 var s = Sculpts(2);
                 for (int i = 0; i < 6; i++)
                     if ((i + k) % 3 == 0)
@@ -230,17 +240,21 @@ namespace StarGyre
                     else Ashlar(s[0], new Vector3((Hash(i, k + 232) - 0.5f) * 34f, -19.4f, (i - 2.5f) * 4f), new Vector3(3.4f, 1.8f, 2.2f), Quaternion.Euler(16f * Hash(i, 4), 180f * Hash(i, k + 5), 14f * Hash(i, 6)), i + k * 9);
                 fallen[k] = Cast("fallen", false, s);
             }
+            await Slices.Breath;
             for (int i = 0; i < 8; i++) Set("Fallen", fallen[i % 3], stone, (i + 0.4f) * Span / 8f);
             var span = Sculpts(3);
             for (int i = 0; i <= 14; i++)
             {
+                await Slices.Breath;
                 float x = (i / 14f - 0.5f) * 44f;
                 if (i == 6 || i == 7) continue;                     // its middle fell out
                 Ashlar(span[i % 2], new Vector3(x, 20.5f - 0.012f * x * x + 0.3f * Hash(i, 235), 0f), new Vector3(3.3f, 2.6f, 5f), Quaternion.Euler(0f, 0f, -1.4f * x), i);
                 if (i % 2 == 0) for (int k = -1; k <= 1; k += 2) span[1].Box(new Vector3(x, 22.8f - 0.012f * x * x, 2.1f * k), new Vector3(0.5f, 2.4f, 0.5f));
             }
             Mesh[] bridge = Cast("bridge", false, span);
+            await Slices.Breath;
             for (int i = 0; i < 3; i++) Set("Bridge", bridge, stone, (i + 0.52f) * Span / 3f);
+            await Slices.Breath;
             for (int i = 0; i < 12; i++) { float side = i % 2 * 2f - 1f; Card(false, i, new Vector3(side * (19f + 10f * Hash(i, 240)), -13f + 5f * Hash(i, 241), (i + 0.5f) * Span / 12f), new Vector3(0f, 0f, 12f * side), new Vector2(34f, 11f), 0.5f, t => Color.Lerp(t.Fog, t.Rock, 0.5f), 0.4f); }
             Flecks(pour, 12, 12, 0.06f, 14.4f, 26f, 5f, 12f);
         }
@@ -304,23 +318,25 @@ namespace StarGyre
         // ---------------------------------------------------------------- the Strike
 
         /// <summary>The last ridge, fused right through: a hole blown in it, its glass standing out in splinters all round.</summary>
-        void Ridge()
+        async void Ridge()
         {
             Material[] m = { Solid(t => t.Rock * 0.45f, 0.06f, Surface.Rock, 14f), Solid(t => t.Rock * 0.75f, 0.08f, Surface.Sand, 14f), Glass(t => t.Accent * 0.2f, 0.3f), Glass(t => t.Accent * 0.5f, 0.5f) };
             Transform g = Hole("Ridge", m, (a, u) => 15f + 1.5f * Uneven(a, u * 1.5f + 2f), a => 78f - 40f * Mathf.Max(0f, Mathf.Sin(a)), -10f, 10f, 4f, (a, r, f) => f == 0 ? 2 : r < 21f ? 2 : r < 32f ? 0 : 1);
             var s = Sculpts(2);
             for (int i = 0; i < 46; i++)
             {
+                await Slices.Breath;
                 float a = (i + 0.6f * Hash(i, 250)) * Tunnel.TwoPi / 46f, r = 17f + 5f * Hash(i, 251), size = 0.7f + 1.1f * Hash(i, 252);
                 Vector3 foot = Around(a, r, -8f), way = new Vector3(Mathf.Cos(a) * 0.7f, Mathf.Sin(a) * 0.7f, -1f).normalized * (6f + 9f * Hash(i, 253));
                 s[i % 2].Tube(new[] { foot, foot + way * 0.6f, foot + way }, new[] { size, size * 0.7f, 0f }, 5, 0.6f);
             }
             On(g, m[2], s[0]);
             On(g, m[3], s[1]);
+            await Slices.Breath;
             Portal(g, 2f);
         }
 
-        void Strike()
+        async void Strike()
         {
             Material[] pan = { Glass(t => Color.Lerp(t.Rock, t.Accent, 0.2f) * 0.2f, 0.08f), Glass(t => Color.Lerp(t.Rock, t.Accent, 0.25f) * 0.27f, 0.08f), Glass(t => Color.Lerp(t.Rock, t.Accent, 0.3f) * 0.36f, 0.1f) }, sand = Sand(0.45f, 0.7f);
             Material tree = Solid(t => Color.Lerp(t.Rock, t.Accent, 0.16f) * 0.75f, 0.12f, Surface.Rock, 6f), clear = Glass(t => Color.Lerp(t.Rock, t.Accent, 0.7f) * 0.62f, 0.4f);
@@ -336,18 +352,21 @@ namespace StarGyre
             var sheet = new Mesh[kinds][];
             for (int k = 0; k < kinds; k++)
             {
+                await Slices.Breath;
                 Sculpt[] s = Sculpts(3);
                 for (int i = -5; i <= 5; i++)
                     for (int j = 0; j < 2; j++)
                         Slab(s[(int)(Hash(i * 3 + j, k + 260) * 2.99f)], new Vector3((i + (j % 2) * 0.5f) * 10.6f, -21.4f + 0.7f * Hash(i, j + k * 3), (j - 0.5f) * bay * 0.5f), 7.1f, 0.5f + 0.9f * Hash(i + j * 13, k + 262), i * 31 + j * 7 + k * 101);
                 sheet[k] = Cast("glass pan", false, s);
             }
+            await Slices.Breath;
             for (int i = 0; i < bays; i++) Set("Glass Pan", sheet[i * 3 % kinds], pan, (i + 0.5f) * bay, 0f, i % 2 == 0);
 
             // Fulgurites: a stroke of lightning goes into sand as a tree goes into the air, and the wind has dug these out.
             var trees = new Mesh[5][];
             for (int k = 0; k < 5; k++)
             {
+                await Slices.Breath;
                 var s = Sculpts(2);
                 float x = 23f + 4f * (k % 3);
                 Vector3 foot = new Vector3(x, -22f, 0f);
@@ -361,9 +380,11 @@ namespace StarGyre
                 }
                 trees[k] = Cast("fulgurite", false, s);
             }
+            await Slices.Breath;
             for (int i = 0; i < 11; i++) Set("Fulgurite", trees[i * 2 % 5], new[] { tree, clear }, (i + 0.5f) * Span / 11f, 0f, i % 2 == 1);
             for (int i = 0; i < 6; i++)
             {
+                await Slices.Breath;
                 // The big ones, farther out.
                 float side = i % 2 * 2f - 1f;
                 Transform t = Node("Far Fulgurite", Vector3.zero);
@@ -371,6 +392,7 @@ namespace StarGyre
                 t.localRotation = Quaternion.Euler(0f, side > 0f ? 0f : 180f, 0f);
                 Stand(t, side * (62f + 14f * Hash(i, 265)), 0f, Back + (i + 0.5f) * Span / 6f);
             }
+            await Slices.Breath;
             for (int i = 0; i < 10; i++) { float side = i % 2 * 2f - 1f; Card(false, i, new Vector3(side * (22f + 24f * Hash(i, 268)), -17f, (i + 0.5f) * Span / 10f), Vector3.zero, new Vector2(56f, 8f), 0.45f, t => Color.Lerp(t.Fog, t.Rock, 0.3f), 0.3f); }
             Flecks(Solid(t => Color.Lerp(t.Rock, t.Accent, 0.3f), 0.3f), 9, 9, 0.07f, 14.6f, 34f, 3f, 10f);
         }

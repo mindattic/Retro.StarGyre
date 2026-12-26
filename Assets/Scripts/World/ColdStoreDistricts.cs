@@ -5,7 +5,7 @@ using UnityEngine;
 namespace StarGyre
 {
     /// <summary>
-    /// The three halls of stage 54 (RSG-T253). The Racks run in order to a round vault door standing ajar. Past its lock is the
+    /// The three halls of stage 54 (RSG-T253). The Racks run in order to a round lock. Past it is the
     /// Drowned Hall, where the reservoir burst and froze as it came: swells of ice have rolled over the racks and pushed them
     /// off their feet, cells lie in it where they floated, and the emergency beacons still turn over along its edge. The way
     /// on is a bulkhead torn open from the other side, and beyond it the Drum of Cell Nine: rings of frames with their restraint
@@ -14,28 +14,28 @@ namespace StarGyre
     public sealed partial class ColdStore
     {
         District[] Course() => Settle(
-            new District { Name = "The Racks", From = 0f, Build = Racks, Mark = VaultDoor, Closed = true },
+            new District { Name = "The Racks", From = 0f, Build = Racks, Closed = true, Look = t => t.Background = t.Fog * 0.92f },
             new District
             {
-                Name = "The Drowned Hall", From = 0.3f, Gate = Lock, Build = Drowned, Mark = Reservoir, Closed = true,
+                Name = "The Drowned Hall", From = 0.3f, Gate = Lock, Build = Drowned, Closed = true,
                 Look = t =>
                 {
                     t.Rock = Color.Lerp(t.Rock, new Color(0.5f, 0.78f, 0.84f), 0.6f);
                     t.Accent = new Color(1f, 0.5f, 0.14f);
                     t.Fog = new Color(0.03f, 0.088f, 0.105f);
-                    t.Background = new Color(0.012f, 0.038f, 0.048f);
+                    t.Background = t.Fog * 0.92f;
                     t.FogStart = 24f; t.FogEnd = 140f;
                 },
                 Air = new Surrounds.Place { Banks = 24, Thick = 0.24f, Size = 20f, From = 205f, To = 335f, Tint = 0f, Pale = 0.35f }
             },
             new District
             {
-                Name = "The Drum", From = 0.62f, Gate = Breach, Build = Drum, Mark = CellNine, Closed = true,
+                Name = "The Drum", From = 0.62f, Gate = Breach, Build = Drum, Closed = true,
                 Look = t =>
                 {
                     t.Rock = Color.Lerp(t.Rock, new Color(0.42f, 0.4f, 0.52f), 0.7f);
                     t.Fog = Color.Lerp(t.Fog, new Color(0.055f, 0.026f, 0.085f), 0.85f);
-                    t.Background = new Color(0.022f, 0.012f, 0.036f);
+                    t.Background = t.Fog * 0.92f;
                     t.FogStart = 26f; t.FogEnd = 152f;
                 },
                 Air = new Surrounds.Place { Banks = 14, Thick = 0.18f, Size = 20f, From = 205f, To = 335f, Tint = 0.3f }
@@ -58,91 +58,20 @@ namespace StarGyre
 
         static Vector3 Ring(float a, float r, float z) => new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, z);
 
-        Material[] Tones(int n, float from, float to)
-        {
-            var m = new Material[n];
-            for (int i = 0; i < n; i++) { float how = Mathf.Lerp(from, to, i / (n - 1f)); m[i] = Distant(t => Color.Lerp(t.Fog * 0.55f, t.Rock, how)); }
-            return m;
-        }
-
         // ---------------------------------------------------------------- the vault door, far off and then close to
 
-        /// <summary>The landmark of the Racks: a round door as tall as the hall, its bolts drawn, standing a hand's breadth open on a cold light.</summary>
-        Transform VaultDoor()
-        {
-            Transform end = Node("The Vault Door", Vector3.zero);
-            end.localScale = Vector3.one * 0.52f;       // it has to stand inside what can be seen of the hall's far end
-            Material[] tone = Tones(6, 0.03f, 0.5f);
-            Material lit = Distant(t => Color.Lerp(t.Rock, new Color(0.7f, 1f, 1f), 0.5f) * 1.5f), pale = Distant(t => Color.Lerp(t.Rock, Color.white, 0.2f) * 0.55f);
-            const int around = 56;
-            Sculpt leaf = new Sculpt(), wall = new Sculpt();
-            MeshKit light = new MeshKit();
-            void Band(Sculpt on, float cx, float r0, float r1, float z0, float z1)
-            {
-                for (int i = 0; i < around; i++)
-                {
-                    float a = i * Tunnel.TwoPi / around, b = (i + 1) * Tunnel.TwoPi / around, m = (a + b) * 0.5f;
-                    var at = new Vector3(cx, 0f, 0f);
-                    Vector3 way = r0 == r1 ? Ring(m, z1 > z0 ? 1f : -1f, 0f) : Vector3.back + Ring(m, (z1 - z0) / Mathf.Max(0.1f, r1 - r0), 0f);
-                    on.Face(at + Ring(a, r0, z0), at + Ring(b, r0, z0), at + Ring(b, r1, z1), at + Ring(a, r1, z1), way);
-                }
-            }
-            // The leaf, in steps like a stopper, a little to the left of the seat it came out of.
-            const float to = -3.2f;
-            float[] r = { 3f, 8f, 9f, 17f, 18.4f, 24.5f, 26f }, z = { -7f, -7f, -5.6f, -5.6f, -3.6f, -3.6f, -1.5f };
-            for (int i = 0; i + 1 < r.Length; i++) Band(leaf, to, r[i], r[i + 1], z[i], z[i + 1]);
-            // Its wheel, spokes and the bolts drawn back round the edge.
-            for (int i = 0; i < 6; i++)
-            {
-                float a = i * Tunnel.TwoPi / 6f + 0.2f;
-                leaf.Beam(new Vector3(to, 0f, -8.4f), new Vector3(to, 0f, -8.4f) + Ring(a, 6.8f, 0f), 0.8f);
-                for (int k = 0; k < 5; k++) leaf.Beam(new Vector3(to, 0f, -8.6f) + Ring(a + k * Tunnel.TwoPi / 30f, 6.8f, 0f), new Vector3(to, 0f, -8.6f) + Ring(a + (k + 1) * Tunnel.TwoPi / 30f, 6.8f, 0f), 0.9f);
-            }
-            leaf.Lump(new Vector3(to, 0f, -8.4f), new Vector3(2.6f, 2.6f, 1.4f), Quaternion.identity, 0f, 16, 8);
-            for (int i = 0; i < 14; i++)
-            {
-                float a = (i + 0.5f) * Tunnel.TwoPi / 14f;
-                Quaternion q = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg);
-                leaf.Box(new Vector3(to, 0f, -5.4f) + Ring(a, 20.6f, 0f), new Vector3(7f, 1.7f, 1.8f), q).Box(new Vector3(to, 0f, -4.8f) + Ring(a, 21.8f, 0f), new Vector3(1.4f, 3.6f, 2.6f), q);
-                leaf.Beam(new Vector3(to, 0f, -6.4f) + Ring(a, 9.4f, 0f), new Vector3(to, 0f, -6.4f) + Ring(a, 17f, 0f), 0.7f);
-            }
-            // The seat, the wall round it in buttresses, and the hinge.
-            Band(wall, 0f, 27.4f, 31f, -1f, -4f);
-            Band(wall, 0f, 31f, 33f, -4f, -4f);
-            Band(wall, 0f, 33f, 36f, -4f, 0.5f);
-            Band(wall, 0f, 36f, 96f, 0.5f, 0.5f);
-            for (int s = -1; s <= 1; s += 2)
-                for (int i = 0; i < 5; i++) wall.Box(new Vector3(s * (39f + i * 9f), 0f, -1.5f), new Vector3(2.4f, 120f, 4f)).Box(new Vector3(s * (43f + i * 9f), 26f - i * 3f, -0.8f), new Vector3(7f, 1.2f, 2f)).Box(new Vector3(s * (43f + i * 9f), -11f - i * 2f, -0.8f), new Vector3(7f, 1.2f, 2f));
-            for (int i = -1; i <= 1; i += 2) wall.Box(new Vector3(-31f, i * 11f, -6f), new Vector3(13f, 5f, 5f)).Tube(new[] { new Vector3(-36f, i * 11f - 4.4f, -8f), new Vector3(-36f, i * 11f + 4.4f, -8f) }, new[] { 2.7f, 2.7f }, 14);
-            // The light through the crack, a crescent.
-            for (int i = 0; i < around; i++)
-            {
-                float a = i * Tunnel.TwoPi / around, b = (i + 1) * Tunnel.TwoPi / around;
-                light.Quad(Ring(a, 25f, 1.5f), Ring(b, 25f, 1.5f), Ring(b, 27.6f, 1.5f), Ring(a, 27.6f, 1.5f), Vector3.back);
-            }
-            var sun = new Vector3(-0.4f, 0.55f, -0.62f);
-            Modelling.Relief(end, wall.Done("vault wall"), new[] { tone[0], tone[1], tone[2], tone[3] }, sun, 0.12f);
-            MeshKit.Child(end, "Crack", light.Build("vault light"), lit, Vector3.zero, Vector3.zero);
-            Modelling.Relief(end, leaf.Done("vault leaf"), tone, sun, 0.04f);
-            var number = new Sculpt();
-            Digits(number, 54, new Vector3(to, -13f, -5.9f), Vector3.right, Vector3.up, 5f);
-            MeshKit.Child(end, "Number", number.Done("vault number"), pale, Vector3.zero, Vector3.zero);
-            var spill = new Veil(Making, end);
-            veils.Add(spill);
-            spill.Glow(new Vector3(25f, 0f, -6f), new Vector3(26f, 62f, 1f), t => Color.Lerp(t.Rock, new Color(0.6f, 1f, 1f), 0.5f) * 0.26f);
-            return end;
-        }
-
         /// <summary>The lock behind the door: a ring of steel as thick as a house, its bolt holes round it, frost over its works.</summary>
-        void Lock()
+        async void Lock()
         {
             Transform g = Node("The Lock", Vector3.zero);
             // Stepped as the leaf is, so the hole narrows by ledges.
+            await Slices.Breath;
             Bored(g, "Lock Ring", Bore((a, u) => u < 0.2f ? 19.5f : u < 0.45f ? 17.4f : 15.2f, a => 92f, -11f, 13f, 48, 0f, 4, (a, r, face) =>
                 face == 0 ? 1 : r < 24f ? 1 : ((int)(a * 7.64f) % 6 == 0 ? 0 : r > 40f && (int)(r * 0.12f) % 2 == 0 ? 0 : 2)));
             var b = new Bay();
             for (int i = 0; i < 14; i++)
             {
+                await Slices.Breath;
                 float a = (i + 0.5f) * Tunnel.TwoPi / 14f;
                 Quaternion q = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg);
                 b.Frame.Box(Ring(a, 24.5f, -12f), new Vector3(5f, 3.4f, 2.6f), q);
@@ -153,12 +82,15 @@ namespace StarGyre
             }
             for (int i = 0; i < 9; i++)
             {
+                await Slices.Breath;
                 // Ice has come through the seal from the far side and hangs in the ring.
                 float a = Mathf.Lerp(20f, 160f, i / 8f) * Mathf.Deg2Rad, size = 1.4f + 2.8f * Mathf.Abs(Mathf.Cos(a));
                 Vector3 p = Ring(a, 20.2f, -10f);
                 b.Rime.Tube(new[] { p + Vector3.up * 0.5f, p + Vector3.down * size * 0.5f, p + Vector3.down * size }, new[] { 0.55f, 0.3f, 0f }, 7);
             }
+            await Slices.Breath;
             Dressed("Lock Works", b.Done("lock"), 0).SetParent(g, false);
+            await Slices.Breath;
             Portal(g);
         }
 
@@ -178,7 +110,7 @@ namespace StarGyre
         }
         readonly List<(Item It, MeshRenderer R, float Late)> beacons = new List<(Item, MeshRenderer, float)>();
 
-        void Drowned()
+        async void Drowned()
         {
             Stock();
             Material floor = Solid(t => Color.Lerp(t.Rock, t.Fog, 0.42f) * 0.4f, 0.3f, Surface.Ice, 60f), blue = Solid(t => Color.Lerp(t.Rock, t.Fog, 0.3f) * 0.42f, 0.3f, Surface.Ice, 60f), pale = Solid(t => Color.Lerp(t.Rock, Color.white, 0.25f) * 0.42f, 0.3f, Surface.Ice, 60f);
@@ -186,6 +118,7 @@ namespace StarGyre
             const int rows = 60, n = 17;
             for (int s = -1; s <= 1; s += 2)
             {
+                await Slices.Breath;
                 float side = s;
                 // One wave on another as it came down the hall and set: thick at the foot, curling at each crest, thin toward the roof.
                 var cut = new Vector2[rows][];
@@ -211,6 +144,7 @@ namespace StarGyre
             }
             Vault();
             var rack = new[] { Rack(3), Rack(4) };
+            await Slices.Breath;
             for (int c = 0; c < 2; c++)
                 for (int k = 0; k < Bared.Length; k++)
                     for (int s = 0; s < 2; s++)
@@ -223,12 +157,16 @@ namespace StarGyre
                         t.localRotation = Quaternion.Euler(0f, s * 180f, 0f);
                         Aim(Stream(t, new Vector3(0f, 0f, Back + c * Swell + Bared[k] + s * 18f)));
                     }
+            await Slices.Breath;
             for (int i = 0; i < 9; i++) FrozenPost(i, pale, blue);
+            await Slices.Breath;
             for (int i = 0; i < 12; i++) Afloat(i, blue);
+            await Slices.Breath;
             for (int i = 0; i < 8; i++) HungIce(i, pale);
             Material beam = Look.Halo(Color.white, 1f), lens = Shine(t => t.Accent * 1.5f);
             for (int i = 0; i < 10; i++)
             {
+                await Slices.Breath;
                 // Beacons of the drowned walkways, still turning over along the foot of the ice.
                 float s = i % 2 * 2f - 1f;
                 var at = new Vector3(s * (15.4f + 1.5f * Hash(i, 60)), -17.6f, Back + (i + 0.5f) * Span / 10f);
@@ -242,6 +180,7 @@ namespace StarGyre
                 beacons.Add((glow, glow.T.GetComponent<MeshRenderer>(), Hash(i, 61)));
             }
             Material cloud = Look.Cloud(Color.white, false);
+            await Slices.Breath;
             for (int i = 0; i < 12; i++) lying.Add(Stream("Lying Vapour", Look.CloudCard(i), cloud, new Vector3(13f * Mathf.Sin(i * 2.1f), Floor + 2.6f, Back + (i + 0.5f) * Span / 12f), Vector3.zero, new Vector3(10f + 4f * Hash(i, 62), 2.4f, 1f)));
         }
 
@@ -251,7 +190,7 @@ namespace StarGyre
         /// </summary>
         void Cracks(Vector2[][] cut, int side)
         {
-            Material hollow = Solid(t => Color.Lerp(t.Background, t.Fog, 0.45f), 0.12f), edge = Solid(t => Color.Lerp(t.Rock, Color.white, 0.35f) * 0.5f, 0.28f);
+            Material hollow = Solid(t => Color.Lerp(t.Fog * 0.35f, t.Fog, 0.45f), 0.12f), edge = Solid(t => Color.Lerp(t.Rock, Color.white, 0.35f) * 0.5f, 0.28f);
             MeshKit gap = new MeshKit(), lip = new MeshKit();
             int rows = cut.Length, last = cut[0].Length - 1, salt = 800 + 40 * (side + 1);
             float step = Swell / rows;
@@ -377,122 +316,21 @@ namespace StarGyre
             Aim(Stream(t, new Vector3(0f, 0f, Back + (i + 0.5f) * Span / 8f)));
         }
 
-        /// <summary>The landmark of the Drowned Hall: the reservoir, burst down one seam, and everything that was in it standing frozen as it leapt.</summary>
-        Transform Reservoir()
-        {
-            Transform end = Node("The Reservoir", Vector3.zero);
-            end.localScale = Vector3.one * 0.6f;
-            Material[] tone = Tones(6, 0.04f, 0.52f);
-            Material ice = Ramp(t => t.Fog * 0.6f, t => Color.Lerp(t.Fog, new Color(0.05f, 0.2f, 0.26f), 0.7f), t => Color.Lerp(t.Fog, new Color(0.13f, 0.4f, 0.46f), 0.8f),
-                t => Color.Lerp(t.Rock, new Color(0.3f, 0.62f, 0.66f), 0.6f) * 0.85f, t => Color.Lerp(t.Rock, new Color(0.62f, 0.88f, 0.9f), 0.7f) * 0.92f);
-            const float r = 25f, up = 9f;
-            const int around = 44, high = 22;
-            float Tear(float y) => (y - up < 15f ? 5.5f + 4.5f * Mathf.Exp(-(y - up + 7f) * (y - up + 7f) / 90f) : 5.5f * Mathf.InverseLerp(22f, 15f, y - up)) + 1.6f * (Hash((int)(y * 0.7f + 60f), 100) - 0.5f);
-            Sculpt tank = new Sculpt(), flood = new Sculpt();
-            Vector3 On(int i, int j) { float a = Mathf.PI + i * Mathf.PI / around, b = (j / (float)high - 0.5f) * Mathf.PI; return new Vector3(Mathf.Cos(a) * Mathf.Cos(b) * r, up + Mathf.Sin(b) * r, Mathf.Sin(a) * Mathf.Cos(b) * r * 0.4f); }
-            for (int i = 0; i < around; i++)
-                for (int j = 0; j < high; j++)
-                {
-                    Vector3 a = On(i, j), b = On(i + 1, j), c = On(i + 1, j + 1), d = On(i, j + 1), m = (a + b + c + d) * 0.25f;
-                    if (Mathf.Abs(m.x - 2f) < Tear(m.y)) continue;
-                    tank.Face(a, b, c, d, new Vector3(m.x, m.y - up, m.z * 3f));
-                }
-            // Hoops round it, the walkway at its waist, its legs, the mains into its head; and the plate along the tear bent out.
-            for (int h = -2; h <= 2; h++)
-                for (int i = 0; i < around; i++)
-                {
-                    float y = h * 7.5f, w = Mathf.Sqrt(r * r - y * y) + 0.6f, a = Mathf.PI + i * Mathf.PI / around, b = a + Mathf.PI / around;
-                    if (Mathf.Abs(Mathf.Cos(a) * w - 2f) < Tear(up + y) + 0.5f) continue;
-                    tank.Beam(new Vector3(Mathf.Cos(a) * w, up + y, Mathf.Sin(a) * w * 0.4f), new Vector3(Mathf.Cos(b) * w, up + y, Mathf.Sin(b) * w * 0.4f), h == 0 ? 1.8f : 1f);
-                }
-            for (int s = -1; s <= 1; s += 2)
-            {
-                for (int i = 0; i < 3; i++) tank.Beam(new Vector3(s * (13f + i * 5f), up - 14f + i * 3f, -4f), new Vector3(s * (16f + i * 8f), -34f, -5f), 1.9f);
-                for (int i = 0; i < 9; i++)
-                {
-                    float y = up - 17f + i * 4f;
-                    tank.Sheet(new Vector3(2f + s * Tear(y), y, -9.6f), new Vector3(2f + s * Tear(y + 4f), y + 4f, -9.6f), new Vector3(2f + s * (Tear(y + 3f) + 2.6f), y + 3f + Hash(i, 101), -13f), new Vector3(2f + s * (Tear(y) + 2.2f), y + 0.6f, -13f));
-                }
-                tank.Tube(new[] { new Vector3(s * 8f, 70f, 0f), new Vector3(s * 8f, 40f, 0f), new Vector3(s * 5f, 32f, 0f) }, new[] { 2.4f, 2.4f, 2.4f }, 12);
-                for (int i = 0; i < 6; i++) tank.Box(new Vector3(s * (34f + i * 8f), 10f, 4f), new Vector3(2.2f, 110f, 3f)).Box(new Vector3(s * (38f + i * 8f), -8f + 13f * (i % 3), 4.5f), new Vector3(6f, 1.4f, 2f));
-            }
-            Modelling.Relief(end, tank.Done("reservoir"), tone, new Vector3(-0.5f, 0.6f, -0.5f), 0.06f);
-            // The leap of it: ropes and curtains, thick at the seam, over and out, and down in a fan to the floor; spines of spray along its crest.
-            var crack = new Sculpt();
-            for (int i = 0; i < 40; i++)
-            {
-                const int cuts = 15;
-                float side = (i + 0.5f) / 20f - 1f + 0.06f * (Hash(i, 102) - 0.5f), from = up - 13f + 26f * Hash(i, 103) * (1f - 0.75f * side * side), reach = 6f + 25f * Mathf.Abs(side) + 7f * Hash(i, 104), w = 0.7f + 2f * Hash(i, 105) * Hash(i, 109), deep = 4f * Hash(i, 106);
-                var p = new Vector3[cuts];
-                var q = new float[cuts];
-                for (int k = 0; k < cuts; k++)
-                {
-                    float v = k / (cuts - 1f);
-                    p[k] = new Vector3(2f + side * (4f + reach * v) + 0.5f * Mathf.Sin(v * 9f + i * 2f), Mathf.Lerp(from, -30f, v * v) + 7f * v * (1f - v), -8f - 7f * v - deep);
-                    // Set in rolls, as it slowed.
-                    q[k] = w * (0.8f + 1.3f * v) * (1f + 0.2f * Mathf.Sin(k * 1.9f + i));
-                }
-                flood.Tube(p, q, 10);
-                if (i % 2 == 1) continue;
-                // Cracks across the front of it, dark, each running out thin.
-                for (int c = 0; c < 3; c++)
-                {
-                    float along = 2f + 10f * Hash(c, i + 113), lean = Hash(c, i + 116) * 1.6f - 0.8f, run = Hash(c, i + 119) < 0.5f ? 0.22f : -0.22f;
-                    for (int k = 0; k < 6; k++)
-                    {
-                        float next = lean + run * (0.3f + 1.4f * Hash(k, i + c + 122)), on = along + 0.5f * (Hash(k, i + c + 128) - 0.3f);
-                        if (Mathf.Abs(next) > 1.2f || on > cuts - 2f) break;
-                        crack.Beam(Front(along, lean), Front(on, next), 0.28f - 0.04f * k);
-                        lean = next;
-                        along = on;
-                    }
-                }
-                Vector3 Front(float k, float a)
-                {
-                    int n = Mathf.Min((int)k, cuts - 2);
-                    float w2 = Mathf.Lerp(q[n], q[n + 1], k - n);
-                    return Vector3.Lerp(p[n], p[n + 1], k - n) + new Vector3(Mathf.Sin(a) * w2, 0f, -Mathf.Cos(a) * w2);
-                }
-            }
-            for (int i = 0; i < 24; i++)
-            {
-                float side = (i / 23f - 0.5f) * 2f + 0.12f * (Hash(i, 134) - 0.5f), y = up + 9f - 16f * side * side, tall = 0.35f + 0.9f * Hash(i, 135);
-                var foot = new Vector3(2f + side * 13f, y - 3f, -14f);
-                flood.Tube(new[] { foot, foot + new Vector3(side * 4f, 3f, -1f) * tall, foot + new Vector3(side * (9f + 8f * Hash(i, 107)), 4f + 5f * Hash(i, 108), -2f) * tall }, new[] { 1.3f * tall, 0.6f * tall, 0f }, 6);
-            }
-            Mesh leap = flood.Done("reservoir flood");
-            Modelling.Smooth(leap);
-            Vector3 sun = new Vector3(-0.4f, 0.8f, -0.4f).normalized;
-            Modelling.Shade(end, leap, ice, (p, n) =>
-            {
-                // Pale where it faces up, deep where it is thick; near the seam the light behind it comes through its thin edges.
-                float x = (p.x - 2f) / 15f, y = (p.y - up + 3f) / 20f, thin = 1f - Mathf.Abs(n.z), through = Mathf.Exp(-x * x - y * y);
-                float cloud = Modelling.Noise(new Vector3(p.x * 0.16f, p.y * 0.07f, p.z * 0.16f), 41f), vein = 1f - Mathf.Clamp01(Mathf.Abs(Modelling.Noise(p * 0.21f, 63f)) * 9f);
-                return 0.16f + 0.62f * Mathf.Pow(Mathf.Max(0f, Vector3.Dot(n, sun)), 1.6f) + through * (0.24f + 0.42f * thin * thin) + 0.26f * cloud + 0.12f * vein - 0.12f * Mathf.InverseLerp(-6f, -30f, p.y);
-            });
-            MeshKit.Child(end, "Cracks", crack.Done("reservoir cracks"), Distant(t => Color.Lerp(t.Fog, new Color(0.03f, 0.17f, 0.23f), 0.75f)), Vector3.zero, Vector3.zero);
-            // What is left inside, with the lamps of the place behind it: bright low in the seam, blue and dark above.
-            Mesh inner = Modelling.Sheet("reservoir heart", 10, 28, (i, j) => { float y = up - 21f + j * 1.5f, half = Tear(y) + 1f; return new Vector3(2f + (i / 5f - 1f) * half, y, -4f); }, Vector3.back);
-            Modelling.Shade(end, inner, ice, (p, n) => 0.85f * Mathf.Exp(-(p.y - up + 6f) * (p.y - up + 6f) / 130f) * (0.75f + 0.8f * Modelling.Noise(new Vector3(p.x * 0.4f, p.y * 0.13f, 0f), 17f)) + 0.12f);
-            var light = new Veil(Making, end);
-            veils.Add(light);
-            light.Glow(new Vector3(2f, up - 5f, -18f), new Vector3(44f, 52f, 1f), t => new Color(0.3f, 0.72f, 0.78f) * 0.16f);
-            return end;
-        }
-
         // ---------------------------------------------------------------- the breach
 
         /// <summary>A bulkhead opened from the other side by something that did not use the door: its plates peeled this way, ice run through and set.</summary>
-        void Breach()
+        async void Breach()
         {
             Transform g = Node("The Breach", Vector3.zero);
             const int around = 40;
             float Torn(int i) => 14.9f + 4.4f * Hash((i % around + around) % around, 110);
+            await Slices.Breath;
             Bored(g, "Bulkhead", Bore((a, u) => Torn(Mathf.RoundToInt(a * around / Tunnel.TwoPi)) + 1.2f * u, a => 92f, -9f, 9f, around, 0f, 4, (a, r, face) =>
                 face == 0 ? 2 : (int)(r / 7.5f) % 2 == 0 ? (Hash((int)(a * 5f), (int)(r / 7.5f) + 111) < 0.6f ? 2 : 0) : 0));
             var b = new Bay();
             for (int i = 0; i < 22; i++)
             {
+                await Slices.Breath;
                 // Petals of plate, in two bends, each wide at the root and torn to a point.
                 float a = (i + 0.4f * Hash(i, 112)) * Tunnel.TwoPi / 22f, r = 18.2f + 1.6f * Hash(i, 113), half = 0.11f + 0.05f * Hash(i, 114), size = 4f + 6f * Hash(i, 115);
                 Vector3 p = Ring(a - half, r, -9f), q = Ring(a + half, r, -9f), m0 = Ring(a - half * 0.8f, r + 0.8f, -9f - size * 0.6f), m1 = Ring(a + half * 0.8f, r + 0.8f, -9f - size * 0.6f), tip = Ring(a + half * (Hash(i, 116) - 0.5f), r + 2.6f + 2f * Hash(i, 117), -9f - size);
@@ -501,17 +339,21 @@ namespace StarGyre
             }
             for (int i = 0; i < 26; i++)
             {
+                await Slices.Breath;
                 // The flood got this far and stopped here.
                 float a = Mathf.Lerp(200f, 340f, Hash(i, 118)) * Mathf.Deg2Rad, w = 1.6f + 2.2f * Hash(i, 119);
                 b.Rime.Lump(Ring(a, 19f + w + 3f * Hash(i, 120), -11f - 5f * Hash(i, 121)), new Vector3(w * 1.2f, w * 0.7f, w), Quaternion.Euler(0f, i * 40f, 0f), 0.16f, 9, 6);
             }
             for (int i = 0; i < 8; i++)
             {
+                await Slices.Breath;
                 float a = i * Tunnel.TwoPi / 8f + 0.2f;
                 b.Frame.Beam(Ring(a, 24f, -10.5f), Ring(a, 70f, -10.5f), 2.4f);
                 if (i % 2 == 0) b.Dark.Tube(new[] { Ring(a + 0.2f, 40f, -10f), Ring(a + 0.24f, 24f, -11f), Ring(a + 0.3f, 18.6f, -14f), Ring(a + 0.42f, 18f, -18f) }, new[] { 0.6f, 0.6f, 0.5f, 0.35f }, 7);
             }
+            await Slices.Breath;
             Dressed("Torn Plate", b.Done("breach"), 0).SetParent(g, false);
+            await Slices.Breath;
             Portal(g);
         }
 
@@ -521,12 +363,13 @@ namespace StarGyre
         readonly List<(Item It, MeshRenderer R, float Late)> pulses = new List<(Item, MeshRenderer, float)>();
         static float ConduitAt(int i) => (i + 0.5f) * Tunnel.TwoPi / Conduits - 0.25f;
 
-        void Drum()
+        async void Drum()
         {
             Stock();
             Material glass = Solid(t => Color.Lerp(t.Rock, Color.white, 0.4f) * 0.5f, 0.4f, Surface.Ice, 14f), hurt = Shine(t => t.Accent * 1.1f);
             const int sides = 28;
             // The drum's wall: panels in courses, a rib between, sunk deep at each eighth.
+            await Slices.Breath;
             Loft("Drum Wall", Long * 0.5f, 6, r =>
             {
                 var o = new Vector2[sides + 1];
@@ -536,6 +379,7 @@ namespace StarGyre
             }, new[] { dark, frame[0], steel }, (r, e) => r <= 1 ? 1 : e % 4 == 0 || e % 4 == 3 ? 0 : (r + e / 4) % 3 == 0 ? 2 : 0, -1f);
             for (int n = 0; n < Conduits; n++)
             {
+                await Slices.Breath;
                 float at = ConduitAt(n);
                 // Conduits as thick as a man is tall, clamped every few metres.
                 Loft("Conduit", Long * 0.5f, 8, r =>
@@ -554,12 +398,14 @@ namespace StarGyre
             Mesh[][] ring = { Hoop(0), Hoop(1) };
             for (int i = 0; i < 10; i++)
             {
+                await Slices.Breath;
                 Transform t = Dressed("Restraint Ring", ring[i % 2], i);
                 t.localRotation = Quaternion.Euler(0f, 0f, i * 360f / Conduits);
                 Aim(Stream(t, new Vector3(0f, 0f, Back + (i + 0.5f) * Span / 10f)));
             }
             for (int i = 0; i < 16; i++)
             {
+                await Slices.Breath;
                 // Its glass, thrown the length of the drum, standing in the walls with the points toward you.
                 float a = i * 2.399f + 0.4f;
                 var s = new Sculpt();
@@ -575,7 +421,9 @@ namespace StarGyre
                 Part(t, "Glass", s.Done("blown-glass"), glass, Vector3.zero, Vector3.zero, Vector3.one);
                 Aim(Stream(t, new Vector3(0f, 0f, Back + (i + 0.5f) * Span / 16f)));
             }
+            await Slices.Breath;
             for (int i = 0; i < 7; i++) Rent(i, hurt);
+            await Slices.Breath;
             for (int i = 0; i < 10; i++) lying.Add(Stream("Lying Vapour", Look.CloudCard(i + 2), sunk ??= Look.Cloud(Color.white, false), new Vector3(12f * Mathf.Sin(i * 2.4f), Floor + 1.4f, Back + (i + 0.5f) * Span / 10f), Vector3.zero, new Vector3(11f, 2.4f, 1f)));
         }
         Material sunk;

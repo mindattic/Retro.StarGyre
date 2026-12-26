@@ -54,7 +54,7 @@ namespace StarGyre
 
         const int Bays = 9;
 
-        void Wood()
+        async void Wood()
         {
             Material stem = Weed(t => new Color(0.27f, 0.28f, 0.1f), 0.09f, 3f), leaf = Weed(t => new Color(0.17f, 0.35f, 0.13f), 0.14f, 2f), young = Weed(t => new Color(0.42f, 0.54f, 0.16f), 0.18f, 3f);
             Material[] weed = { stem, leaf, young }, rock = Run(4, 0.3f, 0.62f, Surface.Rock, 11f, t => t.Rock);
@@ -62,6 +62,7 @@ namespace StarGyre
             var bay = new Mesh[3][];
             for (int k = 0; k < 3; k++)
             {
+                await Slices.Breath;
                 Sculpt a = new Sculpt(), b = new Sculpt(), c = new Sculpt();
                 for (int i = 0; i < 15; i++)
                 {
@@ -73,12 +74,14 @@ namespace StarGyre
                 }
                 bay[k] = Cast("stand", false, a, b, c);
             }
+            await Slices.Breath;
             for (int i = 0; i < Bays; i++) Set("Stand", bay[i * 2 % 3], weed, i * Long);
 
             // Trunks: old stalks grown together in cables as thick as a mast, each with its crown let out sideways.
             var trunk = new Mesh[3][];
             for (int k = 0; k < 3; k++)
             {
+                await Slices.Breath;
                 Sculpt a = new Sculpt(), b = new Sculpt(), c = new Sculpt();
                 for (int q = 0; q < 5; q++)
                 {
@@ -88,6 +91,7 @@ namespace StarGyre
                 }
                 trunk[k] = Cast("trunk", false, a, b, c);
             }
+            await Slices.Breath;
             for (int i = 0; i < 10; i++) Set("Trunk", trunk[i % 3], weed, (i + 0.5f) * Span / 10f, i * 137.5f);
 
             // The rock it stands in shows only behind it, far out, in broken buttresses.
@@ -102,7 +106,9 @@ namespace StarGyre
             School(fish, 60, new Vector3(18f, 4f, 0f), new Vector3(3.4f, 5f, 9f), 34, 0.7f);
             Mesh[] school = Cast("school", false, fish);
             Material scale = Solid(t => Color.Lerp(t.Accent, Color.white, 0.3f) * 0.5f, 0.3f);
+            await Slices.Breath;
             for (int i = 0; i < 5; i++) Set("School", school, new[] { scale }, (i + 0.4f) * Span / 5f, i * 100f).Mul = 1.15f;
+            await Slices.Breath;
             for (int i = 0; i < 14; i++) { float a = Mathf.Lerp(0.2f, 2.9f, Hash(i, 715)); Card(true, i, new Vector3(Mathf.Cos(a) * 20f, Mathf.Sin(a) * 20f, (i + 0.5f) * Span / 14f), new Vector3(0f, 0f, a * Mathf.Rad2Deg - 90f), new Vector2(6f + 6f * Hash(i, 716), 38f), 0.2f, t => t.Accent, 0.5f + 0.3f * Hash(i, 717)); }
         }
 
@@ -144,7 +150,7 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- through the holdfasts
 
-        void Holdfasts()
+        async void Holdfasts()
         {
             Material[] rock = Run(4, 0.34f, 0.8f, Surface.Rock, 10f, t => Color.Lerp(t.Rock, new Color(0.26f, 0.3f, 0.2f), 0.4f));
             Transform g = Hole("Holdfasts", rock, (a, u) => 16.6f + 2.4f * Mathf.Abs(Mathf.Sin(a * 3f + 1f + u)), a => 84f, -10f, 12f, 4.4f, (a, r, face) => face == 0 ? 0 : r < 26f ? 1 : r < 46f ? 2 : 1);
@@ -152,6 +158,7 @@ namespace StarGyre
             Sculpt grip = new Sculpt(), fine = new Sculpt();
             for (int i = 0; i < 34; i++)
             {
+                await Slices.Breath;
                 float a = i * Tunnel.TwoPi / 34f + 0.08f * Hash(i, 750), turn = 0.5f * (Hash(i, 751) - 0.5f), r = 24f + 7f * Hash(i, 752), thick = 0.9f + 0.7f * Hash(i, 753);
                 Vector3 p0 = About(a, r + 6f, -21f - 4f * Hash(i, 754)), p1 = About(a + turn * 0.4f, r, -15f), p2 = About(a + turn * 0.7f, 18.2f + 1.4f * Hash(i, 755), -11.6f), p3 = About(a + turn, 15.9f + 0.8f * Hash(i, 756), -4f), p4 = About(a + turn * 1.3f, 16.6f, 5f);
                 grip.Tube(new[] { p0, p1, p2, p3, p4 }, new[] { thick * 1.5f, thick * 1.2f, thick, thick * 0.7f, 0.1f }, 8);
@@ -159,12 +166,13 @@ namespace StarGyre
             }
             Material stem = Weed(t => new Color(0.19f, 0.15f, 0.08f), 0.09f, 4f), pale = Weed(t => new Color(0.27f, 0.22f, 0.13f), 0.1f, 4f);
             On(g, stem, grip); On(g, pale, fine);
+            await Slices.Breath;
             Portal(g);
         }
 
         // ---------------------------------------------------------------- the Chimney
 
-        void Chimney()
+        async void Chimney()
         {
             Material[] rock = Calmed(Run(5, 0.27f, 0.72f, Surface.Rock, 16f, t => t.Rock), 0.62f);
             const int around = 32, rows = 40, beds = 5;
@@ -188,6 +196,7 @@ namespace StarGyre
             var hang = new Mesh[4][];
             for (int k = 0; k < 4; k++)
             {
+                await Slices.Breath;
                 Sculpt a = new Sculpt(), b = new Sculpt(), c = new Sculpt();
                 for (int i = 0; i < 54; i++)
                 {
@@ -200,18 +209,21 @@ namespace StarGyre
                 hang[k] = Cast("hanging weed", false, a, b, c);
             }
             const int curtains = beds * 2;
+            await Slices.Breath;
             for (int i = 0; i < curtains; i++) Set("Hanging Weed", hang[i % 4], new[] { brown, dark, red }, (i + 0.1f) * Span / curtains, i * 53f);
 
             // What fell in from above and stuck: boulders jammed across a side of it, a ship's anchor chain down one wall.
             Material iron = Solid(t => new Color(0.3f, 0.2f, 0.14f), 0.08f, Surface.Plate, 4f);
             for (int i = 0; i < 7; i++)
             {
+                await Slices.Breath;
                 Sculpt s = new Sculpt(), chain = new Sculpt();
                 float a = i * 2.2f;
                 for (int k = 0; k < 4; k++) { float big = 2.4f + 2.6f * Hash(i, k + 780); s.Lump(About(a + 0.24f * (k - 1.5f), Room + 0.4f + big * 1.1f, 3.4f * (Hash(i, k + 784) - 0.5f)), new Vector3(big, big * 0.8f, big * 0.9f), Quaternion.Euler(50f * k, 40f * i, 30f * k), 0.13f, 11, 7); }
                 if (i % 2 == 0) Chain(chain, About(a + 1.7f, 18.4f, -12f), About(a + 1.9f, 17.4f, 13f), 0f, 1.9f);
                 Set("Jammed Rock", Cast("jammed rock", true, s, chain), new[] { rock[1 + i % 3], iron }, (i + 0.55f) * Span / 7f);
             }
+            await Slices.Breath;
             for (int i = 0; i < 10; i++) { float a = i * 2.399f; Card(true, i, new Vector3(Mathf.Cos(a) * 16.4f, Mathf.Sin(a) * 16.4f, (i + 0.5f) * Span / 10f), new Vector3(90f, 0f, 0f), new Vector2(9f, 60f), 0.14f, t => t.Accent, 0.4f); }
         }
 
@@ -250,14 +262,16 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- over the rim
 
-        void Rim()
+        async void Rim()
         {
             Material[] rock = Calmed(Run(4, 0.32f, 0.74f, Surface.Rock, 13f, t => t.Rock), 0.68f);
             Transform g = Hole("The Rim", rock, (a, u) => 14.8f + 1.8f * Mathf.Abs(Mathf.Sin(a * 4f + u)) + 9f * u * u * (0.6f + Mathf.Max(0f, Mathf.Sin(a))), a => 86f, -12f, 14f, 5f, (a, r, face) => face == 0 ? 1 : r < 24f ? 3 : r < 42f ? 2 : 1);
             var s = new Sculpt();
+            await Slices.Breath;
             for (int i = 0; i < 24; i++) { float a = i * Tunnel.TwoPi / 24f, big = 2.2f + 3.6f * Hash(i, 800); s.Lump(About(a, 17.5f + big + 5f * Hash(i, 801), i % 2 == 0 ? -14f : 16f), new Vector3(big, big * 0.75f, big), Quaternion.Euler(40f * i, 70f * i, 0f), 0.13f, 11, 7); }
             On(g, rock[2], s);
             Urchins(g, 26, i => About(i * 2.399f, 18.6f + 7f * Hash(i, 802), -14.5f - 2f * Hash(i, 803)), 1f);
+            await Slices.Breath;
             Portal(g);
         }
 
@@ -290,7 +304,7 @@ namespace StarGyre
             On(on, shell, body); On(on, quill, quills);
         }
 
-        void Barrens()
+        async void Barrens()
         {
             Material[] rock = Run(5, 0.42f, 1.05f, Surface.Rock, 12f, t => t.Rock);
             shell = Solid(t => new Color(0.05f, 0.04f, 0.08f), 0.1f); quill = Solid(t => new Color(0.11f, 0.08f, 0.17f), 0.16f);
@@ -298,6 +312,7 @@ namespace StarGyre
             Sweep("Barrens", Half, 26, z => { var p = new Vector2[37]; for (int i = 0; i < 37; i++) { float x = (i - 18) * 5.2f; p[i] = new Vector2(x + 1.2f * Mathf.Sin(Round(z) * 3f + i * 1.7f), Ground(x, z)); } return p; }, rock, (r, e) => (int)(Hash(e / 2, 820) * 3.9f), 1f);
             for (int i = 0; i < 22; i++)
             {
+                await Slices.Breath;
                 // Boulders rolled together, crusted pink, urchins on their backs.
                 float side = i % 2 * 2f - 1f;
                 Transform t = Node("Boulders", Vector3.zero);
@@ -323,6 +338,7 @@ namespace StarGyre
             // Close by on either hand, clear of the way: rock piled as high as you fly, great urchins on it, dead stalks standing out of it.
             for (int i = 0; i < 12; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 * 2f - 1f, x = side * (24f + 7f * Hash(i, 910)), high = 9f + 9f * Hash(i, 911), foot = Ground(x, 0f);
                 Transform t = Node("Outcrop", Vector3.zero);
                 Sculpt a = new Sculpt(), b = new Sculpt(), s = new Sculpt(), c = new Sculpt();
@@ -351,6 +367,7 @@ namespace StarGyre
             // What is left of the kelp: grips on bare rock with a stump in each, gnawed through, and here and there a stalk still up and bare.
             for (int i = 0; i < 16; i++)
             {
+                await Slices.Breath;
                 Sculpt s = new Sculpt(), c = new Sculpt();
                 for (int k = 0; k < 3; k++)
                 {
@@ -363,6 +380,7 @@ namespace StarGyre
                 }
                 Set("Stumps", Cast("stumps", true, s, c), new[] { stalk, cut }, (i + 0.5f) * Span / 16f);
             }
+            await Slices.Breath;
             for (int i = 0; i < 8; i++) { float side = i % 2 * 2f - 1f; Card(true, i, new Vector3(side * (22f + 24f * Hash(i, 890)), 12f, (i + 0.5f) * Span / 8f), new Vector3(0f, 0f, side * 12f), new Vector2(14f, 66f), 0.09f, t => t.Accent, 0.35f); }
         }
 

@@ -82,19 +82,6 @@ namespace StarGyre
             return m;
         }
 
-        /// <summary>A lit material with one of the grains made in <see cref="Grain"/> on it; gloss is how far it shines.</summary>
-        protected Material Grained(Grain.Kind kind, Func<Theme, Color> mix, float glow, float tile, float gloss, float relief = 1f)
-        {
-            Material m = Solid(mix, glow, Surface.Rock, tile);
-            Texture2D[] two = Grain.Of(kind);
-            m.SetTexture("_Pattern", two[0]);
-            m.SetTexture("_Bumps", two[1]);
-            m.SetFloat("_Gloss", gloss);
-            m.SetFloat("_Relief", relief);
-            m.SetFloat("_Calm", 1.5f);
-            return m;
-        }
-
         // ---------------------------------------------------------------- standing things
 
         /// <summary>Move whatever comes nearer to the lane's middle than it may straight out to where it may.</summary>
@@ -407,13 +394,13 @@ namespace StarGyre
 
     /// <summary>
     /// Surfaces the shared images don't have (RSG-T272), worked out once when first asked for: dressed stone, sawn timber with its
-    /// grain up or along, and glass with what was caught in it. Each tiles, and is a pattern and its bumps as Skins has them.
+    /// grain up or along, glass with what was caught in it, and rock laid down in soft beds. Each tiles, and is a pattern and its bumps as Skins has them.
     /// </summary>
     public static class Grain
     {
-        public enum Kind { Stone, Upright, Along, Glass }
+        public enum Kind { Stone, Upright, Along, Glass, Bedded }
         const int N = 256;
-        static readonly Texture2D[][] made = new Texture2D[4][];
+        static readonly Texture2D[][] made = new Texture2D[5][];
 
         public static Texture2D[] Of(Kind kind)
         {
@@ -425,11 +412,11 @@ namespace StarGyre
                 for (int x = 0; x < N; x++)
                 {
                     float u = (x + 0.5f) / N, v = (y + 0.5f) / N;
-                    Vector2 one = kind == Kind.Stone ? Stone(u, v, cracks[y * N + x]) : kind == Kind.Glass ? Glass(u, v, cracks[y * N + x]) : kind == Kind.Upright ? Wood(u, v) : Wood(v, u);
+                    Vector2 one = kind == Kind.Stone ? Stone(u, v, cracks[y * N + x]) : kind == Kind.Glass ? Glass(u, v, cracks[y * N + x]) : kind == Kind.Bedded ? Bedded(u, v) : kind == Kind.Upright ? Wood(u, v) : Wood(v, u);
                     shade[y * N + x] = one.x;
                     high[y * N + x] = one.y;
                 }
-            float steep = kind == Kind.Stone ? 5f : kind == Kind.Glass ? 2f : 4f;
+            float steep = kind == Kind.Stone ? 5f : kind == Kind.Glass ? 2f : kind == Kind.Bedded ? 10f : 4f;
             var pattern = new Color32[N * N];
             var bumps = new Color32[N * N];
             for (int y = 0; y < N; y++)
@@ -503,6 +490,15 @@ namespace StarGyre
             float slant = Mathf.Sin((u * 9f + v * 23f + 0.35f * Noise(u, v, 6, 6, 8)) * Tunnel.TwoPi), strokes = slant * Mathf.Clamp01((Noise(u, v, 9, 5, 7) - 0.6f) * 4f);
             return new Vector2(0.5f + 0.1f * (grit - 0.5f) + 0.07f * (fine - 0.5f) + 0.2f * (stain - 0.5f) - 0.22f * crack - 0.12f * pit + 0.012f * strokes,
                 0.16f * grit + 0.14f * fine + 0.35f * stain - 0.5f * crack - 0.3f * pit + 0.05f * strokes);
+        }
+
+        /// <summary>Bare rock in broad beds, one a little darker than the next, swelling slowly, with no pit or crack in it: for whole cliffs, at a large tile.</summary>
+        static Vector2 Bedded(float u, float v)
+        {
+            float swell = Cloudy(u, v, 2, 50), at = Mathf.Repeat(v + 0.09f * (Noise(u, v, 2, 2, 53) - 0.5f), 1f) * 6f;
+            int bed = Mathf.FloorToInt(at) % 6;
+            float tone = Mathf.Lerp(Spot(bed, 0, 54), Spot((bed + 1) % 6, 0, 54), Mathf.SmoothStep(0f, 1f, (at - Mathf.Floor(at) - 0.6f) / 0.4f));
+            return new Vector2(0.47f + 0.13f * (tone - 0.5f) + 0.12f * (swell - 0.5f) + 0.03f * (Noise(u, v, 48, 48, 55) - 0.5f), 0.8f * swell + 0.12f * tone);
         }
 
         /// <summary>Two sawn faces to the tile, the grain up them, a knot in some, dark checks where it dried.</summary>

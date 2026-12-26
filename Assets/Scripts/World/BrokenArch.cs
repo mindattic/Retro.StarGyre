@@ -65,12 +65,13 @@ namespace StarGyre
         const float Inner = 15.8f, Outer = 28.4f, Low = -9.4f, High = 7.2f;
         const int Bays = 10;
 
-        void Roads()
+        async void Roads()
         {
             Material steel = Steel(0.62f), dark = Steel(0.36f), rust = Steel(0.6f, 0.6f), road = Solid(t => t.Rock * 0.3f, 0.08f, Surface.Sand, 8f), stone = Cut(0.55f), lamp = Shine(t => Flood * 1.9f), shield = Solid(t => Color.Lerp(t.Rock, new Color(0.3f, 0.33f, 0.27f), 0.6f) * 0.7f, 0.08f, Surface.Plate, 5f);
             // Four rows of the twenty make a bay. The upper road is shot through in the second bay on the right, the fourth on the left.
             for (int k = -1; k <= 1; k += 2)
             {
+                await Slices.Breath;
                 int hole = k > 0 ? 5 : 13;
                 float a = k > 0 ? Inner : -Outer, b = k > 0 ? Outer : -Inner;
                 Run("Lower Road", road, a, b, Low - 0.7f, Low);
@@ -82,6 +83,7 @@ namespace StarGyre
                 }
             }
             Mesh frame = null, brace = null;
+            await Slices.Breath;
             {
                 Sculpt s = new Sculpt(), d = new Sculpt();
                 const float bay = Span / Bays;
@@ -102,9 +104,11 @@ namespace StarGyre
                 frame = s.Done("road frame"); brace = d.Done("floor beams");
             }
             // What it stands on: a stepped pier under each second bay, with a splayed pair of struts.
+            await Slices.Breath;
             Mesh pier = new Sculpt().Pier(new Vector3(22f, 0f, 0f), new[] { new Vector3(-60f, 9f, 6f), new Vector3(-38f, 7.6f, 4.8f), new Vector3(-38f, 6.6f, 4f), new Vector3(-21f, 5.4f, 3.2f), new Vector3(-21f, 6.2f, 3.9f), new Vector3(-19.4f, 6.2f, 3.9f), new Vector3(-19.4f, 5f, 3f), new Vector3(-15f, 4.8f, 2.8f) }, 1.2f, Quaternion.identity).Done("road pier");
             Mesh struts = Struts();
             Mesh wall = Shields(), guns = Gun(), truck = Truck(out Mesh cover), lights = Floods();
+            await Slices.Breath;
             for (int i = 0; i < Bays; i++)
                 for (int k = 0; k < 2; k++)
                 {
@@ -137,6 +141,7 @@ namespace StarGyre
                     Stand(n, 0f, 0f, Back + (i + 0.5f) * Span / Bays);
                 }
             // The two are tied together high up, by a girder on a mast of each.
+            await Slices.Breath;
             Mesh tie = new Sculpt().With(s =>
             {
                 Lattice(s, new Vector3(-22f, 32f, 0f), new Vector3(22f, 32f, 0f), 3.4f, 3.4f, 0.55f, 12);
@@ -148,6 +153,7 @@ namespace StarGyre
             }).Done("road tie");
             for (int i = 0; i < 3; i++)
             {
+                await Slices.Breath;
                 Transform t = Node("Road Tie", Vector3.zero);
                 Part(t, "Tie", tie, i == 1 ? rust : steel, Vector3.zero, Vector3.zero, Vector3.one);
                 for (int k = -1; k <= 1; k += 2) Light(t, new Vector3(k * 22f, 38.4f, 0f), 0.8f, Red, 0.3f * i, 0.45f);
@@ -284,12 +290,14 @@ namespace StarGyre
         const float BlockHalf = 31.5f, BlockTop = 40f, BlockFoot = 62f;
 
         /// <summary>The block of masonry that holds the ends of the cables: both roads run into it, and there is one tunnel through.</summary>
-        void Anchorage()
+        async void Anchorage()
         {
             Transform g = Node("Anchorage", Vector3.zero);
             Material[] stone = { Cut(0.5f), Cut(0.36f), Solid(t => t.Rock * 0.2f, 0.06f, Surface.Rock, 6f) };
             float Rim(float a) => Builder.Edge(a, BlockHalf, BlockTop, BlockFoot);
+            await Slices.Breath;
             Mesh[] m = Bore((a, u) => 15.7f + 0.25f * Mathf.Sin(a * 6f), Rim, 0f, 20f, 64, 0f, 3, (a, r, face) => face == 0 ? 1 : 0);
+            await Slices.Breath;
             for (int i = 0; i < 3; i++) if (m[i] != null) Part(g, "Block", m[i], stone[i], Vector3.zero, Vector3.zero, Vector3.one);
             Part(g, "Block Sides", Builder.Rim(Rim, 0f, 20f, 64), stone[1], Vector3.zero, Vector3.zero, Vector3.one);
             // Ring stones in two orders, corner towers, string courses, and buttresses down to the valley.
@@ -320,22 +328,25 @@ namespace StarGyre
                 }
             });
             Put(g, "Lamps", Shine(t => Flood * 1.9f), s => { for (int i = 0; i < 10; i++) { float a = (i + 0.5f) * Tunnel.TwoPi / 10f; s.Box(Around(a, 19.6f, -1.5f), new Vector3(0.7f, 1.8f, 0.5f), Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg)); s.Box(Around(a + 0.3f, 15.3f, 12f), new Vector3(0.4f, 0.6f, 2.4f), Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg + 17f)); } });
+            await Slices.Breath;
             Portal(g);
         }
 
         // ---------------------------------------------------------------- the Footings
 
-        void Footings()
+        async void Footings()
         {
             Material[] stone = { Cut(0.46f), Cut(0.6f), Cut(0.34f) }, rock = { Solid(t => t.Rock * 0.3f, 0.1f, Surface.Rock, 12f), Solid(t => t.Rock * 0.42f, 0.1f, Surface.Rock, 9f) };
             Material steel = Steel(0.42f), rust = Steel(0.6f, 0.75f), lamp = Shine(t => Flood * 1.8f), coal = Shine(t => Ember * 0.85f), under = Steel(0.26f, 0.2f);
             const int stations = 6;
             const float apart = Span / stations;
             Mesh[] pier = new Mesh[3], mend = new Mesh[3], prop = new Mesh[3], hole = new Mesh[3];
+            await Slices.Breath;
             for (int i = 0; i < 3; i++) pier[i] = Mended(i, out mend[i], out prop[i], out hole[i]);
             Mesh rib = Rib(out Mesh drops);
             for (int i = 0; i < stations; i++)
             {
+                await Slices.Breath;
                 Transform n = Node("Footing", Vector3.zero);
                 for (int k = 0; k < 2; k++)
                 {
@@ -356,10 +367,12 @@ namespace StarGyre
                 Stand(n, 0f, 0f, Back + (i + 0.5f) * apart);
             }
             // The road overhead, seen from under it: girders, and holes with the sky's fire coming through.
+            await Slices.Breath;
             for (int k = -1; k <= 1; k++) Run("Main Girder", under, k * 13f - 1.2f, k * 13f + 1.2f, 39f, 43f);
             Run("Roadway", under, -27f, 27f, 43.2f, 45f, r => r == 6 || r == 7 || r == 15);
             // Two hundred years of dropped bridge underneath, in a bed that has silted up.
             const int rows = 24;
+            await Slices.Breath;
             Length[] bed = Loft("Rubble Bed", Span * 0.5f, rows, r =>
             {
                 float u = r * Tunnel.TwoPi / rows;
@@ -371,9 +384,11 @@ namespace StarGyre
                 }
                 return o;
             }, rock, (r, e) => e % 3 == 1 ? 1 : 0, 1f);
+            await Slices.Breath;
             Smooth(Array.ConvertAll(bed, l => l.Mesh));
             for (int i = 0; i < 18; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 * 2f - 1f;
                 Transform t = Node("Dropped Stone", Vector3.zero);
                 Put(t, "Blocks", stone[i % 3], s =>
@@ -491,13 +506,15 @@ namespace StarGyre
         // ---------------------------------------------------------------- the dropped roadway
 
         /// <summary>A whole width of road standing on its edge across the way, let down by its cables, with a shell hole through it.</summary>
-        void DroppedRoad()
+        async void DroppedRoad()
         {
             Transform g = Node("Dropped Road", Vector3.zero);
             float Out(float a) => Builder.Edge(a, 30f, 43f, 60f) - 2.6f * Hash(Mathf.RoundToInt(a * 9f), 120);
             float In(float a, float u) => 15.1f + 2.2f * Hash(Mathf.RoundToInt(a * 6.5f), 121) + 1.1f * Mathf.Abs(u - 0.35f);
             Material[] m = { Solid(t => t.Rock * 0.42f, 0.08f, Surface.Sand, 9f), Steel(0.4f), Solid(t => t.Rock * 0.62f, 0.08f, Surface.Rock, 6f) };
+            await Slices.Breath;
             Mesh[] slab = Bore(In, Out, 0f, 8.4f, 56, 0f, 3, (a, r, face) => face == 0 ? 2 : r < 19f ? 2 : face < 0 ? 0 : 1);
+            await Slices.Breath;
             for (int i = 0; i < 3; i++) if (slab[i] != null) Part(g, "Road", slab[i], m[i], Vector3.zero, Vector3.zero, Vector3.one);
             Part(g, "Road Edge", Builder.Rim(Out, 0f, 8.4f, 56), m[2], Vector3.zero, Vector3.zero, Vector3.one);
             // The lines of its lanes run up it, worn, stopping at the hole; kerbs and what is left of a parapet.
@@ -525,6 +542,7 @@ namespace StarGyre
                 // The cables that let it down.
                 for (int k = -1; k <= 1; k += 2) for (int i = 0; i < 2; i++) s.Rod(new Vector3(k * (12f + 11f * i), 38f, 4f), new Vector3(k * (17f + 9f * i), 120f, 10f), 0.7f, 7).Box(new Vector3(k * (12f + 11f * i), 38f, 4f), new Vector3(3f, 4f, 10f));
             });
+            await Slices.Breath;
             Portal(g);
         }
 
@@ -532,12 +550,13 @@ namespace StarGyre
 
         const float Hang = Span / 4f;
 
-        void Gap()
+        async void Gap()
         {
             Material steel = Steel(0.6f), dark = Steel(0.34f), rust = Steel(0.62f, 0.5f), road = Solid(t => t.Rock * 0.42f, 0.08f, Surface.Sand, 8f), stone = Cut(0.62f), rock = Solid(t => t.Rock * 0.5f, 0.1f, Surface.Rock, 14f);
             // Each cable sags from tower to tower, and under it a road that has turned over on its hangers.
             for (int k = -1; k <= 1; k += 2)
             {
+                await Slices.Breath;
                 float side = k;
                 Loft("Main Cable", Span * 0.5f, 24, r =>
                 {
@@ -556,6 +575,7 @@ namespace StarGyre
             // Hangers, some of them let go; and floor beams that stick out where the road has come off them.
             for (int i = 0; i < 40; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 * 2f - 1f, z = (i / 2 + 0.5f) * Span / 20f;
                 Vector2 c = Slung(side, z), at = Road(side, z, out float turn), x = new Vector2(Mathf.Cos(turn), Mathf.Sin(turn));
                 Transform t = Node("Hanger", Vector3.zero);
@@ -569,6 +589,7 @@ namespace StarGyre
                 Stand(t, 0f, 0f, Back + z);
             }
             // The towers they hang from, one in the row leaning out.
+            await Slices.Breath;
             Mesh tower = new Sculpt().With(s =>
             {
                 for (int e = -1; e <= 1; e += 2)
@@ -580,6 +601,7 @@ namespace StarGyre
             }).Done("cable tower");
             for (int i = 0; i < 8; i++)
             {
+                await Slices.Breath;
                 Transform n = Node("Cable Tower", Vector3.zero), t = Joint(n, Vector3.zero);
                 t.localRotation = Quaternion.Euler(0f, i % 2 * 180f, 0f);
                 Part(t, "Tower", tower, i % 3 == 0 ? rust : dark, Vector3.zero, Vector3.zero, Vector3.one);
@@ -589,6 +611,7 @@ namespace StarGyre
             // What fell stands up out of the smoke: lengths of the great arch on their ends, and its stones.
             for (int i = 0; i < 12; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 * 2f - 1f, x = 4f + 12f * Hash(i, 150);
                 Transform t = Node("Fallen Rib", Vector3.zero);
                 Put(t, "Rib", i % 3 == 0 ? rust : dark, s =>
@@ -605,6 +628,7 @@ namespace StarGyre
             }
             for (int i = 0; i < 10; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f, r = 9f + 7f * Hash(i, 170);
                 Stream("Crag", Crag(i % 5 + 20, 3), rock, new Vector3(s * (r + 20f + 16f * Hash(i, 171)), -50f + 9f * Hash(i, 172), Back + (i + 0.5f) * Span / 10f), new Vector3(0f, i * 67f, 0f), new Vector3(r, r * 1.2f, r));
             }

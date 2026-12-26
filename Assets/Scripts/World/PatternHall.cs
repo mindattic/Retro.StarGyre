@@ -125,10 +125,11 @@ namespace StarGyre
             return c.Done("order plate");
         }
 
-        void Stacks()
+        async void Stacks()
         {
             Made[] near = { Plate(1, 32f), Plate(2, 32f), Plate(3, 32f), Plate(4, 32f) }, back = { Plate(5, 40f), Plate(6, 40f), Plate(7, 40f) };
             const int bays = 12;
+            await Slices.Breath;
             for (int s = -1; s <= 1; s += 2)
                 for (int i = 0; i < bays; i++)
                 {
@@ -139,9 +140,12 @@ namespace StarGyre
                 }
             // What the light comes from: long lamps behind the last rank, some of them out.
             var bank = new Cast();
+            await Slices.Breath;
             for (int k = 0; k < 6; k++) if (k != 4) bank[k % 3 == 0 ? cool : behind].Box(new Vector3(41f, 2f, -7.6f + k * 3f), new Vector3(0.3f, 44f, 1.3f));
             bank[dark].Box(new Vector3(42f, 2f, 0f), new Vector3(0.8f, 48f, 18.4f));
+            await Slices.Breath;
             Made lamps = bank.Done("lamp bank");
+            await Slices.Breath;
             for (int i = 0; i < bays; i++) for (int s = -1; s <= 1; s += 2) Stand(lamps, new Vector3(0f, 0f, (i + 0.5f) * Span / bays), s > 0 ? 0f : 180f);
             Hall(true);
         }
@@ -344,12 +348,13 @@ namespace StarGyre
             return c.Done("comb");
         }
 
-        void Readers()
+        async void Readers()
         {
             const int bays = 9;
             const float half = Span / bays * 0.5f - 1.8f;
             Made[] low = { Drum(5.4f, half, 1), Drum(5.4f, half, 2), Drum(5.4f, half, 3) }, high = { Drum(4.2f, half, 4), Drum(4.2f, half, 5) };
             Made bed = Bed(half);
+            await Slices.Breath;
             for (int i = 0; i < bays; i++)
                 for (int s = -1; s <= 1; s += 2)
                 {
@@ -361,8 +366,11 @@ namespace StarGyre
             // Finished sheets going over on their chains.
             var sheet = new Cast();
             Punch(sheet[bronze], sheet[inside], new Vector3(-8f, 21.6f, -7f), Vector3.right, Vector3.forward, Vector3.down, 8, 7, 2f, 0.3f, (i, j) => Code(i, j + (j > 2 ? 1 : 0), 31));
+            await Slices.Breath;
             for (int s = -1; s <= 1; s += 2) { sheet[steel].Box(new Vector3(s * 8.2f, 21.8f, 0f), new Vector3(0.5f, 0.7f, 14.4f)); for (int e = -1; e <= 1; e += 2) sheet[dark].Beam(new Vector3(s * 8.2f, 21.8f, e * 5f), new Vector3(s * 8.2f, 27.4f, e * 5f), 0.24f); }
+            await Slices.Breath;
             Made over = sheet.Done("sheet on its chains");
+            await Slices.Breath;
             for (int i = 0; i < 7; i++) Aim(Stream(Raised(over), new Vector3(0f, 0f, Back + (i + 0.5f) * Span / 7f), default, 0.86f));
             Hall(false);
         }
@@ -385,10 +393,11 @@ namespace StarGyre
         }
         MeshRenderer line;
 
-        void ReadersAir()
+        async void ReadersAir()
         {
             for (int i = 0; i < 18; i++)
                 Wisp(true, i, new Vector3((i % 2 * 2 - 1) * 26f, 3.6f, i * Span / 18f), default, new Vector2(17f, 7f), 0.2f, t => t.Accent);
+            await Slices.Breath;
             for (int i = 0; i < 10; i++)
                 Wisp(true, i, new Vector3((i % 2 * 2 - 1) * 9f, 15.5f, i * Span / 10f), new Vector3(0f, 0f, i % 2 == 0 ? 14f : -14f), new Vector2(4f, 26f), 0.08f, t => Color.Lerp(t.Rock, Color.white, 0.2f));
         }
@@ -468,12 +477,15 @@ namespace StarGyre
             return c.Done("plate pile");
         }
 
-        void Field()
+        async void Field()
         {
             const int bays = 12;
             Made[] sheets = { Sheet(0), Sheet(1), Sheet(2), Sheet(3) }, piles = { Pile(0), Pile(1), Pile(2) };
+            await Slices.Breath;
             for (int i = 0; i < bays; i++) Stand(sheets[i % 4], new Vector3(0f, i % 2 * 0.12f, (i + 0.5f) * Span / bays));
+            await Slices.Breath;
             for (int s = -1; s <= 1; s += 2) Loft("Field Floor", Span / 4f, 2, r => new[] { new Vector2(s * 42f, Floor - 0.2f), new Vector2(s * 125f, Floor - 0.2f) }, new[] { dark }, (r, e) => 0, 1f);
+            await Slices.Breath;
             for (int s = -1; s <= 1; s += 2)
                 for (int row = 0; row < 3; row++)
                     for (int i = 0; i < 7; i++)
@@ -486,21 +498,26 @@ namespace StarGyre
             Lattice(over[dark], over[dark], new Vector3(-70f, 31f, 0f), new Vector3(70f, 31f, 0f), 4.4f, 4.4f, 4, 18, 0.5f);
             for (int s = -1; s <= 1; s += 2)
             {
+                await Slices.Breath;
                 float x = s * 27f;
                 Punch(over[worn], over[inside], new Vector3(x - 6.9f, 11f, 0f), Vector3.right, Vector3.up, Vector3.back, 6, 7, Cell, 0.4f, (i, j) => Code(i, j, 80 + s));
                 for (int e = -1; e <= 1; e += 2) over[steel].Beam(new Vector3(x + e * 5f, 27f, 0f), new Vector3(x + e * 5f, 30f, 0f), 0.3f);
             }
+            await Slices.Breath;
             Made girder = over.Done("roof girder");
+            await Slices.Breath;
             for (int i = 0; i < 6; i++) Stand(girder, new Vector3(0f, 0f, (i + 0.2f) * Span / 6f));
         }
 
-        void FieldAir()
+        async void FieldAir()
         {
             for (int i = 0; i < 12; i++)
                 Wisp(true, i, new Vector3(-9f + 18f * Hash(i, 93), Floor + 0.4f, i * Span / 12f), new Vector3(90f, 0f, 0f), new Vector2(12f, 20f), 0.11f, t => Color.Lerp(t.Rock, t.Accent, 0.6f));
             // Light standing up out of the floor.
+            await Slices.Breath;
             for (int i = 0; i < 26; i++)
                 Wisp(true, i, new Vector3(-34f + 68f * Hash(i, 90), Floor + 9f, i * Span / 26f), default, new Vector2(3f + 2.4f * Hash(i, 91), 27f), 0.15f, t => t.Accent);
+            await Slices.Breath;
             for (int i = 0; i < 12; i++)
                 Wisp(false, i, new Vector3(-26f + 52f * Hash(i, 92), Floor + 1.6f, i * Span / 12f), default, new Vector2(18f, 2.4f), 0.2f, t => Color.Lerp(t.Fog, t.Accent, 0.12f));
         }
@@ -587,15 +604,18 @@ namespace StarGyre
         // ---------------------------------------------------------------- the way between
 
         /// <summary>A plate stood right across the hall, with one hole in it big enough for a ship, and its own order round that.</summary>
-        void PunchedDoor()
+        async void PunchedDoor()
         {
             Transform g = Node("Punched Door", Vector3.zero);
             var mats = new[] { bronze, worn, dark, steel };
+            await Slices.Breath;
             Mesh[] made = Bore((a, u) => 14.8f, a => 95f, -1.6f, 1.6f, 60, 0f, mats.Length, (a, r, face) => face == 0 ? 3 : r < 17f ? 3 : r < 40f ? 0 : 1);
+            await Slices.Breath;
             for (int i = 0; i < made.Length; i++) if (made[i] != null) MeshKit.Child(g, "Plate", made[i], mats[i], Vector3.zero, Vector3.zero);
             var c = new Cast();
             for (int end = -1; end <= 1; end += 2)
             {
+                await Slices.Breath;
                 Quaternion q = Quaternion.Euler(end * 90f, 0f, 0f);
                 c[steel].Lathe(new[] { new Vector2(15.3f, 0f), new Vector2(15.3f, 1.1f), new Vector2(17f, 1.1f), new Vector2(17.4f, 0f) }, 48, new Vector3(0f, 0f, end * 1.6f), q);
                 for (int ring = 0; ring < 3; ring++)
@@ -610,7 +630,9 @@ namespace StarGyre
                 for (int s = -1; s <= 1; s += 2) c[dark].Box(new Vector3(s * 32f, 4f, end * 2.6f), new Vector3(3f, 56f, 2.4f)).Box(new Vector3(s * 32f, 4f, end * 4f), new Vector3(1.2f, 56f, 0.8f));
                 c[dark].Box(new Vector3(0f, 30f, end * 2.6f), new Vector3(90f, 2.4f, 2.4f));
             }
+            await Slices.Breath;
             Raised(c.Done("punched door"), g);
+            await Slices.Breath;
             Portal(g);
         }
     }

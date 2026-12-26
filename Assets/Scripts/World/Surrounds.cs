@@ -66,7 +66,59 @@ namespace StarGyre
 
         sealed class Land { public readonly List<Transform> Pieces = new List<Transform>(); public GameObject Root; public Material M; }
         readonly Dictionary<(Scenery, Place), Land> lands = new Dictionary<(Scenery, Place), Land>();
-        Land land;
+        bool same;                              // both worlds lie in it
+        Land land, was;                         // was: of the world that is ending (RSG-T295)
+        Color wantBase, wantLight, nowBase, nowLight, accent;
+        float pale;
+
+        /// <summary>Raise a stage's land ahead of time, put away.</summary>
+        internal void Ready(Theme t)
+        {
+            Place p = For(t);
+            if (!p.Ground.HasValue) return;
+            var key = (t.Scenery, Biomes.Of(t)?.Round);
+            if (lands.ContainsKey(key)) return;
+            lands[key] = Raise(p);
+            lands[key].Root.SetActive(false);
+        }
+
+        /// <summary>All land but the one that is showing.</summary>
+        internal void LetGoOthers(Crossing to)
+        {
+            var gone = new List<(Scenery, Place)>();
+            foreach (var kv in lands) if (kv.Value != land) gone.Add(kv.Key);
+            foreach (var key in gone)
+            {
+                Land l = lands[key];
+                lands.Remove(key);
+                var own = new List<Object> { l.M };
+                foreach (Transform t in l.Pieces) own.Add(t.GetComponent<MeshFilter>().sharedMesh);
+                l.Root.SetActive(false);
+                to.Discard(l.Root, own);
+            }
+            was = null;
+        }
+
+        /// <summary>One world's land runs out where that world ends and the next one's begins with it: whole slabs, sunk the more the nearer the break.</summary>
+        void Set(Land l, bool ends, bool begins)
+        {
+            Crossing by = Crossing.I;
+            int sides = l.Pieces.Count / Chunks;
+            for (int i = 0; i < l.Pieces.Count; i++)
+            {
+                float z = Near + Mathf.Repeat(i / sides * Chunk - gone, Chunk * Chunks) - Chunk, sunk = 0f;
+                bool on = true;
+                if (by != null && by.Busy)
+                {
+                    float left = Mathf.Max(ends ? by.Ends - z - Chunk : -999f, begins ? z - by.Begins : -999f);
+                    on = left > -Chunk * 0.5f;
+                    float k = Mathf.Clamp01(1f - left / 170f) * Mathf.InverseLerp(4f, 130f, z);
+                    sunk = k * k * 34f * (by.Swapped ? 1f : by.Loose) * (i % sides == 0 ? -1f : 1f);
+                }
+                if (l.Pieces[i].gameObject.activeSelf != on) l.Pieces[i].gameObject.SetActive(on);
+                l.Pieces[i].localPosition = new Vector3(0f, sunk, z);
+            }
+        }
         Place place, air;         // air: whose banks of fog drift by, the place's own or a district's
         Railscape rail;
         float gone;
@@ -79,8 +131,12 @@ namespace StarGyre
 
         public void SetTheme(Theme t)
         {
+            bool over = rail.Changing;
             place = air = For(t);
-            if (land != null) land.Root.SetActive(false);
+            if (was != null) was.Root.SetActive(false);
+            was = over && Crossing.I.Both ? land : null;
+            same = false;
+            if (land != null && was == null) land.Root.SetActive(false);
             land = null;
             if (place.Ground.HasValue)
             {
@@ -89,18 +145,31 @@ namespace StarGyre
                 land.Root.SetActive(true);
                 Color c = Color.Lerp(t.Rock, t.Fog, 0.25f) * place.Tone;
                 c.a = 1f;
-                land.M.SetColor(BaseColor, c);
-                land.M.SetColor(EmissionColor, c * 0.12f);
-                land.M.SetColor(LightColor, t.Accent * place.Lights);
+                wantBase = c;
+                wantLight = t.Accent * place.Lights;
+                if (land == was) { was = null; same = true; }             // the same land goes on, and only its colours change
+                else { nowBase = wantBase; nowLight = wantLight; }
+                if (!over) { nowBase = wantBase; nowLight = wantLight; }
+                Paint();
             }
+            if (over) return;                   // the fog stays, and thins into the next place's as it goes round
+            accent = t.Accent;
+            pale = place.Pale;
             for (int i = 0; i < BankCount; i++) Drift(i, Random.Range(Near, FarBank));
+        }
+
+        void Paint()
+        {
+            land.M.SetColor(BaseColor, nowBase);
+            land.M.SetColor(EmissionColor, nowBase * 0.12f);
+            land.M.SetColor(LightColor, nowLight);
         }
 
         /// <summary>Another district's banks (RSG-T252); null for the place's own.</summary>
         public void Shift(Place p, bool now)
         {
             air = p ?? place;
-            if (now) for (int i = 0; i < BankCount; i++) Drift(i, Random.Range(Near, FarBank));
+            if (now && !rail.Changing) for (int i = 0; i < BankCount; i++) Drift(i, Random.Range(Near, FarBank));
         }
 
         /// <summary>Straight pieces of ground laid end to end; the Skin shader bends them along the rail.</summary>
@@ -239,16 +308,26 @@ namespace StarGyre
         public void Tick(float dt, float speed)
         {
             if (place == null) return;
-            if (land != null)
+            if (land != null || was != null)
             {
                 gone = Mathf.Repeat(gone + speed * dt, Chunk * Chunks);
-                int sides = place.Roof ? 2 : 1;
-                for (int i = 0; i < land.Pieces.Count; i++)
-                    land.Pieces[i].localPosition = new Vector3(0f, 0f, Near + Mathf.Repeat(i / sides * Chunk - gone, Chunk * Chunks) - Chunk);
+                Crossing by = Crossing.I;
+                if (was != null && !by.Busy) { was.Root.SetActive(false); was = null; }
+                if (land != null) Set(land, same || !by.Swapped, by.Swapped);
+                if (was != null) Set(was, true, false);
+                if (land != null && nowBase != wantBase)
+                {
+                    nowBase = Color.Lerp(nowBase, wantBase, 1f - Mathf.Exp(-dt * 1.5f));
+                    nowLight = Color.Lerp(nowLight, wantLight, 1f - Mathf.Exp(-dt * 1.5f));
+                    Paint();
+                }
             }
             if (sheet == null) return;
             Theme t = rail.CurrentTheme;
-            Color fog = RenderSettings.fogColor, basis = Color.Lerp(fog * 2.3f + new Color(0.035f, 0.036f, 0.045f), Color.white, place.Pale * 0.5f);
+            float ease = 1f - Mathf.Exp(-dt * 1.5f);
+            accent = Color.Lerp(accent, t.Accent, ease);
+            pale = Mathf.Lerp(pale, place.Pale, ease);
+            Color fog = RenderSettings.fogColor, basis = Color.Lerp(fog * 2.3f + new Color(0.035f, 0.036f, 0.045f), Color.white, pale * 0.5f);
             bool linear = QualitySettings.activeColorSpace == ColorSpace.Linear;
             for (int i = 0; i < BankCount; i++)
             {
@@ -262,7 +341,7 @@ namespace StarGyre
                 Vector3 x = new Vector3(k, s, 0f), y = new Vector3(-s, k, 0f) * 0.8f;
                 int v = i * 4;
                 verts[v] = c - x - y; verts[v + 1] = c + x - y; verts[v + 2] = c + x + y; verts[v + 3] = c - x + y;
-                Color colour = Color.Lerp(basis, t.Accent * (0.35f + fog.maxColorComponent * 0.8f), b.Mix);
+                Color colour = Color.Lerp(basis, accent * (0.35f + fog.maxColorComponent * 0.8f), b.Mix);
                 if (linear) colour = colour.linear;
                 colour.a = b.Thick * b.Strength;
                 colours[v] = colours[v + 1] = colours[v + 2] = colours[v + 3] = colour;

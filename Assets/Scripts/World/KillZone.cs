@@ -73,18 +73,20 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the Baffles
 
-        void Baffles()
+        async void Baffles()
         {
             Material face = Solid(t => t.Rock * 0.72f, 0.09f, Surface.Plate, 11f), dark = Solid(t => t.Rock * 0.34f, 0.07f, Surface.Plate, 7f), edge = Solid(t => t.Rock * 1.0f, 0.1f, Surface.Plate, 6f), hollow = Solid(t => t.Background * 0.5f, 0.02f);
             Material sight = Shine(t => t.Accent * 1.2f), lamp = Shine(t => new Color(0.85f, 0.95f, 1f) * 1.05f);
             const float Period = Span / 8f;
             // The bed: plates laid in arrowheads that all point the way you came.
+            await Slices.Breath;
             Loft("Bed", Period / 2f, 4, r => new[] { new Vector2(-60f, -15f), new Vector2(-30f, -19f), new Vector2(-16f, -21f - 0.5f * (r % 2)), new Vector2(0f, -22.6f), new Vector2(16f, -21f - 0.5f * (r % 2)), new Vector2(30f, -19f), new Vector2(60f, -15f) }, new[] { dark, face }, (r, e) => r == 3 ? 1 : 0, 1f);
             Sides("Back Wall", Period, 6, r => new[] { new Vector2(47f, -30f), new Vector2(47f, 4f), new Vector2(r % 3 == 0 ? 49.6f : 47f, 6f), new Vector2(r % 3 == 0 ? 49.6f : 47f, 26f), new Vector2(60f, 33f) }, new[] { dark, face }, (r, e) => e == 2 && r % 3 != 0 ? 1 : 0);
 
             var fins = new Transform[3];
             for (int n = 0; n < fins.Length; n++)
             {
+                await Slices.Breath;
                 int kind = n;
                 fins[n] = Model("Baffle", of =>
                 {
@@ -112,6 +114,7 @@ namespace StarGyre
                 });
             }
             // One each way by turns, so the way through is never straight to look at.
+            await Slices.Breath;
             for (int i = 0; i < 16; i++) Beside(Pick(fins, i), i % 2 == 0 ? 1f : -1f, 0f, 14.6f + (i % 3 == 1 ? 2.2f : 0f), (i * 0.5f + 0.25f) * Period);
             // Range marks hung over the lane.
             Transform[] mark =
@@ -123,6 +126,7 @@ namespace StarGyre
                     of(sight).Box(new Vector3(0f, 22.2f, -1f), new Vector3(9f, 0.24f, 0.2f));
                 })
             };
+            await Slices.Breath;
             for (int i = 0; i < 4; i++) Astride(Pick(mark, i), (i + 0.4f) * Span / 4f);
             Specks(40, Shine(t => Color.Lerp(t.Fog, Color.white, 0.35f)), new Vector3(0.05f, 0.05f, 0.05f), Vector3.zero, 26f, 1f, 6810);
         }
@@ -160,7 +164,7 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the Bowl
 
-        void Partition()
+        async void Partition()
         {
             Material[] mats = { Solid(t => t.Rock * 0.28f, 0.07f, Surface.Plate, 5f), Solid(t => t.Rock * 0.5f, 0.08f, Surface.Plate, 9f), Solid(t => t.Rock * 0.74f, 0.09f, Surface.Plate, 13f), Solid(t => new Color(0.5f, 0.44f, 0.16f), 0.1f, Surface.Hazard, 3f) };
             Material open = Shine(t => new Color(0.62f, 1f, 0.69f) * 1.5f);
@@ -180,10 +184,11 @@ namespace StarGyre
                 }
                 for (int k = 0; k < 5; k++) of(mats[0]).Box(new Vector3(34f, -13f + 6.5f * k, -10.9f), new Vector3(22f, 1.4f, 0.8f));
             });
+            await Slices.Breath;
             Portal(g);
         }
 
-        void Bowl()
+        async void Bowl()
         {
             Material cast = Solid(t => t.Rock * 0.66f, 0.09f, Surface.Sand, 16f), shade = Solid(t => t.Rock * 0.4f, 0.07f, Surface.Plate, 9f), tread = Solid(t => t.Rock * 0.86f, 0.09f, Surface.Plate, 12f), iron = Solid(t => t.Rock * 0.26f, 0.06f, Surface.Plate, 5f), hollow = Solid(t => t.Background * 0.35f, 0.02f), burnt = Solid(t => new Color(0.16f, 0.13f, 0.115f), 0.05f, Surface.Plate, 6f);
             Material[] hull = { Solid(t => new Color(0.38f, 0.24f, 0.18f), 0.07f, Surface.Plate, 7f), Solid(t => new Color(0.4f, 0.41f, 0.4f), 0.07f, Surface.Plate, 7f), Solid(t => new Color(0.25f, 0.31f, 0.34f), 0.07f, Surface.Plate, 7f) };
@@ -206,6 +211,7 @@ namespace StarGyre
             var mates = new Transform[2];
             for (int n = 0; n < 2; n++)
             {
+                await Slices.Breath;
                 int kind = n;
                 mates[n] = Model("Casemate", of =>
                 {
@@ -229,6 +235,7 @@ namespace StarGyre
             var dead = new Transform[4];
             for (int k = 0; k < 4; k++)
             {
+                await Slices.Breath;
                 dead[k] = k < 3 ? Taken(k, hull[k], burnt, iron, burnt, true) : Model("Wreck", of =>
                 {
                     Wreck(of(hull[1]), of(burnt), of(iron), of(burnt), new Vector3(0f, 0f, -14f), Quaternion.identity, 4.6f, 4f, 30f, 0.8f, 6840);
@@ -237,6 +244,7 @@ namespace StarGyre
             }
             for (int i = 0; i < 14; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 == 0 ? 1f : -1f, x = side * (24.6f + 4f * Hash(i, 6841));
                 Transform t = Pick(dead, i);
                 t.localRotation = Quaternion.Euler(10f * (Hash(i, 6842) - 0.5f), side * (180f * (i % 3 == 0 ? 1f : 0f) + 16f * (Hash(i, 6843) - 0.5f)), side * (14f + 34f * Hash(i, 6844)));
@@ -256,10 +264,12 @@ namespace StarGyre
                     }
                 })
             };
+            await Slices.Breath;
             for (int i = 0; i < 8; i++) Aim(Stream(Pick(scrap, i), new Vector3(0f, -24.6f, Back + (i + 0.5f) * Span / 8f)));
 
             for (int i = 0; i < 6; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 == 0 ? 1f : -1f;
                 Transform t = Node("Flare", Vector3.zero);
                 MeshKit.Child(t, "Candle", new Sculpt().Tube(new[] { new Vector3(0f, 0.7f, 0f), new Vector3(0f, -0.7f, 0f) }, new[] { 0.3f, 0.3f }, 8).Done("flare candle"), white, Vector3.zero, Vector3.zero);
@@ -309,7 +319,7 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the Comb
 
-        void Lock()
+        async void Lock()
         {
             Material[] mats = { Solid(t => t.Rock * 0.34f, 0.08f, Surface.Plate, 5f), Solid(t => t.Rock * 0.56f, 0.09f, Surface.Plate, 9f), Solid(t => t.Rock * 0.84f, 0.1f, Surface.Plate, 12f), Solid(t => new Color(0.34f, 0.35f, 0.29f), 0.08f, Surface.Sand, 14f) };
             Material lamp = Shine(t => Aimed * 1.4f);
@@ -328,10 +338,11 @@ namespace StarGyre
                         if (k == 1) of(mats[0]).Box(Around(a, 34.6f, -8f), new Vector3(3f, 6f, 4f), q); else if (i % 2 == 0) of(lamp).Box(Around(a, 19.9f, -10.9f), new Vector3(0.5f, 3f, 0.3f), q);
                     }
             });
+            await Slices.Breath;
             Portal(g);
         }
 
-        void Comb()
+        async void Comb()
         {
             Material rim = Solid(t => t.Rock * 0.95f, 0.13f, Surface.Plate, 5f), wall = Solid(t => t.Rock * 0.4f, 0.09f, Surface.Plate, 6f), back = Solid(t => t.Rock * 0.22f, 0.06f, Surface.Plate, 4f), gun = Solid(t => t.Rock * 0.5f, 0.08f, Surface.Plate, 3f), shutter = Solid(t => t.Rock * 0.66f, 0.1f, Surface.Plate, 4f);
             Material warm = Shine(t => t.Accent * 1.15f), dim = Shine(t => t.Accent * 0.42f), sight = Shine(t => Aimed * 0.9f);
@@ -340,6 +351,7 @@ namespace StarGyre
             var bays = new Transform[4];
             for (int n = 0; n < bays.Length; n++)
             {
+                await Slices.Breath;
                 int kind = n;
                 bays[n] = Model("Firing Cells", of =>
                 {
@@ -372,6 +384,7 @@ namespace StarGyre
             }
             for (int i = 0; i < Rows / 2; i++)
             {
+                await Slices.Breath;
                 // Turned by whole cells, so that the comb runs on and no two stretches show the same ones lit.
                 Transform t = Pick(bays, i);
                 t.localRotation = Quaternion.Euler(0f, 0f, 30f * (i * 5 % 12));

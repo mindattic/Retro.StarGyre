@@ -115,7 +115,11 @@ namespace StarGyre
         /// <summary>Keep something that stands far off on purpose (a sun, a planet, the stars) in sight: drawn after the veil.</summary>
         public static void Landmark(Transform root)
         {
-            foreach (MeshRenderer r in root.GetComponentsInChildren<MeshRenderer>(true)) r.sharedMaterial = Landmark(r.sharedMaterial);
+            foreach (MeshRenderer r in root.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                r.sharedMaterial = Landmark(r.sharedMaterial);
+                r.shadowCastingMode = ShadowCastingMode.Off;        // too far off to stand in anything's light (RSG-T323)
+            }
         }
 
         /// <summary>The same for a material of the scenery's own, without making a copy, so it still takes each stage's palette.</summary>

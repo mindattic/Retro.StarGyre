@@ -46,7 +46,7 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the Watchers
 
-        void Watchers()
+        async void Watchers()
         {
             Material[] stone = Blocks(1f);
             Material dark = Dark();
@@ -56,6 +56,7 @@ namespace StarGyre
             // The canyon: beds of rock, each a ledge, with a bay cut back into them for every giant. No floor but the haze.
             for (int s = -1; s <= 1; s += 2)
             {
+                await Slices.Breath;
                 int side = s;
                 Sweep("Canyon", Span / 2f, 36, z =>
                 {
@@ -79,6 +80,7 @@ namespace StarGyre
             var giant = new Mesh[kinds][];
             for (int k = 0; k < kinds; k++)
             {
+                await Slices.Breath;
                 var s = Sculpts(3);
                 Vector3 foot = new Vector3(32.5f, -44f, 0f);
                 Quaternion face = Quaternion.Euler(0f, 34f + 6f * k, 0f);
@@ -87,6 +89,7 @@ namespace StarGyre
                 s[2].Tube(new[] { foot + Vector3.down * 8f, foot + Vector3.up * 1.5f, foot + Vector3.up * 2.4f }, new[] { 15.5f, 14.5f, 13f }, 16);
                 giant[k] = Cast("giant", true, s);
             }
+            await Slices.Breath;
             for (int i = 0; i < bays; i++)
                 for (int s = 0; s < 2; s++)
                 {
@@ -98,11 +101,15 @@ namespace StarGyre
 
             // Between them the smaller dead: a frieze of hoods, row on row, on the piers.
             var row = Sculpts(2);
+            await Slices.Breath;
             for (int i = 0; i < 5; i++) Robed(row[0], row[1], new Vector3(23f + 0.5f * (i % 2), -13f, (i - 2f) * 2.6f), Quaternion.Euler(0f, 62f, 0f), 8.5f, 14, 5, i, 0.6f);
+            await Slices.Breath;
             for (int i = 0; i < 6; i++) Ashlar(row[0], new Vector3(25.5f, -14.4f, (i - 2.5f) * 2.5f), new Vector3(8f, 2.6f, 2.4f), Quaternion.identity, i);
             Mesh[] frieze = Cast("frieze", false, row), other = Mirrored(frieze);
+            await Slices.Breath;
             for (int i = 0; i < bays; i++) for (int s = 0; s < 2; s++) Set("Frieze", s == 0 ? frieze : other, new[] { stone[2], dark }, (i + (s == 0 ? 1f : 0.5f)) * bay);
 
+            await Slices.Breath;
             for (int i = 0; i < 7; i++) { float side = i % 2 * 2f - 1f; Card(true, i, new Vector3(side * 17f, 16f, (i + 0.5f) * Span / 7f), new Vector3(0f, 0f, side * -24f), new Vector2(9f, 74f), 0.16f, t => Color.Lerp(t.Rock, t.Accent, 0.6f), 0.25f); }
             Flecks(Solid(t => t.Accent * 0.7f, 0.5f), 9, 8, 0.08f, 14.6f, 22f, 1.2f);
         }
@@ -142,21 +149,25 @@ namespace StarGyre
         // ---------------------------------------------------------------- the Thousand Steps
 
         /// <summary>A cleft in the head of the canyon, cut out by hand to let the barges through.</summary>
-        void Cleft()
+        async void Cleft()
         {
             Material[] stone = Blocks(0.9f);
             Transform g = Hole("Cleft", new[] { stone[0], stone[1], stone[2] }, (a, u) => 15.6f + 0.9f * Mathf.Abs(Mathf.Sin(a * 6f)) + 1.2f * Uneven(a, 3f), a => 90f, -9f, 9f, 3.5f, (a, r, f) => f == 0 ? 0 : 1);
             var s = Sculpts(3);
+            await Slices.Breath;
             for (int i = 0; i < 7; i++) for (int k = -1; k <= 1; k += 2) Robed(s[0], s[1], new Vector3((21f + 6.5f * i) * k, -22f + 3.2f * i, -14.5f), Quaternion.Euler(0f, 14f * k, 0f), 17f + 2f * (i % 2), 18, 7, i * 3 + k, 0.6f);
+            await Slices.Breath;
             for (int i = 0; i < 26; i++) { float a = (i + 0.5f) * Tunnel.TwoPi / 26f; Ashlar(s[2], Around(a, 17.2f, -10.6f), new Vector3(3.6f, 3.9f, 3f), Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg), i); }
+            await Slices.Breath;
             for (int i = 0; i < 7; i++) for (int k = -1; k <= 1; k += 2) Ashlar(s[2], new Vector3((21f + 6.5f * i) * k, -26f + 3.2f * i, -13f), new Vector3(6f, 8f, 8f), Quaternion.identity, i + 30);
             On(g, stone[3], s[0]);
             On(g, Dark(), s[1]);
             On(g, stone[2], s[2]);
+            await Slices.Breath;
             Portal(g);
         }
 
-        void Steps()
+        async void Steps()
         {
             Material[] stone = Blocks(1f);
             Material dark = Dark(), lamp = Shine(t => t.Accent * 1.15f), robe = Solid(t => t.Rock * 0.5f, 0.1f);
@@ -164,6 +175,7 @@ namespace StarGyre
             // Both walls are stairs: broad flights that go up away from you, a parapet, a wall, and the next flight above it.
             for (int s = -1; s <= 1; s += 2)
             {
+                await Slices.Breath;
                 int side = s;
                 Sweep("Terraces", Half, 22, z =>
                 {
@@ -185,6 +197,7 @@ namespace StarGyre
             var rib = new Mesh[2][];
             for (int k = 0; k < 2; k++)
             {
+                await Slices.Breath;
                 var s = Sculpts(4);
                 Vector3[] at = { new Vector3(25.5f, -16f, 0f), new Vector3(36f, 2f, 0f), new Vector3(46f, 20f, 0f) };
                 for (int i = 0; i < 3; i++)
@@ -198,12 +211,14 @@ namespace StarGyre
                 }
                 rib[k] = Cast("buttress", false, s);
             }
+            await Slices.Breath;
             for (int i = 0; i < 9; i++) for (int s = 0; s < 2; s++) Set("Buttress", s == 0 ? rib[i % 2] : Mirrored(rib[i % 2]), new[] { stone[2], stone[3], dark, lamp }, (i + 0.5f * s) * Span / 9f);
 
             // The pilgrims: bent backs, a lamp to each, in files up every flight.
             var crowd = new Mesh[3][];
             for (int k = 0; k < 3; k++)
             {
+                await Slices.Breath;
                 var s = Sculpts(2);
                 for (int f = 0; f < 3; f++)
                     for (int i = 0; i < 9; i++)
@@ -218,11 +233,13 @@ namespace StarGyre
                     }
                 crowd[k] = Cast("pilgrims", false, s);
             }
+            await Slices.Breath;
             for (int i = 0; i < 10; i++) for (int s = 0; s < 2; s++) Set("Pilgrims", s == 0 ? crowd[i % 3] : Mirrored(crowd[(i + 1) % 3]), new[] { robe, lamp }, (i + 0.5f * s) * Span / 10f);
 
             // Stairs that cross from wall to wall over the lane and under it, on arches.
             for (int kind = 0; kind < 2; kind++)
             {
+                await Slices.Breath;
                 var s = Sculpts(4);
                 float high = kind == 0 ? 20.5f : -24f, rise = kind == 0 ? 0.32f : -0.28f;
                 for (int i = 0; i < 30; i++)
@@ -238,6 +255,7 @@ namespace StarGyre
                 Mesh[] made = Cast("crossing", false, s);
                 for (int i = 0; i < 3; i++) Set("Crossing", i % 2 == 0 ? made : Mirrored(made), new[] { stone[2], stone[1], dark, lamp }, (i + 0.25f + 0.45f * kind) * Span / 3f);
             }
+            await Slices.Breath;
             for (int i = 0; i < 12; i++) { float side = i % 2 * 2f - 1f; Card(true, i, new Vector3(side * (21f + 8f * (i % 3)), -20f + 17f * (i % 3), (i + 0.5f) * Span / 12f), Vector3.zero, new Vector2(24f, 9f), 0.13f, t => t.Accent, 0.8f); }
         }
 
@@ -266,13 +284,14 @@ namespace StarGyre
         // ---------------------------------------------------------------- the Unfinished
 
         /// <summary>The sill of the quarry: a doorway sawn through a bench of stone, its lintel split.</summary>
-        void Sill()
+        async void Sill()
         {
             Material[] stone = Blocks(1f);
             Transform g = Hole("Sill", new[] { stone[0], stone[2] }, (a, u) => { float c = Mathf.Abs(Mathf.Cos(a)), d = Mathf.Abs(Mathf.Sin(a)); return Mathf.Min(18.6f, 15f / Mathf.Max(0.72f, Mathf.Max(c, d))); }, a => 84f, -9f, 9f, 0.6f, (a, r, f) => f == 0 ? 0 : 1, false);
             var s = Sculpts(3);
             for (int i = 0; i < 44; i++)
             {
+                await Slices.Breath;
                 // Blocks half drawn out of the face, as the saws left them.
                 float x = -48f + 96f * Hash(i, 320), y = -36f + 78f * Hash(i, 321);
                 if (Mathf.Sqrt(x * x + y * y) < 27f) continue;
@@ -282,6 +301,7 @@ namespace StarGyre
             On(g, stone[1], s[0]);
             On(g, stone[3], s[1]);
             On(g, Solid(t => t.Rock * 0.3f, 0.05f, Surface.Plate, 5f), s[2]);
+            await Slices.Breath;
             Portal(g);
         }
 
@@ -305,7 +325,7 @@ namespace StarGyre
             }
         }
 
-        void Quarry()
+        async void Quarry()
         {
             Material[] stone = Blocks(1f);
             Material dark = Dark(), iron = Solid(t => t.Rock * 0.3f, 0.05f, Surface.Plate, 5f), sawn = Grained(Grain.Kind.Stone, t => t.Rock * 1.12f, 0.14f, 21f, 0.08f, 0.5f);
@@ -313,6 +333,7 @@ namespace StarGyre
             // Benches cut square down into the hill, dust lying on every one, and the floor of the pit a long way below.
             for (int s = -1; s <= 1; s += 2)
             {
+                await Slices.Breath;
                 int side = s;
                 Sweep("Benches", Half, 20, z =>
                 {
@@ -330,6 +351,7 @@ namespace StarGyre
             var made = new Mesh[3][];
             for (int k = 0; k < 3; k++)
             {
+                await Slices.Breath;
                 var s = Sculpts(4);
                 Vector3 foot = new Vector3(38f, -52f + 4f * k, 0f);
                 Quaternion face = Quaternion.Euler(0f, 36f, 0f);
@@ -355,17 +377,21 @@ namespace StarGyre
                 made[k] = Cast("unfinished", false, s);
             }
             Material[] of = { stone[2], dark, sawn, iron };
+            await Slices.Breath;
             for (int i = 0; i < 4; i++) for (int s = 0; s < 2; s++) Set("Unfinished", s == 0 ? made[i % 3] : Mirrored(made[(i + 2) % 3]), of, (i + 0.2f + 0.5f * s) * Span / 4f);
 
             // Spoil and cut stone in the bottom.
             var yard = new Mesh[3][];
             for (int k = 0; k < 3; k++)
             {
+                await Slices.Breath;
                 var s = Sculpts(2);
                 for (int i = 0; i < 14; i++) Ashlar(s[i % 2], new Vector3((Hash(i, k + 340) - 0.5f) * 40f, -34.6f + (i % 4 == 0 ? 2.9f : 0f), (Hash(i, k + 341) - 0.5f) * 24f), new Vector3(6f, 3f, 4f) * (0.7f + 0.5f * Hash(i, k + 342)), Quaternion.Euler(0f, i % 3 * 90f + 14f * Hash(i, 343), 0f), i + k * 20);
                 yard[k] = Cast("yard", false, s);
             }
+            await Slices.Breath;
             for (int i = 0; i < 8; i++) Set("Yard", yard[i % 3], new[] { stone[1], sawn }, (i + 0.5f) * Span / 8f);
+            await Slices.Breath;
             for (int i = 0; i < 12; i++) { float side = i % 2 * 2f - 1f; Card(false, i, new Vector3(side * (14f + 24f * Hash(i, 350)), -27f + 9f * Hash(i, 351), (i + 0.5f) * Span / 12f), new Vector3(0f, 0f, 20f * Hash(i, 352)), new Vector2(46f, 16f), 0.4f, t => Color.Lerp(t.Fog, t.Rock, 0.35f), 0.3f); }
             Flecks(Solid(t => t.Accent * 0.6f, 0.4f), 10, 10, 0.07f, 14.6f, 30f, -1.4f);
         }

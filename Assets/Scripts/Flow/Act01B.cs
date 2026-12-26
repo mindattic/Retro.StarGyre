@@ -187,6 +187,11 @@ namespace StarGyre
             l.Add(new TogetherStep(
                 new HazardStep().Add(1.5f, g => OnYou(g)).Add(2.6f, g => OnYou(g)).Add(2.4f, g => Fall(g, 0f)).Add(2.4f, g => OnYou(g)).Add(2.2f, g => OnYou(g)),
                 new WaveStep(new WaveSpec { Pattern = "PWPPWPPWPPWP", Streams = 3, SpinTurns = -1.5f, FormationSpin = 0.3f, DiveEvery = 2.3f, FireEvery = 2.8f, ShotSpeed = 15f, TimeLimit = 16f })));
+            // The gorge is choked (RSG-T309): the first has a way round, the second only what you dig.
+            l.Add(new BannerStep("", "The gorge is choked - shoot your way through", 2f));
+            l.Add(new HazardStep()
+                .Add(0.1f, g => Digs.Fall(g, 32f, Digs.Ways(Digs.Open(g.Player.Angle + 1.5f), Digs.Weak(g.Player.Angle - 1.2f)), Digs.Crystals(g.Player.Angle)))
+                .Add(3.4f, g => Digs.Fall(g, 32f, Digs.Ways(Digs.Weak(g.Player.Angle + 1.1f)), Digs.Capsule(g.Player.Angle - 0.8f))));
             // The moment: five bends in five seconds, the last with a freighter jammed in it.
             l.Add(new BannerStep("", "Five blind bends - follow the survey marks", 1.9f));
             l.Add(FiveBends(rock));

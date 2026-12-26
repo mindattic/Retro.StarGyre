@@ -7,7 +7,7 @@ namespace StarGyre
     /// Stage 3, Shard Drift (RSG-T278): down a river of broken asteroid to what had made its home at the end of it. The River, in
     /// the last of the sun, shards by the thousand sliding under and over the lane; through a cleft to the Jam, where the great
     /// slabs have run aground on one another and bared the green in them; and by a hole that was not cut by any tool to the Nest,
-    /// rock eaten through and through, with the skins it shed still lying about it.
+    /// rock eaten through and through, and the longest skin it shed still wound about the lane.
     /// The stage's own rocks and half walls come down the lane itself: nothing of this stands nearer than 14.
     /// </summary>
     public sealed class ShardDrift : StagePlace
@@ -15,19 +15,19 @@ namespace StarGyre
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Register() => Biomes.Own<ShardDrift>(3);
 
-        static readonly Color Gold = new Color(1f, 0.72f, 0.36f), Green = new Color(0.42f, 0.9f, 0.4f), Bone = new Color(0.66f, 0.57f, 0.47f);
+        static readonly Color Green = new Color(0.42f, 0.9f, 0.4f), Bone = new Color(0.66f, 0.57f, 0.47f);
 
         protected override District[] Stretch() => new[]
         {
             new District
             {
-                Name = "The River", Build = River, Mark = Bend, Up = 0f,
+                Name = "The River", Build = River, Up = 0f,
                 Look = t => { t.Rock = new Color(0.56f, 0.42f, 0.3f); t.Fog = new Color(0.15f, 0.092f, 0.052f); t.Background = new Color(0.044f, 0.026f, 0.02f); t.FogStart = 45f; t.FogEnd = 185f; },
                 Air = new Surrounds.Place { Banks = 28, Thick = 0.22f, Size = 46f, Tint = 0.05f, Pale = 0.15f }
             },
             new District
             {
-                Name = "The Jam", From = 0.3f, Gate = Cleft, Build = Jam, Mark = Keystone, Up = 0f,
+                Name = "The Jam", From = 0.3f, Gate = Cleft, Build = Jam, Up = 0f,
                 Look = t =>
                 {
                     t.Rock = new Color(0.43f, 0.44f, 0.38f);
@@ -39,7 +39,7 @@ namespace StarGyre
             },
             new District
             {
-                Name = "The Nest", From = 0.63f, Gate = Borehole, Build = Nest, Mark = Coil, Up = 0f,
+                Name = "The Nest", From = 0.63f, Gate = Borehole, Build = Nest, Up = 0f,
                 Look = t =>
                 {
                     t.Rock = new Color(0.43f, 0.35f, 0.38f);
@@ -80,11 +80,9 @@ namespace StarGyre
             return kit.Build("shard");
         });
 
-        Material Run(Func<Theme, Color> lit) => Ramp(t => t.Background * 0.8f, t => Color.Lerp(t.Background, t.Fog, 0.55f), t => Color.Lerp(t.Fog, lit(t), 0.2f), t => Color.Lerp(t.Fog, lit(t), 0.55f), t => Color.Lerp(t.Fog, lit(t), 0.95f));
-
         // ---------------------------------------------------------------- the River
 
-        void River()
+        async void River()
         {
             Material[] rock = { Ground(0.5f, 9f), Ground(0.66f, 7f), Fresh(0.72f, 6f) };
             // Rafts of it: a few dozen splinters going down together, all lying nearly along the stream. Four rafts, used over and over.
@@ -92,6 +90,7 @@ namespace StarGyre
             var raft = new MeshRenderer[kinds][];
             for (int k = 0; k < kinds; k++)
             {
+                await Slices.Breath;
                 Transform t = Node("Raft", Vector3.zero);
                 for (int i = 0; i < 30; i++)
                 {
@@ -103,6 +102,7 @@ namespace StarGyre
                 raft[k] = t.GetComponentsInChildren<MeshRenderer>();
                 Stand(t, 0f, -26f, Back + (k + 0.5f) * Span / 18f);
             }
+            await Slices.Breath;
             void Raft(int k, float x, float y, float z, float roll)
             {
                 Transform t = Node("Raft", Vector3.zero), r = Joint(t, Vector3.zero);
@@ -111,12 +111,16 @@ namespace StarGyre
                 Stand(t, x, y, z);
             }
             // The river runs under the lane in two channels, and a thinner arm of it goes over.
+            await Slices.Breath;
             for (int i = 4; i < 18; i++) Raft(i % kinds, 7f * Mathf.Sin(i * 1.1f), -26f, Back + (i + 0.5f) * Span / 18f, i % 2 * 180f);
+            await Slices.Breath;
             for (int i = 0; i < 14; i++) for (int s = -1; s <= 1; s += 2) Raft((i + s + 1) % kinds, s * (44f + 7f * Mathf.Sin(i * 0.9f + s)), -15f + 4f * Mathf.Sin(i * 1.7f), Back + (i + 0.3f) * Span / 14f, s * 24f + i % 2 * 180f);
+            await Slices.Breath;
             for (int i = 0; i < 9; i++) Raft((i * 3 + 1) % kinds, 20f * Mathf.Sin(i * 1.4f), 33f + 4f * Mathf.Sin(i * 2.1f), Back + (i + 0.6f) * Span / 9f, i % 2 * 180f);
             // The great ones ride in the midst of it, long side to the stream.
             for (int i = 0; i < 16; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f, size = 9f + 10f * Hash(i, 40);
                 Transform t = Node("Slab", Vector3.zero);
                 Part(t, "Slab", Crag(i % 5 + 120, 3, 10, 2), rock[i % 2], Vector3.zero, new Vector3(0f, 50f * i, 0f), new Vector3(size, size * 0.5f, size));
@@ -127,92 +131,49 @@ namespace StarGyre
             }
             for (int i = 0; i < 34; i++)
             {
+                await Slices.Breath;
                 float size = 0.4f + 1.5f * Hash(i, 46) * Hash(i, 47), a = Hash(i, 48) * Tunnel.TwoPi;
                 Tumble("Chip", Shard(i % 8, 0.5f), rock[i % 3], Around(a, 15f + size + 12f * Hash(i, 49), Back + (i + 0.5f) * Span / 34f), Vector3.one * size, i, 22f);
             }
         }
 
-        /// <summary>The river ahead: it bends away round a low sun, thinner and thinner, between two slabs the size of islands.</summary>
-        Transform Bend()
-        {
-            Transform end = Node("The Bend", Vector3.zero);
-            Material run = Run(t => Color.Lerp(t.Rock, Gold, 0.55f) * 1.15f);
-            var sun = new Vector3(-0.35f, 0.55f, 0.05f).normalized;
-            var low = new Vector2(-22f, 13f);
-            // Where the stream goes: in from the lower right, across, and round behind.
-            Vector3 On(float u) => new Vector3(Mathf.Lerp(120f, -6f, Mathf.Sin(u * 2.2f) / Mathf.Sin(1.57f)) + 40f * Mathf.Max(0f, u - 0.6f), Mathf.Lerp(-52f, 11f, Mathf.Pow(u, 0.62f)), 6f + 34f * u);
-            for (int part = 0; part < 2; part++)
-            {
-                var s = new Sculpt();
-                for (int i = 0; i < 300; i++)
-                {
-                    float u = Mathf.Pow((i + 0.5f * part) / 300f, 0.85f), near = 1f - 0.86f * u, wide = 26f * near, size = (0.35f + 3.6f * Mathf.Pow(Hash(i, part + 50), 4f)) * near;
-                    Vector3 p = On(u) + new Vector3((Hash(i, part + 52) + Hash(i, part + 54) - 1f) * wide, (Hash(i, part + 56) + Hash(i, part + 58) - 1f) * wide * 0.42f, 4f * (Hash(i, part + 60) - 0.5f));
-                    s.Lump(p, new Vector3(size * 1.7f, size * 0.7f, size), Quaternion.Euler(0f, 0f, 40f * (Hash(i, part + 62) - 0.7f)), 0.22f, 6, 4);
-                }
-                Modelling.Shade(end, s.Done("far river"), run, (p, n) =>
-                {
-                    // Lit along the edges that look toward the sun, most of all close by it.
-                    Vector2 to = low - (Vector2)p;
-                    float face = Vector2.Dot(new Vector2(n.x, n.y), to.normalized), close = Mathf.Exp(-to.sqrMagnitude / 3600f);
-                    return 0.12f + 0.32f * Mathf.Max(0f, Vector3.Dot(n, sun)) + Mathf.Max(0f, face) * (0.24f + 0.5f * close);
-                });
-            }
-            void Island(int seed, Vector3 at, Vector3 size, float lean)
-            {
-                Transform r = Joint(end, at);
-                r.localRotation = Quaternion.Euler(0f, 0f, lean);
-                r.localScale = size;
-                Rocky(r, Crag(seed, seed == 132 ? 4 : 5, 9, 6), run, new Vector3(low.x - at.x, low.y - at.y + 14f, -26f), p => 0.16f * Mathf.Exp(-((Vector2)p - low).sqrMagnitude / 2600f));
-            }
-            Island(130, new Vector3(-88f, -8f, 12f), new Vector3(44f, 27f, 22f), -19f);
-            Island(131, new Vector3(74f, 38f, 18f), new Vector3(43f, 20f, 20f), 14f);
-            Island(132, new Vector3(-46f, -47f, 4f), new Vector3(25f, 8f, 12f), 8f);
-            Veil light = Before(end);
-            Vector3 at0 = new Vector3(low.x, low.y, 46f);
-            light.Glow(at0, new Vector3(240f, 150f, 1f), t => new Color(1f, 0.52f, 0.22f) * 0.3f);
-            light.Glow(at0, new Vector3(70f, 70f, 1f), t => new Color(1f, 0.7f, 0.38f) * 0.55f);
-            light.Glow(at0, new Vector3(21f, 21f, 1f), t => new Color(1f, 0.9f, 0.7f) * 1.3f);
-            for (int i = 0; i < 12; i++)
-            {
-                // Dust that hangs over the stream.
-                float u = (i + 0.5f) / 12f, size = 34f * (1f - 0.75f * u);
-                light.Cloud(Look.CloudCard(i), true, On(u) + new Vector3(0f, size * 0.12f, -4f), new Vector3(size * 1.6f, size * 0.55f, 1f), t => new Color(0.9f, 0.52f, 0.26f) * (0.05f + 0.1f * u));
-            }
-            return end;
-        }
-
         // ---------------------------------------------------------------- the cleft
 
         /// <summary>Two halves of a rock that met here, and the crack between them: splinters stand all round it, points outward.</summary>
-        void Cleft()
+        async void Cleft()
         {
             Transform g = Node("Cleft", Vector3.zero);
             Material[] rock = { Ground(0.36f, 13f), Ground(0.52f, 10f), Fresh(0.6f, 8f) };
             float Out(float a) => 66f + 11f * Mathf.Sin(a * 2f + 0.6f) + 7f * Mathf.Sin(a * 5f + 2f) + 6f * Hash(Mathf.RoundToInt(a * 9f), 70);
             // Taller than it is wide, leaning a little.
             float In(float a, float u) => 14.8f + 7f * Mathf.Pow(Mathf.Abs(Mathf.Sin(a - 0.25f)), 3f) + 2.2f * Hash(Mathf.RoundToInt(a * 7f), 71 + (int)(u * 2.9f));
+            await Slices.Breath;
             Mesh[] m = Bore(In, Out, 0f, 19f, 60, 6f, 3, (a, r, face) => face == 0 ? (Hash(Mathf.RoundToInt(a * 6f), 74) > 0.6f ? 2 : 1) : r < 24f ? 1 : Hash(Mathf.RoundToInt(a * 5f), (int)(r / 9f) + 75) > 0.55f ? 1 : 0);
+            await Slices.Breath;
             for (int i = 0; i < 3; i++) if (m[i] != null) Part(g, "Cleft", m[i], rock[i], Vector3.zero, Vector3.zero, Vector3.one);
             Part(g, "Edge", Builder.Rim(Out, -6f, 25f, 60), rock[0], Vector3.zero, Vector3.zero, Vector3.one);
             Transform teeth = Joint(g, Vector3.zero);
             for (int i = 0; i < 30; i++)
             {
+                await Slices.Breath;
                 float a = (i + 0.6f * Hash(i, 80)) * Tunnel.TwoPi / 30f, size = 6f + 8f * Hash(i, 81), r = 21f + 7f * Mathf.Pow(Mathf.Abs(Mathf.Sin(a - 0.25f)), 3f) + size + 6f * Hash(i, 82);
                 Part(teeth, "Tooth", Shard(i % 8, 0.5f), rock[i % 3], Around(a, r, -4f - 3f * Hash(i, 83)), new Vector3(26f * (Hash(i, 84) - 0.7f), 0f, a * Mathf.Rad2Deg - 90f + 24f * (Hash(i, 85) - 0.5f)), Vector3.one * size);
             }
+            await Slices.Breath;
             Weld(teeth);
+            await Slices.Breath;
             Portal(g);
         }
 
         // ---------------------------------------------------------------- the Jam
 
-        void Jam()
+        async void Jam()
         {
             Material[] rock = { Ground(0.42f, 12f), Ground(0.56f, 9f), Fresh(0.5f, 8f) };
             Material gem = Solid(t => Color.Lerp(t.Rock, Green, 0.62f) * 0.62f, 0.34f, Surface.Ice, 4f);
             // Slabs stood up against each other on both hands, in two ranks; each has something wedged at its foot.
             const int ranks = 11;
+            await Slices.Breath;
             for (int s = -1; s <= 1; s += 2)
                 for (int row = 0; row < 2; row++)
                     for (int i = 0; i < ranks; i++)
@@ -232,6 +193,7 @@ namespace StarGyre
             // Fallen across, high up; and the bed of it below.
             for (int i = 0; i < 9; i++)
             {
+                await Slices.Breath;
                 float long_ = 30f + 12f * Hash(i, 101);
                 Transform t = Node("Fallen Slab", Vector3.zero);
                 Part(t, "Slab", Shard(i % 8, 0.3f), rock[i % 3], Vector3.zero, new Vector3(0f, 60f * i, 90f + 34f * (Hash(i, 102) - 0.5f)), new Vector3(long_, long_, long_));
@@ -239,6 +201,7 @@ namespace StarGyre
             }
             for (int i = 0; i < 26; i++)
             {
+                await Slices.Breath;
                 float size = 6f + 9f * Hash(i, 105);
                 Transform t = Node("Bed", Vector3.zero);
                 Part(t, "Slab", i % 3 == 0 ? Crag(i % 6 + 124, 3, 11, 1) : Shard(i % 8, 0.5f), rock[i % 3], Vector3.zero, new Vector3(70f + 40f * Hash(i, 106), 50f * i, 30f * Hash(i, 107)), Vector3.one * size);
@@ -247,6 +210,7 @@ namespace StarGyre
             }
             for (int i = 0; i < 18; i++)
             {
+                await Slices.Breath;
                 float size = 0.3f + 0.9f * Hash(i, 110);
                 Tumble("Crumb", Shard(i % 8, 0.5f), rock[i % 3], Around(Hash(i, 111) * Tunnel.TwoPi, 14.6f + size + 4f * Hash(i, 112), Back + (i + 0.5f) * Span / 18f), Vector3.one * size, i, 30f);
             }
@@ -269,48 +233,17 @@ namespace StarGyre
             t.localRotation = lie;
         }
 
-        /// <summary>What holds the jam: one stone caught between two cliffs with the light coming round it.</summary>
-        Transform Keystone()
-        {
-            Transform end = Node("The Keystone", Vector3.zero);
-            Material run = Run(t => Color.Lerp(t.Rock, new Color(0.72f, 0.86f, 0.62f), 0.45f) * 0.95f);
-            var glow = new Vector2(12f, 34f);
-            void Rock(int seed, Vector3 at, Vector3 size, float lean, float turn)
-            {
-                Transform r = Joint(end, at);
-                r.localRotation = Quaternion.Euler(0f, turn, lean);
-                r.localScale = size;
-                Rocky(r, Crag(seed, seed == 135 ? 5 : 4, 10, 4), run, new Vector3((glow.x - at.x) * 0.6f, Mathf.Max(20f, glow.y - at.y), -34f), p => 0.2f * Mathf.Exp(-((Vector2)p - glow).sqrMagnitude / 1500f) - 0.1f * Mathf.InverseLerp(0f, -60f, p.y));
-            }
-            Rock(133, new Vector3(-78f, -4f, 24f), new Vector3(52f, 92f, 24f), 9f, 0f);
-            Rock(134, new Vector3(88f, -6f, 26f), new Vector3(52f, 96f, 24f), -12f, 40f);
-            Rock(135, new Vector3(5f, 4f, 8f), new Vector3(34f, 25f, 18f), 17f, 80f);
-            Rock(136, new Vector3(-24f, -52f, 0f), new Vector3(42f, 22f, 16f), -10f, 20f);
-            Rock(137, new Vector3(40f, -58f, 2f), new Vector3(38f, 24f, 16f), 14f, 140f);
-            var s = new Sculpt();
-            // Splinters driven in between, and rubble caught along the top of it.
-            for (int i = 0; i < 46; i++)
-            {
-                float x = Mathf.Lerp(-44f, 54f, Hash(i, 120)), size = 1.4f + 5f * Hash(i, 121) * Hash(i, 122), y = i % 3 == 0 ? 24f + 8f * Hash(i, 123) - 0.004f * x * x : -26f - 10f * Hash(i, 124);
-                s.Lump(new Vector3(x, y, 2f), new Vector3(size, size * 1.7f, size), Quaternion.Euler(0f, 0f, 120f * (Hash(i, 125) - 0.5f)), 0.25f, 7, 5);
-            }
-            Modelling.Shade(end, s.Done("keystone rubble"), run, (p, n) => 0.14f + 0.6f * Mathf.Max(0f, Vector2.Dot(new Vector2(n.x, n.y), (glow - (Vector2)p).normalized)) * Mathf.Exp(-((Vector2)p - glow).sqrMagnitude / 4000f));
-            Veil light = Before(end);
-            light.Glow(new Vector3(glow.x, glow.y, 40f), new Vector3(150f, 120f, 1f), t => new Color(0.5f, 0.85f, 0.45f) * 0.4f);
-            light.Glow(new Vector3(-20f, -16f, 38f), new Vector3(60f, 70f, 1f), t => new Color(0.45f, 0.8f, 0.5f) * 0.24f);
-            for (int i = 0; i < 7; i++) light.Cloud(Look.CloudCard(i), true, new Vector3(-36f + 13f * i, 22f + 9f * Mathf.Sin(i * 2f), 30f - 5f * (i % 3) - 26f * (i % 2)), new Vector3(30f, 17f, 1f), t => new Color(0.5f, 0.8f, 0.5f) * 0.1f);
-            return end;
-        }
-
         // ---------------------------------------------------------------- the borehole
 
         /// <summary>A hole eaten through a rock: grooves run round it in a screw, the way the teeth went.</summary>
-        void Borehole()
+        async void Borehole()
         {
             Transform g = Node("Borehole", Vector3.zero);
             Material[] rock = { Ground(0.36f, 13f), Ground(0.5f, 9f), Fresh(0.44f, 6f) };
             float Out(float a) => 64f + 9f * Mathf.Sin(a * 3f + 1.1f) + 6f * Mathf.Sin(a * 4f) + 5f * Hash(Mathf.RoundToInt(a * 9f), 130);
+            await Slices.Breath;
             Mesh[] m = Bore((a, u) => 16.6f + 1.2f * Mathf.Sin(a * 2f + 1f) + 4f * Mathf.Pow(2f * u - 1f, 4f), Out, 0f, 24f, 64, 4f, 3, (a, r, face) => face == 0 ? 2 : r < 25f ? 2 : Hash(Mathf.RoundToInt(a * 5f), (int)(r / 9f) + 131) > 0.5f ? 1 : 0);
+            await Slices.Breath;
             for (int i = 0; i < 3; i++) if (m[i] != null) Part(g, "Bored Rock", m[i], rock[i], Vector3.zero, Vector3.zero, Vector3.one);
             Part(g, "Edge", Builder.Rim(Out, -4f, 28f, 64), rock[0], Vector3.zero, Vector3.zero, Vector3.one);
             Put(g, "Grooves", rock[1], s =>
@@ -331,6 +264,7 @@ namespace StarGyre
                 // The lip it gnawed at first, in bites.
                 for (int i = 0; i < 26; i++) { float a = (i + 0.4f * Hash(i, 134)) * Tunnel.TwoPi / 26f; s.Lump(Around(a, 22.6f + 1.6f * Hash(i, 135), -0.8f), new Vector3(1.5f + Hash(i, 136), 2.4f, 1.7f), Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg), 0.18f, 7, 5); }
             });
+            await Slices.Breath;
             Portal(g);
         }
 
@@ -354,15 +288,41 @@ namespace StarGyre
             }
         }).Done("husk"));
 
-        void Nest()
+        /// <summary>The longest of its skins, whole: a loose coil round the lane, open at the head end, split down its back, drawn out thin at the tail.</summary>
+        static Mesh GreatSkin() => MeshKit.Keep("drift great skin", () => new Sculpt().With(s =>
+        {
+            const int hoops = 92, sides = 14;
+            Vector3 Spine(float u) { float a = 0.6f + u * 15f; return Around(a, 19.6f + 1.1f * Mathf.Sin(a * 1.7f), Mathf.Lerp(-26f, 26f, u)); }
+            for (int h = 0; h < hoops; h++)
+            {
+                float gap = 0.35f + 0.4f * Hash(h, 180), slack = 1f + 0.08f * (Hash(h, 181) - 0.5f);
+                Vector3 P(int i, float r, float along)
+                {
+                    float u = (h + along) / hoops, big = 4.7f * Mathf.Pow(Mathf.Max(0f, 1f - u), 0.55f) + 0.35f, b = gap * 0.5f + (Tunnel.TwoPi - gap) * i / sides;
+                    Vector3 c = Spine(u), f = (Spine(u + 0.003f) - Spine(u - 0.003f)).normalized, o = new Vector3(c.x, c.y, 0f).normalized, y = Vector3.Cross(f, o).normalized;
+                    return c + (o * Mathf.Cos(b) + y * Mathf.Sin(b)) * (big * r * slack);
+                }
+                for (int i = 0; i < sides; i++)
+                {
+                    if (Hash(i + h * 14, 182) < 0.03f) continue;
+                    s.Sheet(P(i, 0.86f, 0f), P(i + 1, 0.86f, 0f), P(i + 1, 1.02f, 0.5f), P(i, 1.02f, 0.5f)).Sheet(P(i, 1.02f, 0.5f), P(i + 1, 1.02f, 0.5f), P(i + 1, 0.84f, 1.04f), P(i, 0.84f, 1.04f));
+                    if (i % 3 == 1) s.Beam(P(i, 0.88f, 0.02f), P(i, 1.05f, 0.5f), 0.2f);
+                }
+            }
+        }).Done("great skin"));
+
+        async void Nest()
         {
             Material[] rock = { Ground(0.42f, 11f), Ground(0.56f, 8f), Fresh(0.46f, 6f) };
             Material dark = Solid(t => t.Background * 0.5f, 0f), skin = Solid(t => Color.Lerp(t.Rock, Bone, 0.6f) * 0.74f, 0.12f, Surface.Hide, 5f), egg = Solid(t => Color.Lerp(Bone, Green, 0.25f) * 0.46f, 0.22f, Surface.Hide, 2f);
+            await Slices.Breath;
             Mesh lip = new Sculpt().With(s => s.Hoop(Vector3.zero, Vector3.right, Vector3.up, 1f, 0.2f, 20, 7).Hoop(new Vector3(0f, 0f, 0.14f), Vector3.right, Vector3.up, 0.8f, 0.12f, 18, 6)).Done("bore lip");
+            await Slices.Breath;
             Mesh pit = new Sculpt().With(s => s.Lathe(new[] { new Vector2(0.96f, 0f), new Vector2(0.7f, 0.3f), new Vector2(0f, 0.42f) }, 18, Vector3.zero, Quaternion.Euler(90f, 0f, 0f))).Done("bore pit");
             // Boulders eaten through like cheese rind: holes on the sides you can see, with a rolled lip to each.
             for (int i = 0; i < 20; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f, size = 8f + 9f * Hash(i, 150);
                 Transform t = Node("Eaten Rock", Vector3.zero);
                 Mesh crag = Crag(i % 5 + 140, 3, 3, 7);
@@ -389,6 +349,7 @@ namespace StarGyre
             // Under and over, ledges of the same rock with skins caught on them, and here and there a clutch.
             for (int i = 0; i < 12; i++)
             {
+                await Slices.Breath;
                 float up = i % 3 == 2 ? 1f : -1f, size = 14f + 6f * Hash(i, 162);
                 Transform t = Node("Ledge", Vector3.zero);
                 Part(t, "Rock", Crag(i % 5 + 140, 3, 3, 7), rock[i % 2], Vector3.zero, new Vector3(0f, 64f * i, 0f), new Vector3(size, size * 0.42f, size));
@@ -400,8 +361,13 @@ namespace StarGyre
                 else Part(t, "Skin", Husk(i % 3, 9), skin, new Vector3(-4f, -up * size * 0.5f, -6f), new Vector3(6f, 40f + 50f * i, 100f * Hash(i, 163)), Vector3.one * 2.9f);
                 Stand(t, 40f * (Hash(i, 164) - 0.5f), up * (24f + size * 0.42f + 5f * Hash(i, 165)), Back + (i + 0.5f) * Span / 12f);
             }
+            Transform great = Node("Great Skin", Vector3.zero);
+            Part(great, "Skin", GreatSkin(), skin, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
+            Stand(great, 0f, 0f, Back + 0.5f * Span);
             for (int i = 0; i < 8; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f, size = 2f + 1.6f * Hash(i, 166);
                 Transform t = Node("Shed Skin", Vector3.zero);
                 Part(t, "Skin", Husk(i % 3, 9), skin, new Vector3(0f, 0f, -2.7f * size), Vector3.zero, Vector3.one * size);
@@ -411,77 +377,10 @@ namespace StarGyre
             }
             for (int i = 0; i < 22; i++)
             {
+                await Slices.Breath;
                 float size = 0.35f + 0.9f * Hash(i, 172);
                 Tumble("Crumb", Crag(i % 5 + 140, 1), rock[i % 3], Around(Hash(i, 173) * Tunnel.TwoPi, 15f + size + 8f * Hash(i, 174), Back + (i + 0.5f) * Span / 22f), Vector3.one * size, i, 14f);
             }
-        }
-
-        /// <summary>Where it lay: a pit in the last great rock, and the longest of its skins still wound about the mouth of it.</summary>
-        Transform Coil()
-        {
-            Transform end = Node("The Coil", Vector3.zero);
-            Material stone = Run(t => Color.Lerp(t.Rock, new Color(0.66f, 0.5f, 0.56f), 0.4f) * 1.2f), hide = Run(t => Color.Lerp(t.Rock, Bone, 0.75f) * 1.35f);
-            var sun = new Vector3(-0.55f, 0.72f, -0.42f).normalized;
-            // The rock: a wall that falls away into the pit in the middle, bored all over.
-            const int across = 132, along = 34;
-            const float mouth = 21f, reach = 104f;
-            var rim = new float[(across + 1) * (along + 1)];
-            Mesh wall = Modelling.Sheet("nest wall", across, along, (i, j) =>
-            {
-                float a = i % across * Tunnel.TwoPi / across, u = j / (float)along, r = reach * (1f + 0.16f * Mathf.Sin(a * 3f + 1f) + 0.1f * Mathf.Sin(a * 7f)) * Mathf.Pow(u, 1.3f);
-                var p = new Vector3(Mathf.Cos(a) * r * 1.12f, Mathf.Sin(a) * r * 0.86f, 0f);
-                float pit = Mathf.Exp(-Mathf.Pow(r / mouth, 2.4f));
-                p.z = 26f + 46f * pit - 9f * Mathf.Sin(Mathf.Min(1f, r / 60f) * 2.4f) + 10f * Modelling.Noise(p * 0.035f, 18f) + 4f * Modelling.Noise(p * 0.11f, 44f) + 12f * u * u;
-                // The pit lies off to one side.
-                p.x -= 36f * (1f - u); p.y += 16f * (1f - u);
-                rim[j * (across + 1) + i] = r;
-                return p;
-            }, Vector3.back);
-            const int bores = 26;
-            var holes = new Vector3[bores];
-            for (int i = 0; i < bores; i++) { float a = Hash(i, 180) * Tunnel.TwoPi, r = 40f + 56f * Hash(i, 181); holes[i] = new Vector3(Mathf.Cos(a) * r * 1.12f, Mathf.Sin(a) * r * 0.86f, 2f + 4.6f * Hash(i, 182)); }
-            int corner = 0;
-            Modelling.Shade(end, OuterRelay.Closed(wall, across), stone, (p, n) =>
-            {
-                float r = rim[corner++], tone = 0.12f + 0.75f * Mathf.Pow(Mathf.Max(0f, Vector3.Dot(n, sun)), 1.3f) * (0.8f + 0.7f * Modelling.Noise(p * 0.16f, 71f));
-                foreach (Vector3 h in holes)
-                {
-                    Vector2 d = new Vector2(p.x - h.x, p.y - h.y);
-                    float u = d.magnitude / h.z;
-                    if (u < 1f) tone *= 0.12f + 0.4f * u * u; else if (u < 1.7f) tone += 0.2f * (1.7f - u) * Mathf.Max(0f, Vector2.Dot(d.normalized, new Vector2(0.6f, -0.8f)));
-                }
-                return tone * Mathf.SmoothStep(0.03f, 1f, Mathf.InverseLerp(mouth * 0.6f, mouth * 1.9f, r));
-            });
-            // The skin: a long loose loop, open at the head end, whose tail goes down into the pit.
-            const int rings = 330, sides = 18;
-            Vector3 Spine(float u)
-            {
-                float a = 3.9f + u * 9.6f, r = 74f - 44f * u + 13f * Mathf.Sin(a * 1.35f + 0.6f);
-                return new Vector3(10f - 46f * u + Mathf.Cos(a) * r * 1.12f, -10f + 28f * u + Mathf.Sin(a) * r * 0.72f, 2f + 9f * Mathf.Sin(a * 1.1f) + 12f * u);
-            }
-            float Girth(float u) => 10.5f * Mathf.Pow(1f - u, 0.6f) * (1f - 0.25f * Mathf.Exp(-u * 30f)) + 0.8f;
-            Mesh husk = Modelling.Sheet("nest skin", sides, rings, (i, j) =>
-            {
-                float u = j / (float)rings, a = i * Tunnel.TwoPi / sides, seg = Mathf.Repeat(u * 66f, 1f);
-                Vector3 c = Spine(u), f = (Spine(Mathf.Min(1f, u + 0.004f)) - Spine(Mathf.Max(0f, u - 0.004f))).normalized, x = Vector3.Cross(f, Vector3.back).normalized, y = Vector3.Cross(x, f);
-                // Each segment flares and tucks under the next; it has gone slack between them.
-                float g = Girth(u) * (0.88f + 0.15f * seg + 0.07f * Mathf.Sin(a * 2f + u * 23f) + 0.05f * Mathf.Sin(u * 37f));
-                return c + (x * Mathf.Cos(a) + y * Mathf.Sin(a) * 0.8f) * g;
-            }, Vector3.back);
-            corner = 0;
-            Vector3[] at = husk.vertices;
-            Modelling.Shade(end, husk, hide, (p, n) =>
-            {
-                int k = corner++, j = k / (sides + 1);
-                float u = j / (float)rings, seg = Mathf.Repeat(u * 66f, 1f);
-                Vector3 o = (at[k] - Spine(u)).normalized;
-                float lit = Mathf.Max(0f, Vector3.Dot(o, sun)), edge = 1f - Mathf.Abs(o.z), rib = Mathf.Abs(Mathf.Sin(Mathf.Atan2(o.y, o.x) * 5f + u * 60f));
-                return (0.16f + 0.8f * Mathf.Pow(lit, 1.3f) + 0.14f * edge * edge) * (0.42f + 0.62f * Mathf.Sqrt(seg)) * (0.86f + 0.16f * rib) * (1f - 0.35f * u);
-            });
-            Veil air = Before(end);
-            for (int i = 0; i < 6; i++) air.Cloud(Look.CloudCard(i), true, new Vector3(-70f + 28f * i, -44f + 8f * Mathf.Sin(i * 2f), -16f), new Vector3(42f, 20f, 1f), t => new Color(0.55f, 0.36f, 0.48f) * 0.09f);
-            air.Glow(new Vector3(-46f, 56f, -16f), new Vector3(170f, 110f, 1f), t => new Color(0.75f, 0.5f, 0.55f) * 0.13f);
-            return end;
         }
     }
 }

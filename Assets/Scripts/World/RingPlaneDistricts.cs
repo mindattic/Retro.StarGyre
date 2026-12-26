@@ -6,7 +6,7 @@ namespace StarGyre
     /// <summary>
     /// Stage 7's way through the rings in three stretches (RSG-T253). First the marked gap between the two sheets of ice. Then
     /// the shepherd moon's wake, where its pull has thrown the ring up into standing breakers and worn the ice under the lane
-    /// thin; there the planet comes up. Last, on the planet's night side, the wreckers' yard: hulls hauled in to the ice and
+    /// thin, and out from under the moon itself, hung low over the lane. Last, on the planet's night side, the wreckers' yard: hulls hauled in to the ice and
     /// cut down to their frames. The other stages here keep the gap alone. The planet is one and the same in all of them.
     /// </summary>
     public sealed partial class RingPlane
@@ -15,7 +15,6 @@ namespace StarGyre
         const float Period = Span * 0.5f;
         District gap;
         District[] stripped;
-        MeshRenderer limb, torchFar, wakeGlow;
         readonly Material[] torch = new Material[3];
         Material work;
         Color airTone;
@@ -29,7 +28,7 @@ namespace StarGyre
             stripped ??= Found(
                 new District
                 {
-                    Name = "The Shepherd's Wake", From = 0.3f, Build = Wake, Mark = Shepherd, Gate = Arch,
+                    Name = "The Shepherd's Wake", From = 0.3f, Build = Wake, Gate = Arch,
                     Look = l =>
                     {
                         l.Rock = new Color(0.34f, 0.38f, 0.44f); l.Accent = new Color(0.7f, 0.9f, 1f);
@@ -40,7 +39,7 @@ namespace StarGyre
                 new District
                 {
                     // It has the towed wrecks and the salvage ship: the stage's own second half.
-                    Name = "The Breakers' Yard", From = 0.62f, Build = Yard, Mark = Liner, Gate = Section,
+                    Name = "The Breakers' Yard", From = 0.62f, Build = Yard, Gate = Section,
                     Look = l =>
                     {
                         l.Rock = new Color(0.215f, 0.19f, 0.18f); l.Accent = new Color(1f, 0.6f, 0.25f);
@@ -67,9 +66,6 @@ namespace StarGyre
                 Set(torch[i], Color.Lerp(new Color(1f, 0.42f, 0.12f) * 0.4f, new Color(1f, 0.88f, 0.7f) * 3f * arc, busy));
             }
             Set(work, new Color(1f, 0.8f, 0.52f) * 1.7f);
-            Light(wakeGlow, new Color(0.6f, 0.82f, 1f), 0.3f * Sight(stripped[0]));
-            Light(limb, new Color(0.45f, 0.5f, 0.9f), 0.22f * Sight(stripped[1]));
-            Light(torchFar, new Color(1f, 0.66f, 0.34f), (0.45f + 0.5f * Mathf.PerlinNoise(Clock * 17f, 1f)) * Sight(stripped[1]));
         }
 
         Material[] Ices(int n, float dark, float light, float tile, float dull = 0.12f, float clear = 0.62f)
@@ -118,12 +114,13 @@ namespace StarGyre
             return all.ToArray();
         }
 
-        void Wake()
+        async void Wake()
         {
             Material[] frost = Ices(4, 0.54f, 0.74f, 9f, 0.26f, 0.5f);
             Material glass = Paint(t => Color.Lerp(t.Accent, new Color(0.35f, 0.65f, 0.95f), 0.6f) * 0.48f, 0.34f, Surface.Ice, 7f), seam = Paint(t => Color.Lerp(t.Rock, t.Fog, 0.5f) * 0.3f, 0.08f, Surface.Ice, 9f);
             for (int side = -1; side <= 1; side += 2)
             {
+                await Slices.Breath;
                 int s = side;
                 // Light comes through the thin of the curl; the hollow under it is in shade.
                 Length[] wave = Loft("Ice Breaker", Period, Cuts, r => Breaker(r, s), new[] { frost[0], frost[1], frost[2], frost[3], glass, seam },
@@ -133,6 +130,7 @@ namespace StarGyre
             // Blocks thrown off the crests, hanging where they were thrown.
             for (int i = 0; i < 26; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 == 0 ? -1f : 1f, big = 1.2f + 3.2f * Mathf.Pow(Hash(i, 690), 2f);
                 var s = new Sculpt();
                 for (int k = 0; k < 4; k++) s.Lump(new Vector3(big * 1.3f * (Hash(i, 691 + k) - 0.5f), big * (Hash(i, 695 + k) - 0.5f), big * 1.6f * (Hash(i, 700 + k) - 0.5f)), new Vector3(big, big * 0.6f, big * 1.2f) * (0.5f + 0.4f * Hash(i, 705 + k)), Quaternion.Euler(k * 50f, i * 40f, k * 25f), 0.24f, 7, 5);
@@ -143,6 +141,7 @@ namespace StarGyre
             var floes = new[] { Floe(16), Floe(18), Floe(22) };
             for (int i = 0; i < Rows; i++)
             {
+                await Slices.Breath;
                 Transform row = Node("Thin Ice", Vector3.zero);
                 for (int l = -3; l <= 3; l++)
                 {
@@ -152,14 +151,17 @@ namespace StarGyre
                 Lay(row, new Vector3(0f, 0f, Back + (i + 0.5f) * Deep), Quaternion.identity);
             }
             // Snow blown off the crests and across the lane, and the planet's light coming up through the ice.
+            await Slices.Breath;
             for (int i = 0; i < 12; i++) Wisp(false, i, new Vector3((i % 2 == 0 ? -1f : 1f) * (20f + 8f * Hash(i, 740)), 20f + 9f * Hash(i, 741), (i + 0.5f) * Span / 12f), new Vector3(0f, 0f, (i % 2 == 0 ? -1f : 1f) * 24f), new Vector2(36f, 8f), 0.4f, t => Color.Lerp(t.Fog, Color.white, 0.45f), 1.15f);
+            await Slices.Breath;
             for (int i = 0; i < 7; i++) Wisp(true, 0, new Vector3((i % 3 - 1) * 9f, -18f, (i + 0.5f) * Span / 7f), Vector3.zero, new Vector2(46f, 14f), 0.2f, t => new Color(1f, 0.86f, 0.62f));
         }
 
-        void Arch()
+        async void Arch()
         {
             Material[] frost = Ices(4, 0.56f, 0.68f, 9f, 0.32f, 0.44f);
             Material glass = Paint(t => Color.Lerp(t.Accent, new Color(0.35f, 0.65f, 0.95f), 0.6f) * 0.48f, 0.34f, Surface.Ice, 7f);
+            await Slices.Breath;
             Transform g = Through("Ice Arch", frost, (a, u) => 14.5f + 2.6f * Mathf.Abs(Mathf.Sin(a * 2f + 0.5f + u)) + 1.1f * Hash(Mathf.RoundToInt(a * 8f), 750) + 5f * (u - 0.5f) * (u - 0.5f) * 4f, a =>
             {
                 float s = Mathf.Sin(a), up = s > 0f ? 33f + 11f * Hash(Mathf.RoundToInt(a * 8f), 751) : 27f;
@@ -169,93 +171,16 @@ namespace StarGyre
             var s2 = new Sculpt();
             for (int i = 0; i < 26; i++)
             {
+                await Slices.Breath;
                 float a = 0.15f + i * (Mathf.PI - 0.3f) / 25f, r = 22f + 1.5f * Hash(i, 752), z = -15f - 3f * Hash(i, 753);
                 Vector3 top = Around(a, r, z);
                 float drop = Mathf.Min(1.5f + 5f * Hash(i, 754), Mathf.Max(0.5f, top.y - Mathf.Sqrt(Mathf.Max(0f, 15.4f * 15.4f - top.x * top.x))));
                 s2.Tube(new[] { top + Vector3.up * 1.5f, top + Vector3.down * drop * 0.5f, top + Vector3.down * drop }, new[] { 0.9f, 0.45f, 0f }, 6);
             }
+            await Slices.Breath;
             Part(g, "Icicles", s2.Done("arch-icicles"), glass, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Portal(g);
-        }
-
-        /// <summary>The shepherd itself, close to: a battered moon trailing the ice it has dragged out of the ring.</summary>
-        Transform Shepherd()
-        {
-            Transform n = Node("The Shepherd", Vector3.zero);
-            Material[] tone = Tones(7, (t, u) => Color.Lerp(t.Background, Color.Lerp(t.Rock, new Color(0.95f, 0.93f, 0.88f), 0.45f), 0.04f + 0.86f * u));
-            Material[] band = Tones(4, (t, u) => Color.Lerp(t.Fog, new Color(0.85f, 0.92f, 1f), 0.1f + 0.45f * u));
-            Material dust = Ramp(t => Color.Lerp(t.Background, t.Fog, 0.3f) * 0.85f, t => Color.Lerp(t.Background, t.Fog, 0.85f), t => Color.Lerp(t.Fog, t.Rock, 0.75f), t => Color.Lerp(t.Rock, new Color(0.8f, 0.8f, 0.78f), 0.5f), t => new Color(0.84f, 0.83f, 0.8f));
-            var pit = new Vector3[70];
-            var wide = new float[pit.Length];
-            for (int i = 0; i < pit.Length; i++)
-            {
-                float a = Hash(i, 761) * Tunnel.TwoPi, r = Mathf.Sqrt(Hash(i, 760)) * 0.97f;
-                pit[i] = new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, -Mathf.Sqrt(1f - r * r));
-                wide[i] = 0.05f + 0.2f * Mathf.Pow(Hash(i, 762), 4f);
-            }
-            pit[0] = new Vector3(0.34f, -0.1f, -0.93f).normalized;      // the great one
-            wide[0] = 0.42f;
-            // How far the ground lies out from a true ball: bowls with their rims thrown up, and the moon a little out of round.
-            Mesh ball = Modelling.Sheet("Shepherd", 180, 76, (i, j) =>
-            {
-                float a = i * Tunnel.TwoPi / 180f, b = j * 1.72f / 76f, lift = 0.022f * Modelling.Noise(new Vector3(Mathf.Cos(a) * Mathf.Sin(b), Mathf.Sin(a) * Mathf.Sin(b), -Mathf.Cos(b)) * 2.1f, 27f);
-                var d = new Vector3(Mathf.Cos(a) * Mathf.Sin(b), Mathf.Sin(a) * Mathf.Sin(b), -Mathf.Cos(b));
-                for (int k = 0; k < pit.Length; k++)
-                {
-                    float u = Vector3.Distance(d, pit[k]) / wide[k];
-                    if (u < 1f) lift += wide[k] * 0.16f * (u * u - 0.75f); else if (u < 1.8f) lift += wide[k] * 0.04f * (1.8f - u) / 0.8f;
-                }
-                return d * (1f + lift);
-            }, Vector3.back);
-            Transform m = Joint(n, new Vector3(-24f, 25f, 10f));
-            m.localRotation = Quaternion.Euler(0f, 0f, 14f);
-            m.localScale = new Vector3(25f, 22.5f, 22f);
-            Vector3 sun = new Vector3(-0.8f, 0.5f, -0.45f).normalized;
-            Modelling.Shade(m, ball, dust, (v, _) =>
-            {
-                Vector3 p = v.normalized, lean = p;
-                float day = Vector3.Dot(p, sun), pale = 0f;
-                if (day < -0.3f) return 0.05f;
-                for (int k = 0; k < pit.Length; k++)
-                {
-                    Vector3 away = p - pit[k];
-                    float u = away.magnitude / wide[k];
-                    if (u > 1.7f) continue;
-                    away /= Mathf.Max(1e-4f, wide[k] * u);
-                    // Down into the bowl, up its side, over the rim and out.
-                    if (u < 1f) { lean -= away * (0.66f * u * u * Mathf.SmoothStep(1f, 0f, (u - 0.8f) / 0.2f)); pale -= 0.05f * (1f - u); }
-                    else lean += away * (0.36f * Mathf.Sin((u - 1f) / 0.7f * Mathf.PI));
-                }
-                lean += new Vector3(Modelling.Noise(p * 7f, 91f), Modelling.Noise(p * 7f, 118f), 0f) * 0.17f;
-                float ground = 0.8f + 0.2f * Modelling.Noise(p * 1.8f, 12f) + 0.14f * Modelling.Noise(p * 5f, 35f) + 0.08f * Modelling.Noise(p * 13f, 71f) + pale;
-                return 0.05f + ground * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-0.1f, 0.95f, Vector3.Dot(lean.normalized, sun))) * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-0.2f, 0.4f, day));
-            });
-            // The ring's own edge, and what the moon has pulled up out of it in long bright combs.
-            for (int k = 0; k < 4; k++)
-            {
-                var kit = new MeshKit();
-                for (int j = k; j < 24; j += 4)
-                {
-                    float y0 = -14f - 0.55f * j, x0 = -24f + 8f * j, tall = 15f * Mathf.Exp(-j * 0.13f);
-                    float Y(float x) => y0 + tall * Mathf.Exp(-Mathf.Pow((x - x0) / 13f, 2f)) + 2.5f * Mathf.Exp(-Mathf.Pow((x - x0 - 34f) / 10f, 2f));
-                    for (int i = 0; i < 70; i++)
-                    {
-                        float x = -140f + i * 4f, thick = 0.35f + 0.45f * Hash(j, 770);
-                        kit.Quad(new Vector3(x, Y(x) - thick, 20f - j * 0.4f), new Vector3(x + 4f, Y(x + 4f) - thick, 20f - j * 0.4f), new Vector3(x + 4f, Y(x + 4f) + thick, 20f - j * 0.4f), new Vector3(x, Y(x) + thick, 20f - j * 0.4f), Vector3.back);
-                    }
-                }
-                Part(n, "Drawn Ring", kit.Build("drawn-ring"), band[k], Vector3.zero, Vector3.zero, Vector3.one);
-            }
-            var drag = new Sculpt();
-            for (int i = 0; i < 80; i++)
-            {
-                float u = Hash(i, 780), a = 0.5f - 2.6f * u, r = 29f + 26f * u + 5f * (Hash(i, 781) - 0.5f);
-                float size = 0.25f + 0.9f * Mathf.Pow(Hash(i, 782), 3f);
-                drag.Lump(new Vector3(-24f + Mathf.Cos(a) * r, 25f + Mathf.Sin(a) * r * 0.75f, 0f), new Vector3(size * 1.5f, size, size), Quaternion.Euler(0f, 0f, i * 31f), 0.2f, 6, 4);
-            }
-            Modelled.Relief(n, "Dragged Ice", drag.Done("dragged-ice"), new[] { tone[2], tone[4], tone[6] }, new Vector3(-0.8f, 0.5f, -0.45f));
-            wakeGlow = Flare(n, new Vector3(-10f, -8f, 24f), new Vector3(210f, 40f, 1f));
-            return n;
         }
 
         // ---------------------------------------------------------------- the yard
@@ -288,12 +213,13 @@ namespace StarGyre
             frame.Beam(P(0, 0, 1.04f), P(hoops / 2, 0, 1.04f), 1f).Beam(P(hoops / 2, 0, 1.04f), P(hoops, 0, 1.04f), 1f);
         }
 
-        void Yard()
+        async void Yard()
         {
             Material[] pan = Ices(2, 0.48f, 0.52f, 11f, 0.2f, 0.28f);
             Material crack = Paint(t => Color.Lerp(t.Rock, t.Fog, 0.5f) * 0.3f, 0.06f, Surface.Ice, 6f);
             Material steel = Paint(t => new Color(0.23f, 0.24f, 0.28f), 0.1f, Surface.Plate, 5f), rust = Paint(t => new Color(0.32f, 0.19f, 0.14f), 0.1f, Surface.Plate, 5f), crane = Paint(t => new Color(0.42f, 0.29f, 0.12f), 0.1f, Surface.Plate, 5f);
             Material[] coat = { Paint(t => new Color(0.33f, 0.35f, 0.38f), 0.1f, Surface.Plate, 7f), Paint(t => new Color(0.36f, 0.22f, 0.17f), 0.1f, Surface.Plate, 7f), Paint(t => new Color(0.2f, 0.27f, 0.32f), 0.1f, Surface.Plate, 7f) };
+            await Slices.Breath;
             for (int i = 0; i < torch.Length; i++) torch[i] = Shine(t => t.Accent);
             work = Shine(t => t.Accent * 1.7f);
             // The ring packed hard underfoot, trodden and scored, with a trough down the lane.
@@ -301,7 +227,9 @@ namespace StarGyre
             const int across = 28;
             bool Cracked(int i) => i == 3 || i == 7 || i == 10 || i == 13 || i == 17 || i == 20 || i == 24;
             var floe = new List<int>();
+            await Slices.Breath;
             for (int i = 0, k = 0; i < across; i++) { floe.Add(k); if (!Cracked(i)) continue; for (int c = 0; c < 3; c++) floe.Add(-1); floe.Add(++k); }
+            await Slices.Breath;
             Length[] ground = Loft("Yard Ice", Period, Cuts, r =>
             {
                 var p = new List<Vector2>();
@@ -326,10 +254,12 @@ namespace StarGyre
                 }
                 return p.ToArray();
             }, new[] { pan[0], pan[1], crack }, (r, e) => floe[e] < 0 ? 2 : floe[e] % 2, 1f);
+            await Slices.Breath;
             Modelled.Smooth(System.Array.ConvertAll(ground, l => l.Mesh));
 
             for (int i = 0; i < 8; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 == 0 ? -1f : 1f, radius = 9f + 4f * Hash(i, 840), length = 34f + 9f * Hash(i, 841);
                 var f = new Sculpt();
                 var p = new Sculpt();
@@ -348,6 +278,7 @@ namespace StarGyre
             // Cranes on the far side of the hulls, their jibs out over the lane, high up.
             for (int i = 0; i < 6; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 == 0 ? 1f : -1f;
                 var s = new Sculpt();
                 var w = new Sculpt();
@@ -376,6 +307,7 @@ namespace StarGyre
             // What has been cut off, sorted: plate in stacks, pipe in bundles, drums of cable; and lamps on poles to do it by.
             for (int i = 0; i < 24; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 == 0 ? -1f : 1f, z = (i + 0.4f) * Span / 24f;
                 var s = new Sculpt();
                 int kind = i / 2 % 3;
@@ -394,31 +326,88 @@ namespace StarGyre
             // Hawsers across from post to post, over the lane, to haul the hulls in by.
             for (int i = 0; i < 7; i++)
             {
+                await Slices.Breath;
                 var s = new Sculpt();
                 Vector3 a = new Vector3(-46f, 24f + 5f * Hash(i, 920), 0f), b = new Vector3(46f, 24f + 5f * Hash(i, 921), 8f);
                 for (int k = 0; k < 2; k++) Slung(s, a, b + Vector3.down * (2f * k), 4.5f - k * 2f, 0.2f, 12, 5);
                 foreach (Vector3 top in new[] { a, b }) Truss(s, new Vector3(top.x, -16f, top.z), top + Vector3.up, 2.4f, 1.2f, 9, 0.34f);
                 Stand(new Vector3(0f, 0f, (i + 0.25f) * Span / 7f), Quaternion.identity, (s.Done("Hawser"), steel));
             }
+            await Slices.Breath;
             for (int i = 0; i < 10; i++) Wisp(false, i, new Vector3((i % 3 - 1) * 15f, -16f, (i + 0.5f) * Span / 10f), Vector3.zero, new Vector2(44f, 9f), 0.4f, t => Color.Lerp(t.Fog, t.Accent, 0.2f) * 1.5f);
         }
 
+        /// <summary>The shepherd itself, hung low over the lane: a battered moon, bowls with their rims thrown up all over it, and the ice it draws up off the crests on either hand.</summary>
+        void Shepherd()
+        {
+            Transform n = Node("The Shepherd", Vector3.zero), m = Joint(n, new Vector3(-13f, 57f, 0f));
+            m.localRotation = Quaternion.Euler(20f, 40f, 14f);
+            m.localScale = new Vector3(21f, 19f, 20f);
+            Material ground = Paint(t => new Color(0.42f, 0.42f, 0.43f), 0.1f), ice = Paint(t => new Color(0.34f, 0.42f, 0.5f), 0.14f, Surface.Ice, 7f);
+            const int around = 120, up = 64;
+            var pit = new Vector3[54];
+            var wide = new float[pit.Length];
+            for (int i = 0; i < pit.Length; i++)
+            {
+                float a = Hash(i, 761) * Tunnel.TwoPi, y = 2f * Hash(i, 760) - 1f, r = Mathf.Sqrt(1f - y * y);
+                pit[i] = new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r);
+                wide[i] = 0.09f + 0.24f * Mathf.Pow(Hash(i, 762), 4f);
+            }
+            pit[0] = new Vector3(0.3f, -0.72f, -0.62f).normalized;      // the great one, on the side you see
+            wide[0] = 0.5f;
+            Mesh ball = Modelling.Sheet("Shepherd", around, up, (i, j) =>
+            {
+                float a = i % around * Tunnel.TwoPi / around, b = Mathf.PI * (j + 0.02f) / (up + 0.04f), lift;
+                var d = new Vector3(Mathf.Cos(a) * Mathf.Sin(b), Mathf.Cos(b), Mathf.Sin(a) * Mathf.Sin(b));
+                lift = 0.05f * Modelling.Noise(d * 1.9f, 27f) + 0.018f * Modelling.Noise(d * 6f, 35f);
+                for (int k = 0; k < pit.Length; k++)
+                {
+                    float u = Vector3.Distance(d, pit[k]) / wide[k];
+                    if (u < 1f) lift += wide[k] * 0.2f * (u * u - 0.75f); else if (u < 1.8f) lift += wide[k] * 0.0625f * (1.8f - u);
+                }
+                return d * (1f + lift);
+            }, Vector3.back);
+            // A sheet turns every face of itself to the viewer; a ball's go outward.
+            Vector3[] v = ball.vertices;
+            int[] faces = ball.triangles;
+            for (int i = 0; i < faces.Length; i += 3)
+            {
+                Vector3 p = v[faces[i]], q = v[faces[i + 1]], w = v[faces[i + 2]];
+                if (Vector3.Dot(Vector3.Cross(q - p, w - p), p + q + w) < 0f) (faces[i + 1], faces[i + 2]) = (faces[i + 2], faces[i + 1]);
+            }
+            ball.triangles = faces;
+            ball.RecalculateNormals();
+            Part(m, "Ground", OuterRelay.Closed(ball, around), ground, Vector3.zero, Vector3.zero, Vector3.one);
+            var drag = new Sculpt();
+            for (int i = 0; i < 70; i++)
+            {
+                float side = i % 2 * 2f - 1f, u = Hash(i, 780), size = 0.3f + 1.5f * Mathf.Pow(Hash(i, 782), 3f) * (1.2f - u);
+                Vector3 p = Vector3.Lerp(new Vector3(side * 36f, 37f, 0f), new Vector3(-13f + side * 21f, 52f, 0f), u) + new Vector3(3f * (Hash(i, 783) - 0.5f), 4f * u * (1f - u) + 3f * (Hash(i, 784) - 0.5f), 34f * (Hash(i, 781) - 0.5f) * (1.1f - u));
+                drag.Lump(p, new Vector3(size * 1.5f, size, size), Quaternion.Euler(0f, 40f * i, i * 31f), 0.2f, 7, 5);
+            }
+            Part(n, "Drawn Ice", drag.Done("drawn-ice"), ice, Vector3.zero, Vector3.zero, Vector3.one);
+            Portal(n, -62f);
+        }
+
         /// <summary>The way into the yard: a slice of a great hull, sawn off at both ends and frozen in where it was dropped.</summary>
-        void Section()
+        async void Section()
         {
             Material[] plate = { Paint(t => new Color(0.13f, 0.14f, 0.17f), 0.1f, Surface.Plate, 8f), Paint(t => new Color(0.2f, 0.21f, 0.25f), 0.1f, Surface.Plate, 8f), Paint(t => new Color(0.28f, 0.2f, 0.17f), 0.1f, Surface.Plate, 8f) };
             Material skin = Paint(t => new Color(0.34f, 0.37f, 0.42f), 0.1f, Surface.Plate, 9f), steel = Paint(t => new Color(0.22f, 0.23f, 0.27f), 0.1f, Surface.Plate, 5f), hot = Shine(t => t.Accent * 1.5f), lit = Shine(t => new Color(1f, 0.8f, 0.52f) * 1.6f);
             Material[] ice = Ices(3, 0.4f, 0.62f, 11f);
             const float hull = 34f;
+            await Slices.Breath;
             Transform g = Through("Hull Section", plate, (a, u) => 15.4f, a => hull, 11f, 48, 0.5f);
             var s = new Sculpt();
             var o = new Sculpt();
             var h = new Sculpt();
             var l = new Sculpt();
             o.Lathe(new[] { new Vector2(hull, -13f), new Vector2(hull + 0.8f, -12.6f), new Vector2(hull + 0.8f, 12.6f), new Vector2(hull, 13f) }, 48, Vector3.zero, Quaternion.Euler(90f, 0f, 0f));
+            await Slices.Breath;
             for (int k = -2; k <= 2; k++) s.Lathe(new[] { new Vector2(15.6f, -0.4f), new Vector2(14.7f, -0.3f), new Vector2(14.7f, 0.3f), new Vector2(15.6f, 0.4f) }, 40, new Vector3(0f, 0f, k * 4.6f), Quaternion.Euler(90f, 0f, 0f));
             for (int face = -1; face <= 1; face += 2)
             {
+                await Slices.Breath;
                 // Its decks and frames, seen in the cut.
                 for (int d = -5; d <= 5; d++)
                 {
@@ -429,72 +418,25 @@ namespace StarGyre
                 for (int i = 0; i < 24; i++) { float a = i * Tunnel.TwoPi / 24f; s.Beam(Around(a, 16.2f, face * 12.6f), Around(a, hull, face * 12.6f), 0.55f); }
                 for (int i = 0; i < 40; i++) if (Hash(i, 950 + face) > 0.6f) h.Beam(Around(i * Tunnel.TwoPi / 40f, hull + 0.4f, face * 13f), Around((i + 0.8f) * Tunnel.TwoPi / 40f, hull + 0.4f, face * 13f), 0.4f);
             }
+            await Slices.Breath;
             Part(g, "Outer Skin", o.Done("section-skin"), skin, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Part(g, "Decks", s.Done("section-decks"), steel, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Part(g, "Cut Edge", h.Done("section-cut"), hot, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Part(g, "Lights", l.Done("section-lights"), lit, Vector3.zero, Vector3.zero, Vector3.one);
             // Ice heaped against it on either side, up to the breakers it stands between.
+            await Slices.Breath;
             for (int side = -1; side <= 1; side += 2)
                 for (int i = 0; i < 7; i++)
                 {
                     float size = 11f + 7f * Hash(i, 960 + side);
                     Part(g, "Heaped Ice", new Sculpt().Lump(Vector3.zero, new Vector3(size, size * 0.9f, size * 0.7f), Quaternion.Euler(0f, i * 50f, 20f), 0.2f, 10, 7).Done("heaped-ice"), ice[i % 3], new Vector3(side * (42f + 8f * i), -14f + 3.4f * (i % 3) + (i > 2 ? 9f : 0f), 6f * (Hash(i, 962) - 0.5f)), Vector3.zero, Vector3.one);
                 }
+            await Slices.Breath;
             Portal(g);
-        }
-
-        /// <summary>The biggest thing they have: a liner on the slip under its gantries, half of it gone, and one torch at work on it.</summary>
-        Transform Liner()
-        {
-            Transform n = Node("The Gutted Liner", Vector3.zero);
-            Material[] tone = Tones(5, (t, u) => Color.Lerp(t.Background, Color.Lerp(new Color(0.42f, 0.46f, 0.55f), t.Accent, 0.12f), 0.06f + 0.6f * u));
-            Material[] dark = Tones(3, (t, u) => Color.Lerp(t.Background * 0.7f, t.Fog * 1.5f, 0.15f + 0.7f * u));
-            Material window = Distant(t => new Color(1f, 0.76f, 0.45f) * 0.8f);
-            // Broadside on: whole at the bow, bare frames at the stern.
-            float Half(float x) => 13.5f * Mathf.Pow(Mathf.Clamp01(1f - Mathf.Pow(Mathf.Abs(x - 6f) / 62f, 2.6f)), 0.5f);
-            Vector3 P(float x, float a) => new Vector3(x, 5f + Mathf.Sin(a) * Half(x) * (Mathf.Sin(a) > 0f ? 0.86f : 1f), 4f - Mathf.Cos(a) * Half(x) * 0.6f);
-            var skin = new Sculpt();
-            var rib = new Sculpt();
-            var lit = new Sculpt();
-            const int turns = 12;
-            for (int i = 0; i < 38; i++)
-            {
-                float x0 = -56f + i * 3.2f, x1 = x0 + 3.2f, gone = Mathf.InverseLerp(12f, -34f, x0);
-                for (int k = 0; k < turns; k++)
-                {
-                    float a0 = -Mathf.PI * 0.5f + k * Mathf.PI / turns, a1 = a0 + Mathf.PI / turns;
-                    if (k / (float)turns < 1.15f - 0.95f * gone) rib.Beam(P(x0, a0), P(x0, a1), 0.5f);
-                    if (Hash(i, k + 970) * 0.5f + k / (float)turns * 0.7f > 1.05f - gone * 1.1f) continue;
-                    skin.Sheet(P(x0, a0), P(x1, a0), P(x1, a1), P(x0, a1));
-                    if (gone <= 0f && k > 4 && k < 9 && Hash(i * 13 + k, 971) > 0.72f) { Vector3 p = P(x0 + 1.6f, (a0 + a1) * 0.5f) + Vector3.back * 0.3f; lit.Box(p, new Vector3(1.4f, 0.32f, 0.1f)); }
-                }
-                if (i % 2 == 0) rib.Beam(P(x0, 0f) + Vector3.forward, P(x1 + 3.2f, 0f) + Vector3.forward, 0.4f);
-            }
-            for (int k = 0; k < 3; k++) skin.Box(new Vector3(26f + k * 7f, 18f + 1.2f * (2 - k), 6f), new Vector3(6f, 5f + 2f * (2 - k), 5f));
-            Modelled.Relief(n, "Liner", skin.Done("liner"), tone, new Vector3(0.45f, 0.8f, -0.4f));
-            Part(n, "Liner Frames", rib.Done("liner-frames"), tone[2], Vector3.zero, Vector3.zero, Vector3.one);
-            Part(n, "Liner Lights", lit.Done("liner-lights"), window, Vector3.zero, Vector3.zero, Vector3.one);
-            var g = new Sculpt();
-            foreach (float x in new[] { -44f, -12f, 20f, 52f })
-            {
-                Truss(g, new Vector3(x, -30f, 14f), new Vector3(x, 37f, 14f), 4f, 3f, 12, 0.6f);
-                Truss(g, new Vector3(x, -30f, -8f), new Vector3(x, 37f, -8f), 4f, 3f, 12, 0.6f);
-                for (int k = 0; k < 2; k++) g.Beam(new Vector3(x + 3f * k - 1.5f, 37f, 15f), new Vector3(x + 3f * k - 1.5f, 37f, -9f), 1f);
-            }
-            Truss(g, new Vector3(-66f, 39f, 0f), new Vector3(74f, 39f, 0f), 4f, 4f, 30, 0.55f);
-            Slung(g, new Vector3(-27f, 38f, -2f), new Vector3(-27f, 16f, -2f), 0f, 0.3f, 2, 4);
-            Part(n, "Slip", g.Done("liner-slip"), dark[1], Vector3.zero, Vector3.zero, Vector3.one);
-            var ground = new MeshKit();
-            for (int i = 0; i < 44; i++)
-            {
-                float Top(int k) => -11f + 1.6f * Mathf.Sin(k * 1.1f) + 1.2f * Hash(k, 980) + 0.0007f * Mathf.Pow(-154f + k * 7f, 2f);
-                float x = -154f + i * 7f;
-                ground.Quad(new Vector3(x, -34f, -11f), new Vector3(x + 7f, -34f, -11f), new Vector3(x + 7f, Top(i + 1), -11f), new Vector3(x, Top(i), -11f), Vector3.back);
-            }
-            Part(n, "Ice Edge", ground.Build("yard-edge"), dark[2], Vector3.zero, Vector3.zero, Vector3.one);
-            torchFar = Flare(n, new Vector3(-27f, 14f, -10f), new Vector3(15f, 15f, 1f));
-            limb = Flare(n, new Vector3(10f, -2f, 24f), new Vector3(260f, 46f, 1f));
-            return n;
+            Shepherd();
         }
     }
 }

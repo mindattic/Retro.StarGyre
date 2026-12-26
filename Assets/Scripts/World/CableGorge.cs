@@ -74,10 +74,11 @@ namespace StarGyre
         }
 
         /// <summary>The gorge itself: everything in it but the Drum.</summary>
-        void Strands()
+        async void Strands()
         {
             for (int i = 0; i < strand.Length; i++)
             {
+                await Slices.Breath;
                 float lit = new[] { 0.62f, 0.5f, 0.36f, 0.24f }[i];
                 strand[i] = Solid(t => Color.Lerp(Metal(t), Brass(t), lit * 0.5f) * lit, 0.07f, Surface.Plate, 5f);
             }
@@ -89,7 +90,9 @@ namespace StarGyre
             lamp = Shine(t => Color.Lerp(Brass(t), new Color(1f, 0.75f, 0.4f), 0.6f) * 1.4f);
             Walls();
             Threads();
+            await Slices.Breath;
             for (int i = 0; i < 5; i++) Yoke(i);
+            await Slices.Breath;
             for (int i = 0; i < 5; i++) Basket(i);
             Air();
         }

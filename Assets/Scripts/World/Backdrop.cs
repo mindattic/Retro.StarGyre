@@ -52,7 +52,7 @@ namespace StarGyre
         OrbitRing ring;
         Railscape rail;
         Theme theme = new Theme();
-        float ringScroll;
+        float ringScroll, starry;
         public float SpeedBoost { get; set; } = 1f;
 
         void Awake()
@@ -117,7 +117,8 @@ namespace StarGyre
             float dt = Time.deltaTime;
             rail.Tick(dt, SpeedBoost);
             ring.Tick(dt, SpeedBoost);
-            starRenderer.enabled = rail.StarsVisible;   // no sky inside rock or under water (RSG-T52, RSG-T57)
+            starry = rail.Between ? Mathf.MoveTowards(starry, rail.StarsVisible ? 1f : 0f, dt * 0.6f) : rail.StarsVisible ? 1f : 0f;     // they come and go by degrees between worlds (RSG-T295)
+            starRenderer.enabled = starry > 0f;   // no sky inside rock or under water (RSG-T52, RSG-T57)
             float speed = theme.StarSpeed * SpeedBoost;
             for (int i = 0; i < StarCount; i++)
             {
@@ -129,7 +130,7 @@ namespace StarGyre
                 float len = Mathf.Clamp(speed * starSpeedMul[i] * 0.045f, 0.3f, 9f);
                 Vector3 tail = p + Vector3.forward * len + rail.Bend(starPos[i].z + len) - rail.Bend(starPos[i].z);
                 Vector3 radial = new Vector3(p.x, p.y, 0f).normalized;
-                Vector3 side = new Vector3(-radial.y, radial.x, 0f) * 0.045f;
+                Vector3 side = new Vector3(-radial.y, radial.x, 0f) * (0.045f * starry);
                 int v = i * 4;
                 verts[v] = p - side; verts[v + 1] = p + side; verts[v + 2] = verts[v + 3] = tail;   // to a point (RSG-T99)
             }

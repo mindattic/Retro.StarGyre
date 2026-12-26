@@ -86,7 +86,7 @@ namespace StarGyre
                 if (round) now.Run = Course(); else { Palette(); Nave(); }
                 for (int i = 0; i < 26; i++)
                     now.Puffs.Add(new Puff { R = Part(transform, "Sounding Haze", Look.CloudCard(i), cloud, Vector3.zero, new Vector3(0f, 0f, 360f * Hash(i, 1)), Vector3.one).GetComponent<MeshRenderer>(), Angle = (i + 0.6f * Hash(i, 2)) * Tunnel.TwoPi / 26f });
-                for (int i = first; i < transform.childCount; i++) now.All.Add(transform.GetChild(i).gameObject);
+                Then(() => { for (int i = first; i < transform.childCount; i++) now.All.Add(transform.GetChild(i).gameObject); });
             }
             foreach (Set s in sets.Values) foreach (GameObject g in s.All) g.SetActive(s == now);
             Take(now.Run, t);
@@ -460,12 +460,13 @@ namespace StarGyre
         /// <summary>The fronts of the galleries bow out and in as they go round.</summary>
         static float Bow(float z, int tier) => 19.5f + 5.5f * Mathf.Pow(Mathf.Sin(z / Period * Mathf.PI * 2f), 2f) + tier * 1.1f;
 
-        void Chamber()
+        async void Chamber()
         {
             Palette();
             float step = Period / Rows;
             for (int s = -1; s <= 1; s += 2)
             {
+                await Slices.Breath;
                 float side = s;
                 Loft("Galleries", Period, Rows, r =>
                 {
@@ -510,6 +511,7 @@ namespace StarGyre
             // The floor: big dressed slabs, all of one stone, with a border of a slightly darker one along each side and across every tenth course.
             laid = Finish.On(Solid(t => Color.Lerp(t.Rock, t.Background, 0.3f) * 0.42f, 0.12f, Surface.Stone, 17f), Finish.Kind.Ashlar, 0.6f, 0.55f);
             edged = Finish.On(Solid(t => Color.Lerp(t.Rock, t.Background, 0.38f) * 0.4f, 0.12f, Surface.Stone, 17f), Finish.Kind.Ashlar, 0.65f, 0.55f);
+            await Slices.Breath;
             Loft("Floor", Period, Rows, r =>
             {
                 var p = new Vector2[13];
@@ -517,14 +519,17 @@ namespace StarGyre
                 return p;
             }, new[] { laid, edged }, (r, e) => e == 2 || e == 9 || r % 10 == 0 ? 1 : 0, 1f);
 
+            await Slices.Breath;
             for (int i = 0; i < 10; i++) Mullions(i);
             for (int i = 0; i < 8; i++)
             {
+                await Slices.Breath;
                 Transform t = Node("Great Lamp", Vector3.zero);
                 float x = (i % 2 * 2f - 1f) * (14f + 4f * Hash(i, 50)), y = 19f + 8f * Hash(i, 51), size = 2.1f + 0.7f * Hash(i, 52);
                 Hung h = GreatLamp(t, new Vector3(x * 0.8f, 49f, 0f), 49f - y, size);
                 Hang(Stand(t, (i + 0.2f) * Span / 8f), h);
             }
+            await Slices.Breath;
             for (int i = 0; i < 9; i++) Horns(i);
         }
 
@@ -671,7 +676,7 @@ namespace StarGyre
             }
             // Out on the roof there is no air to carry it.
             float inside = now.Run == null ? 1f : 1f - Share(now.Run[2]);
-            Theme round = now.Run == null ? null : Marked.Seen;
+            Theme round = now.Run == null ? null : Nearest?.Seen;
             for (int i = 0; i < now.Puffs.Count; i++)
             {
                 Puff p = now.Puffs[i];

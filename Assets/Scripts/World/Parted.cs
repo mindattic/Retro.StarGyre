@@ -102,17 +102,16 @@ namespace StarGyre
             {
                 Variant v = variants[i];
                 Built b = built[i] = new Built { Is = v };
+                // One after another, so that a crossing can stop between them, and in them (RSG-T295).
+                int from = 0;
+                Action whole = () => { now = b; from = Items.Count; };
+                whole += v.Rows;
+                whole += v.Air;
+                whole += () => { if (v.Closed) for (int k = from; k < Items.Count; k++) Items[k].Restless = true; };
                 b.District = all[i] = new District
                 {
                     Name = v.Name, Up = v.Up, Closed = v.Closed, Air = v.Banks, Gate = v.Gate ?? Neck,
-                    Build = () =>
-                    {
-                        now = b;
-                        int from = Items.Count;
-                        v.Rows();
-                        v.Air();
-                        if (v.Closed) for (int k = from; k < Items.Count; k++) Items[k].Restless = true;
-                    },
+                    Build = whole,
                     Mark = v.Landmark
                 };
             }

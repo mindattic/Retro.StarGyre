@@ -23,7 +23,7 @@ namespace StarGyre
         readonly Item[] rows = new Item[Rows];
         readonly Transform[] lamps = new Transform[Rows * 2];
         readonly Material[] ice = new Material[Shades];
-        Transform planet, moon;
+        Transform planet;
 
         void Gap()
         {
@@ -34,7 +34,6 @@ namespace StarGyre
             ice[3] = Over(Paint(t => Ice(t, 0.95f, 0.45f), 0.18f));
             Sheets();
             Bergs();
-            Moon();
         }
 
         static Material Over(Material m) { m.renderQueue = OverVeil; return m; }
@@ -295,13 +294,6 @@ namespace StarGyre
             }
         }
 
-        /// <summary>A small moon that keeps the gap clear, out ahead to one side.</summary>
-        void Moon()
-        {
-            moon = Node("Shepherd Moon", Vector3.zero);
-            Part(moon, "Rock", MeshKit.Ico(1f, 3, 0.05f, 3), Over(Paint(t => Color.Lerp(t.Rock, t.Accent, 0.12f) * 1.6f, 0.05f, Surface.Rock, 14f)), Vector3.zero, new Vector3(20f, 40f, 0f), new Vector3(9f, 8.2f, 8.6f));
-        }
-
         // ---------------------------------------------------------------- colour and motion
 
         protected override void Dress(Theme t)
@@ -369,9 +361,6 @@ namespace StarGyre
             planet.localPosition = Centre + Rail.Bend(Centre.z) * 0.8f;
             turned = Mathf.Repeat(turned + dt * (0.004f + speed * 0.00022f), 1f);
             weather.SetTextureOffset(BaseMap, new Vector2(turned, 0f));
-            if (moon.gameObject.activeSelf != (Marked == gap)) moon.gameObject.SetActive(Marked == gap);
-            moon.localPosition = new Vector3(-47f, 15f, 118f) + Rail.Bend(118f) * 0.8f;
-            moon.localRotation = Quaternion.Euler(0f, Clock * 4f, 12f);
         }
 
         void OnDestroy()

@@ -159,13 +159,14 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the Moorings
 
-        void Moorings()
+        async void Moorings()
         {
             Material[] hull = { Hull(0.52f), Hull(0.46f, 0.45f), Hull(0.38f) };
             Material iron = Hull(0.36f), link = Solid(t => t.Rock * 0.62f, 0.08f), port = Shine(t => Warm * 1.5f);
             (float x, float y, float size)[] lines = { (-11f, -37f, 1.05f), (25f, -49f, 1.15f), (13f, 41f, 1f), (-27f, 51f, 1.15f), (-76f, 4f, 1.4f), (78f, -12f, 1.4f) };
             const int ships = 5;
             const float apart = Span / ships;
+            await Slices.Breath;
             for (int n = 0; n < lines.Length; n++)
                 for (int i = 0; i < ships; i++)
                 {
@@ -189,6 +190,7 @@ namespace StarGyre
             Mesh[] scrap = { Scrap(0), Scrap(1), Scrap(2) };
             for (int i = 0; i < 30; i++)
             {
+                await Slices.Breath;
                 float a = (i % 2 == 0 ? 0.5f : 1.5f) * Mathf.PI + (Hash(i, 30) - 0.5f) * 1.5f;
                 Tumble("Scrap", scrap[i % 3], i % 3 == 0 ? iron : rust, Around(a, 17f + 14f * Hash(i, 31), Back + (i + 0.5f) * Span / 30f), Vector3.one * (0.5f + 0.9f * Hash(i, 32)), i, 14f);
             }
@@ -265,7 +267,7 @@ namespace StarGyre
         // ---------------------------------------------------------------- the ship you fly through
 
         /// <summary>A hulk that has parted amidships: you go in at the break, down the empty shell of it, and out where its bow was.</summary>
-        void BrokenHull()
+        async void BrokenHull()
         {
             Transform g = Node("Broken Hull", Vector3.zero);
             const int around = 16, frames = 8;
@@ -284,6 +286,7 @@ namespace StarGyre
             Material[] skin = { Hull(0.55f), Hull(0.5f, 0.5f) };
             for (int m = 0; m < 2; m++)
             {
+                await Slices.Breath;
                 int which = m;
                 Put(g, "Shell", skin[m], s =>
                 {
@@ -322,13 +325,15 @@ namespace StarGyre
                 }
             });
             Put(g, "Ports", Shine(t => Warm * 1.6f), s => { for (int i = 0; i < 12; i++) if (i % 5 != 1) s.Box(new Vector3((i % 6 - 2.5f) * 2.5f, 20.4f + i / 6 * 1.7f, -0.76f), new Vector3(1.1f, 0.7f, 0.1f)); });
+            await Slices.Breath;
             for (int i = 0; i < 6; i++) Light(g, At(i * 2 + i / 3 * 2, -0.6f, 1f + i * 4f), 0.6f, i % 2 == 0 ? Sodium : Red, i * 0.17f, i % 2 == 0 ? 0.9f : 0.4f);
+            await Slices.Breath;
             Portal(g);
         }
 
         // ---------------------------------------------------------------- the Cell Stacks
 
-        void Stacks()
+        async void Stacks()
         {
             Material block = Hull(0.5f), old = Hull(0.44f, 0.5f), iron = Hull(0.3f), lit = Shine(t => Sodium * 1.5f), cold = Shine(t => new Color(0.6f, 0.78f, 0.9f) * 0.9f), dark = Solid(t => t.Background * 0.8f, 0.02f);
             Material[] mats = { block, old, iron, lit, cold, dark };
@@ -337,6 +342,7 @@ namespace StarGyre
             Mesh[][] under = { Tier(bay, 0), Tier(bay, 1), Tier(bay, 2) }, over = { Racks(bay, 0), Racks(bay, 1) }, side = { Terrace(bay, 0), Terrace(bay, 1) };
             for (int i = 0; i < bays; i++)
             {
+                await Slices.Breath;
                 Transform t = Node("Cell Stacks", Vector3.zero);
                 Hangs(t, under[i % 3]);
                 Transform r = Node("Hanging Cells", Vector3.zero);
@@ -509,7 +515,7 @@ namespace StarGyre
         // ---------------------------------------------------------------- the grille
 
         /// <summary>The way out of the prison: two gate towers, a guardroom between their heads, and the grille drawn up over it.</summary>
-        void Grille()
+        async void Grille()
         {
             Transform g = Node("Grille", Vector3.zero);
             Material plate = Solid(t => new Color(0.24f, 0.25f, 0.25f), 0.08f, Surface.Plate, 7f), iron = Solid(t => new Color(0.13f, 0.135f, 0.15f), 0.08f, Surface.Plate, 5f), rust = Solid(t => new Color(0.24f, 0.15f, 0.11f), 0.08f, Surface.Plate, 5f);
@@ -541,10 +547,12 @@ namespace StarGyre
             Put(g, "Guardroom", Shine(t => Warm * 1.6f), s => { for (int i = 0; i < 9; i++) if (i != 2 && i != 6) s.Box(new Vector3((i - 4f) * 3.1f, 21.6f, -1.56f), new Vector3(1.9f, 1.3f, 0.1f)); for (int k = -1; k <= 1; k += 2) for (int i = 0; i < 6; i++) if (Hash(i, k + 90) < 0.6f) s.Box(new Vector3(k * 17.6f, -26f + i * 11f, -2.05f), new Vector3(1.2f, 1.6f, 0.1f)); });
             for (int k = -1; k <= 1; k += 2)
             {
+                await Slices.Breath;
                 Light(g, new Vector3(k * 17.6f, 12f, -3f), 1f, Signal, 0.25f + 0.25f * k, 0.6f);
                 Light(g, new Vector3(k * 17.6f, -10f, -3f), 1f, Signal, 0.25f + 0.25f * k, 0.6f);
                 Light(g, new Vector3(k * 18.3f, 46f, -3f), 0.9f, Red, 0.5f, 0.4f);
             }
+            await Slices.Breath;
             Portal(g);
         }
 
@@ -568,18 +576,22 @@ namespace StarGyre
             return y;
         }
 
-        void DraggingGround()
+        async void DraggingGround()
         {
             ground = Making;
             Material[] soil = { Solid(t => t.Rock * 0.4f, 0.1f, Surface.Rock, 16f), Solid(t => t.Rock * 0.62f, 0.1f, Surface.Rock, 11f), Solid(t => t.Rock * 0.27f, 0.1f, Surface.Rock, 9f) };
             // Points closest together where the furrows are.
             var across = new List<float>();
+            await Slices.Breath;
             for (float x = -140f; x <= 140.1f; x += Mathf.Abs(x) < 25f || Mathf.Abs(Mathf.Abs(x) - 62f) < 13f ? 1.6f : 5f) across.Add(x);
             const int rows = 30;
+            await Slices.Breath;
             Length[] plain = Loft("Plain", Span * 0.5f, rows, r => { var o = new Vector2[across.Count]; for (int i = 0; i < o.Length; i++) o[i] = new Vector2(across[i], Land(across[i], r / (float)rows)); return o; },
                 soil, (r, e) => { float x = (across[e] + across[e + 1]) * 0.5f; foreach (float f in Furrow) { float w = Mathf.Abs(f) > 30f ? 4.4f : 2.3f, d = Mathf.Abs(x - f) / w; if (d < 0.8f) return 2; if (d < 2.2f) return 1; } return 0; }, 1f);
             var smooth = new Mesh[plain.Length];
+            await Slices.Breath;
             for (int i = 0; i < plain.Length; i++) smooth[i] = plain[i].Mesh;
+            await Slices.Breath;
             Modelling.Smooth(smooth);
 
             Material[] hull = { Hull(0.5f), Hull(0.46f, 0.5f), Hull(0.4f) };
@@ -587,6 +599,7 @@ namespace StarGyre
             // The hulks still under tow by their own weight: each goes ahead of its anchor, and the anchor ploughs.
             for (int i = 0; i < 6; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f, x = Furrow[i % 2 == 0 ? 3 : 4], high = 26f + 9f * (i % 3);
                 Transform t = Node("Dragging Hulk", Vector3.zero);
                 Ship(t, i % 3, hull[(i + 1) % 3], iron, port, new Vector3(s * 9f, high, 21f), Quaternion.Euler(-9f, s * 5f, s * 9f), 1.35f);
@@ -599,6 +612,7 @@ namespace StarGyre
             // Overhead, ones that have snapped theirs, with the ends hanging.
             for (int i = 0; i < 4; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f;
                 Transform t = Node("Loose Hulk", Vector3.zero);
                 Ship(t, (i + 1) % 3, hull[i % 3], iron, port, Vector3.zero, Quaternion.Euler(5f, s * 24f, s * -16f), 1.15f);
@@ -606,11 +620,15 @@ namespace StarGyre
                 Stand(t, s * (15f + 5f * (i / 2)), 46f + 4f * (i % 3), Back + (i + 0.3f) * Span / 4f);
             }
             // On the ground: anchors that let go and lie in their furrows with a length of chain behind them, and pieces of ship.
+            await Slices.Breath;
             Mesh dropped = new Sculpt().Done("none"), chain = dropped;
+            await Slices.Breath;
             { var a = new Sculpt(); Anchor(a, new Vector3(0f, -0.4f, 0f), Quaternion.Euler(78f, 0f, 14f), 0.95f); dropped = a.Done("dropped anchor"); }
+            await Slices.Breath;
             { var c = new Sculpt(); Vector3 last = new Vector3(0.6f, 1.2f, 9f); for (int n = 1; n < 6; n++) { var p = new Vector3(1.1f * Mathf.Sin(n * 1.7f), 0.2f, 9f + n * 4.2f); Chain(c, last, p, 0f, 1.5f); last = p; } chain = c.Done("dropped chain"); }
             for (int i = 0; i < 7; i++)
             {
+                await Slices.Breath;
                 Transform t = Node("Dropped Anchor", Vector3.zero);
                 Part(t, "Anchor", dropped, scoured, Vector3.zero, Vector3.zero, Vector3.one);
                 Part(t, "Chain", chain, link, Vector3.zero, Vector3.zero, Vector3.one);
@@ -619,6 +637,7 @@ namespace StarGyre
             }
             for (int i = 0; i < 8; i++)
             {
+                await Slices.Breath;
                 // Half buried, and low enough that the stage's own hulks go by over them.
                 float s = i % 2 * 2f - 1f, x = s * (27f + 9f * Hash(i, 95));
                 Transform t = Node("Buried Hulk", Vector3.zero);
@@ -628,12 +647,14 @@ namespace StarGyre
             Material rock = soil[0];
             for (int i = 0; i < 30; i++)
             {
+                await Slices.Breath;
                 float x = (Hash(i, 97) - 0.5f) * 100f, size = 0.8f + 2.6f * Hash(i, 98) * Hash(i, 99);
                 Stream("Boulder", Crag(i % 7, 2), rock, new Vector3(x, -23.2f, Back + (i + 0.5f) * Span / 30f), new Vector3(Hash(i, 100), Hash(i, 101), Hash(i, 102)) * 360f, Vector3.one * size);
             }
             // Dust the ploughing has thrown up, lying low along the furrows.
             for (int i = 0; i < 16; i++)
             {
+                await Slices.Breath;
                 float size = 6f + 5f * Hash(i, 103);
                 Transform t = Node("Dust", Vector3.zero);
                 Item it = Stream(t, new Vector3(Furrow[i % 3] + 6f * (Hash(i, 104) - 0.5f), -23f, Back + (i + 0.5f) * Span / 16f));

@@ -147,16 +147,19 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the way into the winter: a wall of ice
 
-        void IceWall()
+        async void IceWall()
         {
             Transform g = Node("Ice Wall", Vector3.zero);
+            await Slices.Breath;
             Mesh[] made = Bore((a, u) => 14.6f + 2.2f * Mathf.Abs(Mathf.Sin(a * 2.5f + 2.4f * u)) + 2f * Mathf.Abs(u - 0.5f), a => 84f + 5f * Mathf.Sin(a * 3f), -14f, 14f, 52, 3.6f, 3, (a, r, face) => face == 0 ? 0 : r < 25f ? 1 : 2);
             var mats = new[] { deepIce, midIce, paleIce };
+            await Slices.Breath;
             for (int i = 0; i < 3; i++) if (made[i] != null) MeshKit.Child(g, "Ice", made[i], mats[i], Vector3.zero, Vector3.zero);
             Sculpt blades = new Sculpt(), hang = new Sculpt();
             // Pressure has squeezed blades of it out of both faces, all leaning away from the hole.
             for (int i = 0; i < 52; i++)
             {
+                await Slices.Breath;
                 float a = i * 2.399f, r = 19.5f + 30f * Hash(i, 800), big = 1.6f + 2.4f * Hash(i, 801), way = i % 2 == 0 ? -1f : 1f, far = 6f + 9f * Hash(i, 802);
                 Vector3 foot = Around(a, r, way * 13f), tip = Around(a + 0.1f, r + far * 0.7f, way * (15f + far * 0.55f));
                 blades.Tube(new[] { foot, Vector3.Lerp(foot, tip, 0.62f), tip }, new[] { big, big * 0.7f, 0f }, 5);
@@ -164,17 +167,21 @@ namespace StarGyre
             // And under every ledge above it, icicles.
             for (int i = 0; i < 30; i++)
             {
+                await Slices.Breath;
                 float x = -24f + 1.66f * i, y = 21f + 9f * Hash(i, 803) + 0.004f * x * x, big = 0.45f + 0.4f * Hash(i, 804), way = i % 2 == 0 ? -1f : 1f;
                 hang.Tube(new[] { new Vector3(x, y + 2f, way * 16f), new Vector3(x, y, way * 16f), new Vector3(x, y - 2f - 3.5f * Hash(i, 805), way * 16f) }, new[] { big, big * 0.8f, 0f }, 5);
             }
+            await Slices.Breath;
             MeshKit.Child(g, "Blades", blades.Done("ice blades"), paleIce, Vector3.zero, Vector3.zero);
+            await Slices.Breath;
             MeshKit.Child(g, "Icicles", hang.Done("icicles"), snow, Vector3.zero, Vector3.zero);
+            await Slices.Breath;
             Portal(g);
         }
 
         // ---------------------------------------------------------------- the Ice Shelf
 
-        void Shelf()
+        async void Shelf()
         {
             deepIce = Solid(t => Color.Lerp(t.Rock * 0.35f, new Color(0.05f, 0.2f, 0.36f), 0.65f), 0.16f, Surface.Ice, 11f);
             midIce = Solid(t => Color.Lerp(t.Rock, new Color(0.16f, 0.42f, 0.58f), 0.6f) * 0.46f, 0.14f, Surface.Ice, 12f);
@@ -187,6 +194,7 @@ namespace StarGyre
             // The front of the shelf, all down the left: undercut at the foot, split by crevasses, and snow lying level on top.
             const int rows = 48;
             float[] out_ = { 26f, 21.5f, 19.8f, 20.6f, 22.4f, 25f, 33f, 62f, 150f }, up = { -34f, -23f, -15f, -4f, 5f, 9.4f, 11.4f, 13f, 19f };
+            await Slices.Breath;
             Loft("Ice Shelf", Period, rows, r =>
             {
                 float u = r * Tunnel.TwoPi / rows, split = r % 12 == 5 ? 1f : r % 12 == 4 || r % 12 == 6 ? 0.35f : 0f;
@@ -198,29 +206,36 @@ namespace StarGyre
                 }
                 return p;
             }, new[] { deepIce, midIce, paleIce, snow }, (r, e) => e < 2 ? 0 : e == 2 ? 1 : e < 5 ? 2 : 3, -1f);
+            await Slices.Breath;
             for (int i = 0; i < 6; i++) Serac(i);
+            await Slices.Breath;
             for (int i = 0; i < 8; i++) Berg(i);
+            await Slices.Breath;
             for (int i = 0; i < 3; i++) Span_(i);
             for (int i = 0; i < 2; i++)
             {
+                await Slices.Breath;
                 Transform t = Node("Hail Cloud", Vector3.zero);
                 Thunderhead(t, i + 50, 44f + 12f * i).It = Stream(t, new Vector3(62f + 8f * i, -26f, Back + (i + 0.5f) * Span / 2f));
             }
             // Snow going over the edge in the wind, and hail in curtains out over the sea.
             for (int i = 0; i < 12; i++)
             {
+                await Slices.Breath;
                 Transform t = Part(transform, "Spindrift", Look.CloudCard(i), cloud, Vector3.zero, new Vector3(0f, 0f, -14f), new Vector3(12f + 5f * Hash(i, 830), 3.2f, 1f));
                 Card(Stream(t, new Vector3(-23f + 4f * Hash(i, 831), 10f + 3f * Hash(i, 832), Back + (i + 0.5f) * Span / 12f), default, 1.1f), t, 0.5f, 4);
                 now.Cards[now.Cards.Count - 1].Gain = 1.7f;
             }
             for (int i = 0; i < 6; i++)
             {
+                await Slices.Breath;
                 Transform t = Part(transform, "Hail Curtain", Look.CloudCard(i), cloud, Vector3.zero, new Vector3(0f, 0f, 74f), new Vector3(44f, 11f, 1f));
                 Card(Stream(t, new Vector3(40f + 18f * Hash(i, 833), 8f, Back + (i + 0.5f) * Span / 6f)), t, 0.36f, 4);
             }
             Mesh grain = MeshKit.Octa(0.5f, 0.5f, 0.5f);
             for (int i = 0; i < 64; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 * 2f - 1f;
                 Item it = Stream("Hail", grain, stone, new Vector3(side * (14f + 20f * Hash(i, 834) * Hash(i, 835)), 0f, Back + (i + 0.5f) * Span / 64f), new Vector3(-24f, 0f, 0f), new Vector3(0.13f, 1.5f, 0.13f), default, 1.4f);
                 falls.Add(new Fall { It = it, Rate = 38f + 10f * Hash(i, 836), Seed = Hash(i, 837) });
@@ -431,15 +446,17 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the way out: burning rock
 
-        void BurningRock()
+        async void BurningRock()
         {
             Transform g = Node("Burning Rock", Vector3.zero);
             // Cracks run the length of the hole, and out across both faces from it.
+            await Slices.Breath;
             Mesh[] made = Bore((a, u) => 14.6f + 1.6f * Mathf.Abs(Mathf.Sin(a * 4f + 1.4f * u)) + 2f * Mathf.Abs(u - 0.5f), a => 86f, -13f, 13f, 56, 2.4f, 2, (a, r, face) => Mathf.Abs(Mathf.Sin(a * 3.5f + 0.03f * r)) < 0.13f ? 1 : 0);
             if (made[0] != null) MeshKit.Child(g, "Rock", made[0], ash, Vector3.zero, Vector3.zero);
             if (made[1] != null) MeshKit.Child(g, "Cracks", made[1], melt, Vector3.zero, Vector3.zero);
             // It was poured, and split as it cooled into columns: they stand up both faces of it, broken off round the hole.
             var s = new Sculpt();
+            await Slices.Breath;
             for (int e = -1; e <= 1; e += 2)
                 for (int i = 0; i < 30; i++)
                 {
@@ -452,7 +469,9 @@ namespace StarGyre
                     }
                     else if (i % 5 != 2) Column(s, new Vector3(x, -60f, z), 74f + 28f * Hash(i, e + 910), big);
                 }
+            await Slices.Breath;
             MeshKit.Child(g, "Columns", s.Done("basalt columns"), basalt, Vector3.zero, Vector3.zero);
+            await Slices.Breath;
             Portal(g);
         }
 
@@ -470,7 +489,7 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the Burning Front
 
-        void Fires()
+        async void Fires()
         {
             basalt = Solid(t => Color.Lerp(t.Rock * 0.34f, new Color(0.1f, 0.09f, 0.12f), 0.4f), 0.05f, Surface.Rock, 6f);
             ash = Solid(t => Color.Lerp(t.Rock * 0.24f, t.Background, 0.3f), 0.05f, Surface.Rock, 9f);
@@ -485,20 +504,24 @@ namespace StarGyre
                 float u = z / Period * Tunnel.TwoPi;
                 return -28f + 6.5f * Billow(x * 1.2f, z, 2) + 30f * Mathf.Clamp01((Mathf.Abs(x) - 24f) / 90f) * (0.35f + 0.65f * Mathf.Abs(Mathf.Sin(u * 2f + x * 0.03f))) * Billow(x + 20f, z, 3);
             });
+            await Slices.Breath;
             for (int i = 0; i < 9; i++) Causeway(i);
             for (int i = 0; i < 5; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 * 2f - 1f;
                 Transform t = Node("Fire Whirl", Vector3.zero);
                 Turning(t, new Vector3(side * (33f + 9f * Hash(i, 920)), -24f, 0f), 46f + 14f * Hash(i, 921), 2f, 9f, i).It = Stream(t, new Vector3(0f, 0f, Back + (i + 0.3f) * Span / 5f));
             }
             for (int i = 0; i < 4; i++)
             {
+                await Slices.Breath;
                 Transform t = Node("Ash Column", Vector3.zero);
                 Thunderhead(t, i + 60, 52f + 18f * Hash(i, 922)).It = Stream(t, new Vector3((i % 2 * 2f - 1f) * (64f + 14f * Hash(i, 923)), -26f, Back + (i + 0.7f) * Span / 4f));
             }
             for (int i = 0; i < 18; i++)
             {
+                await Slices.Breath;
                 float size = 9f + 6f * Hash(i, 924);
                 Transform t = Part(transform, "Ash", Look.CloudCard(i), cloud, Vector3.zero, new Vector3(0f, 0f, 40f * (Hash(i, 925) - 0.5f)), new Vector3(size, size * 0.42f, 1f));
                 Card(Stream(t, new Vector3((i % 2 * 2f - 1f) * (15f + 28f * Hash(i, 926)), i % 3 == 0 ? 14f + 9f * Hash(i, 927) : -20f + 3f * Hash(i, 927), Back + (i + 0.5f) * Span / 18f), default, 1.15f), t, 0.42f, 4);
@@ -506,6 +529,7 @@ namespace StarGyre
             Mesh grain = MeshKit.Octa(0.5f, 0.5f, 0.5f);
             for (int i = 0; i < 60; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 * 2f - 1f;
                 bool lit = i % 3 != 0;
                 Item it = Stream("Cinder", grain, lit ? ember : cinder, new Vector3(side * (14f + 18f * Hash(i, 928)), 0f, Back + (i + 0.5f) * Span / 60f), new Vector3(20f, 0f, 0f), lit ? new Vector3(0.12f, 0.55f, 0.12f) : new Vector3(0.24f, 0.08f, 0.24f), lit ? default : new Vector3(90f, 60f, 0f), 1.2f + 0.3f * Hash(i, 929));

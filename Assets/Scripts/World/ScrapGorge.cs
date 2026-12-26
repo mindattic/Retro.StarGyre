@@ -64,7 +64,7 @@ namespace StarGyre
             run = Stretch();
         }
 
-        void Sorted()
+        async void Sorted()
         {
             for (int i = 0; i < rust.Length; i++) { float lit = 0.4f + 0.17f * i; rust[i] = Solid(t => Rust(t) * lit, 0.07f, Surface.Plate, 5f + 2f * i); }
             // What is left of four fleets' paint.
@@ -80,6 +80,7 @@ namespace StarGyre
             spark = Shine(t => Color.Lerp(t.Accent, Color.white, 0.35f) * 2.2f);
 
             Ground();
+            await Slices.Breath;
             for (int s = -1; s <= 1; s += 2)
                 for (int b = 0; b < Bays; b++)
                 {
@@ -88,10 +89,15 @@ namespace StarGyre
                     int build = sort == Sort.Doors ? b % 2 : b / 5;
                     Stand(sort, s, b, build);
                 }
+            await Slices.Breath;
             for (int i = 0; i < 3; i++) Across(i);
+            await Slices.Breath;
             for (int i = 0; i < 3; i++) Gantry(i);
+            await Slices.Breath;
             for (int i = 0; i < 4; i++) Spill(i);
+            await Slices.Breath;
             for (int i = 0; i < 5; i++) Cutter(i);
+            await Slices.Breath;
             for (int i = 0; i < 10; i++) Stack(i);
             Smog();
         }

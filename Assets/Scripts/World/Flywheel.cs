@@ -90,7 +90,7 @@ namespace StarGyre
                 sets[hall] = now = new Set { Hall = hall };
                 int first = transform.childCount;
                 if (hall) Governor(); else now.Run = Course();
-                for (int i = first; i < transform.childCount; i++) now.All.Add(transform.GetChild(i).gameObject);
+                Then(() => { for (int i = first; i < transform.childCount; i++) now.All.Add(transform.GetChild(i).gameObject); });
             }
             foreach (Set s in sets.Values) foreach (GameObject g in s.All) g.SetActive(s == now);
             Take(now.Run, t);
@@ -141,11 +141,12 @@ namespace StarGyre
 
         static readonly Vector2[] HalfRim = { new Vector2(0f, 23f), new Vector2(5.4f, 23f), new Vector2(5.8f, 22.2f), new Vector2(8.2f, 22.2f), new Vector2(8.6f, 23f), new Vector2(11.6f, 23f), new Vector2(12f, 21.7f), new Vector2(20.4f, 21.7f), new Vector2(20.8f, 23.2f), new Vector2(26f, 23.2f), new Vector2(26.4f, 20f), new Vector2(30f, 20f), new Vector2(30.4f, 24f), new Vector2(42f, 26f) };
 
-        void Wheel()
+        async void Wheel()
         {
             Palette();
             for (int s = -1; s <= 1; s += 2)
             {
+                await Slices.Breath;
                 // Overhead and beneath: the same rim, going two ways.
                 float up = s, drift = s > 0 ? OverRuns : UnderLags;
                 int n = HalfRim.Length;
@@ -168,9 +169,11 @@ namespace StarGyre
                 }, -up, drift);
                 RimDress(up, drift);
             }
+            await Slices.Breath;
             for (int s = -1; s <= 1; s += 2) Web(s);
             for (int i = 0; i < 12; i++)
             {
+                await Slices.Breath;
                 // The wheels behind, seen through the holes, turning against this one.
                 float side = i % 2 * 2f - 1f;
                 Transform t = Node("Wheel Behind", Vector3.zero);
@@ -181,6 +184,7 @@ namespace StarGyre
             }
             for (int i = 0; i < 16; i++)
             {
+                await Slices.Breath;
                 // Daylight chopped by the spokes: bars of it that keep pace with the rim overhead.
                 float side = i % 2 * 2f - 1f;
                 Transform t = Node("Spoke Light", Vector3.zero);

@@ -45,21 +45,25 @@ namespace StarGyre
         const int Joints = 24;
         const float Apart = Span / Joints;
 
-        void Nave()
+        async void Nave()
         {
             Material[] bone = Bone(0.8f, 1.2f);
             Material life = Shine(t => t.Accent * 0.95f), crust = Solid(t => Color.Lerp(t.Rock * 0.6f, Turned(t.Accent, 0.06f, 0.8f, 0.4f), 0.45f), 0.15f, Surface.Hide, 6f), disc = Solid(t => Color.Lerp(t.Rock * 0.35f, t.Accent, 0.3f) * 0.7f, 0.3f), skin = Solid(t => Color.Lerp(t.Rock * 0.45f, t.Fog, 0.3f), 0.12f, Surface.Hide, 7f);
             Mesh[] joint = { Bones.Vertebra(Apart, true), Bones.Vertebra(Apart, false) };
+            await Slices.Breath;
             Mesh cushion = new Sculpt().Tube(new[] { new Vector3(0f, 0f, Apart * 0.5f - 0.9f), new Vector3(0f, 0f, Apart * 0.5f), new Vector3(0f, 0f, Apart * 0.5f + 0.9f) }, new[] { 2f, 2.5f, 2f }, 12).Done("cushion");
             const int kinds = 4;
             var rib = new Mesh[kinds, 2];
             var lights = new Mesh[kinds, 2];
             var shells = new Mesh[kinds, 2];
+            await Slices.Breath;
             for (int k = 0; k < kinds; k++) for (int s = 0; s < 2; s++) { rib[k, s] = Bones.Rib(k, s * 2 - 1, out lights[k, s], out shells[k, s]); Smooth(rib[k, s]); }
             var hide = new Mesh[3][];
+            await Slices.Breath;
             for (int k = 0; k < 3; k++) hide[k] = Hide(k);
             for (int i = 0; i < Joints; i++)
             {
+                await Slices.Breath;
                 // The keel of a cathedral overhead: the spine runs true, and the ribs come down from it on both hands.
                 Transform n = Node("Joint", Vector3.zero);
                 Material b = bone[(i * 3) % 4];
@@ -88,6 +92,7 @@ namespace StarGyre
             }, silt, (r, e) => (e * 3 + 1) % 4, 1f);
             for (int i = 0; i < 12; i++)
             {
+                await Slices.Breath;
                 Sculpt s = new Sculpt(), g = new Sculpt();
                 float side = i % 2 * 2f - 1f;
                 for (int k = 0; k < 3; k++)
@@ -102,6 +107,7 @@ namespace StarGyre
 
             // Others of its kind lie farther out: ribs like bare hills in the murk.
             Mesh hill = null;
+            await Slices.Breath;
             {
                 var s = new Sculpt();
                 for (int i = 0; i < 6; i++)
@@ -116,11 +122,13 @@ namespace StarGyre
             }
             for (int i = 0; i < 6; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 * 2f - 1f;
                 Transform t = Node("Far Ribs", Vector3.zero);
                 Part(t, "Far Ribs", hill, bone[0], Vector3.zero, new Vector3(0f, side > 0f ? 180f : 0f, 7f * (Hash(i, 450) - 0.5f)), Vector3.one * (0.8f + 0.4f * Hash(i, 451)));
                 Stand(t, side * (74f + 16f * Hash(i, 452)), -30f, Back + (i + 0.5f) * Span / 6f);
             }
+            await Slices.Breath;
             for (int i = 0; i < 12; i++) { float side = i % 2 * 2f - 1f; Card(true, i, new Vector3(side * (17f + 9f * Hash(i, 455)), 6f, (i + 0.5f) * Span / 12f), new Vector3(0f, 0f, side * -16f), new Vector2(6f + 5f * Hash(i, 456), 52f), 0.15f, t => t.Accent, 0.5f); }
         }
 
@@ -261,7 +269,7 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- out through the shoulder blade
 
-        void Scapula()
+        async void Scapula()
         {
             Material[] bone = Bone(0.6f, 1.1f);
             Transform g = Hole("Shoulder Blade", bone, (a, u) => 14.6f + 2.6f * Mathf.Abs(Mathf.Sin(a * 1.5f + 0.6f)) + 0.9f * Mathf.Abs(Mathf.Sin(a * 9f + u * 2f)) + 2.6f * Mathf.Abs(u - 0.5f), a => 78f + 14f * Mathf.Sin(a + 0.7f), -8f, 8f, 1.6f, (a, r, face) => face == 0 ? 0 : r < 20f ? 3 : r < 40f ? 2 : 1);
@@ -269,10 +277,12 @@ namespace StarGyre
             Sculpt ridge = new Sculpt();
             for (int k = -1; k <= 1; k += 2)
             {
+                await Slices.Breath;
                 ridge.Tube(new[] { new Vector3(k * 17f, 10f, -8f), new Vector3(k * 28f, 17f, -12f), new Vector3(k * 46f, 25f, -14f), new Vector3(k * 74f, 34f, -10f) }, new[] { 1f, 3f, 4.4f, 5f }, 12, 0.7f);
                 ridge.Tube(new[] { new Vector3(k * 16f, -13f, -8f), new Vector3(k * 26f, -23f, -11f), new Vector3(k * 44f, -40f, -11f) }, new[] { 0.8f, 2.4f, 3.4f }, 10, 0.7f);
             }
             On(g, bone[2], ridge);
+            await Slices.Breath;
             Portal(g);
         }
 
@@ -284,7 +294,7 @@ namespace StarGyre
             return -20.5f + 1.1f * Mathf.Sin(u * 2f + x * 0.05f) + 0.8f * Mathf.Sin(u * 5f - x * 0.09f) + 0.5f * Mathf.Sin(x * 0.31f + u) + 8f * far * far;
         }
 
-        void FallGround()
+        async void FallGround()
         {
             Material[] silt = Run(5, 0.5f, 0.92f, Surface.Sand, 16f, t => Color.Lerp(t.Rock, new Color(0.34f, 0.35f, 0.34f), 0.5f), 0.1f), bone = Bone(0.85f, 1.3f);
             Sweep("Plain", Half, 26, z => { var p = new Vector2[39]; for (int i = 0; i < 39; i++) { float x = (i - 19) * 6f; p[i] = new Vector2(x + 1.4f * Mathf.Sin(Round(z) * 2f + i), Plain(x, z)); } return p; }, silt, (r, e) => (int)(Hash(e / 2, 480) * 4.9f), 1f);
@@ -293,6 +303,7 @@ namespace StarGyre
             var jaw = new Mesh[2][];
             for (int k = 0; k < 2; k++)
             {
+                await Slices.Breath;
                 Sculpt s = new Sculpt(), teeth = new Sculpt();
                 for (int side = -1; side <= 1; side += 2)
                 {
@@ -317,12 +328,14 @@ namespace StarGyre
                 jaw[k] = Cast("jaw", true, s, teeth);
             }
             Material ivory = Solid(t => Color.Lerp(t.Rock, Color.white, 0.3f) * 1.1f, 0.16f);
+            await Slices.Breath;
             for (int i = 0; i < 5; i++) Set("Jaws", jaw[i % 2], new[] { bone[2 + i % 2], ivory }, (i + 0.5f) * Span / 5f, 5f * (Hash(i, 490) - 0.5f), i % 4 == 3);
 
             // Vertebrae strewn over the plain, each as big as a house, on their sides, silt up to the wings.
             Mesh[] joint = { Bones.Vertebra(10f, true), Bones.Vertebra(10f, false) };
             for (int i = 0; i < 16; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 * 2f - 1f, big = 1.1f + 0.9f * Hash(i, 495), x = side * (25f + 7f * big + 38f * Hash(i, 496) * Hash(i, 497));
                 Transform t = Node("Vertebra", Vector3.zero);
                 Part(t, "Vertebra", joint[i % 2], bone[i % 4], Vector3.zero, new Vector3(20f * Hash(i, 498), 360f * Hash(i, 499), 30f + 80f * Hash(i, 500)), Vector3.one * big);
@@ -334,6 +347,7 @@ namespace StarGyre
             Material tube = Solid(t => new Color(0.5f, 0.47f, 0.42f), 0.14f), plume = Solid(t => new Color(0.6f, 0.1f, 0.07f), 0.5f), hot = Shine(t => t.Accent * 1.5f);
             for (int i = 0; i < 11; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 * 2f - 1f, x0 = side * (17.5f + 15f * Hash(i, 510));
                 Sculpt a = new Sculpt(), b = new Sculpt(), w = new Sculpt(), h = new Sculpt(), f = new Sculpt();
                 for (int c = 0; c < 4; c++)
@@ -398,7 +412,7 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- in at the end of a long bone
 
-        void BoneEnd()
+        async void BoneEnd()
         {
             Material[] bone = Bone(0.5f, 1.05f);
             Transform g = Hole("Broken Bone", bone, (a, u) => 14.7f + 1.8f * Mathf.Abs(Mathf.Sin(a * 5f + 0.3f)) * (1f - u) + 1.1f * Mathf.Abs(Mathf.Sin(a * 8f + u * 6f)), a => 74f + 12f * Mathf.Sin(a * 2f), -9f, 12f, 2.6f, (a, r, face) => face == 0 ? 0 : r < 24f ? 1 : r < 32f ? 2 : 3);
@@ -406,12 +420,14 @@ namespace StarGyre
             var splinter = new Sculpt();
             for (int i = 0; i < 30; i++)
             {
+                await Slices.Breath;
                 float a = i * Tunnel.TwoPi / 30f + 0.1f * Hash(i, 550), r = 27f + 6f * Hash(i, 551), len = 5f + 9f * Hash(i, 552);
                 Vector3 o = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f), side = new Vector3(-o.y, o.x, 0f);
                 splinter.Tube(new[] { o * r + Vector3.back * 7f, o * (r + 0.8f) + Vector3.back * (9f + len * 0.5f) + side * 0.6f, o * (r + 1f + 2f * Hash(i, 553)) + Vector3.back * (10f + len) }, new[] { 2.5f, 1.5f, 0f }, 6, 0.5f);
             }
             On(g, bone[3], splinter);
             On(g, Shine(t => Ember * 0.9f), Pores(24, 15.8f, 23f, -11.8f));
+            await Slices.Breath;
             Portal(g);
         }
 
@@ -427,7 +443,7 @@ namespace StarGyre
 
         const int Cells = 13, Courses = 4, Lengths = 11;
 
-        void Marrow()
+        async void Marrow()
         {
             // The shell of the bone, far out, ember showing through it where it is thin.
             Material[] shell = { Solid(t => t.Rock * 0.24f, 0.1f, Surface.Hide, 9f), Solid(t => Color.Lerp(t.Rock * 0.3f, Ember, 0.12f), 0.3f, Surface.Hide, 9f), Solid(t => Color.Lerp(t.Rock * 0.3f, Ember, 0.32f), 0.7f, Surface.Hide, 9f), Shine(t => Ember * 0.62f) };
@@ -442,8 +458,11 @@ namespace StarGyre
             Material[] bone = Bone(0.62f, 1.1f);
             Material life = Shine(t => new Color(0.62f, 1f, 0.94f) * 1.15f);
             var made = new Mesh[3][];
+            await Slices.Breath;
             for (int k = 0; k < 3; k++) made[k] = Comb(k);
+            await Slices.Breath;
             for (int i = 0; i < Lengths; i++) Set("Honeycomb", made[i * 2 % 3], new[] { bone[3], bone[1], bone[0], life }, i * Span / Lengths);
+            await Slices.Breath;
             for (int i = 0; i < 12; i++) { float a = i * 2.399f; Card(true, i, new Vector3(Mathf.Cos(a) * 27f, Mathf.Sin(a) * 27f, (i + 0.5f) * Span / 12f), new Vector3(0f, 0f, i * 50f), new Vector2(26f, 22f), 0.26f, t => Ember, 0.9f); }
         }
 

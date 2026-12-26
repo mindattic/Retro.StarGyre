@@ -43,7 +43,7 @@ namespace StarGyre
         static Vector3 Facing(Vector3 p) => new Vector3(p.x, p.z, -p.y);
 
         /// <summary>The last ledge of the shaft: a floor of columns in broken rings with the way through it, the streams running in over its edge.</summary>
-        void Lip()
+        async void Lip()
         {
             Material[] glass = Glass();
             const float size = 1.9f;
@@ -63,6 +63,7 @@ namespace StarGyre
                 if (FromChannel(Mathf.Atan2(c.y, c.x)) * c.magnitude < 2.6f) return new Vector2Int(4, 4);
                 return new Vector2Int(Hash(q * 5, r * 3) < 0.7f ? 0 : 1, Hash(q * 5, r * 3) < 0.8f ? 2 : 1);
             });
+            await Slices.Breath;
             Portal(Dressed("The Lip", Done(k.Kits, "shaft-lip"), glass));
         }
 
@@ -74,12 +75,13 @@ namespace StarGyre
         readonly List<(Item It, MeshRenderer R)> washes = new List<(Item, MeshRenderer)>();
         readonly List<(Item It, MeshRenderer R, float Late)> flares = new List<(Item, MeshRenderer, float)>();
 
-        void Bell()
+        async void Bell()
         {
             Material[] glass = Glass();
             Mesh[][] made = { Geode(0), Geode(1), Geode(2) };
             for (int i = 0; i < Tiers; i++)
             {
+                await Slices.Breath;
                 Item it = Aim(Stream(Dressed("Bell Wall", made[i % 3], glass), new Vector3(0f, 0f, Back + (i + 0.5f) * Tier)));
                 it.Restless = true;
                 tiers.Add(it);
@@ -88,6 +90,7 @@ namespace StarGyre
             Material[] hot = { glass[4], glass[5] };
             for (int n = 0; n < Ropes; n++)
             {
+                await Slices.Breath;
                 int s = n;
                 float at = RopeAt(n);
                 strands.AddRange(Loft("Falling Lava", Span * 0.5f, 44, r =>
@@ -106,6 +109,7 @@ namespace StarGyre
             // Glass broken off the walls, going down not much slower than you.
             for (int i = 0; i < 26; i++)
             {
+                await Slices.Breath;
                 float a = Hash(i, 170) * Tunnel.TwoPi, w = 0.4f + 0.9f * Hash(i, 171);
                 Stream("Falling Glass", MeshKit.Octa(0.45f, 1.5f, 0.2f), glass[i % 2], Around(a, 15.5f + 2.5f * Hash(i, 172), Back + (i + 0.5f) * Span / 26f), new Vector3(i * 30f, i * 50f, 0f), Vector3.one * w, new Vector3(25f, 14f, 9f), 0.45f);
             }
@@ -211,7 +215,7 @@ namespace StarGyre
         // ---------------------------------------------------------------- the way through the floor
 
         /// <summary>The bell's floor as you go through it: slabs as broad as houses, fire in the joints, a ragged hole.</summary>
-        void FloorHole()
+        async void FloorHole()
         {
             Material[] glass = Glass();
             const float size = 4.3f;
@@ -227,29 +231,35 @@ namespace StarGyre
             k.Fill(-10, 10, -14, 14, Top, (q, r) => new Vector2Int(Hash(q, r + 192) < 0.5f ? 0 : 1, Hash(q, r + 193) < 0.6f ? 2 : 1));
             for (int i = 0; i < 48; i++)
             {
+                await Slices.Breath;
                 // The fire they lie on, between them and round the hole.
                 Vector3 P(int n, float r) { float a = n * Tunnel.TwoPi / 48f; return new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, 3.2f); }
                 k.Kits[4].Quad(P(i, 17.2f + 1.2f * Hash(i, 194)), P(i + 1, 17.2f + 1.2f * Hash((i + 1) % 48, 194)), P(i + 1, 66f), P(i, 66f), Vector3.back);
             }
+            await Slices.Breath;
             Transform g = Dressed("The Floor", Done(k.Kits, "bell-floor"), glass);
             var slab = new Sculpt();
             for (int i = 0; i < 7; i++)
             {
+                await Slices.Breath;
                 // Some hang in the hole's edge, tipped over it.
                 float a = i * 0.9f + 0.3f * Hash(i, 195);
                 slab.Lump(new Vector3(Mathf.Cos(a) * 22f, Mathf.Sin(a) * 22f, 1f + 3f * Hash(i, 196)), new Vector3(3.6f, 3.2f, 1.1f), Quaternion.Euler(-Mathf.Sin(a) * 42f, Mathf.Cos(a) * 42f, i * 40f), 0.06f, 6, 4);
             }
+            await Slices.Breath;
             Part(g, "Tipped Slabs", slab.Done("tipped-slabs"), glass[1], Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Portal(g);
         }
 
         // ---------------------------------------------------------------- the Crucible
 
         /// <summary>Where the stone itself gives way: columns slumped into one another like candles, fire in every joint between them.</summary>
-        void Crucible()
+        async void Crucible()
         {
             Material[] glass = Glass();
             const int flutes = 15, fine = 6, around = flutes * fine, rows = 44;
+            await Slices.Breath;
             Length[] wall = Loft("Melting Wall", Span * 0.5f, rows, r =>
             {
                 float u = r / (float)rows * Tunnel.TwoPi;
@@ -269,9 +279,11 @@ namespace StarGyre
                 if (at == 0 || at == fine - 1) return one % 4 == 0 ? 5 : 4;
                 return at == 1 || at == fine - 2 ? 3 : Hash(one, 201) < 0.6f ? 1 : 0;
             }, -1f);
+            await Slices.Breath;
             Smooth(wall);
             for (int i = 0; i < 30; i++)
             {
+                await Slices.Breath;
                 // Tongues of it hanging off the walls the way everything falls, still hot at the tip.
                 float a = i * 2.399f, one = Hash(i, 202), reach = 3.4f + 2f * one;
                 Transform t = Node("Hanging Glass", Vector3.zero);
@@ -296,6 +308,7 @@ namespace StarGyre
             Material gas = Look.Cloud(Color.white, true);
             for (int i = 0; i < 18; i++)
             {
+                await Slices.Breath;
                 float a = i * 1.7f + Hash(i, 205);
                 Item it = Stream("Burning Gas", Look.CloudCard(i), gas, Around(a, 18.5f + 2.5f * Hash(i, 206), Back + (i + 0.5f) * Span / 18f), new Vector3(0f, 0f, i * 60f), Vector3.one * 5f, default, 1.35f);
                 flares.Add((it, it.T.GetComponent<MeshRenderer>(), Hash(i, 207)));

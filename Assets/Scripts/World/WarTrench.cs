@@ -92,7 +92,7 @@ namespace StarGyre
                 int first = transform.childCount;
                 if (mood == Mood.Shelled) now.Run = Course();
                 else { Paint(); Plated(); Smoke(); now.End = End(false); }
-                for (int i = first; i < transform.childCount; i++) now.All.Add(transform.GetChild(i).gameObject);
+                Then(() => { for (int i = first; i < transform.childCount; i++) now.All.Add(transform.GetChild(i).gameObject); });
             }
             foreach (Set s in sets.Values) foreach (GameObject g in s.All) g.SetActive(s == now);
             Take(now.Run, t);

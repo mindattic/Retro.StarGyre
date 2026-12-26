@@ -24,6 +24,12 @@ namespace StarGyre
                 new WaveStep(new WaveSpec { Pattern = "9999", Also = "Flanker", Streams = 2, SpinTurns = 1.2f, EnterTime = 2.7f, DiveEvery = 3.2f, FireEvery = 99f, ShotSpeed = 16f, TimeLimit = 13f })));
             // The moment: his ship's name, and an arrow down.
             l.Add(new SceneStep(g => MeridianMark.Create(g), 8.5f));
+            // Salt off the fallen pillars, banked across the pan (RSG-T309).
+            Color salt = new Color(0.42f, 0.41f, 0.4f);
+            l.Add(new BannerStep("", "Banks of loose salt - dig through", 1.8f));
+            l.Add(new HazardStep()
+                .Add(0.1f, g => Digs.Drift(g, 34f, salt, -22f, 4f, Digs.Crystals(-Mathf.PI * 0.5f)))
+                .Add(3f, g => Digs.Drift(g, 34f, salt, -22f, 10f, Digs.Capsule(-Mathf.PI * 0.5f - 0.8f), Digs.Crystals(-Mathf.PI * 0.5f + 0.8f))));
             StageKit.Breather(l, "Nobody on the net - free points", 1.5f);
             l.Add(new WaveStep(new WaveSpec { Pattern = "9D9G9D9G9D9G", Also = "Decoy Sniper Ambusher", Streams = 3, SpinTurns = 1.7f, TwoRings = true, EnterTime = 2.5f, FormationSpin = 0.36f, DiveEvery = 1.8f, FireEvery = 2.1f, ShotSpeed = 17f, TimeLimit = 20f }));
             l.Add(new BannerStep("", "The whole stand is going", 1.8f));

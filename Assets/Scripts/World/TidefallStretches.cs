@@ -123,7 +123,7 @@ namespace StarGyre
             return -20.7f + bars - 3.2f * Mathf.Exp(-mid * mid / 22f) + 9f * Mathf.Pow(far, 1.4f);
         }
 
-        void Shelf()
+        async void Shelf()
         {
             Material[] mud = Run(4, 0.55f, 0.95f, Surface.Sand, 15f, t => Color.Lerp(t.Rock, t.Fog, 0.15f), 0.08f);
             Sweep("Bared Bed", Half, 34, z => { var p = new Vector2[45]; for (int i = 0; i < 45; i++) { float x = (i - 22) * 4.3f; p[i] = new Vector2(x, Mud(x, z)); } return p; }, mud, (r, e) => Mathf.Clamp((int)(Hash(e / 3, 5) * 3f) + (Mathf.Abs(e - 22) < 4 ? -1 : 0), 0, 3), 1f);
@@ -139,15 +139,18 @@ namespace StarGyre
             var keep = new Mesh[2][];
             for (int k = 0; k < 2; k++)
             {
+                await Slices.Breath;
                 Sculpt[] s = k == 0 ? whole : half;
                 keep[k] = new Mesh[3];
                 for (int i = 0; i < 3; i++) keep[k][i] = Press(Moved(s[i].Done("stranded"), new Vector3(k == 0 ? 37f : 33f, k == 0 ? -15.5f : -17f, 0f), k == 0 ? Quaternion.Euler(-3f, 152f, 19f) : Quaternion.Euler(4f, 28f, -34f), k == 0 ? 0.92f : 0.8f));
             }
+            await Slices.Breath;
             for (int i = 0; i < 5; i++) Set("Stranded Ship", keep[i % 2], new[] { plate, upper, dead }, (i + 0.35f) * Span / 5f, 0f, i % 2 == 1);
 
             // The pier, standing up to its deck in air: shell and weed on its legs as high as the sea used to come.
             for (int i = 0; i < 6; i++)
             {
+                await Slices.Breath;
                 Sculpt a = new Sculpt(), b = new Sculpt(), c = new Sculpt();
                 float side = i < 3 ? -1f : 1f, x = side * 21f, deck = -2.6f, tide = -8.4f;
                 for (int n = 0; n < 6; n++)
@@ -174,6 +177,7 @@ namespace StarGyre
             // Channel buoys over on their sides at the end of their chains, one or two with the lamp still going; rocks with their weed laid flat.
             for (int i = 0; i < 9; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 * 2f - 1f, x = side * (9f + 8f * Hash(i, 40)), y = Mathf.Max(Mud(x, 0f), Pools) + 1.1f;
                 Vector3 foot = new Vector3(x, y, 0f), up = new Vector3(side * 0.8f, 0.42f, -0.35f).normalized;
                 Sculpt a = new Sculpt(), b = new Sculpt(), c = new Sculpt();
@@ -187,6 +191,7 @@ namespace StarGyre
                 Item it = Set("Buoy", new[] { m[0], m[1], stones[0] }, new[] { paint, plate, i % 3 == 0 ? wrack : rock }, (i + 0.25f) * Span / 9f);
                 if (i % 3 == 1) Light(it.T, foot + up * 4.1f, 0.5f, new Color(1f, 0.3f, 0.12f), i * 0.31f, 0.45f);
             }
+            await Slices.Breath;
             for (int i = 0; i < 6; i++) { float side = i % 2 * 2f - 1f; Card(false, i, new Vector3(side * (30f + 16f * Hash(i, 60)), -15f, (i + 0.5f) * Span / 6f), Vector3.zero, new Vector2(56f, 11f), 0.2f, t => Color.Lerp(t.Fog, t.Accent, 0.2f)); }
         }
 
@@ -230,13 +235,14 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- where the shore was
 
-        void OldShore()
+        async void OldShore()
         {
             Material[] rock = Run(4, 0.45f, 0.95f, Surface.Rock, 11f, t => Color.Lerp(t.Rock, new Color(0.33f, 0.3f, 0.27f), 0.5f));
             Transform g = Hole("The Old Shore", rock, (a, u) => 15f + 1.7f * Mathf.Abs(Mathf.Sin(a * 5f + u)) + 3f * Mathf.Max(0f, Mathf.Sin(a)) + 4f * Mathf.Abs(u - 0.5f), a => 88f, -13f, 13f, 5f, (a, r, face) => (Mathf.FloorToInt((Mathf.Sin(a) * r + 90f) / 6f) + (face == 0 ? 0 : 1)) % 4);
             Sculpt shell = new Sculpt(), weed = new Sculpt();
             for (int i = 0; i < 34; i++)
             {
+                await Slices.Breath;
                 // Up to where the water came, and no higher.
                 float a = Mathf.Lerp(-Mathf.PI - 0.1f, 0.1f, i / 33f), r = 18.4f + 5f * Hash(i, 80), z = i % 2 == 0 ? -14.6f : 14.6f;
                 Vector3 p = new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, z);
@@ -246,12 +252,13 @@ namespace StarGyre
             }
             On(g, Solid(t => new Color(0.4f, 0.41f, 0.38f), 0.08f, Surface.Rock, 4f), shell);
             On(g, Weed(t => Wrack, 0.08f, 3f), weed);
+            await Slices.Breath;
             Portal(g);
         }
 
         // ---------------------------------------------------------------- the Race
 
-        void Race()
+        async void Race()
         {
             race = Glinting("Race", t => Color.Lerp(new Color(0.16f, 0.44f, 0.48f), t.Fog, 0.3f) * 1.25f, 30, 6.2f, 22, (i, u) => { float x = (i - 15) * 6.2f, far = Mathf.Max(0f, Mathf.Abs(x) - 18f); return -15.2f + 0.4f * Mathf.Sin(u * 5f + x * 0.21f) + 0.32f * Mathf.Sin(u * 9f - x * 0.37f) - 0.02f * far; }, 1f, 9f, 30f, 2f, new Vector2(0.01f, 0.24f));
             // The bed it has covered until today.
@@ -263,6 +270,7 @@ namespace StarGyre
             var stack = new Mesh[7][];
             for (int k = 0; k < stack.Length; k++)
             {
+                await Slices.Breath;
                 Sculpt a = new Sculpt(), b = new Sculpt(), c = new Sculpt(), f = new Sculpt(), h = new Sculpt();
                 float x = 24f + 8f * Hash(k, 91), big = 5f + 3.4f * Hash(k, 92), high = k % 3 == 1 ? 24f + 5f * Hash(k, 93) : 36f + 20f * Hash(k, 93);
                 Stack(a, b, c, 20 + k * 7, new Vector3(x, -31f, 0f), big, high, -14.4f);
@@ -276,11 +284,13 @@ namespace StarGyre
                 Mesh[] m = Cast("sea stack", true, a, b, c);
                 for (int i = 0; i < 3; i++) stack[k][i] = m[i];
             }
+            await Slices.Breath;
             for (int i = 0; i < 9; i++) Set("Sea Stack", stack[i * 3 % 7], new[] { weed, shell, rock[i % 3], foam, hang }, (i + 0.45f * Hash(i, 103)) * Span / 9f, 0f, i % 2 == 0);
 
             // Two of the arches are left: a leg either side of the race and the roof high over it.
             for (int i = 0; i < 2; i++)
             {
+                await Slices.Breath;
                 Sculpt a = new Sculpt(), b = new Sculpt(), c = new Sculpt(), f = new Sculpt();
                 float lean = i * 2f - 1f;
                 Stack(a, b, c, 80 + i, new Vector3(-28f, -31f, 0f), 8.5f, 48f, -14.4f, 3f);
@@ -296,6 +306,7 @@ namespace StarGyre
                 Mesh[] m = Cast("sea arch", true, a, b, c);
                 Set("Sea Arch", new[] { m[0], m[1], m[2], Press(f.Done("arch drip"), 15.5f) }, new[] { weed, shell, rock[1 + i], foam }, (i + 0.42f) * Span / 2f);
             }
+            await Slices.Breath;
             for (int i = 0; i < 12; i++) { float side = i % 2 * 2f - 1f; Card(false, i, new Vector3(side * (23f + 9f * Hash(i, 105)), -13.5f, (i + 0.5f) * Span / 12f), Vector3.zero, new Vector2(26f, 10f), 0.3f, t => Color.Lerp(t.Fog, Foam, 0.5f)); }
         }
 
@@ -364,7 +375,7 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- over the edge
 
-        void Lip()
+        async void Lip()
         {
             Material[] rock = Run(4, 0.4f, 0.85f, Surface.Rock, 11f, t => Color.Lerp(t.Rock, new Color(0.24f, 0.28f, 0.3f), 0.5f));
             Transform g = Hole("The Lip", rock, (a, u) => 14.8f + 2.2f * Mathf.Abs(Mathf.Sin(a * 3f + 0.6f + u)) + 5f * u * u, a => 88f, -13f, 15f, 5f, (a, r, face) => face == 0 ? 0 : r < 22f ? 1 : r < 40f ? 3 : 2);
@@ -372,12 +383,15 @@ namespace StarGyre
             Sculpt water = new Sculpt(), shell = new Sculpt();
             for (int i = 0; i < 18; i++)
             {
+                await Slices.Breath;
                 float x = (i % 2 * 2f - 1f) * (23f + 3.4f * (i / 2)), low = -46f + 8f * Hash(i, 110), top = 46f + 8f * Hash(i, 111);
                 Fall(water, 120 + i, new Vector3(x, top, -18.5f), Vector3.right, Vector3.back, top - low, 9f + 3f * Hash(i, 112));
             }
+            await Slices.Breath;
             for (int i = 0; i < 26; i++) { float a = i * Tunnel.TwoPi / 26f, big = 1.8f + 2.4f * Hash(i, 113); shell.Lump(Around(a, 18f + big + 3f * Hash(i, 114), -14f), new Vector3(big, big * 0.7f, big), Quaternion.Euler(30f * i, 50f * i, 0f), 0.16f, 11, 7); }
             On(g, Solid(t => Color.Lerp(Foam * 0.6f, t.Fog, 0.45f), 0.16f), water);
             On(g, rock[2], shell);
+            await Slices.Breath;
             Portal(g);
         }
 
@@ -394,13 +408,14 @@ namespace StarGyre
             return new Vector2(side * x, y);
         }
 
-        void Deep()
+        async void Deep()
         {
             Material[] step = Run(4, 0.42f, 0.85f, Surface.Rock, 10f, t => t.Rock);
             Material salt = Solid(t => Color.Lerp(t.Rock, new Color(0.62f, 0.7f, 0.68f), 0.62f) * 0.85f, 0.14f, Surface.Sand, 6f);
             var tones = new[] { step[0], step[1], step[2], step[3], salt };
             for (int s = -1; s <= 1; s += 2)
             {
+                await Slices.Breath;
                 float side = s;
                 // Each shore: a face it cut, a lip of salt where it stood longest, a shelf going back.
                 Sweep("Old Shores", Half, 30, z =>
@@ -423,6 +438,7 @@ namespace StarGyre
             Material coral = Solid(t => Color.Lerp(Shard * 0.36f, t.Rock, 0.3f), 0.16f, Surface.Rock, 3f), pale = Solid(t => Color.Lerp(Shard, new Color(1f, 0.8f, 0.76f), 0.3f) * 0.6f, 0.3f), foot = Solid(t => Color.Lerp(t.Rock, Shard, 0.16f) * 0.6f, 0.1f, Surface.Rock, 5f), brine = Solid(t => Color.Lerp(Color.Lerp(t.Fog, t.Rock, 0.5f), t.Accent, 0.26f), 0.28f);
             for (int i = 0; i < 22; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 * 2f - 1f, z = (i + 0.4f * Hash(i, 140)) * Span / 22f;
                 Sculpt a = new Sculpt(), b = new Sculpt(), c = new Sculpt();
                 for (int k = 0; k < 3; k++)
@@ -457,6 +473,7 @@ namespace StarGyre
             // Brine running down from shelf to shelf to the lake.
             for (int i = 0; i < 10; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 * 2f - 1f, z = (i + 0.55f) * Span / 10f, wide = 1.3f + 1.2f * Hash(i, 150);
                 int high = 3 + i % 4;
                 var s = new Sculpt();
@@ -469,6 +486,7 @@ namespace StarGyre
                 Set("Brine Fall", Cast("brine fall", false, s), new[] { brine }, z);
                 Card(true, i, new Vector3(side * 15f, Brine + 3f, z), Vector3.zero, new Vector2(20f, 9f), 0.14f, t => t.Accent, 0.6f);
             }
+            await Slices.Breath;
             for (int i = 0; i < 8; i++) { float side = i % 2 * 2f - 1f; Card(true, i, new Vector3(side * (20f + 12f * Hash(i, 155)), 16f, (i + 0.5f) * Span / 8f), new Vector3(0f, 0f, side * -13f), new Vector2(9f + 6f * Hash(i, 156), 60f), 0.13f, t => t.Accent, 0.4f); }
         }
 

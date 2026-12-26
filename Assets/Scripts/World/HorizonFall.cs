@@ -35,7 +35,7 @@ namespace StarGyre
                     t.Fog = new Color(0.048f, 0.044f, 0.088f); t.Background = new Color(0.01f, 0.009f, 0.024f); t.FogStart = 52f; t.FogEnd = 220f;
                 },
                 Air = new Surrounds.Place { Banks = 12, Thick = 0.12f, Size = 52f, Tint = 0.12f },
-                Build = Fall, Mark = FromAbove
+                Build = Fall, Mark = FromAbove, Reached = true
             },
             chains = new District
             {
@@ -46,7 +46,7 @@ namespace StarGyre
                     t.Fog = new Color(0.036f, 0.032f, 0.078f); t.Background = new Color(0.007f, 0.006f, 0.02f); t.FogStart = 48f; t.FogEnd = 205f;
                 },
                 Air = new Surrounds.Place { Banks = 12, Thick = 0.12f, Size = 46f, Tint = 0.12f },
-                Build = Chains, Mark = Nearer, Gate = DrawnHoop
+                Build = Chains, Mark = Nearer, Reached = true, Gate = DrawnHoop
             },
             brink = new District
             {
@@ -57,7 +57,7 @@ namespace StarGyre
                     t.Fog = new Color(0.02f, 0.017f, 0.044f); t.Background = new Color(0.003f, 0.002f, 0.009f); t.FogStart = 46f; t.FogEnd = 200f;
                 },
                 Air = new Surrounds.Place { Banks = 4, Thick = 0.07f, Size = 50f, Tint = 0.1f },
-                Build = Threads, Mark = Horizon, Gate = LastShackle
+                Build = Threads, Mark = Horizon, Reached = true, Gate = LastShackle
             }
         };
 
@@ -261,9 +261,10 @@ namespace StarGyre
         // ---------------------------------------------------------------- the hoop and the chains
 
         /// <summary>The way in: a hoop of the lane, still upright, with everything on its far side drawn away in points.</summary>
-        void DrawnHoop()
+        async void DrawnHoop()
         {
             Material plate = Solid(t => t.Rock * 0.5f, 0.07f, Surface.Plate, 5f), dark = Solid(t => t.Rock * 0.22f, 0.05f), glint = Shine(t => t.Accent * 0.9f);
+            await Slices.Breath;
             Portal(Model("Drawn Hoop", of =>
             {
                 const int round = 30;
@@ -281,7 +282,7 @@ namespace StarGyre
             }));
         }
 
-        void Chains()
+        async void Chains()
         {
             Material iron = Solid(t => t.Rock * 0.38f, 0.06f, Surface.Plate, 3f), worn = Solid(t => t.Rock * 0.6f, 0.1f), dark = Solid(t => t.Rock * 0.2f, 0.05f, Surface.Plate, 4f);
             // Links, each a stud link as long as a ship, turned a quarter from the one before.
@@ -310,6 +311,7 @@ namespace StarGyre
             int made = 0;
             for (int c = 0; c < 6; c++)
             {
+                await Slices.Breath;
                 bool big = c % 2 == 1;
                 int many = big ? 5 : 8;
                 for (int i = 0; i < many; i++)
@@ -329,6 +331,7 @@ namespace StarGyre
                 }
             });
             one = new[] { block };
+            await Slices.Breath;
             for (int i = 0; i < 5; i++) Flank(Pick(one, i), i * 2.09f + 0.95f, 17f + 6f * Hash(i, 1670), (i + 0.5f) * Span / 5f, 0.9f);
             Down(9, 17f, 40f, 1680);
             Splinters(24, 1710);
@@ -337,9 +340,10 @@ namespace StarGyre
         // ---------------------------------------------------------------- the last shackle and the Horizon
 
         /// <summary>The way in: the shackles of the last ring, burst, six of them round the way with their bolts drawn.</summary>
-        void LastShackle()
+        async void LastShackle()
         {
             Material iron = Solid(t => t.Rock * 0.42f, 0.07f, Surface.Plate, 4f), dark = Solid(t => t.Rock * 0.2f, 0.05f), hot = Shine(t => Ember * 0.75f);
+            await Slices.Breath;
             Portal(Model("Burst Shackles", of =>
             {
                 for (int s = 0; s < 6; s++)
@@ -360,12 +364,13 @@ namespace StarGyre
         }
 
         /// <summary>All that is left of anything here: threads, side by side, every one of them pointing the same way.</summary>
-        void Threads()
+        async void Threads()
         {
             Material metal = Solid(t => t.Rock * 0.46f, 0.1f), dim = Solid(t => t.Rock * 0.24f, 0.06f), lit = Shine(t => t.Accent * 0.42f);
             var kinds = new Transform[4];
             for (int n = 0; n < kinds.Length; n++)
             {
+                await Slices.Breath;
                 int salt = 1730 + n * 6, kind = n;
                 kinds[n] = Model("Thread", of =>
                 {
@@ -390,6 +395,7 @@ namespace StarGyre
             }
             for (int i = 0; i < 30; i++)
             {
+                await Slices.Breath;
                 float a = i * 2.4f + 0.2f;
                 Set(Pick(kinds, i), new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (14f + 24f * Hash(i, 1760) * Hash(i, 1761)), (i + Hash(i, 1762)) * Span / 30f, new Vector3(3f * (Hash(i, 1763) - 0.5f), 3f * (Hash(i, 1764) - 0.5f), 360f * Hash(i, 1765)), 0.8f + 0.6f * Hash(i, 1766));
             }

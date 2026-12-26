@@ -9,9 +9,8 @@ namespace StarGyre
     /// The cryogenic vault under the laboratory (RSG-T228, stage 54): a frozen mausoleum of machinery. Tier on tier of
     /// containment cells stand in their frames down both sides, every door open and grown over with frost; aisles of more go
     /// off into blue dark. Stalled carriers hang on the transfer rails, burst pipes have frozen as they ran, cold vapour pours
-    /// off each tier and lies on the floor, and the work lights fail a bank at a time and stutter back. At the end of the hall
-    /// stands Cell Nine, as tall as the vault, its glass burst from inside and the light in it still on.
-    /// The way there is through the hall that flooded and froze (RSG-T253, ColdStoreDistricts.cs).
+    /// off each tier and lies on the floor, and the work lights fail a bank at a time and stutter back. The way to Cell Nine
+    /// is through the hall that flooded and froze (RSG-T253, ColdStoreDistricts.cs).
     /// </summary>
     public sealed partial class ColdStore : Winding
     {
@@ -28,7 +27,6 @@ namespace StarGyre
         Material steel, dark, rime, plate, spark;
         Material[] frame, lamp, wash;
         readonly List<(Material[] Frame, Material[] Lamp, Material[] Wash, District Of)> banks = new List<(Material[], Material[], Material[], District)>();
-        readonly List<Veil> veils = new List<Veil>();
         District[] run;
         readonly List<Item> bays = new List<Item>(), falls = new List<Item>(), lying = new List<Item>(), glints = new List<Item>();
         readonly List<Vector3> fallFrom = new List<Vector3>();
@@ -58,7 +56,7 @@ namespace StarGyre
         protected override void Raise()
         {
             run = Course();
-            foreach (Item it in Items) it.Restless = true;          // nothing of a hall lies beyond its end
+            Then(() => { foreach (Item it in Items) it.Restless = true; });          // nothing of a hall lies beyond its end
         }
 
         /// <summary>Everything the store is made of, in the colours of whichever district is being made, and its own banks of lights.</summary>
@@ -79,16 +77,18 @@ namespace StarGyre
             }
         }
 
-        void Racks()
+        async void Racks()
         {
             Stock();
             var rack = new Mesh[3][];
+            await Slices.Breath;
             for (int i = 0; i < rack.Length; i++) rack[i] = Rack(i);
             Mesh[] aisle = Aisle();
             Mesh[][] rail = { Transfer(false), Transfer(true) }, floor = { Under(0), Under(1), Under(2) }, pipe = { Pipe(false), Pipe(true) };
             Mesh curtain = Curtain();
             for (int i = 0; i < Bays; i++)
             {
+                await Slices.Breath;
                 float z = Back + (i + 0.5f) * Long;
                 for (int s = 0; s < 2; s++)
                 {
@@ -544,148 +544,6 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- Cell Nine
 
-        /// <summary>
-        /// Cell Nine, far off at the end of the aisle, so shaded by hand: every face takes one of four tones by the way it is
-        /// turned. A stepped plinth with its number, a ring of glass burst outward, the light and the empty restraints inside,
-        /// and a cap that all the vault's mains come down into.
-        /// </summary>
-        Transform CellNine()
-        {
-            Transform nine = Node("Cell Nine", Vector3.zero);
-            var tone = new Material[4];
-            for (int i = 0; i < 4; i++) { float how = 0.05f + i * 0.1f; tone[i] = Distant(t => Color.Lerp(t.Fog * 0.6f, t.Rock, how)); }
-            Material glass = Distant(t => Color.Lerp(t.Rock, Color.white, 0.2f) * 0.62f), hot = Distant(t => Color.Lerp(t.Accent, Color.white, 0.55f) * 1.9f), warm = Distant(t => t.Accent * 1.05f), dim = Distant(t => t.Accent * 0.45f), black = Distant(t => t.Fog * 0.22f);
-            var steels = new[] { new MeshKit(), new MeshKit(), new MeshKit(), new MeshKit() };
-            MeshKit shards = new MeshKit(), lights = new MeshKit(), inner = new MeshKit(), depths = new MeshKit(), shape = new MeshKit();
-            void Lit(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 outward)
-            {
-                float how = Vector3.Dot(outward.normalized, new Vector3(-0.55f, 0.45f, -0.7f)) * 0.5f + 0.5f;
-                steels[Mathf.Clamp((int)(how * 4.4f), 0, 3)].Quad(a, b, c, d, outward);
-            }
-            // The near half of a turned body.
-            void Turned(float x, float z, int sides, params Vector2[] line)
-            {
-                for (int i = 0; i + 1 < line.Length; i++)
-                    for (int s = 0; s < sides; s++)
-                    {
-                        float a = Mathf.PI + s * Mathf.PI / sides, b = Mathf.PI + (s + 1) * Mathf.PI / sides, m = (a + b) * 0.5f;
-                        Vector3 P(Vector2 l, float t) => new Vector3(x + Mathf.Cos(t) * l.x, l.y, z + Mathf.Sin(t) * l.x);
-                        Vector2 along = line[i + 1] - line[i];
-                        Lit(P(line[i], a), P(line[i], b), P(line[i + 1], b), P(line[i + 1], a), new Vector3(Mathf.Cos(m) * along.y, -along.x, Mathf.Sin(m) * along.y));
-                    }
-            }
-            void Bar(Vector3 a, Vector3 b, float wide)
-            {
-                Vector3 side = Vector3.Cross(b - a, Vector3.forward).normalized * wide * 0.5f, near = Vector3.back * wide * 0.5f;
-                Lit(a - side, a + near, b + near, b - side, near - side);
-                Lit(a + near, a + side, b + side, b + near, near + side);
-            }
-            const float foot = -21f, sill = -7f, head = 15f, r = 8.4f;
-            Turned(0f, 0f, 14, new Vector2(13f, foot), new Vector2(13f, foot + 2.4f), new Vector2(11.6f, foot + 3f), new Vector2(11.6f, foot + 6f), new Vector2(10f, foot + 6.8f), new Vector2(10f, sill - 1f), new Vector2(9f, sill));
-            Turned(0f, 0f, 14, new Vector2(9f, head), new Vector2(10.4f, head + 0.8f), new Vector2(10.4f, head + 3f), new Vector2(8.6f, head + 4f), new Vector2(8.6f, head + 6f), new Vector2(5f, head + 8.6f), new Vector2(3.4f, head + 9f), new Vector2(3.4f, head + 16f));
-            // Bolted ribs round the plinth and the cap.
-            for (int i = 0; i <= 8; i++)
-            {
-                float a = Mathf.PI + i * Mathf.PI / 8f;
-                Vector3 o = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                Bar(o * 12f + Vector3.up * (foot + 3f), o * 12f + Vector3.up * (foot + 6.2f), 0.9f);
-                Bar(o * 10.8f + Vector3.up * (head + 0.8f), o * 10.8f + Vector3.up * (head + 3f), 0.8f);
-            }
-            // The four posts the glass stood between, and the frame round the whole.
-            foreach (float x in new[] { -8.6f, -3.1f, 3.1f, 8.6f })
-            {
-                float z = -Mathf.Sqrt(Mathf.Max(0f, 76f - x * x));
-                Bar(new Vector3(x, sill, z), new Vector3(x, head, z), 0.7f);
-            }
-            for (int s = -1; s <= 1; s += 2)
-            {
-                Bar(new Vector3(s * 16.5f, foot, 1f), new Vector3(s * 16.5f, head + 14f, 1f), 2.2f);
-                for (int i = 0; i < 6; i++)
-                {
-                    float y = foot + 4f + i * 7.4f;
-                    Bar(new Vector3(s * 16.5f, y, 0.4f), new Vector3(s * 11f, y + 3f, 0.4f), 0.7f);
-                    Bar(new Vector3(s * 16.5f, y, 1f), new Vector3(s * 40f, y, 3f), 0.5f);         // the end wall's galleries
-                }
-                // Mains, bent down into the cap.
-                for (int k = 0; k < 3; k++)
-                {
-                    Vector3 last = new Vector3(s * (30f + k * 4f), head + 12f - k * 2.2f, -1f);
-                    for (int i = 1; i <= 7; i++)
-                    {
-                        float u = i / 7f;
-                        Vector3 next = new Vector3(s * Mathf.Lerp(30f + k * 4f, 4.5f + k * 1.6f, Mathf.Sin(u * Mathf.PI * 0.5f)), Mathf.Lerp(head + 12f - k * 2.2f, head + 6f - k, 1f - Mathf.Cos(u * Mathf.PI * 0.5f)), -1f);
-                        Bar(last, next, 1.3f - k * 0.2f);
-                        last = next;
-                    }
-                }
-            }
-            // Inside: the far wall in bands of light, strongest in the middle, with two lamps that never went out.
-            for (int i = 0; i < 12; i++)
-            {
-                float a = i * Mathf.PI / 12f, b = (i + 1) * Mathf.PI / 12f;
-                Vector3 P(float t, float y) => new Vector3(Mathf.Cos(t) * r, y, Mathf.Sin(t) * r);
-                for (int k = 0; k < 6; k++)
-                {
-                    float y0 = Mathf.Lerp(sill, head, k / 6f), y1 = Mathf.Lerp(sill, head, (k + 0.93f) / 6f);
-                    (Mathf.Abs(i - 5.5f) + Mathf.Abs(k - 2.5f) * 1.3f + Hash(i, k) < 4.2f ? inner : depths).Quad(P(a, y0), P(b, y0), P(b, y1), P(a, y1), Vector3.back);
-                }
-            }
-            void Flat(MeshKit on, Vector3 a, Vector3 b, float w0, float w1)
-            {
-                Vector3 side = Vector3.Cross(b - a, Vector3.forward).normalized * 0.5f;
-                on.Quad(a - side * w0, a + side * w0, b + side * w1, b - side * w1, Vector3.back);
-            }
-            for (int s = -1; s <= 1; s += 2)
-            {
-                Flat(lights, new Vector3(s * 4.2f, sill + 2f, 5f), new Vector3(s * 4.2f, head - 2f, 5f), 0.7f, 0.7f);
-                // The restraints, jointed, hanging open and black against the light.
-                Vector3 shoulder = new Vector3(s * 1f, head - 1f, 1f), elbow = new Vector3(s * 5.4f, 6.5f, 0f), cuff = new Vector3(s * 2.9f, -0.5f, -0.6f);
-                Flat(shape, shoulder, elbow, 1.1f, 0.7f);
-                Flat(shape, elbow, cuff, 0.8f, 0.45f);
-                Flat(shape, cuff + new Vector3(-s * 1f, 0.7f, 0f), cuff + new Vector3(-s * 1.3f, -1.7f, 0f), 0.5f, 0.1f);
-                Flat(shape, cuff + new Vector3(s * 0.5f, 0.3f, 0f), cuff + new Vector3(s * 0.7f, -1.9f, 0f), 0.5f, 0.1f);
-                Flat(shape, new Vector3(s * 2.2f, sill, 0f), new Vector3(s * 3.4f, sill + 5f, 0f), 1f, 0.4f);
-                // Torn feeds.
-                Flat(shape, new Vector3(s * 2.6f, head, 0.5f), new Vector3(s * 2.1f, head - 7f, 0.5f), 0.3f, 0.12f);
-            }
-            // What is left of the glass: long teeth from the sill and the head, every one bent outward by what came through.
-            for (int i = 0; i < 22; i++)
-            {
-                float a = Mathf.PI + (i + 0.5f) * Mathf.PI / 22f, half = Mathf.PI / 22f * (0.75f + 0.3f * Hash(i, 3));
-                float gap = 1f - Mathf.Clamp01(Mathf.Abs(i - 10.5f) / 11f);        // the hole is in the middle
-                for (int e = 0; e < 2; e++)
-                {
-                    float size = Mathf.Lerp(12.5f, 2.5f, gap) * (0.55f + 0.6f * Hash(i, 7 + e)), y = e == 0 ? sill : head, dir = e == 0 ? 1f : -1f, outBy = 0.6f + 3.4f * gap * Hash(i, 11 + e);
-                    Vector3 P(float t, float far, float h) => new Vector3(Mathf.Cos(t) * far, y + dir * h, Mathf.Sin(t) * far);
-                    Vector3 tip = P(a + half * (Hash(i, 13 + e) - 0.5f), r + outBy, size), p = P(a - half, r, 0f), q = P(a + half, r, 0f), m = P(a - half * 0.5f, r + outBy * 0.4f, size * 0.55f);
-                    shards.Tri(p, m, tip, Vector3.back);
-                    if (Hash(i, 17 + e) < 0.6f) shards.Tri(p, q, m, Vector3.back); else steels[2].Tri(p, q, m, Vector3.back);
-                    steels[3].Tri(q, m, tip, Vector3.back);
-                }
-            }
-            for (int i = 0; i < 26; i++)
-            {
-                // Thrown down in front of it.
-                float a = Mathf.PI + Hash(i, 21) * Mathf.PI, far = 13f + 13f * Hash(i, 23), size = 0.7f + 2f * Hash(i, 25), way = Hash(i, 27) * 6f;
-                var at = new Vector3(Mathf.Cos(a) * far, foot + 0.4f, Mathf.Sin(a) * far * 0.6f);
-                shards.Tri(at + new Vector3(Mathf.Cos(way), 0.1f, 0f) * size, at + new Vector3(-Mathf.Cos(way) * 0.6f, 0f, 0f) * size, at + new Vector3(Mathf.Sin(way) * 0.7f, 1.2f, 0f) * size, Vector3.back);
-            }
-            var figure = new Sculpt();
-            Digits(figure, 9, new Vector3(0f, sill - 3.9f, -10.3f), Vector3.right, Vector3.up, 3.4f);
-
-            for (int i = 0; i < 4; i++) Part(nine, "Steel", steels[i].Build("cell-nine"), tone[i], Vector3.zero, Vector3.zero, Vector3.one);
-            Part(nine, "Glass", shards.Build("cell-nine"), glass, Vector3.zero, Vector3.zero, Vector3.one);
-            Part(nine, "Lamps", lights.Build("cell-nine"), hot, Vector3.zero, Vector3.zero, Vector3.one);
-            Part(nine, "Glow", inner.Build("cell-nine"), warm, Vector3.zero, Vector3.zero, Vector3.one);
-            Part(nine, "Depths", depths.Build("cell-nine"), dim, Vector3.zero, Vector3.zero, Vector3.one);
-            Part(nine, "Restraints", shape.Build("cell-nine"), black, Vector3.zero, Vector3.zero, Vector3.one);
-            Part(nine, "Number", figure.Done("cell-nine"), glass, Vector3.zero, Vector3.zero, Vector3.one);
-            var ember = new Veil(Making, nine);
-            veils.Add(ember);
-            ember.Glow(new Vector3(0f, 2f, -14f), new Vector3(52f, 58f, 1f), t => t.Accent * (0.3f + 0.03f * Mathf.Sin(Clock * 1.3f) - (Hash((int)(Clock * 11f), 5) < 0.06f ? 0.1f : 0f)));
-            return nine;
-        }
-
         // ---------------------------------------------------------------- each frame
 
         protected override void Dress(Theme t)
@@ -753,13 +611,12 @@ namespace StarGyre
 
             foreach (Item it in Items)
             {
-                // Each hall ends at its landmark: a bay's shape gathers a little way behind it, and never far beyond.
+                // A bay's shape gathers a little way into the haze, and never far beyond.
                 bool here = it.Pos.z < Ends && Shows(it.Home, it.Pos.z);
                 if (it.T.gameObject.activeSelf == here) continue;
                 it.T.gameObject.SetActive(here);
                 it.Born = Time.time;
             }
-            foreach (Veil v in veils) v.Show(Marked == v.Of, Sight(v.Of));
             Deeper(speed);
         }
 

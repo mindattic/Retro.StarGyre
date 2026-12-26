@@ -87,13 +87,14 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the bar
 
-        void Bar()
+        async void Bar()
         {
             // Ridges of dust running aslant the lane, steep on one side, with the hollows between them in shadow.
             // One skin, painted, so that the hollows are only a darker part of the same dust.
             const int rows = 56, across = 150;
             const float period = Span * 0.5f;
             float Out(int k) { float f = k / (float)across * 2f - 1f; return Mathf.Sign(f) * Mathf.Pow(Mathf.Abs(f), 1.1f) * 150f; }
+            await Slices.Breath;
             float High(float x, float w)
             {
                 float u = w * Tunnel.TwoPi, h = Mathf.Repeat(x * 0.046f + w * 2f + 0.24f * Mathf.Sin(u * 2f + x * 0.03f) + 0.1f * Mathf.Sin(u * 3f - x * 0.11f), 1f);
@@ -103,6 +104,7 @@ namespace StarGyre
             var v = new Vector3[(count + 1) * wide];
             var heap = new float[v.Length];
             var uv = new Vector2[v.Length];
+            await Slices.Breath;
             for (int r = 0; r <= count; r++)
                 for (int k = 0; k <= across; k++)
                 {
@@ -115,12 +117,15 @@ namespace StarGyre
                 }
             Mesh sea = Banked("Bars", v, heap, across, false, 0.1f, 0.66f, new Vector3(0.6f, 0.72f, 0.2f).normalized);
             Vector2[] tone = sea.uv;
+            await Slices.Breath;
             for (int i = 0; i < uv.Length; i++) uv[i].x = tone[i].x;
             sea.uv = uv;
+            await Slices.Breath;
             Lay("Bars", sea, ridge, period);
             Made[] marks = { Mark(0), Mark(1), Mark(2), Mark(3) };
             for (int i = 0; i < 16; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f;
                 Solidly(marks[(i / 2 + i % 2) % 4], new Vector3(s * (18.6f + 3f * Hash(i, 1)), -17.5f, (i / 2 + 0.5f) * Span / 8f + 3f * s), Quaternion.Euler(9f * (Hash(i, 2) - 0.5f), 90f * Hash(i, 3), s * -5f + 12f * (Hash(i, 4) - 0.5f)), 1.6f, i * 1.3f);
             }
@@ -128,6 +133,7 @@ namespace StarGyre
             Made[] wreck = { Aground(0), Aground(1) };
             for (int i = 0; i < 6; i++)
             {
+                await Slices.Breath;
                 if (i % 3 == 2) continue;       // the Lightship's own berth, on either hand
                 float s = i % 2 * -2f + 1f;
                 Solidly(wreck[i % 2], new Vector3(s * (42f + 24f * Hash(i, 5)), -21f, (i + 0.4f) * Span / 6f), Quaternion.Euler(-6f + 8f * Hash(i, 6), 360f * Hash(i, 7), s * (14f + 16f * Hash(i, 8))), 0f, 0f);
@@ -135,6 +141,7 @@ namespace StarGyre
             Made ship = Lightship();
             for (int i = 0; i < 2; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * -2f + 1f;
                 Solidly(ship, new Vector3(s * 45f, -17f, (i * 3 + 2.4f) * Span / 6f), Quaternion.Euler(0f, 0f, s * 27f) * Quaternion.Euler(3f, s * 24f, 0f), 0f, 0f);
             }
@@ -197,50 +204,55 @@ namespace StarGyre
             return c.Done("lightship");
         }
 
-        void BarAir()
+        async void BarAir()
         {
             for (int i = 0; i < 18; i++)
                 // Dust smoking off the ridges.
                 Wisp(false, i, new Vector3(-52f + 104f * Hash(i, 11), -18.6f, i * Span / 18f), new Vector3(0f, 0f, 4f), new Vector2(44f, 6f), 0.36f, t => Color.Lerp(t.Fog, t.Accent, 0.22f));
+            await Slices.Breath;
             for (int i = 0; i < 12; i++)
                 Wisp(false, i, Around(0.5f + 2.2f * Hash(i, 12), 34f + 12f * Hash(i, 13), (i + 0.5f) * Span / 12f), new Vector3(0f, 0f, 30f * (Hash(i, 14) - 0.5f)), new Vector2(66f, 19f), 0.26f, t => Color.Lerp(t.Fog, t.Rock, 0.4f));
         }
 
         // ---------------------------------------------------------------- the banks
 
-        void Banked()
+        async void Banked()
         {
             Billows("Rose Banks", Span * 0.5f, 36, 62, 13, 7, 7.4f, 20, (u, v) => Trough(u, 74f + 7f * Mathf.Sin(v * Tunnel.TwoPi), -31f, 82f, 2.6f), dust, 0.6f, 0.98f);
             Made[] pillar = { Pillar(1, 62f, 7f, new Vector2(-7f, 4f), shade, body, crown), Pillar(2, 50f, 5.4f, new Vector2(5f, -6f), shade, body, crown), Pillar(3, 72f, 8f, new Vector2(-4f, 0f), shade, body, crown) };
             for (int i = 0; i < 12; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f, x = 30f + 13f * Hash(i, 21);
                 Item it = Stand(pillar[(i + i / 3) % 3], new Vector3(s * x, -31f, (i + 0.5f) * Span / 12f), s > 0f ? 0f : 180f);
                 it.T.localScale = new Vector3(1f, 0.85f + 0.4f * Hash(i, 22), 1f);
             }
         }
 
-        void BankedAir()
+        async void BankedAir()
         {
             for (int i = 0; i < 24; i++)
                 Wisp(false, i, new Vector3((i % 2 * 2 - 1) * (19f + 16f * Hash(i, 23)), -18f + 40f * Hash(i, 24), i * Span / 24f), new Vector3(0f, 0f, 50f * (Hash(i, 25) - 0.5f)), new Vector2(30f, 15f), 0.32f, t => Color.Lerp(t.Fog, t.Rock, 0.4f));
+            await Slices.Breath;
             for (int i = 0; i < 12; i++)
                 Wisp(true, i, new Vector3((i % 2 * 2 - 1) * 26f, 10f, (i + 0.5f) * Span / 12f), new Vector3(0f, 0f, 24f), new Vector2(18f, 60f), 0.14f, t => t.Accent);
         }
 
         // ---------------------------------------------------------------- the roads
 
-        void Roads()
+        async void Roads()
         {
             Billows("Low Dust", Span * 0.5f, 26, 54, 13, 6, 4.4f, 50, (u, v) => Trough(u, 130f, -29f, 26f, 3f), dust, 0.62f, 1.05f);
             // Chains let down out of the dark overhead to anchors in the dust, and some to nothing.
             const float each = Span * 0.5f;
             bool Berthed(float z) => Mathf.Abs(Mathf.Repeat(z, each) - each * 0.5f) < 25f;
             Made cradle = Cradle();
+            await Slices.Breath;
             for (int i = 0; i < 2; i++) Solidly(cradle, new Vector3(0f, 0f, (i + 0.5f) * each), Quaternion.identity, 0f, 0f);
             Made[] moor = { Mooring(0), Mooring(1), Mooring(2) };
             for (int i = 0; i < 14; i++)
             {
+                await Slices.Breath;
                 if (Berthed((i + 0.5f) * Span / 14f)) continue;
                 float s = i % 2 * 2f - 1f;
                 Solidly(moor[(i + i / 3) % 3], new Vector3(s * (21f + 15f * Hash(i, 51)), -26f, (i + 0.5f) * Span / 14f), Quaternion.Euler(0f, s > 0f ? 0f : 180f, 0f) * Quaternion.Euler(0f, 40f * (Hash(i, 52) - 0.5f), 0f), 0f, 0f);
@@ -248,6 +260,7 @@ namespace StarGyre
             Made dolphin = Dolphin();
             for (int i = 0; i < 8; i++)
             {
+                await Slices.Breath;
                 if (Berthed((i + 0.2f) * Span / 8f)) continue;
                 float s = i % 2 * -2f + 1f;
                 Solidly(dolphin, new Vector3(s * (19.5f + 4f * Hash(i, 53)), -26f, (i + 0.2f) * Span / 8f), Quaternion.Euler(4f * (Hash(i, 54) - 0.5f), 70f * i, 6f * (Hash(i, 55) - 0.5f)), 0f, 0f);
@@ -340,32 +353,37 @@ namespace StarGyre
             return c.Done("berthing dolphin", rust);
         }
 
-        void RoadsAir()
+        async void RoadsAir()
         {
             for (int i = 0; i < 16; i++)
                 Wisp(false, i, new Vector3(-54f + 108f * Hash(i, 56), -21f, i * Span / 16f), default, new Vector2(48f, 8f), 0.36f, t => Color.Lerp(t.Fog, t.Rock, 0.35f));
+            await Slices.Breath;
             for (int i = 0; i < 12; i++)
                 Wisp(true, i, Around(0.4f + 2.4f * Hash(i, 57), 36f, (i + 0.5f) * Span / 12f), new Vector3(0f, 0f, 60f * Hash(i, 58)), new Vector2(54f, 26f), 0.09f, t => t.Accent);
         }
 
         // ---------------------------------------------------------------- the ways between
 
-        void DustDoor()
+        async void DustDoor()
         {
             Transform g = Node("Dust Door", Vector3.zero);
             Mouthed(g, 14.8f, 60, shade, body, crown);
+            await Slices.Breath;
             Portal(g);
         }
 
         /// <summary>The Hawse: an iron mooring ring sunk in the last bank, bitts round it, its eight chains leading off into the dust.</summary>
-        void HawseRing()
+        async void HawseRing()
         {
             Transform g = Node("Mooring Ring", Vector3.zero);
             var c = new Cast();
             Mouthed(g, 18.6f, 70, shade, body, crown);
             var mats = new[] { rust, iron };
+            await Slices.Breath;
             Mesh[] ring = Bore((a, u) => 14.6f + 1.1f * Mathf.Abs(u * 2f - 1f) * Mathf.Abs(u * 2f - 1f), a => 19.4f, -4.6f, 4.6f, 60, 0f, 2, (a, r, face) => face == 0 || r < 16.2f ? 1 : 0);
+            await Slices.Breath;
             for (int i = 0; i < ring.Length; i++) if (ring[i] != null) MeshKit.Child(g, "Ring", ring[i], mats[i], Vector3.zero, Vector3.zero);
+            await Slices.Breath;
             for (int s = -1; s <= 1; s += 2)
                 for (int k = 0; k < 8; k++)
                 {
@@ -380,7 +398,9 @@ namespace StarGyre
                     Links(c[rust], o * 19f + f * 5.6f, o * 52f + n * 9f + f * 11f, 1.5f, 3.6f);
                     for (int e = -1; e <= 1; e += 2) c[paint].Box(o * 17f + n * e * 3.4f + f * 4.7f, new Vector3(2.2f, 1f, 0.5f), Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg));
                 }
+            await Slices.Breath;
             Raised(c.Done("mooring ring", body, crown), g);
+            await Slices.Breath;
             Portal(g);
         }
     }

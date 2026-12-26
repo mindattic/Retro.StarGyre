@@ -15,6 +15,7 @@ namespace StarGyre
         static readonly Color Volt = new Color(1f, 0.86f, 0.5f), Pale = new Color(0.75f, 0.9f, 1f);
         const int Booms = 4, Bolts = 10, Kinks = 14;
         const float Upper = 5.6f, Lower = 5.8f, Head = 8.1f;       // the booms' two lengths; how high up the turret ring is
+        const float Size = 0.7f, Leaning = 14f, Moored = 4.4f;      // small enough to be seen from end to end, her head laid back; how far behind her the mast is
 
         /// <summary>The bearing under the command deck: its shutters are lifted while it turns and while it holds its aim.</summary>
         sealed class Bearing : Lock
@@ -51,7 +52,7 @@ namespace StarGyre
         int struck, fired;
         Quaternion deckTurn = Quaternion.identity;
 
-        protected override float Uptime => 0.45f;
+        protected override float Uptime => 0.65f;
         protected override bool HullTurns => false;
 
         static Vector3 P(float x, float y, float z) => new Vector3(x, y, z);
@@ -68,7 +69,10 @@ namespace StarGyre
             brass = Smith.Plate(new Color(0.5f, 0.36f, 0.17f), 1.6f);
             steel = Smith.Plate(new Color(0.29f, 0.31f, 0.35f), 2f);
             backlight = Around.Backlight(Hull, new Color(0.6f, 0.75f, 1f), 0.4f, R * 4.6f);
-            ship = Smith.Node(Hull, "Station", P(0f, -1f, 0.5f));
+            Transform stand = Smith.Node(Hull, "Stand");
+            stand.localRotation = Quaternion.Euler(Leaning, 0f, 0f);
+            stand.localScale = Vector3.one * Size;
+            ship = Smith.Node(stand, "Station", P(0f, -1f, 0.5f));
             BuildHull();
             BuildMast();
             BuildTurret();
@@ -119,7 +123,7 @@ namespace StarGyre
         /// <summary>The length of the mast she is moored to: four legs, braced, running out of sight up and down, held in three clamps.</summary>
         void BuildMast()
         {
-            Transform m = Smith.Node(Hull, "Mast", P(0f, 0f, 5.4f));
+            Transform m = Smith.Node(Hull, "Mast", P(0f, 0f, Moored));
             var s = new Sculpt();
             const float half = 1.5f, step = 3.2f;
             Vector3 Leg(int k, float y) { float w = half * (1f + 0.012f * (20f - y)); return P(k % 3 == 0 ? w : -w, y, k < 2 ? -w : w); }
@@ -488,7 +492,7 @@ namespace StarGyre
                 keel.Shift = P(0.5f * t, -1.7f * t * t, 1.6f * t * t);
                 keel.Lean = P(4f * t, 0f, -5f * t);
                 Transform mast = Hull.Find("Mast");
-                if (mast != null) mast.localPosition = P(0f, -2.6f * t * t, 5.4f + 9f * t * t);
+                if (mast != null) mast.localPosition = P(0f, -2.6f * t * t, Moored + 9f * t * t);
                 yield return null;
             }
             backlight.gameObject.SetActive(false);

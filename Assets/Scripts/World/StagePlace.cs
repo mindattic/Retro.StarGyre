@@ -30,9 +30,30 @@ namespace StarGyre
                     : Mathf.PerlinNoise(Clock * 0.5f, l.Late * 31f) < 0.42f ? 0f : 0.35f + 0.65f * Mathf.PerlinNoise(Clock * 23f, l.Late * 17f);
                 Look.Fade(l.R, l.C * on, Color.black, 0.999f);
             }
+            Shut();
             Moving(dt);
         }
         protected virtual void Moving(float dt) { }
+
+        const float Deep = 185f;
+        Transform end;
+
+        /// <summary>
+        /// A hall goes on farther than one can see, but not for ever: past where its fog is whole, its open end would show the sky's bright
+        /// band down the middle of it. A plain wall stands across it there, so far into the fog that it is the fog and nothing else.
+        /// </summary>
+        void Shut()
+        {
+            bool on = false;
+            foreach (District d in Stretches) on |= d.Closed && d.Seen != null && d.Seen.FogEnd <= Deep + 10f && Reaches(d, out float from, out float to) && from < Deep && to > Deep;
+            if (end == null)
+            {
+                if (!on) return;
+                end = Part(transform, "Hall End", new Sculpt().Lathe(new[] { new Vector2(0f, 0f), new Vector2(64f, 0f) }, 32, Vector3.zero, Quaternion.Euler(-90f, 0f, 0f)).Done("hall end"), Look.Lit(Color.black, 0f), Vector3.zero, Vector3.zero, Vector3.one);
+            }
+            if (end.gameObject.activeSelf != on) end.gameObject.SetActive(on);
+            if (on) end.localPosition = new Vector3(0f, 0f, Deep) + Rail.Bend(Deep);
+        }
 
         private protected Veil Before(Transform landmark) { var v = new Veil(Making, landmark); veils.Add(v); return v; }
 
@@ -46,6 +67,20 @@ namespace StarGyre
         }
 
         // ---------------------------------------------------------------- modelling
+
+        /// <summary>A lit material with one of the grains made in <see cref="Grain"/> on it; gloss is how far it shines.</summary>
+        protected Material Grained(Grain.Kind kind, Func<Theme, Color> mix, float glow, float tile, float gloss, float relief = 1f)
+        {
+            Material m = Solid(mix, glow, Surface.Rock, tile);
+            if (kind == Grain.Kind.Glass) ShipMirror.In(this, Surface.Ice, m);
+            Texture2D[] two = Grain.Of(kind);
+            m.SetTexture("_Pattern", two[0]);
+            m.SetTexture("_Bumps", two[1]);
+            m.SetFloat("_Gloss", gloss);
+            m.SetFloat("_Relief", relief);
+            m.SetFloat("_Calm", 1.5f);
+            return m;
+        }
 
         protected static Transform Put(Transform on, string name, Material m, Action<Sculpt> make)
         {

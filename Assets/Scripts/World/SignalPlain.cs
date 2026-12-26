@@ -126,9 +126,10 @@ namespace StarGyre
             return c.Done("mount");
         }
 
-        void Ranks()
+        async void Ranks()
         {
             Made near = Reflector(7.6f), far = Reflector(10.5f), low = Mount(10f), tall = Mount(13f);
+            await Slices.Breath;
             for (int side = -1; side <= 1; side += 2)
                 for (int row = 0; row < 4; row++)
                 {
@@ -304,11 +305,13 @@ namespace StarGyre
             return c.Done("mast");
         }
 
-        void Masts()
+        async void Masts()
         {
             var kinds = new[] { Mast(38f, 2.6f, 0), Mast(50f, 3.2f, 1), Mast(66f, 4f, 0) };
             float[] talls = { 38f, 50f, 66f };
+            await Slices.Breath;
             Mesh bulb = new Sculpt().Lump(Vector3.zero, Vector3.one * 0.5f, Quaternion.identity, 0f, 6, 4).Done("mast lamp");
+            await Slices.Breath;
             for (int side = -1; side <= 1; side += 2)
                 for (int row = 0; row < 4; row++)
                 {
@@ -325,9 +328,13 @@ namespace StarGyre
                 }
             // Strung from head to head over the lane, high up, with drums on the lines.
             var line = new Cast();
+            await Slices.Breath;
             for (int s = -1; s <= 1; s += 2) Hang(line[dark], new Vector3(-34f, 27f, s * 0.7f), new Vector3(34f, 27f, s * 0.7f), 3.4f, 0.09f, 12, 3);
+            await Slices.Breath;
             for (int i = -4; i <= 4; i++) { float x = i * 6.6f, y = 27f - 3.4f * (1f - x * x / 1156f); line[steel].Beam(new Vector3(x, y, -0.8f), new Vector3(x, y, 0.8f), 0.16f); if (i % 2 == 0) line[pale].Lathe(new[] { new Vector2(0f, 0f), new Vector2(0.5f, -0.1f), new Vector2(0.34f, -1.3f), new Vector2(0f, -1.4f) }, 8, new Vector3(x, y, 0f), Quaternion.identity); }
+            await Slices.Breath;
             Made strung = line.Done("strung line");
+            await Slices.Breath;
             for (int i = 0; i < 6; i++) Stand(strung, new Vector3(0f, 0f, (i + 0.4f) * Span / 6f));
             Road(14.6f, 7);
         }
@@ -457,11 +464,12 @@ namespace StarGyre
             return c.Done("portal");
         }
 
-        void Yard()
+        async void Yard()
         {
             Made small = Radome(8f), large = Radome(14f), box = Transformer(), gate = Portal();
             for (int side = -1; side <= 1; side += 2)
             {
+                await Slices.Breath;
                 float yaw = side > 0 ? 0f : 180f;
                 for (int i = 0; i < 5; i++) Stand(small, new Vector3(side * 31f, 0f, (i + (side > 0 ? 0.1f : 0.55f)) * Span / 5f), yaw);
                 for (int i = 0; i < 5; i++) Stand(box, new Vector3(side * 25f, 0f, (i + (side > 0 ? 0.6f : 0.05f)) * Span / 5f), yaw);
@@ -469,20 +477,25 @@ namespace StarGyre
                 for (int i = 0; i < 6; i++) Stand(box, new Vector3(side * 45f, 0.5f, (i + 0.4f) * Span / 6f), yaw + 180f);
             }
             const int gates = 5;
+            await Slices.Breath;
             for (int i = 0; i < gates; i++) Stand(gate, new Vector3(0f, 0f, i * Span / gates));
             // The lines between the portals, laid along the rail so they join up.
             Transform lines = Node("Lines", Vector3.zero);
             var s = new Sculpt();
+            await Slices.Breath;
             for (int i = 0; i < 4; i++) Hang(s, new Vector3(-18f + i * 12f, 20.3f, 0f), new Vector3(-18f + i * 12f, 20.3f, Span / gates), 2.2f, 0.1f, 12, 4);
+            await Slices.Breath;
             MeshKit.Child(lines, "Lines", s.Done("lines"), dark, Vector3.zero, Vector3.zero);
+            await Slices.Breath;
             Strew(lines, Span / gates);
             Road(15f, 8);
         }
 
-        void YardAir()
+        async void YardAir()
         {
             for (int i = 0; i < 10; i++)
                 Wisp(true, i, new Vector3((i % 2 * 2 - 1) * 22f, Land + 2f, (i + 0.5f) * Span / 10f), new Vector3(90f, 0f, 0f), new Vector2(17f, 17f), 0.2f, t => t.Accent);
+            await Slices.Breath;
             for (int i = 0; i < 12; i++)
                 Wisp(false, i, new Vector3((i % 2 * 2 - 1) * (18f + 24f * Hash(i, 63)), Land + 1.4f, i * Span / 12f), default, new Vector2(14f, 2.4f), 0.16f, t => Color.Lerp(t.Fog, t.Accent, 0.08f), 1.05f);
         }

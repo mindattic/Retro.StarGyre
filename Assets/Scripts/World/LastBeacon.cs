@@ -60,13 +60,14 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the Marked Shoal
 
-        void Shoal()
+        async void Shoal()
         {
             Material[] rock = { Ground(0.44f, 14f), Ground(0.56f, 11f), Ground(0.7f, 8f) };
             Material steel = Steel(0.6f), rust = Steel(0.72f, 0.65f), pale = Solid(t => new Color(0.6f, 0.6f, 0.56f), 0.08f, Surface.Plate, 5f), dark = Steel(0.3f);
             // The shoal lies in beds, over and under: slabs that split along one grain and never drifted far apart.
             for (int i = 0; i < 30; i++)
             {
+                await Slices.Breath;
                 float up = i % 2 * 2f - 1f, high = 2.2f + 2.6f * Hash(i, 1), wide = 9f + 12f * Hash(i, 2), deep = i / 2 % 3 * 10f;
                 Vector3 at = new Vector3(88f * (Hash(i, 3) - 0.5f), up * (18.6f + high * 1.5f + deep + 3f * Hash(i, 4)), Back + (i + 0.5f) * Span / 30f);
                 // Nothing in the middle where the beacon's own rock hangs.
@@ -80,11 +81,13 @@ namespace StarGyre
             }
             for (int i = 0; i < 14; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f, r = 9f + 9f * Hash(i, 10);
                 Stream("Rock", Crag(i % 8 + 60, 3, 9, 3), rock[i % 3], new Vector3(s * (47f + r + 14f * Hash(i, 11)), 62f * (Hash(i, 12) - 0.5f), Back + (i + 0.5f) * Span / 14f), new Vector3(0f, 80f * i, 6f), new Vector3(r, r * 0.55f, r * 1.15f));
             }
             for (int i = 0; i < 44; i++)
             {
+                await Slices.Breath;
                 float size = 0.35f + 1.8f * Hash(i, 13) * Hash(i, 14), a = (i % 2 == 0 ? 90f : 270f) + 96f * (Hash(i, 15) - 0.5f);
                 Tumble("Chip", Crag(i % 6 + 60, 1, 8, 0), rock[i % 3], Around(a * Mathf.Deg2Rad, 14f + size + 10f * Hash(i, 16), Back + (i + 0.5f) * Span / 44f), new Vector3(size, size * 0.5f, size * 1.2f), i, 14f);
             }
@@ -92,6 +95,7 @@ namespace StarGyre
             Mesh can = Buoy(out Mesh cage, out Mesh mark);
             for (int i = 0; i < 10; i++)
             {
+                await Slices.Breath;
                 float up = i % 2 * 2f - 1f, x = (i / 2 % 2 * 2f - 1f) * ((up > 0f ? 3f : 20f) + 8f * Hash(i, 20));
                 Transform n = Node("Buoy", Vector3.zero), b = Joint(n, new Vector3(x, up * 22.6f, 0f));
                 // Its head toward the lane, leaning on its chain.
@@ -104,6 +108,7 @@ namespace StarGyre
                 Stream(n, new Vector3(0f, 0f, Back + (i + 0.5f) * Span / 10f));
             }
             // Leading marks: boards on tall masts, well out to the side, built on rocks of their own.
+            await Slices.Breath;
             Mesh mast = new Sculpt().With(s =>
             {
                 Lattice(s, new Vector3(0f, -20f, 0f), new Vector3(0f, 17f, 0f), 3f, 3f, 0.5f, 10);
@@ -117,6 +122,7 @@ namespace StarGyre
             }).Done("leading boards");
             for (int i = 0; i < 6; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f;
                 Transform n = Node("Leading Mark", Vector3.zero);
                 Part(n, "Mast", mast, steel, Vector3.zero, Vector3.zero, Vector3.one);
@@ -191,13 +197,15 @@ namespace StarGyre
         // ---------------------------------------------------------------- the curtain
 
         /// <summary>A wall of frozen vapour that has grown across the lane, fluted, a ship standing out of it, hung with ice round the one hole.</summary>
-        void IceCurtain()
+        async void IceCurtain()
         {
             Transform g = Node("Ice Curtain", Vector3.zero);
             Material[] ice = { Frost(0.3f, 12f), Frost(0.46f, 9f), Frost(0.68f, 7f) };
             float Out(float a) => 62f + 9f * Mathf.Sin(a * 3f + 0.8f) + 6f * Mathf.Abs(Mathf.Sin(a * 7f)) + 5f * Hash(Mathf.RoundToInt(a * 13f), 30);
             float In(float a, float u) => 15.2f + 1.5f * Mathf.Abs(Mathf.Sin(a * 6.5f + u * 1.4f)) + 3.4f * (u - 0.5f) * (u - 0.5f);
+            await Slices.Breath;
             Mesh[] m = Bore(In, Out, 0f, 15f, 80, 5f, 3, (a, r, face) => face == 0 ? (Mathf.Sin(a * 13f) > 0.2f ? 2 : 1) : r < 20f ? 2 : Mathf.Sin(a * 9f + 0.06f * r) > 0.35f ? 1 : 0);
+            await Slices.Breath;
             for (int i = 0; i < 3; i++) if (m[i] != null) Part(g, "Curtain", m[i], ice[i], Vector3.zero, Vector3.zero, Vector3.one);
             Part(g, "Curtain Edge", Builder.Rim(Out, -5f, 20f, 80), ice[1], Vector3.zero, Vector3.zero, Vector3.one);
             // Flutes: ridges of clear ice running out from the hole, thick and thin.
@@ -220,10 +228,12 @@ namespace StarGyre
             });
             foreach ((float a, float r, float roll) in new[] { (0.55f, 36f, 40f), (3.6f, 41f, 200f) })
             {
+                await Slices.Breath;
                 Transform d = Joint(g, Around(a, r, -1f));
                 d.localRotation = Quaternion.Euler(-10f, 16f, roll);
                 Derelict(d, (int)r, 0.75f);
             }
+            await Slices.Breath;
             Portal(g);
         }
 
@@ -287,7 +297,7 @@ namespace StarGyre
             return h.Done("derelict");
         }
 
-        void Rime()
+        async void Rime()
         {
             Material[] ice = { Frost(0.34f, 16f), Frost(0.48f, 12f), Frost(0.66f, 8f) };
             Material bright = Frost(0.9f, 4f);
@@ -295,6 +305,7 @@ namespace StarGyre
             const int rows = 22;
             for (int s = -1; s <= 1; s += 2)
             {
+                await Slices.Breath;
                 float up = s;
                 Length[] bank = Loft(up > 0f ? "Frozen Cloud Above" : "Frozen Cloud Below", Span * 0.5f, rows, r =>
                 {
@@ -312,6 +323,7 @@ namespace StarGyre
             // Bergs with ships in them. All the bows lie one way.
             for (int i = 0; i < 12; i++)
             {
+                await Slices.Breath;
                 float a = (i % 2 == 0 ? 0f : Mathf.PI) + 0.95f * (Hash(i, 51) - 0.5f), r = 11f + 6f * Hash(i, 52);
                 Transform n = Node("Berg", Vector3.zero);
                 Part(n, "Ice", Crag(i % 6 + 90, 3, 8, 0), ice[i % 3], new Vector3(0f, -2f, -9f), new Vector3(20f * i, 77f * i, 0f), new Vector3(r, r * 0.8f, r * 1.15f));
@@ -324,6 +336,7 @@ namespace StarGyre
             // Vapour that froze as it left them: sheaves of long curved blades, swept back, over and under the lane.
             for (int i = 0; i < 14; i++)
             {
+                await Slices.Breath;
                 float up = i % 2 * 2f - 1f;
                 Transform n = Node("Frozen Plume", Vector3.zero);
                 Put(n, "Plume", i % 3 == 0 ? bright : ice[2], s => Plume(s, Vector3.zero, i + 20, 9, 20f + 10f * Hash(i, 58)));
@@ -331,7 +344,9 @@ namespace StarGyre
                 Stream(n, new Vector3(64f * (Hash(i, 60) - 0.5f), up * 43.5f, Back + (i + 0.5f) * Span / 14f));
             }
             // Crystals adrift, small enough to be no more than glitter.
+            await Slices.Breath;
             Mesh spark = new Sculpt().With(s => { foreach (Vector3 v in new[] { Vector3.up, Vector3.right, new Vector3(0.5f, 0.6f, 0.62f) }) s.Tube(new[] { v * -1f, Vector3.zero, v }, new[] { 0f, 0.15f, 0f }, 6); }).Done("rime crystal");
+            await Slices.Breath;
             for (int i = 0; i < 60; i++) Tumble("Crystal", spark, bright, Around(Hash(i, 61) * Tunnel.TwoPi, 13.8f + 22f * Hash(i, 62), Back + (i + 0.5f) * Span / 60f), Vector3.one * (0.3f + 0.6f * Hash(i, 63)), i, 30f);
         }
 
@@ -381,11 +396,13 @@ namespace StarGyre
         // ---------------------------------------------------------------- the breach
 
         /// <summary>The way in through the crust: broken rock, and round the hole a set of long black limbs that hold it open.</summary>
-        void Breach()
+        async void Breach()
         {
             Transform g = Node("Breach", Vector3.zero);
             Material[] rock = { Ground(0.34f, 17f), Ground(0.46f, 12f), Ground(0.62f, 8f) };
+            await Slices.Breath;
             Mesh[] m = Bore((a, u) => 16.4f + 1.4f * Uneven(a, u * 2f) + 6f * (u - 0.4f) * (u - 0.4f), a => 96f, 0f, 19f, 60, 7f, 3, (a, r, face) => face == 0 ? 0 : r < 21f ? 2 : Uneven(a * 1f, r * 0.05f + 3f) > 0.1f ? 1 : 0);
+            await Slices.Breath;
             for (int i = 0; i < 3; i++) if (m[i] != null) Part(g, "Crust", m[i], rock[i], Vector3.zero, Vector3.zero, Vector3.one);
             Put(g, "Broken Crust", rock[1], s =>
             {
@@ -398,12 +415,16 @@ namespace StarGyre
             Sculpt black = new Sculpt(), edge = new Sculpt();
             for (int i = 0; i < 7; i++)
             {
+                await Slices.Breath;
                 // Each comes out of the rock far off, bends at its knuckles, and sets its point on the lip.
                 float a = (i + 0.3f) * Tunnel.TwoPi / 7f;
                 Limb(black, edge, new[] { Around(a + 0.5f, 52f, 3f), Around(a + 0.36f, 41f, -9f), Around(a + 0.16f, 28f, -11f), Around(a, 18.6f, -6f), Around(a - 0.03f, 17.6f, 0.6f) }, 2.3f);
             }
+            await Slices.Breath;
             Part(g, "Limbs", black.Done("breach limbs"), Black(), Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Part(g, "Limb Edges", edge.Done("breach limb edges"), Worn(), Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Portal(g);
         }
 
@@ -430,7 +451,7 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the Hollow
 
-        void Hollow()
+        async void Hollow()
         {
             Material[] rock = { Ground(0.3f, 18f), Ground(0.4f, 14f), Ground(0.52f, 11f), Ground(0.66f, 8f) };
             // The shell from inside: bowls eaten into it one beside another, and through the thinnest the stars.
@@ -441,19 +462,23 @@ namespace StarGyre
                 float bowl = Mathf.Abs(Mathf.Sin(a * 4f + 0.7f * Mathf.Sin(u * 2f))) * Mathf.Abs(Mathf.Sin(u * 1.5f + 0.8f * Mathf.Sin(a * 3f)));
                 return 47f + 13f * bowl + 3f * Mathf.Sin(a * 3f + u) + 2f * Hash(r, i % round + 90);
             }
+            await Slices.Breath;
             Length[] shell = Loft("Shell", Span * 0.5f, rows, r =>
             {
                 var o = new Vector2[round + 1];
                 for (int i = 0; i <= round; i++) { float a = i * Tunnel.TwoPi / round + 0.05f * Mathf.Sin(r * Tunnel.TwoPi / rows * 2f + i); if (i == round) a = Tunnel.TwoPi + 0.05f * Mathf.Sin(r * Tunnel.TwoPi / rows * 2f); float w = Wall(r, i); o[i] = new Vector2(Mathf.Cos(a) * w * 1.08f, Mathf.Sin(a) * w * 0.94f); }
                 return o;
             }, rock, (r, e) => (Wall(r, e) + Wall((r + 1) % rows, e + 1)) * 0.5f > 60.2f ? -1 : 1 + (e % 4 == 2 ? 1 : 0) - (e % 7 == 3 ? 1 : 0), 1f);
+            await Slices.Breath;
             Smooth(Array.ConvertAll(shell, l => l.Mesh));
             // Partitions that were left standing, eaten through.
             var part = new Mesh[2][];
+            await Slices.Breath;
             for (int k = 0; k < 2; k++)
                 part[k] = Bore((a, u) => 42f + 6f * Mathf.Sin(a * 2f + 2f * k) + 3.4f * Mathf.Sin(a * 5f + k) + 7f * (u - 0.5f) * (u - 0.5f), a => 68f, -2.4f, 2.8f, 56, 1.2f, 4, (a, r, face) => face == 0 ? 3 : r < 50f ? 2 : 1);
             for (int i = 0; i < 6; i++)
             {
+                await Slices.Breath;
                 Transform n = Node("Partition", Vector3.zero);
                 for (int k = 0; k < 4; k++) if (part[i % 2][k] != null) Part(n, "Partition", part[i % 2][k], rock[k], Vector3.zero, Vector3.zero, Vector3.one);
                 n.localRotation = Quaternion.Euler(9f * (Hash(i, 91) - 0.5f), 9f * (Hash(i, 92) - 0.5f), 180f * (i / 2 % 2));
@@ -464,6 +489,7 @@ namespace StarGyre
             var bone = new Mesh[3]; var trim = new Mesh[3];
             for (int k = 0; k < 3; k++)
             {
+                await Slices.Breath;
                 Sculpt s = new Sculpt(), e = new Sculpt();
                 float lean = 7f - 6f * k;
                 Limb(s, e, new[] { new Vector3(lean * 2.4f, 57f, 6f), new Vector3(lean * 2.9f, 44f, 2f), new Vector3(lean * 1.2f, 33f, -5f), new Vector3(lean * 0.9f, 23f + 2f * k, -2f), new Vector3(lean * 0.4f, 17.6f + 2f * k, -7f) }, 2.6f);
@@ -471,6 +497,7 @@ namespace StarGyre
             }
             for (int i = 0; i < 12; i++)
             {
+                await Slices.Breath;
                 Transform n = Node("Limb", Vector3.zero);
                 n.localRotation = Quaternion.Euler(0f, 0f, i % 2 == 0 ? 76f * (Hash(i, 93) - 0.5f) : 180f + (i / 2 % 2 * 2f - 1f) * (30f + 18f * Hash(i, 93)));
                 Part(n, "Limb", bone[i % 3], black, Vector3.zero, Vector3.zero, Vector3.one);
@@ -478,6 +505,7 @@ namespace StarGyre
                 Stand(n, 0f, 0f, Back + (i + 0.5f) * Span / 12f);
             }
             // Cast shells of its head on the floor of the place: a hood, and a lens with no light in it.
+            await Slices.Breath;
             Mesh hood = new Sculpt().With(s =>
             {
                 s.Lathe(new[] { new Vector2(3.4f, 0f), new Vector2(4f, 1.4f), new Vector2(3.6f, 3.6f), new Vector2(2f, 5.4f), new Vector2(0.6f, 6f) }, 12, Vector3.zero, Quaternion.Euler(-90f, 0f, 0f));
@@ -485,6 +513,7 @@ namespace StarGyre
             }).Done("cast hood"), lens = new Sculpt().Lump(new Vector3(0f, 0f, -0.3f), new Vector3(2.9f, 2.9f, 0.7f), Quaternion.identity, 0f, 16, 6).Done("dead lens");
             for (int i = 0; i < 5; i++)
             {
+                await Slices.Breath;
                 Transform n = Node("Cast Shell", Vector3.zero);
                 Part(n, "Rest", Crag(i + 60, 3, 8, 2), rock[2], new Vector3(0f, -9f, 3f), new Vector3(0f, 60f * i, 0f), new Vector3(9f, 6.5f, 9f));
                 Transform h = Joint(n, Vector3.zero);
@@ -495,6 +524,7 @@ namespace StarGyre
             }
             for (int i = 0; i < 26; i++)
             {
+                await Slices.Breath;
                 float size = 0.5f + 2.4f * Hash(i, 97) * Hash(i, 98), a = (i % 2 == 0 ? 90f : 270f) + 86f * (Hash(i, 99) - 0.5f);
                 Tumble("Crumb", Crag(i % 6 + 60, 1, 6, 0), rock[1 + i % 3], Around(a * Mathf.Deg2Rad, 16f + size + 14f * Hash(i, 100), Back + (i + 0.5f) * Span / 26f), Vector3.one * size, i + 60, 10f);
             }

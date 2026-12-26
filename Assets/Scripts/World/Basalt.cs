@@ -63,7 +63,7 @@ namespace StarGyre
             {
                 int from = transform.childCount;
                 raise();
-                for (int i = from; i < transform.childCount; i++) place.Add(transform.GetChild(i).gameObject);
+                Then(() => { for (int i = from; i < transform.childCount; i++) place.Add(transform.GetChild(i).gameObject); });
             }
             foreach (GameObject g in place) if (g.activeSelf != on) g.SetActive(on);
         }
@@ -193,15 +193,17 @@ namespace StarGyre
             };
         }
 
-        void Gorge()
+        async void Gorge()
         {
             Quarry();
             var side = new Mesh[4][];
+            await Slices.Breath;
             for (int i = 0; i < side.Length; i++) side[i] = Terraces(i);
             Mesh[][] floor = { Bottom(0), Bottom(1), Bottom(2) };
             int[] kinds = { 0, 1, 2, 0, 3, 1, 0, 2, 1, 3, 2 };
             for (int i = 0; i < Sections; i++)
             {
+                await Slices.Breath;
                 float z = Back + (i + 0.5f) * Long;
                 for (int s = 0; s < 2; s++)
                 {
@@ -590,13 +592,14 @@ namespace StarGyre
             return Mathf.Lerp(before, here, Ease(0f, k == 0 ? 0.9f : 0.12f, step - k));
         }
 
-        void Shaft()
+        async void Shaft()
         {
             Material[] glass = Glass();
             Mesh[][] made = { TierOf(0), TierOf(1), TierOf(2) };
             Mesh[] thrown = { Glowing(0), Glowing(1), Glowing(2) };
             for (int i = 0; i < Tiers; i++)
             {
+                await Slices.Breath;
                 int kind = i % 3 == 0 && i > 5 ? 1 : i % 3;
                 Transform t = Dressed("Shaft", made[kind], glass);
                 tierLight.Add(Part(t, "Lava Light", thrown[kind], glowing, Vector3.zero, Vector3.zero, Vector3.one).GetComponent<MeshRenderer>());
@@ -608,6 +611,7 @@ namespace StarGyre
             // Swells of brighter melt ride the streams down, a little faster than you fall.
             for (int i = 0; i < GoutCount; i++)
             {
+                await Slices.Breath;
                 gouts.Add(Stream("Swell", Look.HaloCard, glowing, new Vector3(0f, 0f, AnyZ), Vector3.zero, new Vector3(Random.Range(1.6f, 2.6f), Random.Range(5f, 9f), 1f), default, -Random.Range(0.12f, 0.42f)));
                 goutIn.Add(i % Channels.Length);
             }

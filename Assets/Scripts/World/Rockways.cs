@@ -26,6 +26,12 @@ namespace StarGyre
 
         protected abstract void Raise();
 
+        protected internal override void Mine(System.Collections.Generic.List<Object> all)
+        {
+            base.Mine(all);
+            all.AddRange(Stone); all.AddRange(Masonry); all.Add(Lamp); all.Add(Girder);
+        }
+
         /// <summary>What this scenery's stone is, and how many metres one repeat of its surface covers (RSG-T173).</summary>
         protected virtual Surface StoneIs => Surface.Rock;
         protected virtual float StoneTile => 14f;
@@ -91,9 +97,10 @@ namespace StarGyre
     /// <summary>A deep canyon: sheer walls close on both sides, a lit river far below, and bridges and arches overhead.</summary>
     public sealed partial class Canyon : Planted
     {
-        void Gorge()
+        async void Gorge()
         {
             const int perSide = 22;
+            await Slices.Breath;
             for (int s = -1; s <= 1; s += 2)
                 for (int i = 0; i < perSide; i++)
                 {
@@ -111,6 +118,7 @@ namespace StarGyre
             Mesh box = MeshKit.Box(Vector3.one);
             for (int i = 0; i < 18; i++)
             {
+                await Slices.Breath;
                 float z = Back + (i + 0.5f) * Span / 18f;
                 Stream("Bed", MeshKit.Ico(1f, 1, 0.3f, i % 7), Stone[i % 2], new Vector3(Random.Range(-3f, 3f), -26f, z), new Vector3(0f, Random.Range(0f, 360f), 0f), new Vector3(22f, 4.5f, 10f));
                 Stream("River", box, Lamp, new Vector3(Mathf.Sin(i * Tunnel.TwoPi / 6f) * 3.5f, -21.2f, z), new Vector3(0f, Mathf.Cos(i * Tunnel.TwoPi / 6f) * 20f, 0f), new Vector3(1.6f, 0.1f, 12f));

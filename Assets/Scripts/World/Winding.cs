@@ -20,12 +20,25 @@ namespace StarGyre
             public Vector3[] Rest, Now;
             public float Period, Drift, Off;
             internal District Home;
+            internal bool Cut, Hid;      // laid by a crossing's edge, and put away by it (RSG-T295)
             internal GameObject On;
             internal float[] Lo, Hi;     // how near and how far the face each point belongs to reaches
             internal Water.Sheet Wet;    // drawn as moving water in its place (RSG-T303)
         }
 
         readonly List<Length> lengths = new List<Length>();
+
+        /// <summary>The pieces that run the length of the rail, for what is set down on them (RSG-T310): their unbent points, how far
+        /// they have slid, and between which depths they are there now.</summary>
+        internal int LongPieces => lengths.Count;
+        internal GameObject LongPiece(int i, out Vector3[] rest, out Mesh mesh, out float off, out float drift, out float from, out float to)
+        {
+            Length l = lengths[i];
+            rest = l.Rest; mesh = l.Mesh; off = l.Off; drift = l.Drift;
+            from = Back; to = Front;
+            if (l.Home != null) Reaches(l.Home, out from, out to);
+            return l.On;
+        }
         readonly List<KeyValuePair<Item, Quaternion>> aimed = new List<KeyValuePair<Item, Quaternion>>();
 
         // ---------------------------------------------------------------- colour
@@ -38,7 +51,7 @@ namespace StarGyre
         protected Material Shine(Func<Theme, Color> mix) => Add(new Recipe { M = new Material(Look.Glow(Color.white, 1f)), Mix = mix });
         /// <summary>A lit colour with some light of its own.</summary>
         protected Material Solid(Func<Theme, Color> mix, float emission, Surface? surface = null, float tile = 9f)
-            => Add(new Recipe { M = new Material(surface.HasValue ? Skins.Of(surface.Value, Color.gray, tile, 0.1f) : Look.Lit(Color.gray, 0.1f)), Mix = mix, Emission = emission });
+            => Add(new Recipe { M = ShipMirror.In(this, surface, new Material(surface.HasValue ? Skins.Of(surface.Value, Color.gray, tile, 0.1f) : Look.Lit(Color.gray, 0.1f))), Mix = mix, Emission = emission });
         /// <summary>A colour for the landmark, seen through the haze as it is given.</summary>
         protected Material Distant(Func<Theme, Color> mix) => Add(new Recipe { M = SkyDome.Landmark(new Material(Look.Glow(Color.white, 1f))), Mix = mix, Far = true });
 
@@ -74,6 +87,11 @@ namespace StarGyre
         }
 
         Material Add(Recipe r) { r.Home = Making; recipes.Add(r); return r.M; }
+        protected internal override void Mine(List<UnityEngine.Object> all)
+        {
+            base.Mine(all);
+            foreach (Recipe r in recipes) { all.Add(r.M); if (r.Band != null) all.Add(r.Band); }
+        }
 
         protected override void Dress(Theme t)
         {
@@ -322,6 +340,14 @@ namespace StarGyre
         }
 
         /// <summary>Keep a thing square to the rail as the rail turns.</summary>
+        internal override Quaternion Aim0(Item it) => Aimed(it, out _) ? Quaternion.LookRotation(Heading(it.Pos.z)) : Quaternion.identity;
+        internal override Quaternion Rests(Item it) => Aimed(it, out Quaternion rest) ? Quaternion.LookRotation(Heading(it.Pos.z)) * rest : base.Rests(it);
+        bool Aimed(Item it, out Quaternion rest)
+        {
+            foreach (var kv in aimed) if (kv.Key == it) { rest = kv.Value; return true; }
+            rest = Quaternion.identity;
+            return false;
+        }
         protected Item Aim(Item it) { aimed.Add(new KeyValuePair<Item, Quaternion>(it, it.T.localRotation)); return it; }
 
         /// <summary>The way the rail points at depth z.</summary>
@@ -345,8 +371,11 @@ namespace StarGyre
         /// <summary>A long piece of one district, cut off where the district ends (RSG-T252).</summary>
         void LayCut(Length l)
         {
-            bool on = Reaches(l.Home, out float from, out float to) && from < Front + l.Period && to > Back;
-            if (l.On.activeSelf != on) l.On.SetActive(on);
+            if (l.Home == null && !l.On.activeSelf && !l.Hid) return;        // put away by its own place
+            if (l.Lo == null) Faces(l, l.Mesh.triangles);
+            bool on = Reaches(l.Home, out float from, out float to) && from < Front + l.Period && to > Back, torn = IsTorn;
+            l.Cut = torn;
+            if (l.On.activeSelf != on) { l.On.SetActive(on); l.Hid = !on; }
             if (!on) return;
             l.Wet?.Reach(from, to);
             float last = float.NaN, at = 0f;
@@ -358,6 +387,7 @@ namespace StarGyre
                 Vector3 v = rest[i];
                 if (v.z != last) { last = v.z; at = Mathf.Clamp(v.z - l.Off, from, to); bend = Rail.Bend(at); }
                 now[i] = new Vector3(v.x + bend.x, v.y + bend.y, at);
+                if (torn) now[i] = Broken(v, now[i]);
             }
             l.Mesh.SetVertices(now, 0, now.Length, UnityEngine.Rendering.MeshUpdateFlags.DontRecalculateBounds);
             // Never shorter than what counts as a long piece (FarShapes).
@@ -399,7 +429,13 @@ namespace StarGyre
             {
                 l.Off = Mathf.Repeat(l.Off + (speed + l.Drift) * dt, l.Period);
                 if (l.Wet != null) l.Wet.Drift = l.Drift;
-                if (l.Home != null) { LayCut(l); continue; }
+                if (l.Home != null || IsTorn) { LayCut(l); continue; }
+                if (l.Cut)
+                {
+                    l.Cut = false;
+                    l.Wet?.Reach(-1e6f, 1e6f);
+                    if (l.Hid) { l.Hid = false; l.On.SetActive(true); }
+                }
                 float last = float.NaN;
                 Vector3 bend = Vector3.zero;
                 Vector3[] rest = l.Rest, now = l.Now;

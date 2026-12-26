@@ -137,7 +137,7 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the outer wall
 
-        void OuterWall()
+        async void OuterWall()
         {
             Billows("Thunderhead", Span * 0.5f, 42, 60, 9, 7, 7.4f, 3, (u, v) =>
             {
@@ -148,6 +148,7 @@ namespace StarGyre
             Made[] wreck = { Spar(0), Spar(1), Skin(0), Skin(1), Drum() };
             for (int i = 0; i < 26; i++)
             {
+                await Slices.Breath;
                 float a = i * 2.39996f + 0.6f, size = 0.55f + 0.55f * Hash(i, 30);
                 Transform t = Raised(wreck[i % 5]);
                 t.localScale = Vector3.one * size;
@@ -200,18 +201,19 @@ namespace StarGyre
             return c.Done("torn drum");
         }
 
-        void OuterAir()
+        async void OuterAir()
         {
             // Torn vapour off the heads, so that none of them ends in an edge.
             for (int i = 0; i < 40; i++)
                 Wisp(false, i, Around(i * 2.4f, 19.5f + 3f * Hash(i, 42), i * Span / 40f), new Vector3(0f, 0f, i * 77f), new Vector2(26f, 15f), 0.46f, t => Color.Lerp(t.Fog, t.Rock, 0.5f));
+            await Slices.Breath;
             for (int i = 0; i < 12; i++)
                 Wisp(true, i, Around(i * 2.4f + 1f, 21f, (i + 0.5f) * Span / 12f), default, new Vector2(24f, 20f), 0.16f, t => t.Accent);
         }
 
         // ---------------------------------------------------------------- the moat
 
-        void Moat()
+        async void Moat()
         {
             // A floor of low cloud, and the two walls it lies between going up out of sight on either hand.
             Billows("Moat Floor", Span * 0.5f, 34, 64, 17, 8, 5.4f, 60, (u, v) =>
@@ -222,6 +224,7 @@ namespace StarGyre
             Made[] station = { Station(0), Station(1), Station(2) };
             for (int i = 0; i < 9; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f;
                 Item it = Stand(new Made { Name = "Weather Station" }, new Vector3(0f, 0f, (i + 0.5f) * Span / 9f), s > 0f ? 0f : 180f);
                 Transform t = Joint(it.T, new Vector3(23.5f + 9f * (i / 2 % 2), -3f + 5f * Hash(i, 61), 0f));
@@ -234,6 +237,7 @@ namespace StarGyre
             Made[] spout = { Spout(0), Spout(1) };
             for (int i = 0; i < 7; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * -2f + 1f;
                 Item it = Stand(new Made { Name = "Spout" }, new Vector3(s * (44f + 16f * Hash(i, 65)), 0f, (i + 0.2f) * Span / 7f));
                 Transform t = Joint(it.T, Vector3.zero);
@@ -295,20 +299,22 @@ namespace StarGyre
             return m;
         }
 
-        void MoatAir()
+        async void MoatAir()
         {
             for (int i = 0; i < 18; i++)
                 Wisp(false, i, new Vector3(-46f + 92f * Hash(i, 70), -19f, i * Span / 18f), default, new Vector2(46f, 11f), 0.5f, t => Color.Lerp(t.Fog, t.Rock, 0.5f));
+            await Slices.Breath;
             for (int i = 0; i < 10; i++)
                 // The sun gets down here, a little, and slanting.
                 Wisp(true, i, new Vector3((i % 2 * 2 - 1) * (22f + 14f * Hash(i, 71)), 18f, (i + 0.5f) * Span / 10f), new Vector3(0f, 0f, -24f), new Vector2(13f, 78f), 0.1f, t => t.Accent);
+            await Slices.Breath;
             for (int i = 0; i < 8; i++)
                 Wisp(false, i, new Vector3((i % 2 * 2 - 1) * 58f, 4f, (i + 0.3f) * Span / 8f), new Vector3(0f, 0f, 7f), new Vector2(26f, 74f), 0.24f, t => t.Fog * 1.12f);
         }
 
         // ---------------------------------------------------------------- the living wall
 
-        void LivingWall()
+        async void LivingWall()
         {
             Billows("Living Cloud", Span * 0.5f, 40, 60, 12, 6, 6f, 80, (u, v) =>
             {
@@ -319,6 +325,7 @@ namespace StarGyre
             Made head = Head(), trunk = Trunk(), tail = Tail();
             for (int i = 0; i < 5; i++)
             {
+                await Slices.Breath;
                 float a = i * 2.39996f + 0.5f, r = 23f + 5f * Hash(i, 81), big = 1.15f + 0.6f * Hash(i, 82);
                 Item it = Stand(new Made { Name = "Storm Swimmer" }, new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, (i + 0.5f) * Span / 5f), 5f * (Hash(i, 83) - 0.5f));
                 it.Mul = 0.86f;
@@ -336,6 +343,7 @@ namespace StarGyre
             // Small ones in shoals about them, drops of light.
             for (int i = 0; i < 48; i++)
             {
+                await Slices.Breath;
                 int school = i / 8;
                 float a = school * 2.39996f + 1.7f + 0.5f * (Hash(i, 85) - 0.5f);
                 Stream("Spark", MeshKit.Octa(0.11f, 0.07f, 0.8f), i % 3 == 0 ? glowB : glowA, Around(a, 15.5f + 6f * Hash(i, 86), Back + (school + 0.5f) * Span / 6f + 22f * (Hash(i, 87) - 0.5f)), Vector3.zero, Vector3.one * (0.7f + 0.8f * Hash(i, 88)), default, 0.8f);
@@ -382,10 +390,11 @@ namespace StarGyre
             return c.Done("swimmer tail", hide, fin);
         }
 
-        void LivingAir()
+        async void LivingAir()
         {
             for (int i = 0; i < 18; i++)
                 Wisp(true, i, Around(i * 2.4f + 0.4f, 34f, i * Span / 18f), new Vector3(0f, 0f, i * 61f), new Vector2(38f, 30f), 0.15f, t => Color.Lerp(t.Accent, new Color(0.9f, 0.3f, 0.6f), 0.5f));
+            await Slices.Breath;
             for (int i = 0; i < 32; i++)
                 Wisp(false, i, Around(i * 2.4f + 2f, 27f + 5f * Hash(i, 89), (i + 0.5f) * Span / 32f), new Vector3(0f, 0f, i * 83f), new Vector2(36f, 20f), 0.38f, t => Color.Lerp(t.Fog, t.Rock, 0.45f));
         }
@@ -393,22 +402,26 @@ namespace StarGyre
         // ---------------------------------------------------------------- the ways between
 
         /// <summary>Out by the gap itself: a door in the cloud.</summary>
-        void CloudDoor()
+        async void CloudDoor()
         {
             Transform g = Node("Cloud Door", Vector3.zero);
             Mouthed(g, 14.8f, 100, shade, body, crown);
+            await Slices.Breath;
             Portal(g);
         }
 
         /// <summary>A whole ring station the second wall has taken: its hoop stands in the cloud, its lamps lit, half its rods gone.</summary>
-        void StormRing()
+        async void StormRing()
         {
             Transform g = Node("Storm Ring", Vector3.zero);
             Mouthed(g, 18f, 110, shade, body, crown);
             var c = new Cast();
             var mats = new[] { plate, iron, paint };
+            await Slices.Breath;
             Mesh[] hoop = Bore((a, u) => 14.6f + 0.7f * Mathf.Abs(u * 2f - 1f), a => 18.6f, -5.4f, 5.4f, 60, 0f, 3, (a, r, face) => face == 0 ? 1 : face != 0 && r > 17.4f ? 2 : 0);
+            await Slices.Breath;
             for (int i = 0; i < hoop.Length; i++) if (hoop[i] != null) MeshKit.Child(g, "Hoop", hoop[i], mats[i], Vector3.zero, Vector3.zero);
+            await Slices.Breath;
             for (int s = -1; s <= 1; s += 2)
                 for (int k = 0; k < 24; k++)
                 {
@@ -424,7 +437,9 @@ namespace StarGyre
                         if (h > 0.45f) c[paint].Lump(tip, Vector3.one * 0.6f, Quaternion.identity, 0f, 9, 6);
                     }
                 }
+            await Slices.Breath;
             Raised(c.Done("storm ring"), g);
+            await Slices.Breath;
             Portal(g);
         }
     }

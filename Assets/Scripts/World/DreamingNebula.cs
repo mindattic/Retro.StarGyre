@@ -146,13 +146,14 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the nursery
 
-        void Nursery()
+        async void Nursery()
         {
             // Two that are out of the shell already, one on either hand, each lying over so that you look down on its disc as it goes by.
             Made disc = Newborn();
             var born = new Vector3[2];
             for (int i = 0; i < 2; i++)
             {
+                await Slices.Breath;
                 float s = i * 2f - 1f;
                 born[i] = new Vector3(s * 45f, i == 0 ? 2f : -9f, (i + 0.3f) * Span * 0.5f);
                 Item it = Stand(new Made { Name = "The Newborn" }, born[i]);
@@ -167,6 +168,7 @@ namespace StarGyre
             Made[] cocoon = { Cocoon(0), Cocoon(1), Cocoon(2) };
             for (int i = 0; i < 17; i++)
             {
+                await Slices.Breath;
                 float a = i * 2.39996f + 0.4f, size = i % 4 == 1 ? 8.5f + 3f * Hash(i, 1) : 3.4f + 2.6f * Hash(i, 2), r = 16f + size * 1.25f + 13f * Hash(i, 3), z = (i + 0.5f) * Span / 17f;
                 if (!Clear(new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, z), 21f + size * 1.2f)) continue;
                 Item it = Stand(new Made { Name = "Cocoon" }, new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, z));
@@ -179,6 +181,7 @@ namespace StarGyre
             Made[] bars = { DustBar(0), DustBar(1) };
             for (int i = 0; i < 16; i++)
             {
+                await Slices.Breath;
                 float a = i * 2.39996f + 1.9f, r = 30f + 20f * Hash(i, 7);
                 if (!Clear(new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, (i + 0.1f) * Span / 16f), 34f)) continue;
                 Item it = Stand(new Made { Name = "Dust Bar" }, new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, (i + 0.1f) * Span / 16f));
@@ -260,10 +263,11 @@ namespace StarGyre
             return made;
         }
 
-        void NurseryAir()
+        async void NurseryAir()
         {
             for (int i = 0; i < 20; i++)
                 Wisp(true, i, Around(i * 2.4f, 40f + 14f * Hash(i, 32), i * Span / 20f), new Vector3(0f, 0f, i * 61f), new Vector2(56f, 38f), 0.12f, t => Color.Lerp(t.Rock, new Color(1f, 0.3f, 0.6f), 0.6f));
+            await Slices.Breath;
             for (int i = 0; i < 12; i++)
                 Wisp(false, i, Around(i * 2.4f + 1.2f, 28f, (i + 0.5f) * Span / 12f), new Vector3(0f, 0f, i * 83f), new Vector2(34f, 15f), 0.24f, t => Color.Lerp(t.Fog, t.Rock, 0.35f));
         }
@@ -300,13 +304,16 @@ namespace StarGyre
             return c.Done("curtain", strand, thread);
         }
 
-        void Weave()
+        async void Weave()
         {
             const int bays = 9;
             var lines = new[] { new List<Vector3[]>(), new List<Vector3[]>(), new List<Vector3[]>() };
             var kinds = new Made[3];
+            await Slices.Breath;
             for (int i = 0; i < 3; i++) kinds[i] = Curtain(i, Span / bays * 0.5f, lines[i]);
+            await Slices.Breath;
             Mesh drop = MeshKit.Keep("dream spark", () => new Sculpt().Lump(Vector3.zero, Vector3.one, Quaternion.identity, 0f, 8, 6).Done("dream spark"));
+            await Slices.Breath;
             for (int i = 0; i < bays; i++)
                 for (int s = -1; s <= 1; s += 2)
                 {
@@ -321,6 +328,7 @@ namespace StarGyre
             // Strands that go right across, high over the lane and deep under it.
             for (int kind = 0; kind < 2; kind++)
             {
+                await Slices.Breath;
                 var c = new Cast();
                 for (int k = 0; k < 7; k++)
                 {
@@ -334,10 +342,11 @@ namespace StarGyre
             }
         }
 
-        void WeaveAir()
+        async void WeaveAir()
         {
             for (int i = 0; i < 20; i++)
                 Wisp(true, i, new Vector3((i % 2 * 2 - 1) * (25f + 12f * Hash(i, 50)), -20f + 40f * Hash(i, 51), i * Span / 20f), new Vector3(0f, 0f, 90f + 30f * (Hash(i, 52) - 0.5f)), new Vector2(44f, 20f), 0.13f, t => t.Accent);
+            await Slices.Breath;
             for (int i = 0; i < 12; i++)
                 Wisp(false, i, Around(i * 2.4f, 38f, (i + 0.5f) * Span / 12f), new Vector3(0f, 0f, i * 71f), new Vector2(50f, 26f), 0.24f, t => Color.Lerp(t.Fog, t.Rock, 0.4f));
         }
@@ -378,28 +387,31 @@ namespace StarGyre
             return c.Done("worm's loop", seg, belly);
         }
 
-        void TheLength()
+        async void TheLength()
         {
             Billows("Deep Dust", Span * 0.5f, 28, 56, 13, 6, 5.6f, 70, (u, v) => Trough(u, 110f, -30f, 34f, 3f), dust, 0.6f, 1f);
             Made over = Loop(43f, 3.3f, 0), beside = Loop(25f, 2.7f, 1);
             // Some come up out of the dust on one hand and go down into it on the other, right over you; some keep to one side.
             for (int i = 0; i < 5; i++)
             {
+                await Slices.Breath;
                 Item it = Stand(new Made { Name = "Loop" }, new Vector3(5f * (Hash(i, 71) - 0.5f), -22f, (i + 0.3f) * Span / 5f));
                 Raised(over, Turned(it.T, Vector3.zero, Quaternion.Euler(7f * (Hash(i, 72) - 0.5f), 34f * (Hash(i, 73) - 0.5f), 0f), Vector3.forward, i % 2 == 0 ? 6.5f : -6.5f));
             }
             for (int i = 0; i < 8; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f;
                 Item it = Stand(new Made { Name = "Loop" }, new Vector3(s * (43f + 9f * Hash(i, 74)), -20f + 5f * Hash(i, 75), (i + 0.7f) * Span / 8f));
                 Raised(beside, Turned(it.T, Vector3.zero, Quaternion.Euler(0f, s * (52f + 26f * Hash(i, 76)), 0f), Vector3.forward, s * (9f + 4f * Hash(i, 77))));
             }
         }
 
-        void LengthAir()
+        async void LengthAir()
         {
             for (int i = 0; i < 18; i++)
                 Wisp(false, i, new Vector3(-46f + 92f * Hash(i, 78), -21f, i * Span / 18f), default, new Vector2(42f, 10f), 0.42f, t => Color.Lerp(t.Fog, t.Rock, 0.32f));
+            await Slices.Breath;
             for (int i = 0; i < 14; i++)
                 Wisp(true, i, Around(i * 2.4f, 36f, (i + 0.5f) * Span / 14f), new Vector3(0f, 0f, i * 57f), new Vector2(50f, 32f), 0.1f, t => t.Accent);
         }
@@ -407,15 +419,16 @@ namespace StarGyre
         // ---------------------------------------------------------------- the ways between
 
         /// <summary>Through the wall of the largest cocoon of all, long since cold.</summary>
-        void Shell()
+        async void Shell()
         {
             Transform g = Node("Cold Shell", Vector3.zero);
             Mouthed(g, 14.8f, 90, shade, body, crown);
+            await Slices.Breath;
             Portal(g);
         }
 
         /// <summary>A skin the worm has cast: hoop after hoop of it, dry and split, caught in the dust, and the way goes through where the worm did.</summary>
-        void Husk()
+        async void Husk()
         {
             Transform g = Node("Cast Skin", Vector3.zero);
             var c = new Cast();
@@ -423,6 +436,7 @@ namespace StarGyre
             const int around = 40, hoops = 9;
             for (int h = 0; h < hoops; h++)
             {
+                await Slices.Breath;
                 float z0 = -15f + 30f * h / hoops, z1 = z0 + 30f / hoops * 1.08f;
                 for (int k = 0; k < around; k++)
                 {
@@ -440,7 +454,9 @@ namespace StarGyre
                     }
                 }
             }
+            await Slices.Breath;
             Raised(c.Done("cast skin", husk, body, crown), g);
+            await Slices.Breath;
             Portal(g);
         }
     }

@@ -66,7 +66,7 @@ namespace StarGyre
             crust = Burning(t => Color.Lerp(t.Rock, Color.black, 0.75f) * 0.36f, 0.12f, 7f, 1f);
         }
 
-        void Gorge()
+        async void Gorge()
         {
             Quarry();
             canvas = Solid(t => Color.Lerp(t.Rock, new Color(0.85f, 0.78f, 0.62f), 0.65f) * 0.42f, 0.2f, Surface.Sand, 5f);
@@ -74,13 +74,16 @@ namespace StarGyre
             rope = Solid(t => Color.Lerp(t.Rock, new Color(0.7f, 0.6f, 0.45f), 0.6f) * 0.5f, 0.15f);
             lantern = Shine(t => t.Accent * 1.7f);
 
+            await Slices.Breath;
             for (int i = 0; i < Sections; i++)
                 for (int s = -1; s <= 1; s += 2)
                     Aim(Stream(Dressed("Gorge Wall", Wall(i, s)), new Vector3(0f, 0f, Back + (i + 0.5f) * Long)));
+            await Slices.Breath;
             LayRiver(33f, 1f);
             Mesh[][] arch = { Arch(0), Arch(1), Arch(2) };
             for (int i = 0; i < Arches; i++)
             {
+                await Slices.Breath;
                 Transform t = Dressed("Stone Arch", arch[i % 3]);
                 t.localRotation = Quaternion.Euler(0f, i * 29f % 44f - 22f, 0f);
                 Aim(Stream(t, new Vector3(0f, 0f, Back + (i + 0.55f) * Span / Arches)));

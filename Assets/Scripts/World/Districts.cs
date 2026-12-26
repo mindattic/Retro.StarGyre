@@ -20,8 +20,13 @@ namespace StarGyre
         public Surrounds.Place Air;
         /// <summary>Its landforms: whatever is streamed, lofted, laid or strewn in here belongs to it.</summary>
         public Action Build;
-        /// <summary>Its landmark, a node with its shapes in Distant colours.</summary>
+        /// <summary>
+        /// Its landmark, a node with its shapes in Distant colours. It is never shown: only what the ship can reach is drawn, and a
+        /// thing pinned to the horizon never comes any nearer (the owner's rule, RSG-T285). Reached is for what the stage really ends at.
+        /// </summary>
         public Func<Transform> Mark;
+        /// <summary>The ship is on its way into this landmark and gets there: show it.</summary>
+        public bool Reached;
         /// <summary>How much higher than the rail the landmark stands.</summary>
         public float Up;
         /// <summary>The landmark closes the view, so nothing of the place may show beyond it, not even as a dark shape.</summary>
@@ -49,9 +54,11 @@ namespace StarGyre
         bool said;
 
         /// <summary>The district whose landmark stands on the horizon.</summary>
-        protected District Marked => coming != null && edge < HandOver ? coming : here;
+        /// <summary>The district the ship is in, or nearly in.</summary>
+        protected District Nearest => coming != null && edge < HandOver ? coming : here;
+        protected District Marked { get { District d = coming != null && edge < HandOver ? coming : here; return d != null && d.Reached ? d : null; } }
         /// <summary>0 to 1: how much may be seen of what lies past the landmark.</summary>
-        internal float Past => run == null ? 1f : Marked.Closed ? 0f : coming != null && here.Closed ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(HandOver, 40f, edge)) : 1f;
+        internal float Past => Reaching;     // no landmark closes the view any more: see Far; a crossing takes it down (RSG-T295)
 
         internal IReadOnlyList<District> Stretches => run;
         internal District Here => here;
@@ -62,6 +69,7 @@ namespace StarGyre
         /// <summary>Build every district now, so that none has to be built in flight. Keep what comes back for Take.</summary>
         protected District[] Settle(params District[] all)
         {
+            if (Slices.Cutting) { foreach (District d in all) Later(d); return all; }       // a crossing builds them bit by bit (RSG-T295)
             var watch = System.Diagnostics.Stopwatch.StartNew();
             foreach (District d in all)
             {
@@ -94,21 +102,21 @@ namespace StarGyre
         /// <summary>0 to 1: how much of the air about the ship is this district's. For its weather.</summary>
         protected float Share(District d) => run == null || d == null ? 1f : d == here ? 1f - Through : d == coming ? Through : 0f;
         /// <summary>0 to 1: how clearly this district's landmark shows. For the lights on it.</summary>
-        protected float Sight(District d) => run == null || d == null ? 1f : d == here ? (coming == null ? 1f : Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(118f, 205f, edge)))
+        protected float Sight(District d) => run == null || d == null ? 1f : !d.Reached ? 0f : d == here ? (coming == null ? 1f : Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(118f, 205f, edge)))
                                              : d == coming ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(96f, 30f, edge)) : 0f;
         float Through => coming == null ? 0f : Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(64f, -6f, edge));
 
         /// <summary>Whether a thing of this district is to be seen at depth z.</summary>
-        internal bool Shows(District d, float z) => d == null || (z < edge ? d == here : d == coming);
+        internal bool Shows(District d, float z) => z < WorldEnds && z > WorldBegins && (d == null || (z < edge ? d == here : d == coming));
 
         /// <summary>The stretch of the rail a district lies along just now; false when it is nowhere.</summary>
         protected bool Reaches(District d, out float from, out float to)
         {
-            from = -Never; to = Never;
-            if (run == null || d == null) return true;
-            if (d == here) { to = edge; return true; }
-            from = edge;
-            return d == coming;
+            from = WorldBegins; to = WorldEnds;
+            if (run == null || d == null) return from < to;
+            if (d == here) { to = Mathf.Min(to, edge); return from < to; }
+            from = Mathf.Max(from, edge);
+            return d == coming && from < to;
         }
 
         int Wanted()
@@ -127,12 +135,13 @@ namespace StarGyre
         {
             here = coming = null;
             edge = Never;
+            foreach (Item it in Items) if (it.Away) { bool on = Shows(null, it.Pos.z); it.Away = !on; it.T.gameObject.SetActive(on); }
             if (haze != null) haze.gameObject.SetActive(false);
             if (run == null) return;
             here = run[Wanted()];
             foreach (District d in run)
             {
-                if (d.Far != null) d.Far.gameObject.SetActive(d == here);
+                if (d.Far != null) d.Far.gameObject.SetActive(d == here && d.Reached);
                 foreach (var kv in d.Door) kv.Key.gameObject.SetActive(false);
             }
             foreach (Item it in Items) if (it.Home != null) it.T.gameObject.SetActive(Shows(it.Home, it.Pos.z));
@@ -169,7 +178,7 @@ namespace StarGyre
                 foreach (var kv in coming.Door)
                 {
                     float z = edge + kv.Value;
-                    bool on = z > Back - 10f && (z < 118f || !here.Closed);
+                    bool on = z > Back - 10f;
                     if (kv.Key.gameObject.activeSelf != on) kv.Key.gameObject.SetActive(on);
                     if (!on) continue;
                     kv.Key.localPosition = new Vector3(0f, 0f, z) + Rail.Bend(Mathf.Min(z, 200f));
@@ -179,7 +188,7 @@ namespace StarGyre
             District seen = Marked;
             foreach (District d in run)
             {
-                if (d.Far == null) continue;
+                if (d.Far == null || !d.Reached) continue;
                 if (d.Far.gameObject.activeSelf != (d == seen)) d.Far.gameObject.SetActive(d == seen);
                 if (d == seen) d.Far.localPosition = new Vector3(0f, 0f, LandmarkZ) + Rail.Bend(LandmarkZ) * 0.8f + Vector3.up * d.Up;
             }

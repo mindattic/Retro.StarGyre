@@ -84,7 +84,7 @@ namespace StarGyre
                 sets[calm] = now = new Set { Calm = calm };
                 int first = transform.childCount;
                 if (calm) Eye(); else now.Run = Course();
-                for (int i = first; i < transform.childCount; i++) now.All.Add(transform.GetChild(i).gameObject);
+                Then(() => { for (int i = first; i < transform.childCount; i++) now.All.Add(transform.GetChild(i).gameObject); });
             }
             foreach (Set s in sets.Values) foreach (GameObject g in s.All) g.SetActive(s == now);
             Take(now.Run, t);
@@ -222,7 +222,7 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- stage 50: four storms meeting
 
-        void Meeting()
+        async void Meeting()
         {
             Paints();
             sea = Solid(t => Color.Lerp(t.Fog, t.Rock, 0.62f) * 0.9f, 0.3f);
@@ -242,7 +242,9 @@ namespace StarGyre
                 float far = Mathf.Clamp01((Mathf.Abs(x) - 14f) / 90f);
                 return -25f + 5.4f * Billow(x, z, 1) + 26f * far * Billow(x + 40f, z, 2);
             });
+            await Slices.Breath;
             for (int i = 0; i < Towers; i++) Passing(i);
+            await Slices.Breath;
             for (int i = 0; i < 12; i++) Fragment(i);
             Scud(24);
             Wind();

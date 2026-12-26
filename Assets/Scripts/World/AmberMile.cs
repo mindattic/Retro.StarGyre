@@ -79,12 +79,13 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the Hanging Light
 
-        void Hanging()
+        async void Hanging()
         {
             Material[] resin = { Resin(0.28f, 0.2f), Resin(0.6f, 0.3f), Resin(1f, 0.42f) };
             Material thread = Shine(t => Color.Lerp(t.Rock, t.Accent, 0.55f) * 0.8f), hull = Dead(1f), works = Dead(0.6f), house = Rooms(t => new Color(0.16f, 0.12f, 0.1f), new Color(1.2f, 0.75f, 0.3f), 8f), lamp = Shine(t => t.Accent * 1.4f);
             // Overhead it lies in a rolling ceiling, and everything hangs from that.
             const int rows = 20;
+            await Slices.Breath;
             Length[] roof = Loft("Ceiling of Light", Span * 0.5f, rows, r =>
             {
                 float u = r * Tunnel.TwoPi / rows;
@@ -92,10 +93,12 @@ namespace StarGyre
                 for (int i = 0; i < 23; i++) { float x = (i - 11f) * 9.5f; o[i] = new Vector2(x, 45f + 0.004f * x * x + 5f * Mathf.Sin(x * 0.11f + 1.3f * Mathf.Sin(u)) * Mathf.Sin(u * 2f + x * 0.05f) + 3f * Mathf.Sin(u * 3f + x * 0.17f)); }
                 return o;
             }, new[] { resin[0] }, (r, e) => 0, -1f);
+            await Slices.Breath;
             Smooth(-2f, Array.ConvertAll(roof, l => l.Mesh));
             // Tears by the hundred feet: great ones well out, lesser ones nearer.
             for (int i = 0; i < 34; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f, near = i % 4 < 2 ? 0f : 1f, wide = near > 0f ? 2.6f + 4f * Hash(i, 403) * Hash(i, 402) : 5f + 12f * Hash(i, 404) * Hash(i, 401), x = s * (20f + wide * 0.6f + (near > 0f ? 9f : 34f) * Hash(i, 405)), end = near > 0f ? 14f - 34f * Hash(i, 406) : 4f - 44f * Hash(i, 407), top = 47f;
                 Transform n = Node("Tear", Vector3.zero);
                 Part(n, "Tear", Tear(i % 6), resin[i % 3], new Vector3(x, top, 0f), new Vector3(0f, 60f * i, 0f), new Vector3(wide, top - end, wide));
@@ -103,12 +106,16 @@ namespace StarGyre
                 Stream(n, new Vector3(0f, 0f, Back + (i + 0.5f * Hash(i, 409)) * Span / 34f));
             }
             // Over the lane only the short ones, high up; under it what fell off them, standing where it was when it slowed.
+            await Slices.Breath;
             for (int i = 0; i < 12; i++) { float x = 30f * (Hash(i, 410) - 0.5f), l = 10f + 13f * Hash(i, 411); Stream("Tear", Tear(i % 6), resin[1 + i % 2], new Vector3(x, 46f, Back + (i + 0.5f) * Span / 12f), Vector3.zero, new Vector3(3.6f + 2f * Hash(i, 412), l, 3.6f + 2f * Hash(i, 412))); }
+            await Slices.Breath;
             Mesh bead = MeshKit.Keep("amber bead", () => Rounded(new Sculpt().With(k => k.Lump(Vector3.zero, new Vector3(1f, 1.15f, 1f), Quaternion.identity, 0f, 12, 8)).Done("amber bead")));
+            await Slices.Breath;
             for (int i = 0; i < 40; i++) { float size = 0.4f + 2.6f * Hash(i, 413) * Hash(i, 414), a = (200f + 140f * Hash(i, 415)) * Mathf.Deg2Rad; Stream("Bead", bead, resin[i % 3], Around(a, 17f + size + 24f * Hash(i, 416), Back + (i + 0.5f) * Span / 40f), Vector3.zero, Vector3.one * size); }
             // Threads, from the ceiling to nothing below, fine enough to be only light.
             for (int i = 0; i < 26; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f, x = s * (18f + 40f * Hash(i, 417)), end = -36f + 30f * Hash(i, 418);
                 Transform n = Node("Thread", Vector3.zero);
                 Put(n, "Thread", thread, k => k.Tube(new[] { new Vector3(x, 46f, 0f), new Vector3(x + 0.6f, 12f, 0.5f), new Vector3(x, end, 0f) }, new[] { 0.2f, 0.09f, 0.05f }, 5).Lump(new Vector3(x, end - 0.3f, 0f), new Vector3(0.32f, 0.5f, 0.32f), Quaternion.identity, 0f, 7, 5));
@@ -117,6 +124,7 @@ namespace StarGyre
             // Ships in the resin, bow and stern out of it on either side.
             for (int i = 0; i < 6; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f, x = s * (40f + 9f * Hash(i, 419)), y = 13f - 26f * Hash(i, 420);
                 Transform n = Node("Held Ship", Vector3.zero), h = Joint(n, new Vector3(x, y, 0f));
                 h.localRotation = Quaternion.Euler(24f * (Hash(i, 421) - 0.5f), 90f + 60f * (Hash(i, 422) - 0.5f), 40f * (Hash(i, 423) - 0.5f));
@@ -168,7 +176,7 @@ namespace StarGyre
         // ---------------------------------------------------------------- the curtain
 
         /// <summary>A fall of light right across the way, in folds, parted once.</summary>
-        void Curtain()
+        async void Curtain()
         {
             Transform g = Node("Curtain of Light", Vector3.zero);
             Material[] resin = { Resin(0.5f, 0.26f), Resin(0.8f, 0.36f), Resin(1.1f, 0.5f) };
@@ -176,6 +184,7 @@ namespace StarGyre
             // The two sides of it, each hung in folds from a line overhead to the pool; the parting is drawn aside like cloth.
             for (int face = 0; face < 2; face++)
             {
+                await Slices.Breath;
                 float z0 = face == 0 ? -2.5f : 13f, way = face == 0 ? -1f : 1f;
                 for (int side = -1; side <= 1; side += 2)
                 {
@@ -195,15 +204,19 @@ namespace StarGyre
             }
             // Its hem, thick and bright, gathered up either side, and drips off the arch that never fell.
             var hem = new Sculpt();
+            await Slices.Breath;
             for (int e = -1; e <= 1; e += 2) hem.Tube(new[] { new Vector3(e * 3f, 25f, 5f), new Vector3(e * 12f, 21.6f, 5f), new Vector3(e * 18f, 16f, 5f), new Vector3(e * 19.4f, 4f, 5f), new Vector3(e * 19.2f, -12f, 5f), new Vector3(e * 20.4f, -28f, 5f), new Vector3(e * 24f, -44f, 5f) }, new[] { 2.4f, 2.6f, 2.2f, 1.9f, 2.1f, 2.6f, 3.4f }, 12, 1.6f);
+            await Slices.Breath;
             Part(g, "Hem", Rounded(hem.Done("curtain hem")), resin[2], Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             for (int i = 0; i < 9; i++) { float x = (i - 4f) * 3.4f, l = 2.4f + 2.2f * Hash(i, 426), top = 25f - 0.02f * x * x; Part(g, "Drip", Tear(i % 6), resin[2], new Vector3(x, top, 5f), Vector3.zero, new Vector3(1.5f, l + 1f, 1.5f)); }
+            await Slices.Breath;
             Portal(g, 0f);
         }
 
         // ---------------------------------------------------------------- the Stopped Sea
 
-        void StoppedSea()
+        async void StoppedSea()
         {
             Material deep = Resin(0.26f, 0.2f), low = Resin(0.44f, 0.24f), face = Resin(0.72f, 0.32f), thin = Resin(1.05f, 0.5f), foam = Solid(t => Color.Lerp(t.Rock, Pale, 0.7f) * 1.2f, 0.45f), hull = Dead(1.15f), works = Dead(0.7f), house = Rooms(t => new Color(0.24f, 0.18f, 0.14f), new Color(1.2f, 0.8f, 0.35f), 8f), lamp = Shine(t => t.Accent * 1.5f);
             const int rows = 24;
@@ -224,8 +237,11 @@ namespace StarGyre
                 return o;
             }
             // It gets thinner as it climbs, and lets more light through.
+            await Slices.Breath;
             Length[] wave = Loft("Breaking Wave", period, rows, Curl, new[] { deep, low, face, thin }, (r, e) => e < 3 || e > 12 ? 0 : e < 5 ? 1 : e < 7 ? 2 : 3, -1f);
+            await Slices.Breath;
             Smooth(-0.2f, Array.ConvertAll(wave, l => l.Mesh));
+            await Slices.Breath;
             Length[] sea = Loft("Swell", period, rows, r =>
             {
                 float u = r * Tunnel.TwoPi / rows;
@@ -233,9 +249,12 @@ namespace StarGyre
                 for (int i = 0; i < 17; i++) { float k = i / 16f, x = 6f + 138f * Mathf.Pow(k, 1.25f), far = Mathf.InverseLerp(0f, 0.2f, k); o[i] = new Vector2(x, -27f + far * (5.4f * Mathf.Sin(x * 0.13f + 1.2f * Mathf.Sin(u) + u) + 2f * Mathf.Sin(u * 3f + x * 0.21f) + 0.06f * x)); }
                 return o;
             }, new[] { deep }, (r, e) => 0, 1f);
+            await Slices.Breath;
             Smooth(-2f, Array.ConvertAll(sea, l => l.Mesh));
             // The lip of it breaking: tongues and fingers thrown forward, and the spray off them hung in the air.
+            await Slices.Breath;
             Mesh bead = MeshKit.Keep("amber bead", () => Rounded(new Sculpt().With(k => k.Lump(Vector3.zero, new Vector3(1f, 1.15f, 1f), Quaternion.identity, 0f, 12, 8)).Done("amber bead")));
+            await Slices.Breath;
             for (int c = 0; c < 2; c++)
                 for (int r = 0; r < rows; r++)
                 {
@@ -254,10 +273,12 @@ namespace StarGyre
                     Part(n, "Fingers", Rounded(s.Done("lip")), foam, Vector3.zero, Vector3.zero, Vector3.one); Part(n, "Spray", d.Done("spray"), foam, Vector3.zero, Vector3.zero, Vector3.one);
                     Stream(n, new Vector3(0f, 0f, Back + c * period + r * period / rows));
                 }
+            await Slices.Breath;
             for (int i = 0; i < 46; i++) { float a = (15f + 60f * Hash(i, 432) + (i % 3 == 0 ? 290f : 0f)) * Mathf.Deg2Rad, size = 0.25f + 1.2f * Hash(i, 433) * Hash(i, 434); Stream("Spray", bead, i % 3 == 0 ? face : foam, Around(a, 19f + 26f * Hash(i, 435), Back + (i + 0.5f) * Span / 46f), new Vector3(0f, 0f, 90f * Hash(i, 436)), new Vector3(size, size * (1f + 0.8f * Hash(i, 437)), size)); }
             // A convoy that met it: one climbing its face, others riding the back of the swell, one down by the head.
             for (int i = 0; i < 7; i++)
             {
+                await Slices.Breath;
                 bool climbing = i % 3 == 0;
                 Transform n = Node("Convoy", Vector3.zero);
                 if (climbing) Float(n, i % 2, hull, works, house, lamp, new Vector3(-38f, -8f, 0f), Quaternion.Euler(-16f, 14f, -62f), 0.62f);
@@ -307,7 +328,7 @@ namespace StarGyre
         // ---------------------------------------------------------------- the lip
 
         /// <summary>The top of the whirl: the sea turned down over an edge, wound in ridges round the hole it goes in by.</summary>
-        void Lip()
+        async void Lip()
         {
             Transform g = Node("Lip of the Well", Vector3.zero);
             Material[] resin = { Resin(0.2f, 0.18f), Resin(0.42f, 0.24f), Resin(0.8f, 0.34f) };
@@ -318,6 +339,7 @@ namespace StarGyre
                 float a = i % around * Tunnel.TwoPi / around, v = k / (rings - 1f), r = Mathf.Lerp(17.4f, 92f, Mathf.Pow(v, 1.7f)), arm = Mathf.Sin(a * 5f - 7f * Mathf.Log(r / 15f));
                 return Around(a, r + (k == 0 ? 0.6f * (1f + arm) : 0f), 6f - 11f * Mathf.Pow(1f - v, 0.6f) * Mathf.Clamp01(v * 5f) + (k == 0 ? 4f : 0f) - 2.4f * arm * Mathf.Clamp01(v * 6f));
             }
+            await Slices.Breath;
             for (int i = 0; i < around; i++)
                 for (int k = 0; k + 1 < rings; k++)
                 {
@@ -327,29 +349,37 @@ namespace StarGyre
             // The throat, and the back of it, which is seen as it goes by.
             for (int i = 0; i < around; i++)
             {
+                await Slices.Breath;
                 float a = (i + 0.5f) * Tunnel.TwoPi / around; var into = new Vector3(-Mathf.Cos(a), -Mathf.Sin(a), 0f);
                 Vector3 T(int j, float z, float r) => Around(j % around * Tunnel.TwoPi / around, r, z);
                 kits[1].Face(P(i, 0), P(i + 1, 0), T(i + 1, 22f, 18.6f), T(i, 22f, 18.6f), into).Face(T(i, 22f, 18.6f), T(i + 1, 22f, 18.6f), T(i + 1, 24f, 92f), T(i, 24f, 92f), Vector3.forward);
             }
+            await Slices.Breath;
             Part(g, "Whirl", Rounded(kits[0].Done("whirl")), resin[1], Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Part(g, "Throat", kits[1].Done("whirl throat"), resin[0], Vector3.zero, Vector3.zero, Vector3.one);
             // Crests of its arms, and wreckage going round with them.
             var crest = new Sculpt(); var junk = new Sculpt();
             for (int arm = 0; arm < 5; arm++)
             {
+                await Slices.Breath;
                 var p = new Vector3[16]; var r = new float[16];
                 for (int j = 0; j < 16; j++) { float far = Mathf.Lerp(18.8f, 74f, j / 15f), a = (arm * Tunnel.TwoPi + 0.5f * Mathf.PI + 7f * Mathf.Log(far / 15f)) / 5f; p[j] = Around(a, far, -6.6f + 5f * j / 15f); r[j] = j == 0 ? 0.5f : 1.3f * (1f - 0.5f * j / 15f); }
                 crest.Tube(p, r, 8);
             }
+            await Slices.Breath;
             for (int i = 0; i < 26; i++) { float a = i * 2.399f, r = 23f + 34f * Hash(i, 447); junk.Box(Around(a, r, -9f - 2f * Hash(i, 448)), new Vector3(0.8f + 3f * Hash(i, 449), 0.4f, 1.4f + 2f * Hash(i, 450)), Quaternion.Euler(80f * Hash(i, 451), 50f * i, a * Mathf.Rad2Deg)); }
+            await Slices.Breath;
             Part(g, "Crests", Rounded(crest.Done("whirl crests")), resin[2], Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Part(g, "Wreckage", junk.Done("whirl wreckage"), Dead(0.8f), Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Portal(g, 0f);
         }
 
         // ---------------------------------------------------------------- the Well
 
-        void Well()
+        async void Well()
         {
             Material[] resin = { Resin(0.22f, 0.2f), Resin(0.45f, 0.26f), Resin(0.85f, 0.36f) };
             Material hull = Dead(0.95f), works = Dead(0.55f), house = Rooms(t => new Color(0.12f, 0.08f, 0.09f), new Color(1.1f, 0.6f, 0.25f), 8f), lamp = Shine(t => new Color(1f, 0.66f, 0.3f) * 1.3f), vein = Shine(t => t.Accent * 0.75f);
@@ -364,9 +394,12 @@ namespace StarGyre
                 for (int i = 0; i <= round; i++) { float a = i % round * Tunnel.TwoPi / round, wall = 45f + 3f * Mathf.Sin(a * 2f + b * 1.7f) - deep * swell * (0.8f + 0.3f * Mathf.Sin(a * 3f + b * 2.1f)); o[i] = new Vector2(Mathf.Cos(a) * wall, Mathf.Sin(a) * wall); }
                 return o;
             }
+            await Slices.Breath;
             Length[] tube = Loft("Rings", period, rows, Round, new[] { resin[0] }, (r, e) => 0, 1f);
+            await Slices.Breath;
             Smooth(-2f, Array.ConvertAll(tube, l => l.Mesh));
             // The crest of each ring, thin enough to let the light in, with drops pulled off it.
+            await Slices.Breath;
             for (int c = 0; c < 2; c++)
                 for (int b = 0; b < bands; b++)
                 {
@@ -383,15 +416,18 @@ namespace StarGyre
             // What was going round: ships broadside to the fall, half sunk in a ring; hull plates and spars in their wakes.
             for (int i = 0; i < 9; i++)
             {
+                await Slices.Breath;
                 float a = i * 2.399f + 0.5f;
                 Transform n = Node("Caught Ship", Vector3.zero), h = Joint(n, Around(a, 33.5f, 0f));
                 h.localRotation = Quaternion.LookRotation(new Vector3(-Mathf.Sin(a), Mathf.Cos(a), 0.5f), new Vector3(-Mathf.Cos(a), -Mathf.Sin(a), 0f)) * Quaternion.Euler(0f, 0f, 26f * (Hash(i, 456) - 0.5f));
                 Float(h, i % 2, hull, works, house, lamp, new Vector3(0f, -4.4f, 0f), Quaternion.identity, 0.5f + 0.2f * Hash(i, 457));
                 Stream(n, new Vector3(0f, 0f, Back + (i + 0.5f) * Span / 9f));
             }
+            await Slices.Breath;
             Mesh plate = MeshKit.Keep("caught plate", () => new Sculpt().With(k => { k.Box(Vector3.zero, new Vector3(2.6f, 0.16f, 1.8f)); for (int e = -1; e <= 1; e++) k.Box(new Vector3(e * 0.9f, 0.2f, 0f), new Vector3(0.14f, 0.3f, 1.9f)); k.Beam(new Vector3(1.2f, 0.1f, 0.6f), new Vector3(2.4f, 0.7f, 0.9f), 0.14f); }).Done("caught plate"));
             for (int i = 0; i < 54; i++)
             {
+                await Slices.Breath;
                 // Along a spiral, so that they lie in streams.
                 float z = (i + 0.5f) * Span / 54f, a = z * Tunnel.TwoPi * 3f / Span + (i % 3) * 2.094f + 0.3f * (Hash(i, 458) - 0.5f), size = 0.4f + 1.1f * Hash(i, 459);
                 Stream("Plate", plate, i % 2 == 0 ? hull : works, Around(a, 20.5f + 8f * Hash(i, 460), Back + z), new Vector3(90f * Hash(i, 461), 360f * Hash(i, 462), a * Mathf.Rad2Deg), Vector3.one * size);
@@ -399,6 +435,7 @@ namespace StarGyre
             // Lines of the bead's own light drawn down the walls.
             Transform v = Node("Veins", Vector3.zero);
             Put(v, "Veins", vein, k => { for (int l = 0; l < 3; l++) for (int j = 0; j < 40; j++) { Vector3 At(int q) { float u = q / 40f; return Around(u * Tunnel.TwoPi + l * 2.094f, 30.5f + 1.5f * Mathf.Sin(u * Tunnel.TwoPi * 3f + l), u * period); } if (Hash(j + l * 40, 463) > 0.3f) k.Beam(At(j), At(j + 1), 0.13f); } });
+            await Slices.Breath;
             Strew(v, period);
         }
 

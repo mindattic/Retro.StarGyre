@@ -60,7 +60,7 @@ namespace StarGyre
         float parted, partTo, creep, slack, heat = 0.6f;
         int shotFrom;
 
-        protected override float Uptime => 0.42f;
+        protected override float Uptime => 0.64f;
         protected override bool HullTurns => false;
 
         static Vector3 P(float x, float y, float z) => new Vector3(x, y, z);

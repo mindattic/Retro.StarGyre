@@ -23,6 +23,8 @@ namespace StarGyre
             /// <summary>The district it belongs to, or null (RSG-T252).</summary>
             internal District Home;
             internal FarShapes.Piece[] Pieces;
+            /// <summary>Put away by a crossing until it comes round again (RSG-T295).</summary>
+            internal bool Away;
         }
 
         protected Railscape Rail;
@@ -33,7 +35,7 @@ namespace StarGyre
         public void Init(Railscape rail)
         {
             Rail = rail;
-            Build();
+            BuildSteady();
         }
 
         protected abstract void Build();
@@ -89,11 +91,17 @@ namespace StarGyre
                 if (it.Spin != Vector3.zero) it.T.Rotate(it.Spin * dt, Space.Self);
             }
             Frame(dt, speed);
+            Smatter.Watch(this, dt);
         }
 
         void Round(Item it)
         {
-            if (it.Home != null) it.T.gameObject.SetActive(Shows(it.Home, it.Pos.z));
+            if (it.Home != null || it.Away || (IsTorn && it.T.gameObject.activeSelf))
+            {
+                bool on = Shows(it.Home, it.Pos.z);
+                it.T.gameObject.SetActive(on);
+                it.Away = !on && it.Home == null;
+            }
             Wrapped(it);
         }
 
@@ -126,13 +134,11 @@ namespace StarGyre
             return t;
         }
 
-        /// <summary>Keeps a landmark on the rail's horizon.</summary>
+        /// <summary>A landmark pinned to the rail's horizon. It is never shown: the ship can't reach it (the owner's rule).</summary>
         protected void Horizon(Transform t, float z)
         {
-            if (t != landmark) { landmark = t; SkyDome.Landmark(t); }
-            t.localPosition = new Vector3(0f, 0f, z) + Rail.Bend(z) * 0.8f;
+            if (t.gameObject.activeSelf) t.gameObject.SetActive(false);
         }
-        Transform landmark;
 
         protected static Vector3 Around(float angle, float radius, float z) => new Vector3(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius, z);
         protected static float AnyZ => Back + Random.value * Span;

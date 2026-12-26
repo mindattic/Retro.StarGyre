@@ -101,7 +101,7 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the Barrier
 
-        void Barrier()
+        async void Barrier()
         {
             Material stone = Solid(t => t.Rock * 0.42f, 0.06f, Surface.Rock, 9f), ledge = Solid(t => t.Rock * 0.62f, 0.07f, Surface.Rock, 9f), cast = Solid(t => Color.Lerp(t.Rock, Color.gray, 0.5f) * 0.5f, 0.06f, Surface.Stone, 6f);
             Material iron = Solid(t => t.Rock * 0.24f, 0.05f, Surface.Plate, 3f), rust = Solid(t => Color.Lerp(t.Rock, new Color(0.5f, 0.24f, 0.12f), 0.6f) * 0.5f, 0.05f, Surface.Plate, 4f), slit = Shine(t => t.Accent * 1.2f);
@@ -110,6 +110,7 @@ namespace StarGyre
             var isles = new Transform[3];
             for (int n = 0; n < isles.Length; n++)
             {
+                await Slices.Breath;
                 int salt = 1200 + n * 12;
                 isles[n] = Model("Chained Rock", of =>
                 {
@@ -120,6 +121,7 @@ namespace StarGyre
                     for (int e = -1; e <= 1; e += 2) of(iron).Tube(new[] { new Vector3(1.6f, 0.4f, e * 1.8f), new Vector3(0f, 0.7f, e * 2.4f - 4f) }, new[] { 0.42f, 0.34f }, 7).Beam(new Vector3(2.2f, -4f, e * 4f), new Vector3(2.4f, 4f, e * 4f), 0.5f);
                 });
             }
+            await Slices.Breath;
             for (int i = 0; i < 8; i++) Flank(Pick(isles, i), i * 2.4f + 0.5f, 14f + 9f * Hash(i, 1240), (i + 0.5f) * Span / 8f, 0.9f + 0.45f * Hash(i, 1241));
 
             // Lengths of the chain, every link as long as the ship.
@@ -137,12 +139,14 @@ namespace StarGyre
                     }
                 })
             };
+            await Slices.Breath;
             for (int i = 0; i < 10; i++) Flank(Pick(chain, i), i * 2.4f + 1.7f, 14f + 7f * Hash(i, 1242), (i + 0.2f) * Span / 10f, 1f + 0.35f * Hash(i, 1243));
 
             // Hedgehogs: girders bolted through one another, hung out to break a ship's back on.
             var traps = new Transform[2];
             for (int n = 0; n < traps.Length; n++)
             {
+                await Slices.Breath;
                 int kind = n;
                 traps[n] = Model("Hedgehog", of =>
                 {
@@ -157,6 +161,7 @@ namespace StarGyre
                     of(iron).Box(Vector3.zero, Vector3.one * 2f, Quaternion.Euler(45f, 35f, 0f));
                 });
             }
+            await Slices.Breath;
             for (int i = 0; i < 22; i++)
                 Adrift(Pick(traps, i), i * 2.4f + 1.1f, 13.5f + 12f * Hash(i, 1244) * Hash(i, 1245), (i + Hash(i, 1246)) * Span / 22f, 0.45f + 0.5f * Hash(i, 1247), new Vector3(Hash(i, 1248), Hash(i, 1249), Hash(i, 1250)) * 360f, (new Vector3(Hash(i, 1251), Hash(i, 1252), Hash(i, 1253)) - Vector3.one * 0.5f) * 16f);
             Specks(70, Solid(t => t.Rock * 0.4f, 0.1f), new Vector3(0.12f, 0.08f, 0.14f), new Vector3(50f, 30f, 0f), 30f, 1f, 1254);
@@ -194,29 +199,34 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the crater rim and the Long Rock
 
-        void CraterRim()
+        async void CraterRim()
         {
             Material[] stone = { Solid(t => Earth(t, 0f) * 0.32f, 0.04f, Surface.Rock, 11f), Solid(t => Earth(t, 0.3f) * 0.52f, 0.05f, Surface.Rock, 11f), Solid(t => Earth(t, 0.6f) * 0.72f, 0.05f, Surface.Rock, 11f) };
             Material iron = Solid(t => t.Rock * 0.17f, 0.05f);
             Transform g = Node("Crater Rim", Vector3.zero);
             // Shot through and through: the hole flares toward you, and the rock breaks off in a ragged arch well short of the sky.
+            await Slices.Breath;
             Mesh[] made = Bore((a, u) => Torn(a, 14.4f + 5f * (1f - u) * (1f - u), 2.6f, 1270), a => Mathf.Sin(a) > -0.35f ? Torn(a + 0.4f, 27f, 17f, 1271) : 70f, -9f, 8f, 66, 1.1f, stone.Length, (a, r, face) => face == 0 ? 0 : r < 21f ? 0 : r < 30f ? 1 : 2);
+            await Slices.Breath;
             for (int i = 0; i < made.Length; i++) if (made[i] != null) MeshKit.Child(g, "Rim", made[i], stone[i], Vector3.zero, Vector3.zero);
             // What is left of the net that was hung across it.
             var net = new Sculpt();
             for (int i = 0; i < 26; i++)
             {
+                await Slices.Breath;
                 float a = i * Tunnel.TwoPi / 26f + 0.15f * Hash(i, 1272), r = 14.2f + 1.5f * Hash(i, 1273);
                 net.Beam(Around(a, 23f, -7f), Around(a + 0.1f * (Hash(i, 1274) - 0.5f), r, -5f - 3f * Hash(i, 1275)), 0.24f);
             }
+            await Slices.Breath;
             MeshKit.Child(g, "Bars", net.Done("net bars"), iron, Vector3.zero, Vector3.zero);
+            await Slices.Breath;
             Portal(g);
         }
 
         /// <summary>The ground's own colour, brown to ash grey, with no more of the stage's plum in it than the light gives.</summary>
         static Color Earth(Theme t, float ash) => Color.Lerp(t.Rock, Color.Lerp(new Color(0.44f, 0.33f, 0.21f), new Color(0.45f, 0.42f, 0.36f), ash), 0.88f);
 
-        void LongRock()
+        async void LongRock()
         {
             // Churned earth in the middle, clay on the slopes, and ash along the tops.
             Material[] beds = { Solid(t => Earth(t, 0f) * 0.4f, 0.03f, Surface.Rock, 13f), Solid(t => Earth(t, 0.35f) * 0.62f, 0.04f, Surface.Rock, 13f), Solid(t => Earth(t, 0.8f) * 0.74f, 0.04f, Surface.Rock, 13f) };
@@ -234,6 +244,7 @@ namespace StarGyre
                 }
                 return side < 17f ? Mathf.Min(h, -17.4f) : h;
             }
+            await Slices.Breath;
             Length[] ground = Loft("Ground", Period, rows, r =>
             {
                 var p = new Vector2[across];
@@ -245,6 +256,7 @@ namespace StarGyre
                 float wind = 1.6f * Mathf.Sin(r * Tunnel.TwoPi * 2f / rows + (e > 13 ? 1.4f : 0f)), far = Mathf.Abs(e - 12.5f) + wind;
                 return far < 4.4f ? 0 : far < 8.6f ? 1 : 2;
             }, 1f);
+            await Slices.Breath;
             Smooth(Array.ConvertAll(ground, l => l.Mesh));
 
             // Shell cases where they were thrown: each longer than the ship, some still smoking.
@@ -257,6 +269,7 @@ namespace StarGyre
             var heaps = new Transform[3];
             for (int n = 0; n < heaps.Length; n++)
             {
+                await Slices.Breath;
                 int salt = 1290 + n * 10;
                 heaps[n] = Model("Shell Cases", of =>
                 {
@@ -271,6 +284,7 @@ namespace StarGyre
             }
             for (int i = 0; i < 12; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 == 0 ? 1f : -1f, x = side * (24f + 15f * Hash(i, 1320)), z = (i + 0.5f) * Period * 2f / 12f;
                 Transform t = Pick(heaps, i);
                 t.localRotation = Quaternion.Euler(0f, 360f * Hash(i, 1321), side * 12f);
@@ -289,6 +303,7 @@ namespace StarGyre
             };
             for (int i = 0; i < 8; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 == 0 ? 1f : -1f, x = side * 33f, z = (i + 0.2f) * Period * 2f / 8f;
                 Transform t = Pick(pylon, i);
                 if (i % 4 == 3) t.localRotation = Quaternion.Euler(18f, 20f, -side * 38f);      // shot over, away from the lane
@@ -348,30 +363,38 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the blast door and the Magazine
 
-        void BlastDoor()
+        async void BlastDoor()
         {
             Material[] mats = { Solid(t => t.Rock * 0.16f, 0.05f, Surface.Plate, 5f), Solid(t => t.Rock * 0.34f, 0.06f, Surface.Plate, 10f), Solid(t => t.Rock * 0.52f, 0.07f, Surface.Plate, 14f), Solid(t => new Color(0.42f, 0.3f, 0.1f), 0.08f, Surface.Hazard, 3f) };
             Material lamp = Shine(t => t.Accent * 1.5f);
             Transform g = Node("Blast Door", Vector3.zero);
+            await Slices.Breath;
             Mesh[] made = Bore((a, u) => 15.4f, a => Mathf.Min(48f / Mathf.Max(0.02f, Mathf.Abs(Mathf.Cos(a))), 32f / Mathf.Max(0.02f, Mathf.Abs(Mathf.Sin(a)))), -4f, 7f, 64, 0f, mats.Length, (a, r, face) => face == 0 ? 0 : r < 17.5f ? 3 : r < 27f ? 1 : 2);
+            await Slices.Breath;
             for (int i = 0; i < made.Length; i++) if (made[i] != null) MeshKit.Child(g, "Wall", made[i], mats[i], Vector3.zero, Vector3.zero);
             Sculpt leaf = new Sculpt(), dark = new Sculpt(), lit = new Sculpt();
             // The leaves, thrown open flat against the wall, and the bolts that held them.
             for (int s = -1; s <= 1; s += 2)
             {
+                await Slices.Breath;
                 for (int k = 0; k < 5; k++) leaf.Box(new Vector3(s * 33f, -20f + 10f * k, -6.4f), new Vector3(21f, 8.6f, 3f)).Box(new Vector3(s * 33f, -20f + 10f * k, -8.2f), new Vector3(16f, 5.2f, 1f));
                 dark.Box(new Vector3(s * 44f, 0f, -6f), new Vector3(3f, 58f, 5f)).Box(new Vector3(s * 22.4f, 0f, -6.6f), new Vector3(1.6f, 52f, 4f));
                 for (int k = 0; k < 4; k++) dark.Tube(new[] { new Vector3(s * 23f, -15f + 10f * k, -6.4f), new Vector3(s * 19.6f, -15f + 10f * k, -6.4f) }, new[] { 1.3f, 1.3f }, 10);
             }
             dark.Box(new Vector3(0f, 27f, -6f), new Vector3(96f, 3f, 5f)).Box(new Vector3(0f, -26f, -6f), new Vector3(96f, 3f, 5f));
+            await Slices.Breath;
             for (int i = 0; i < 16; i++) { float a = (i + 0.5f) * Tunnel.TwoPi / 16f; dark.Box(Around(a, 18.8f, -5f), new Vector3(1.5f, 3f, 2.4f), Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg)); if (i % 2 == 0) lit.Box(Around(a, 18.8f, -6.4f), new Vector3(0.5f, 1.2f, 0.4f), Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg)); }
+            await Slices.Breath;
             MeshKit.Child(g, "Leaves", leaf.Done("door leaves"), mats[2], Vector3.zero, Vector3.zero);
+            await Slices.Breath;
             MeshKit.Child(g, "Bolts", dark.Done("door bolts"), mats[0], Vector3.zero, Vector3.zero);
+            await Slices.Breath;
             MeshKit.Child(g, "Lamps", lit.Done("door lamps"), lamp, Vector3.zero, Vector3.zero);
+            await Slices.Breath;
             Portal(g);
         }
 
-        void Magazine()
+        async void Magazine()
         {
             Material frame = Solid(t => t.Rock * 0.3f, 0.06f, Surface.Plate, 6f), wall = Solid(t => t.Rock * 0.2f, 0.05f, Surface.Plate, 12f), trim = Solid(t => t.Rock * 0.5f, 0.07f, Surface.Plate, 5f);
             Material body = Solid(t => Color.Lerp(t.Rock, new Color(0.34f, 0.35f, 0.3f), 0.6f) * 0.62f, 0.07f, Surface.Plate, 8f), band = Solid(t => new Color(0.52f, 0.2f, 0.08f), 0.12f), copper = Solid(t => new Color(0.44f, 0.24f, 0.12f), 0.08f, Surface.Plate, 4f), glow = Shine(t => t.Accent * 1.35f);
@@ -386,6 +409,7 @@ namespace StarGyre
             var racks = new Transform[2];
             for (int n = 0; n < racks.Length; n++)
             {
+                await Slices.Breath;
                 int kind = n;
                 racks[n] = Model("Shell Rack", of =>
                 {
@@ -407,6 +431,7 @@ namespace StarGyre
                 }, body, copper);
             }
             int bays = 2 * Mathf.RoundToInt(Span / 34f);
+            await Slices.Breath;
             for (int i = 0; i < bays; i++) Beside(Pick(racks, i), i % 2 == 0 ? 1f : -1f, 0f, 16.5f, (i / 2 + 0.5f) * Span * 2f / bays);
 
             // Between the bays, the hoists: a round going up on its chains; and the crane rails overhead.
@@ -420,6 +445,7 @@ namespace StarGyre
                     Round(of, new Vector3(1.8f, -4.6f, 0f), Quaternion.identity, 1.7f, 11f);
                 }, body, copper)
             };
+            await Slices.Breath;
             for (int i = 0; i < bays; i++) Beside(Pick(hoist, i), i % 2 == 0 ? 1f : -1f, 0f, 16f, (i / 2 + 1f) * Span * 2f / bays);
             Transform[] crane =
             {
@@ -432,9 +458,12 @@ namespace StarGyre
                     Round(of, new Vector3(2.6f, -13f, -3f), Quaternion.Euler(90f, 0f, 0f), 1.5f, 8f);
                 }, body, copper)
             };
+            await Slices.Breath;
             for (int i = 0; i < 4; i++) Flank(Pick(crane, i), Mathf.PI * 0.5f, 16.5f + 2f * (i % 2), (i + 0.25f) * Span / 4f);
             // The pit under it all, with the furnaces at the bottom.
+            await Slices.Breath;
             Loft("Pit", 34f, 2, r => new[] { new Vector2(-27f, -19f), new Vector2(-13f, -21f), new Vector2(-12f, -31f), new Vector2(12f, -31f), new Vector2(13f, -21f), new Vector2(27f, -19f) }, new[] { wall, frame, Shine(t => t.Accent * 0.55f) }, (r, e) => e == 2 ? 2 : e == 0 || e == 4 ? 1 : 0, 1f);
+            await Slices.Breath;
             Loft("Pit Beams", 17f, 4, r => new[] { new Vector2(-13f, -21.4f), new Vector2(13f, -21.4f) }, new[] { frame }, (r, e) => r == 0 ? 0 : -1, 1f);
             Specks(70, Shine(t => t.Accent * 1.2f), new Vector3(0.05f, 0.05f, 0.05f), Vector3.zero, 26f, 0.92f, 1360);
         }

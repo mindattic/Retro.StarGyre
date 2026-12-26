@@ -194,14 +194,17 @@ namespace StarGyre
             lamp = Shine(t => Color.Lerp(t.Accent, new Color(1f, 0.62f, 0.25f), 0.65f) * 1.7f);
         }
 
-        void LeafSea()
+        async void LeafSea()
         {
             Palette();
             Sea();
             Roads();
+            await Slices.Breath;
             for (int i = 0; i < Trunks; i++) Trunk(i);
+            await Slices.Breath;
             for (int i = 0; i < Crossings; i++) Crossing(i);
             Air();
+            await Slices.Breath;
             for (int i = 0; i < 3; i++) Fliers(i);
         }
 

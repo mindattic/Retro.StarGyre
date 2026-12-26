@@ -73,6 +73,8 @@ namespace StarGyre
             foreach (var p in paints) Set(p.Key, p.Value(t));
         }
 
+        protected internal override void Mine(List<Object> all) { base.Mine(all); foreach (var p in paints) all.Add(p.Key); }
+
         protected static void Set(Material m, Color c) { c.a = 1f; m.SetColor(BaseColor, c); }
 
         /// <summary>The colour turned round the wheel and made richer or paler: one palette, several kinds of thing.</summary>

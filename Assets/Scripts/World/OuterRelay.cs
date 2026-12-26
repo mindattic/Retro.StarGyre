@@ -6,9 +6,9 @@ namespace StarGyre
 {
     /// <summary>
     /// Stage 1, Outer Relay (RSG-T278): the last manned station, and what it has been watching. The Relay Roads, a lit fairway along
-    /// the station's flank toward the ringed world it goes round, with the sun coming up behind it; through the dock ring to the
-    /// Listening Field, dishes by the hundred that all wait on one word; and past the last marker to the Rim, where there is
-    /// nothing left but the Gyre itself, turning.
+    /// the station's flank, its great wheels turning about the spine; through the dock ring to the Listening Field, dishes by the
+    /// hundred that all wait on one word, and the great dish standing among them; and past the last marker to the Rim, where there
+    /// is nothing left but the current that goes in down the lane, and what it carries.
     /// It is the first thing anyone flies: the middle of the view is kept clear, and whatever is large stands 24 or more off.
     /// </summary>
     public sealed class OuterRelay : StagePlace
@@ -20,10 +20,10 @@ namespace StarGyre
 
         protected override District[] Stretch() => new[]
         {
-            new District { Name = "The Relay Roads", Build = Roads, Mark = OuterWorld, Up = 4f, Look = t => { t.Fog = new Color(0.026f, 0.046f, 0.094f); t.Background = new Color(0.009f, 0.015f, 0.036f); t.FogStart = 60f; t.FogEnd = 215f; }, Air = new Surrounds.Place { Banks = 16, Thick = 0.12f, Size = 52f, Tint = 0.3f } },
+            new District { Name = "The Relay Roads", Build = Roads, Up = 4f, Look = t => { t.Fog = new Color(0.026f, 0.046f, 0.094f); t.Background = new Color(0.009f, 0.015f, 0.036f); t.FogStart = 60f; t.FogEnd = 215f; }, Air = new Surrounds.Place { Banks = 16, Thick = 0.12f, Size = 52f, Tint = 0.3f } },
             new District
             {
-                Name = "The Listening Field", From = 0.3f, Gate = DockRing, Build = Field, Mark = GreatDish, Up = 3f,
+                Name = "The Listening Field", From = 0.3f, Gate = DockRing, Build = Field, Up = 3f,
                 Look = t =>
                 {
                     t.Rock = new Color(0.4f, 0.47f, 0.5f);
@@ -36,7 +36,7 @@ namespace StarGyre
             },
             new District
             {
-                Name = "The Rim", From = 0.63f, Gate = LastMarker, Build = Rim, Mark = Gyre, Up = 6f,
+                Name = "The Rim", From = 0.63f, Gate = LastMarker, Build = Rim, Up = 6f,
                 Look = t =>
                 {
                     t.Rock = new Color(0.4f, 0.37f, 0.48f);
@@ -52,15 +52,6 @@ namespace StarGyre
         Material Hull(float how, float tile = 6f) => Solid(t => Color.Lerp(t.Rock, new Color(0.62f, 0.66f, 0.72f), 0.45f) * how, 0.09f, Surface.Plate, tile);
         Material Dull(float how) => Solid(t => t.Rock * how, 0.07f);
         static Material Decks(float tile) => Skins.Of(Surface.Windows, new Color(0.17f, 0.185f, 0.22f), tile, 0.06f, Warm * 1.5f);
-
-        /// <summary>A run of unlit tones for what is shaded far off: night side to full light.</summary>
-        Material Run(Func<Theme, Color> lit) => Ramp(t => t.Background * 0.9f, t => Color.Lerp(t.Background, t.Fog, 0.8f), t => Color.Lerp(t.Fog, lit(t), 0.28f), t => Color.Lerp(t.Fog, lit(t), 0.6f), t => Color.Lerp(t.Fog, lit(t), 0.95f));
-
-        static void Cast(Transform on, Mesh mesh, Material run, Vector3 sun)
-        {
-            sun = sun.normalized;
-            Modelling.Shade(on, mesh, run, (p, n) => 0.1f + 0.08f * n.y + 0.86f * Mathf.Pow(Mathf.Max(0f, Vector3.Dot(n, sun)), 1.2f));
-        }
 
         /// <summary>A band of square section round the lane, some of its sides left out.</summary>
         static void Band(Sculpt s, float inner, float outer, float near, float far, int sides, Func<int, bool> there)
@@ -79,6 +70,43 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the Relay Roads
 
+        readonly List<Transform> wheels = new List<Transform>();
+
+        protected override void Moving(float dt)
+        {
+            foreach (Transform w in wheels) w.localRotation *= Quaternion.Euler(0f, 0f, 9f * dt);
+        }
+
+        /// <summary>Where the crew live: two wheels that turn about the spine, cabins all round them, a lit deck to each.</summary>
+        void Wheels(float bay, Material hull, Material trim, Material deck)
+        {
+            const int cabins = 10;
+            Quaternion At(int i) => Quaternion.Euler(0f, 0f, (i + 0.5f) * 360f / cabins);
+            Mesh rim = new Sculpt().With(s =>
+            {
+                s.Hoop(Vector3.zero, Vector3.right, Vector3.up, 13f, 1.5f, 40, 8);
+                for (int i = 0; i < cabins; i++) if (i != 6) s.Box(At(i) * new Vector3(13.2f, 0f, 0f), new Vector3(4.6f, 5.4f, 6f), At(i)).Box(At(i) * new Vector3(15.8f, 0f, 0f), new Vector3(0.8f, 3.4f, 4f), At(i));
+            }).Done("wheel rim"), spokes = new Sculpt().With(s =>
+            {
+                for (int e = -1; e <= 1; e += 2) s.Hoop(Vector3.forward * e * 1.8f, Vector3.right, Vector3.up, 6.6f, 0.6f, 28, 6);
+                for (int i = 0; i < cabins; i += 2)
+                    for (int e = -1; e <= 1; e += 2) s.Beam(At(i) * new Vector3(6.4f, 0f, e * 1.8f), At(i) * new Vector3(12f, 0f, e * 0.8f), 0.8f);
+                for (int i = 0; i < 4; i++) { Vector3 o = Quaternion.Euler(0f, 0f, 45f + 90f * i) * Vector3.right; s.Beam(o * 6.6f + Vector3.back * 1.8f, o * 6.6f + Vector3.forward * 1.8f, 1.1f); }
+            }).Done("wheel spokes"), lit = new Sculpt().With(s =>
+            {
+                for (int i = 0; i < cabins; i++) if (i != 6 && i != 2) s.Box(At(i) * new Vector3(13.3f, 0f, -3.1f), new Vector3(1.5f, 4.2f, 0.3f), At(i));
+            }).Done("wheel decks");
+            for (int i = 2; i < 6; i += 3)
+            {
+                Transform t = Node("Station Wheel", Vector3.zero), w = Joint(t, Vector3.zero);
+                Part(w, "Rim", rim, hull, Vector3.zero, Vector3.zero, Vector3.one);
+                Part(w, "Spokes", spokes, trim, Vector3.zero, Vector3.zero, Vector3.one);
+                Part(w, "Decks", lit, deck, Vector3.zero, Vector3.zero, Vector3.one);
+                wheels.Add(w);
+                Stand(t, -40f, -7.5f, Back + i * bay);
+            }
+        }
+
         /// <summary>A fairway buoy, its lamp at the top (y 1.9): a can with a collar, three vanes, a tail with its weight.</summary>
         static Mesh Buoy() => MeshKit.Keep("relay buoy", () => new Sculpt().With(s =>
         {
@@ -91,11 +119,12 @@ namespace StarGyre
             }
         }).Done("relay buoy"));
 
-        void Roads()
+        async void Roads()
         {
             Material hull = Hull(0.62f), trim = Hull(0.44f, 4f), dark = Dull(0.4f), can = Hull(0.7f, 3f), pane = Solid(t => new Color(0.06f, 0.11f, 0.24f), 0.2f), deck = Decks(7f);
             // The fairway: lamps in pairs, low on either hand, that run away ahead of you one after another.
             const int pairs = 11;
+            await Slices.Breath;
             for (int i = 0; i < pairs; i++)
                 for (int s = -1; s <= 1; s += 2)
                 {
@@ -110,6 +139,7 @@ namespace StarGyre
             // The station lies along the left: a spine of girder, with everything that anyone ever hung on it.
             const int bays = 6;
             const float bay = Span / bays;
+            await Slices.Breath;
             Mesh spine = new Sculpt().With(s =>
             {
                 Lattice(s, new Vector3(0f, 0f, -bay * 0.5f), new Vector3(0f, 0f, bay * 0.5f), 6f, 6f, 0.7f, 7);
@@ -117,6 +147,7 @@ namespace StarGyre
             }).Done("relay spine");
             for (int i = 0; i < bays; i++)
             {
+                await Slices.Breath;
                 Transform t = Node("Relay Flank", Vector3.zero), still = Joint(t, Vector3.zero);
                 Part(still, "Spine", spine, trim, Vector3.zero, Vector3.zero, Vector3.one);
                 switch (i % 3)
@@ -149,7 +180,10 @@ namespace StarGyre
                 Stand(t, -40f, -9f + 3f * (i % 2), Back + (i + 0.5f) * bay);
             }
 
+            Wheels(bay, hull, trim, deck);
+
             // Berths on the right hand, lower: a boom out from below, a cradle, and a ship made fast in it.
+            await Slices.Breath;
             Mesh boom = new Sculpt().With(s =>
             {
                 Lattice(s, new Vector3(16f, -44f, 0f), new Vector3(0f, -9f, 0f), 4f, 4f, 0.6f, 8);
@@ -159,6 +193,7 @@ namespace StarGyre
             string[] calls = { "StriderOx", "VoidWhale", "GalacticLeopard", "StriderOx" };
             for (int i = 0; i < 4; i++)
             {
+                await Slices.Breath;
                 Transform t = Node("Berth", Vector3.zero);
                 Part(t, "Boom", boom, trim, Vector3.zero, Vector3.zero, Vector3.one);
                 // One berth in four stands empty.
@@ -179,6 +214,7 @@ namespace StarGyre
             Material ice = Solid(t => new Color(0.52f, 0.62f, 0.74f), 0.16f, Surface.Ice, 5f);
             for (int i = 0; i < 22; i++)
             {
+                await Slices.Breath;
                 float size = 0.3f + 1.1f * Hash(i, 3) * Hash(i, 4);
                 Tumble("Ice", Crag(i % 5 + 100, 1), i % 3 == 0 ? dark : ice, Around(0.5f + 2.2f * Hash(i, 5), 18f + 26f * Hash(i, 6), Back + (i + 0.5f) * Span / 22f), Vector3.one * size, i, 12f);
             }
@@ -196,86 +232,6 @@ namespace StarGyre
             Put(on, "Panes", pane, s => { for (int i = 0; i < 16; i++) if (i != 5) s.Box(new Vector3((i % 4 - 1.5f) * 2.7f + (i % 4 < 2 ? -0.2f : 0.2f), k * (5.6f + i / 4 * 4.8f), 0f), new Vector3(2.4f, 4.2f, 0.12f)); });
         }
 
-        /// <summary>The world the relay goes round: storm bands and a ring, nearly all night from here, and the sun about to clear its edge.</summary>
-        Transform OuterWorld()
-        {
-            Transform end = Node("The Outer World", Vector3.zero);
-            var sun = new Vector3(0.62f, 0.44f, 0.65f).normalized;
-            var at = new Vector3(26f, 4f, 34f);
-            const float r = 62f, thin = 0.22f;         // how deep all of it is, so that it stays at the landmark's distance
-            Quaternion lean = Quaternion.Euler(0f, 0f, -17f);
-            Vector3 Lay(Vector3 p) { p = lean * p; return at + new Vector3(p.x, p.y, p.z * thin); }
-
-            Material gas = Ramp(t => new Color(0.016f, 0.028f, 0.06f), t => new Color(0.034f, 0.066f, 0.13f), t => new Color(0.055f, 0.15f, 0.25f), t => new Color(0.16f, 0.38f, 0.5f), t => new Color(0.5f, 0.72f, 0.76f), t => new Color(1.05f, 1.02f, 0.9f));
-            const int across = 150, along = 90;
-            Mesh ball = Modelling.Sheet("outer world", across, along, (i, j) =>
-            {
-                float a = i * Tunnel.TwoPi / across, b = j * 1.6f / along;
-                return new Vector3(Mathf.Cos(a) * Mathf.Sin(b), Mathf.Sin(a) * Mathf.Sin(b), -Mathf.Cos(b));
-            }, Vector3.back);
-            Mesh globe = Modelling.Shade(end, ball, gas, (p, n) =>
-            {
-                // Bands that shear against each other and curl where they meet.
-                float swirl = Modelling.Noise(p * 3.2f, 14f), y = p.y + 0.05f * swirl + 0.02f * Modelling.Noise(p * 9f, 37f);
-                float band = 0.5f + 0.5f * Mathf.Sin(y * 17f + 2.2f * Mathf.Sin(y * 5f)), fine = Modelling.Noise(new Vector3(p.x * 2.4f + swirl, p.y * 24f, p.z * 2.4f), 61f);
-                float cloud = 0.62f + 0.24f * band + 0.3f * fine;
-                float day = Vector3.Dot(lean * p, sun), lit = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-0.22f, 0.62f, day)), edge = 1f - Mathf.Clamp01(-p.z);
-                // Air glows along the whole edge, strongest where the sun is coming.
-                float air = Mathf.Pow(edge, 7f) * (0.16f + 0.75f * Mathf.InverseLerp(-0.3f, 0.75f, day));
-                return 0.07f + 0.13f * cloud + 0.7f * lit * cloud + air;
-            });
-            Bend(globe, p => Lay(p * r));
-
-            Material dust = Ramp(t => new Color(0.02f, 0.034f, 0.066f), t => new Color(0.06f, 0.1f, 0.16f), t => new Color(0.2f, 0.29f, 0.37f), t => new Color(0.54f, 0.58f, 0.58f), t => new Color(0.95f, 0.88f, 0.74f));
-            Quaternion tip = Quaternion.Euler(74f, 0f, 0f);
-            // Three broad rings with gaps between them, each of many fine ones.
-            foreach ((float from, float to, int lanes) in new[] { (1.32f, 1.56f, 22), (1.6f, 1.9f, 28), (1.96f, 2.04f, 8) })
-            {
-                Mesh ring = Modelling.Sheet("outer ring", 190, lanes, (i, j) => { float a = i * Tunnel.TwoPi / 190f, d = Mathf.Lerp(from, to, j / (float)lanes); return tip * new Vector3(Mathf.Cos(a) * d, Mathf.Sin(a) * d, 0f); }, Vector3.back);
-                int corner = 0;
-                Mesh worn = Modelling.Shade(end, ring, dust, (p, n) =>
-                {
-                    int j = corner++ / 191;
-                    float d = p.magnitude, grain = Hash(j, (int)(from * 100f)), broad = Mathf.PerlinNoise(d * 9f, 3f), ends = j == 0 || j == lanes ? 0f : 1f;
-                    Vector3 w = lean * p;
-                    // Dark where the world stands between it and the sun; bright on the near side of the sun.
-                    float along2 = Vector3.Dot(w, sun), shade = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.9f, 1.1f, (w - sun * along2).magnitude + (along2 > 0f ? 9f : 0f)));
-                    float toward = 0.35f + 0.65f * Mathf.InverseLerp(-1.6f, 1.6f, along2);
-                    return (0.12f + (0.2f + 0.55f * broad + 0.35f * (grain - 0.4f)) * toward * shade) * (0.4f + 0.6f * ends);
-                });
-                Bend(worn, p => Lay(p * r));
-            }
-
-            // The relay itself, a day ahead of you on the same road: a wheel on a spindle, masts, a dish; its windows lit.
-            Transform relay = Joint(end, new Vector3(-61f, -8f, -14f));
-            relay.localRotation = Quaternion.Euler(12f, 0f, 9f);
-            Sculpt body = new Sculpt(), lamps = new Sculpt();
-            body.Tube(new[] { new Vector3(0f, -31f, 0f), new Vector3(0f, -24f, 0f), new Vector3(0f, -23f, 0f), new Vector3(0f, -9f, 0f), new Vector3(0f, -8f, 0f), new Vector3(0f, 7f, 0f), new Vector3(0f, 9f, 0f), new Vector3(0f, 17f, 0f), new Vector3(0f, 21f, 0f) }, new[] { 0.8f, 2.4f, 3.6f, 3.6f, 5.2f, 5.2f, 3.4f, 2.6f, 0.7f }, 14);
-            foreach (float y in new[] { -3f, 4f }) body.Hoop(new Vector3(0f, y, 0f), Vector3.right, Vector3.forward, 19f, 1.7f, 40, 7);
-            for (int i = 0; i < 6; i++)
-            {
-                Vector3 o = new Vector3(Mathf.Cos(i * Tunnel.TwoPi / 6f), 0f, Mathf.Sin(i * Tunnel.TwoPi / 6f));
-                body.Beam(o * 4f + Vector3.up * -3f, o * 18f + Vector3.up * -3f, 1.3f).Beam(o * 4f + Vector3.up * 4f, o * 18f + Vector3.up * 4f, 1f).Beam(o * 19f + Vector3.up * -3f, o * 19f + Vector3.up * 4f, 1.1f);
-            }
-            body.Beam(new Vector3(0f, 20f, 0f), new Vector3(0f, 41f, 0f), 0.6f).Beam(new Vector3(-4f, 29f, 0f), new Vector3(4f, 29f, 0f), 0.4f).Beam(new Vector3(-2.6f, 34f, 0f), new Vector3(2.6f, 34f, 0f), 0.36f).Beam(new Vector3(0f, -31f, 0f), new Vector3(0f, -45f, 0f), 0.5f);
-            for (int k = -1; k <= 1; k += 2) { Lattice(body, new Vector3(k * 3f, -16f, 0f), new Vector3(k * 27f, -16f, 0f), 2f, 2f, 0.4f, 7); for (int i = 0; i < 3; i++) body.Box(new Vector3(k * (11f + i * 7f), -16f, 0f), new Vector3(5.6f, 13f, 0.4f), Quaternion.Euler(0f, 24f, 0f)); }
-            Bowl(body, new Vector3(6f, 13f, -5f), Quaternion.Euler(-24f, -38f, 0f), 7f, 2.2f, 18, 4);
-            body.Beam(new Vector3(2f, 12f, -1f), new Vector3(6f, 13f, -5f), 1.1f);
-            Cast(relay, body.Done("relay"), Run(t => new Color(0.62f, 0.74f, 0.86f)), new Vector3(0.9f, 0.45f, -0.16f));
-            for (int i = 0; i < 34; i++) { float a = Mathf.PI + (i + 0.5f) / 34f * Mathf.PI; if (Hash(i, 12) < 0.75f) lamps.Box(new Vector3(Mathf.Cos(a) * 20.8f, i % 2 * 7f - 3f, Mathf.Sin(a) * 20.8f), new Vector3(1f, 0.6f, 0.6f)); }
-            for (int i = 0; i < 12; i++) if (i % 5 != 2) lamps.Box(new Vector3((i % 3 - 1) * 2f, -5f + i / 3 * 2.8f, -5.3f), new Vector3(1.1f, 0.6f, 0.5f));
-            MeshKit.Child(relay, "Windows", lamps.Done("relay windows"), Distant(t => Warm * 1.5f), Vector3.zero, Vector3.zero);
-
-            Veil light = Before(end);
-            Vector3 dawn = at + new Vector3(sun.x, sun.y, 0f).normalized * r;
-            dawn.z = -6f;
-            light.Glow(dawn, new Vector3(170f, 170f, 1f), t => new Color(0.24f, 0.46f, 0.74f) * 0.34f);
-            light.Glow(dawn, new Vector3(56f, 56f, 1f), t => new Color(1f, 0.82f, 0.56f) * 0.62f);
-            light.Glow(dawn, new Vector3(17f, 17f, 1f), t => new Color(1f, 0.95f, 0.85f) * 1.5f);
-            light.Glow(dawn, new Vector3(230f, 5f, 1f), t => new Color(0.6f, 0.8f, 1f) * 0.3f);
-            return end;
-        }
-
         /// <summary>A sheet that goes right round and meets itself: light the two edges as one.</summary>
         internal static Mesh Closed(Mesh sheet, int across)
         {
@@ -283,15 +239,6 @@ namespace StarGyre
             for (int i = 0; i + across < n.Length; i += across + 1) n[i] = n[i + across] = (n[i] + n[i + across]).normalized;
             sheet.normals = n;
             return sheet;
-        }
-
-        /// <summary>Move every corner of a mesh that is already shaded.</summary>
-        static void Bend(Mesh m, Func<Vector3, Vector3> to)
-        {
-            Vector3[] v = m.vertices;
-            for (int i = 0; i < v.Length; i++) v[i] = to(v[i]);
-            m.vertices = v;
-            m.RecalculateBounds();
         }
 
         /// <summary>A dish, open toward q's -z: its bowl in two skins, a rim, ribs behind, and a horn on three legs.</summary>
@@ -316,7 +263,7 @@ namespace StarGyre
         // ---------------------------------------------------------------- the dock ring
 
         /// <summary>The relay's outer dock, which is also the way out: a ring of lit decks, four arms with a hull on the end of each.</summary>
-        void DockRing()
+        async void DockRing()
         {
             Transform g = Node("Dock Ring", Vector3.zero);
             Material hull = Hull(0.6f), trim = Hull(0.4f, 4f), deck = Decks(6f), stripe = Skins.Of(Surface.Hazard, new Color(0.6f, 0.44f, 0.16f), 4f, 0.12f);
@@ -336,23 +283,28 @@ namespace StarGyre
             });
             for (int k = 0; k < 4; k++)
             {
+                await Slices.Breath;
                 float a = (k + 0.5f) * Tunnel.TwoPi / 4f;
                 Transform arm = Joint(g, Around(a, 53f, 7f));
                 arm.localRotation = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg - 90f);
                 Kitbash.Of(k % 2 == 0 ? "Bridge_ModuleShort" : "Hangars_Hangar").Wide(17f).Coat(k % 2 == 0 ? hull : trim).Put(arm);
                 Light(arm, new Vector3(0f, 9f, -6f), 0.9f, Red, k * 0.25f, 0.5f);
             }
+            await Slices.Breath;
             for (int i = 0; i < 16; i++) Light(g, Around((i + 0.5f) * Tunnel.TwoPi / 16f, 16.2f, -0.6f), 0.55f, i % 4 == 0 ? Amber : Guide, i / 16f, 0.8f);
+            await Slices.Breath;
             Portal(g);
         }
 
         // ---------------------------------------------------------------- the Listening Field
 
-        void Field()
+        async void Field()
         {
             Material skin = Hull(0.62f, 5f), frame = Hull(0.4f, 4f), dark = Dull(0.38f), wire = Dull(0.6f);
             // A dish of the field: its bowl, and the yoke and trunk it turns on. One mesh each, 10 across the half.
+            await Slices.Breath;
             Mesh bowl = new Sculpt().With(s => Bowl(s, Vector3.zero, Quaternion.identity, 10f, 3f, 24, 4)).Done("field dish");
+            await Slices.Breath;
             Mesh yoke = new Sculpt().With(s =>
             {
                 for (int k = -1; k <= 1; k += 2) s.Beam(new Vector3(k * 5f, 0f, 1.4f), new Vector3(k * 5.4f, -6f, 4.4f), 1f).Beam(new Vector3(k * 5.4f, -6f, 4.4f), new Vector3(0f, -9f, 4.4f), 1.1f);
@@ -362,6 +314,8 @@ namespace StarGyre
             }).Done("field yoke");
             for (int i = 0; i < 16; i++)
             {
+                await Slices.Breath;
+                if (i == 7) { GreatDish(yoke, frame, skin, Back + 7.5f * Span / 16f); continue; }
                 float s = i % 2 * 2f - 1f, size = i % 4 < 2 ? 0.95f : 1.5f;
                 Transform t = Node("Field Dish", Vector3.zero);
                 Part(t, "Yoke", yoke, frame, Vector3.zero, new Vector3(0f, s * 34f, 0f), Vector3.one * size);
@@ -377,6 +331,7 @@ namespace StarGyre
             Mesh[] poles = new Mesh[2], beams = new Mesh[2];
             for (int v = 0; v < 2; v++)
             {
+                await Slices.Breath;
                 Sculpt p = new Sculpt(), b = new Sculpt();
                 for (int x = -4; x <= 4; x++)
                 {
@@ -395,6 +350,7 @@ namespace StarGyre
             }
             for (int i = 0; i < plots; i++)
             {
+                await Slices.Breath;
                 Transform t = Node("Array", Vector3.zero);
                 Part(t, "Beams", beams[i % 2], dark, Vector3.zero, Vector3.zero, Vector3.one);
                 Part(t, "Poles", poles[i % 2], wire, Vector3.zero, Vector3.zero, Vector3.one);
@@ -402,73 +358,38 @@ namespace StarGyre
                 Stand(t, 0f, 0f, Back + (i + 0.5f) * plot);
             }
             // Overhead, the feed cables, from mast to mast on either side.
+            await Slices.Breath;
             Mesh line = new Sculpt().With(s => { for (int k = 0; k < 5; k++) Cable(s, new Vector3(-9f + k * 4.5f, 0f, -Span / 10f), new Vector3(-9f + k * 4.5f, 0f, Span / 10f), 4.5f, 0.24f, 9); s.Beam(new Vector3(-10f, 0f, -Span / 10f), new Vector3(10f, 0f, -Span / 10f), 0.8f); }).Done("feed cables");
+            await Slices.Breath;
             for (int i = 0; i < 5; i++) for (int s = -1; s <= 1; s += 2) { Transform t = Node("Feed Line", Vector3.zero); Part(t, "Line", line, wire, Vector3.zero, Vector3.zero, Vector3.one); Stand(t, s * 38f, 36f, Back + (i + 0.5f) * Span / 5f); }
         }
 
-        /// <summary>The great dish, built into a rock: a hundred metres of it, some panels gone, with the light it listens to behind it.</summary>
-        Transform GreatDish()
+        /// <summary>The great dish, sixty across among the rest of them: courses of plate, a bright rim with a lamp on every rib, and the horn on its four legs.</summary>
+        void GreatDish(Mesh yoke, Material frame, Material skin, float z)
         {
-            Transform end = Node("The Great Dish", Vector3.zero);
-            Material pale = Run(t => new Color(0.6f, 0.78f, 0.74f)), stone = Run(t => Color.Lerp(t.Rock, new Color(0.4f, 0.52f, 0.5f), 0.5f) * 0.8f);
-            var sun = new Vector3(-0.62f, 0.7f, -0.36f);
-            Transform d = Joint(end, new Vector3(4f, 12f, 6f));
-            d.localRotation = Quaternion.Euler(16f, -20f, 0f);
-            const float r = 50f, deep = 15f;
-            const int across = 144, along = 40;
-            Vector3 At(float a, float u) => new Vector3(Mathf.Cos(a) * r * u, Mathf.Sin(a) * r * u, -deep * u * u);
-            Mesh bowl = Modelling.Sheet("great bowl", across, along, (i, j) => At(i * Tunnel.TwoPi / across, 0.06f + 0.94f * j / along), Vector3.back);
-            Vector3 from = (Quaternion.Inverse(d.localRotation) * sun).normalized;
-            Modelling.Shade(d, Closed(bowl, across), pale, (p, n) =>
+            const float r = 30f, deep = 9f;
+            Transform t = Node("The Great Dish", Vector3.zero);
+            Part(t, "Yoke", yoke, frame, Vector3.zero, new Vector3(0f, 34f, 0f), Vector3.one * (r / 10f));
+            Transform d = Joint(t, Vector3.zero);
+            d.localRotation = Quaternion.Euler(13f, 34f, 0f);
+            Vector3 On(float a, float u) => new Vector3(Mathf.Cos(a) * r * u, Mathf.Sin(a) * r * u, -deep * u * u);
+            Put(d, "Bowl", skin, s => Bowl(s, Vector3.zero, Quaternion.identity, r, deep, 48, 7));
+            var horn = new Vector3(0f, 0f, -deep - 11f);
+            Put(d, "Ribs", frame, s =>
             {
-                float a = Mathf.Repeat(Mathf.Atan2(p.y, p.x) / Tunnel.TwoPi, 1f), u = new Vector2(p.x, p.y).magnitude / r;
-                // Its panels: 24 petals in five courses, each weathered in its own way, dark lines between, and holes.
-                float petal = a * 24f, course = u * 5f;
-                float seam = Mathf.Min(Mathf.Abs(petal - Mathf.Round(petal)) * 6f * u, Mathf.Abs(course - Mathf.Round(course)) * 5f);
-                int one = (int)petal % 24, two = (int)course;
-                float own = Hash(one, two + 30), gone = own < 0.055f && two > 1 ? 1f : 0f;
-                float lit = 0.1f + 0.7f * Mathf.Pow(Mathf.Max(0f, Vector3.Dot(n, from)), 1.5f), stain = 0.1f * Modelling.Noise(new Vector3(p.x * 0.07f, p.y * 0.05f, 0f), 27f);
-                return gone > 0f ? 0.05f : (lit + stain + 0.07f * (own - 0.5f)) * (0.72f + 0.28f * Mathf.Clamp01(seam * 1.6f));
+                s.Hoop(new Vector3(0f, 0f, -deep), Vector3.right, Vector3.up, r, 0.8f, 48, 6);
+                for (int i = 0; i < 24; i++) for (int k = 1; k < 7; k++) s.Beam(On(i * Tunnel.TwoPi / 24f, k / 7f) + Vector3.back * 0.1f, On(i * Tunnel.TwoPi / 24f, (k + 1f) / 7f) + Vector3.back * 0.1f, 0.34f);
+                for (int i = 0; i < 4; i++) { float a = (i + 0.5f) * Tunnel.TwoPi / 4f; for (int e = -1; e <= 1; e += 2) s.Beam(On(a + e * 0.06f, 0.9f), horn + Around(a, 1.2f, 0f), 0.5f); }
+                s.Rod(horn + Vector3.forward * 1.6f, horn + Vector3.back * 1.4f, 2.2f, 12, 1.6f).Rod(horn + Vector3.forward * 3.4f, horn + Vector3.forward * 1.6f, 0.9f, 10, 2f);
             });
-            Sculpt s = new Sculpt(), l = new Sculpt();
-            s.Hoop(new Vector3(0f, 0f, -deep), Vector3.right, Vector3.up, r, 1.3f, 72, 6);
-            var horn = new Vector3(0f, 0f, -deep - 20f);
-            for (int k = 0; k < 4; k++) { float a = (k + 0.5f) * Tunnel.TwoPi / 4f; for (int e = -1; e <= 1; e += 2) s.Beam(At(a + e * 0.05f, 0.9f), horn + Around(a, 1.6f, 0f), 0.8f); for (int e = 1; e < 4; e++) s.Beam(Vector3.Lerp(At(a - 0.05f, 0.9f), horn, e / 4f), Vector3.Lerp(At(a + 0.05f, 0.9f), horn, e / 4f), 0.5f); }
-            s.Rod(horn + Vector3.forward * 3f, horn + Vector3.back * 2f, 3.4f, 12, 2.6f).Rod(horn + Vector3.forward * 5f, horn + Vector3.forward * 3f, 1.4f, 10, 3f).Box(horn + new Vector3(0f, 3.6f, 0f), new Vector3(3f, 2f, 4f));
-            Cast(d, s.Done("great dish works"), pale, from);
-            for (int i = 0; i < 24; i++) if (i % 7 != 3) l.Box(At(i * Tunnel.TwoPi / 24f, 1.02f) + Vector3.back * 1.2f, Vector3.one * 0.9f);
-            l.Box(horn + new Vector3(0f, 0f, -2.2f), new Vector3(2.6f, 0.8f, 0.3f));
-            MeshKit.Child(d, "Rim Lamps", l.Done("great dish lamps"), Distant(t => t.Accent * 1.2f), Vector3.zero, Vector3.zero);
-            // The rock it is let into, and its machinery on legs before it.
-            Transform rock = Joint(end, new Vector3(6f, -62f, 20f));
-            rock.localScale = new Vector3(96f, 34f, 30f);
-            Rocky(rock, Crag(41, 5, 6, 12), stone, sun);
-            Sculpt w = new Sculpt(), g = new Sculpt();
-            for (int k = -1; k <= 1; k += 2)
-            {
-                Lattice(w, new Vector3(4f + k * 34f, -46f, 4f), new Vector3(4f + k * 20f, -10f, 12f), 5f, 5f, 0.9f, 7);
-                w.Box(new Vector3(4f + k * 46f, -41f, -6f), new Vector3(13f, 8f, 9f)).Box(new Vector3(4f + k * 46f, -36.4f, -6f), new Vector3(14f, 1f, 10f)).Rod(new Vector3(4f + k * 50f, -37f, -6f), new Vector3(4f + k * 50f, -22f, -6f), 0.6f, 6);
-                for (int i = 0; i < 6; i++) if (i % 4 != 1) g.Box(new Vector3(4f + k * 46f + (i % 3 - 1) * 3.6f, -42.5f + i / 3 * 3f, -10.8f), new Vector3(1.8f, 1f, 0.3f));
-            }
-            Cast(end, w.Done("great dish legs"), stone, sun);
-            MeshKit.Child(end, "Windows", g.Done("great dish windows"), Distant(t => Warm * 1.3f), Vector3.zero, Vector3.zero);
-            // The glow behind: gas in curtains, green at the foot and blue above.
-            Veil air = Before(end);
-            for (int i = 0; i < 16; i++)
-            {
-                float u = i / 15f, size = 58f + 40f * Hash(i, 32);
-                Vector3 at = new Vector3(Mathf.Lerp(-125f, 125f, u), 22f + 26f * Mathf.Sin(u * 7f) + 14f * (Hash(i, 33) - 0.5f), 44f);
-                int n = i;
-                air.Cloud(Look.CloudCard(i), true, at, new Vector3(size, size * 0.7f, 1f), t => Color.Lerp(new Color(0.1f, 0.62f, 0.44f), new Color(0.14f, 0.34f, 0.72f), Hash(n, 34)) * 0.15f);
-            }
-            air.Glow(new Vector3(-52f, 46f, 42f), new Vector3(190f, 130f, 1f), t => new Color(0.16f, 0.6f, 0.5f) * 0.2f);
-            return end;
+            for (int i = 0; i < 24; i += 3) Light(d, On(i * Tunnel.TwoPi / 24f, 1.03f) + Vector3.back * 0.8f, 0.6f, i % 6 == 0 ? Red : new Color(0.36f, 1f, 0.72f), i / 24f, 0.35f);
+            Stand(t, 64f, 8f, z);
         }
 
         // ---------------------------------------------------------------- the last marker
 
         /// <summary>The marker at the end of the charts: three hoops one behind another, the outer ones broken, and lances that point the way in.</summary>
-        void LastMarker()
+        async void LastMarker()
         {
             Transform g = Node("The Last Marker", Vector3.zero);
             Material hull = Hull(0.6f, 5f), trim = Hull(0.36f, 4f), stripe = Skins.Of(Surface.Hazard, new Color(0.6f, 0.42f, 0.14f), 5f, 0.12f);
@@ -495,14 +416,17 @@ namespace StarGyre
             Transform loose = Joint(g, new Vector3(7f, 5f, -9f));
             loose.localRotation = Quaternion.Euler(11f, -17f, 6f);
             Put(loose, "Broken Hoop", hull, s => Band(s, 27f, 29.4f, 0f, 3f, 40, i => i > 0 && i < 5));
+            await Slices.Breath;
             for (int i = 0; i < 12; i++) Light(g, Around((i + 0.5f) * Tunnel.TwoPi / 12f, 17.6f, 13.6f), 0.6f, i % 3 == 0 ? Red : Amber, i % 3 / 3f, 0.6f);
+            await Slices.Breath;
             for (int i = 2; i < 10; i++) Light(g, Around((i + 0.5f) * Tunnel.TwoPi / 12f, 26.7f, -0.3f), 0.6f, Amber, -0.3f + i % 3 / 3f, 0.6f);
+            await Slices.Breath;
             Portal(g);
         }
 
         // ---------------------------------------------------------------- the Rim
 
-        void Rim()
+        async void Rim()
         {
             Material hull = Hull(0.5f, 4f), dark = Dull(0.34f), pane = Solid(t => new Color(0.07f, 0.08f, 0.2f), 0.15f);
             Material[] stone = { Solid(t => t.Rock * 0.5f, 0.09f, Surface.Rock, 9f), Solid(t => t.Rock * 0.68f, 0.09f, Surface.Rock, 6f) };
@@ -512,6 +436,7 @@ namespace StarGyre
             var stream = new Mesh[kinds];
             for (int k = 0; k < kinds; k++)
             {
+                await Slices.Breath;
                 var kit = new MeshKit();
                 for (int i = 0; i < 150; i++)
                 {
@@ -530,6 +455,7 @@ namespace StarGyre
             }
             for (int i = 0; i < slices; i++)
             {
+                await Slices.Breath;
                 float z = (i + 0.5f) * Span / slices;
                 // A whole turn in the length of it, so that it runs on without a break.
                 Transform t = Node("Current", Vector3.zero), turn = Joint(t, Vector3.zero);
@@ -540,6 +466,7 @@ namespace StarGyre
             // What went past the marker before you: buoys torn off their moorings, panes, a dish, half a hull.
             for (int i = 0; i < 12; i++)
             {
+                await Slices.Breath;
                 Transform t = Node("Lost Buoy", Vector3.zero);
                 Part(t, "Can", Buoy(), hull, Vector3.zero, Vector3.zero, Vector3.one * 1.2f);
                 Put(t, "Mooring", dark, s => Cable(s, new Vector3(0f, -3.4f, 0f), new Vector3(1.6f + i % 3, -9f, 2f), -1f, 0.13f, 5));
@@ -550,6 +477,7 @@ namespace StarGyre
             }
             for (int i = 0; i < 7; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f;
                 Transform t = Node("Wreckage", Vector3.zero);
                 if (i % 3 == 0) Kitbash.Of(i == 3 ? "GalacticLeopard_Main_Hold" : "Bridge_ModuleShort").Deep(17f).Coat(hull).Put(t);
@@ -560,54 +488,10 @@ namespace StarGyre
             }
             for (int i = 0; i < 26; i++)
             {
+                await Slices.Breath;
                 float size = 0.6f + 4.4f * Hash(i, 75) * Hash(i, 76), a = Hash(i, 77) * Tunnel.TwoPi;
                 Tumble("Rim Rock", Crag(i % 6 + 100, size > 2f ? 2 : 1), stone[i % 2], Around(a, 19f + size + 34f * Hash(i, 78), Back + (i + 0.5f) * Span / 26f), new Vector3(size, size * 0.75f, size * 1.1f), i, 8f);
             }
-        }
-
-        /// <summary>The Gyre: arms of dust and new light wound in on a dark eye that lies above the lane, tipped so that one side is near.</summary>
-        Transform Gyre()
-        {
-            Transform end = Node("The Gyre", Vector3.zero);
-            Quaternion tip = Quaternion.Euler(-61f, 14f, 0f);
-            // From the eye outward along an arm: a point of the whirl, its depth pressed flat.
-            Vector3 Whirl(float a, float r, float lift) { Vector3 p = tip * new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, lift); return new Vector3(p.x, p.y + 10f, 26f + p.z * 0.2f); }
-            const float eye = 17f, reach = 150f;
-            float Turn(float r) => 2.5f * Mathf.Log(r / eye);
-            Veil v = Before(end);
-            for (int arm = 0; arm < 2; arm++)
-                for (int i = 0; i < 30; i++)
-                {
-                    float u = (i + 0.5f) / 30f, r = Mathf.Lerp(eye * 1.25f, reach, u * u * 0.5f + u * 0.5f), a = arm * Mathf.PI - Turn(r) + 0.1f * (Hash(i, arm + 80) - 0.5f), size = 13f + 0.4f * r;
-                    int n = i + arm * 30;
-                    // Warm where it is wound tight, violet going out, blue at the ends.
-                    Transform card = v.Cloud(Look.CloudCard(n), true, Whirl(a, r, 2f * (Hash(n, 82) - 0.5f)), new Vector3(size, size * 0.56f, 1f), t =>
-                    {
-                        Color c = u < 0.35f ? Color.Lerp(new Color(1f, 0.6f, 0.42f), new Color(0.72f, 0.34f, 0.86f), u / 0.35f) : Color.Lerp(new Color(0.72f, 0.34f, 0.86f), new Color(0.2f, 0.4f, 0.9f), (u - 0.35f) / 0.65f);
-                        return c * (0.34f * Mathf.Pow(1f - u, 0.8f) + 0.07f) * (0.7f + 0.6f * Hash(n, 83));
-                    });
-                    Vector3 way = Whirl(a - 0.12f, r * 1.05f, 0f) - Whirl(a, r, 0f);
-                    card.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg);
-                }
-            // The light round the eye, and the haze the whole of it lies in.
-            v.Glow(new Vector3(0f, 10f, 30f), new Vector3(290f, 170f, 1f), t => new Color(0.36f, 0.2f, 0.62f) * 0.3f);
-            v.Glow(new Vector3(0f, 10f, 28f), new Vector3(104f, 58f, 1f), t => new Color(1f, 0.56f, 0.46f) * 0.3f);
-            // Suns caught in the arms, and what lies along the edge of the eye.
-            Sculpt far = new Sculpt(), near = new Sculpt(), lip = new Sculpt();
-            for (int i = 0; i < 260; i++)
-            {
-                float u = Hash(i, 84), r = Mathf.Lerp(eye * 1.1f, reach * 0.94f, u), a = i % 2 * Mathf.PI - Turn(r) + 0.9f * (Hash(i, 85) + Hash(i, 86) - 1f), size = 0.2f + 0.7f * Mathf.Pow(Hash(i, 87), 5f);
-                (i % 5 == 0 ? near : far).Box(Whirl(a, r, 5f * (Hash(i, 88) - 0.5f)) + Vector3.back * 2f, Vector3.one * size, Quaternion.Euler(45f, 35f, i * 20f));
-            }
-            for (int i = 0; i < 90; i++)
-            {
-                float a = i * Tunnel.TwoPi / 90f + 0.05f * Hash(i, 89), r = eye * (1.02f + 0.16f * Hash(i, 90)), size = 0.3f + 0.5f * Hash(i, 91);
-                lip.Box(Whirl(a, r, 0f) + Vector3.back, new Vector3(size * 3f, size, size), Quaternion.Euler(0f, 0f, Mathf.Atan2((tip * new Vector3(-Mathf.Sin(a), Mathf.Cos(a), 0f)).y, (tip * new Vector3(-Mathf.Sin(a), Mathf.Cos(a), 0f)).x) * Mathf.Rad2Deg));
-            }
-            MeshKit.Child(end, "Far Suns", far.Done("gyre suns"), Distant(t => new Color(0.72f, 0.74f, 1f) * 0.8f), Vector3.zero, Vector3.zero);
-            MeshKit.Child(end, "Near Suns", near.Done("gyre near suns"), Distant(t => new Color(1f, 0.86f, 0.74f) * 1.25f), Vector3.zero, Vector3.zero);
-            MeshKit.Child(end, "Lip", lip.Done("gyre lip"), Distant(t => new Color(1f, 0.55f, 0.36f) * 0.75f), Vector3.zero, Vector3.zero);
-            return end;
         }
     }
 }

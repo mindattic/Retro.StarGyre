@@ -103,11 +103,12 @@ namespace StarGyre
             return Mathf.Clamp(Mathf.RoundToInt(u * u * (Ices - 0.4f) + (bed % 3 == 0 ? -0.8f : 0.3f) + 1.1f * (Hash(row / 3, bed + 30) - 0.5f)), 0, Ices - 1);
         }
 
-        void Crack()
+        async void Crack()
         {
             const int rows = 26;
             for (int s = -1; s <= 1; s += 2)
             {
+                await Slices.Breath;
                 float side = s;
                 Loft("Ice Face", Period, rows, r =>
                 {
@@ -133,18 +134,21 @@ namespace StarGyre
             var leaves = new[] { Leaf(0), Leaf(1), Leaf(2) };
             for (int i = 0; i < 18; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 * 2f - 1f;
                 Stand(leaves[i % 3], new Vector3(side * 19.5f, 0f, (i + 0.5f * Hash(i, 20)) * Span / 18f), side > 0f ? 0f : 180f);
             }
             var bridges = new[] { Bridge(0), Bridge(1), Bridge(2) };
             for (int i = 0; i < 8; i++)
             {
+                await Slices.Breath;
                 bool above = i % 2 == 0;
                 Stand(bridges[i % 3], new Vector3(0f, above ? 25f + 3f * Hash(i, 21) : -24f - 8f * Hash(i, 22), (i + 0.5f) * Span / 8f), 180f * (i / 2 % 2));
             }
             // Blocks that fell in and stuck where it narrows.
             for (int i = 0; i < 10; i++)
             {
+                await Slices.Breath;
                 var c = new Cast();
                 float y = -34f - 10f * Hash(i, 23);
                 for (int k = 0; k < 4; k++)
@@ -213,11 +217,12 @@ namespace StarGyre
             return c.Done("snow bridge", snow[2]);
         }
 
-        void CrackAir()
+        async void CrackAir()
         {
             // Spindrift coming off the lip, and the day standing down into the crack in slants.
             for (int i = 0; i < 18; i++)
                 Wisp(false, i, new Vector3((i % 2 * 2 - 1) * (15.5f + 2f * Hash(i, 70)), 26f - 16f * Hash(i, 71), i * Span / 18f), new Vector3(0f, 0f, (i % 2 * 2 - 1) * -62f), new Vector2(9f, 2.2f), 0.2f, t => Color.Lerp(t.Rock, Color.white, 0.5f), 1.1f);
+            await Slices.Breath;
             for (int i = 0; i < 8; i++)
                 Wisp(true, i, new Vector3(i % 2 == 0 ? -7f : 8f, 17f, (i + 0.4f) * Span / 8f), new Vector3(0f, 0f, i % 2 == 0 ? 17f : -14f), new Vector2(6f + 5f * Hash(i, 72), 62f), 0.1f, t => t.Accent);
         }
@@ -270,9 +275,10 @@ namespace StarGyre
             return 15.6f + 3.6f * scoop + 7f * Mathf.Exp(-off * off / 260f) + 4f * Mathf.Max(0f, Mathf.Sin(a)) + 0.5f * Hash(k, (int)z);
         }
 
-        void Deep()
+        async void Deep()
         {
             const int rows = 34, around = 32;
+            await Slices.Breath;
             Loft("Melted Ice", Period, rows, r =>
             {
                 var p = new Vector2[around + 1];
@@ -287,11 +293,13 @@ namespace StarGyre
             var pillars = new[] { Pillar(0), Pillar(1) };
             for (int i = 0; i < 10; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 * 2f - 1f;
                 Stand(pillars[i / 2 % 2], new Vector3(side * 16.8f, 0f, (i + 0.4f * Hash(i, 101)) * Span / 10f), side > 0f ? 0f : 180f);
             }
             for (int i = 0; i < 14; i++)
             {
+                await Slices.Breath;
                 var c = new Cast();
                 for (int k = 0; k < 5; k++)
                 {
@@ -320,10 +328,11 @@ namespace StarGyre
             return c.Done("ice pillar");
         }
 
-        void DeepAir()
+        async void DeepAir()
         {
             for (int i = 0; i < 16; i++)
                 Wisp(true, i, Around(i * 2.4f, 15f, i * Span / 16f), new Vector3(0f, 0f, i * 50f), new Vector2(17f, 13f), 0.13f, t => Color.Lerp(t.Fog, t.Accent, 0.55f));
+            await Slices.Breath;
             for (int i = 0; i < 12; i++)
                 Wisp(false, i, new Vector3(-8f + 16f * Hash(i, 121), -15.5f, i * Span / 12f), default, new Vector2(12f, 2.2f), 0.26f, t => Color.Lerp(t.Fog, t.Accent, 0.12f));
         }
@@ -375,9 +384,10 @@ namespace StarGyre
         /// <summary>The lie of the glacier across the lane: up to the mountain on the left, away down on the right.</summary>
         static float Lie(float x) => -20.5f + (x < 0f ? 0.0075f * x * x / (1f - 0.006f * x) : -0.004f * x * x);
 
-        void Slope()
+        async void Slope()
         {
             const int rows = 40, across = 44;
+            await Slices.Breath;
             Smooth(Loft("Snowfield", Period, rows, r =>
             {
                 var p = new Vector2[across + 1];
@@ -391,6 +401,7 @@ namespace StarGyre
                 return p;
             }, new[] { field }, (r, e) => 0, 1f));
             var towers = new[] { Serac(0), Serac(1), Serac(2), Serac(3) };
+            await Slices.Breath;
             for (int side = -1; side <= 1; side += 2)
                 for (int row = 0; row < 3; row++)
                 {
@@ -405,6 +416,7 @@ namespace StarGyre
             // The step the ice breaks over: open cracks across the slope, blue inside, seen as you pass above them.
             for (int i = 0; i < 9; i++)
             {
+                await Slices.Breath;
                 var c = new Cast();
                 float bow = 3f * (Hash(i, 150) - 0.5f);
                 Vector3 P(int k, float off, float y)
@@ -425,7 +437,9 @@ namespace StarGyre
             post[pole].Beam(new Vector3(0f, -1f, 0f), new Vector3(0.2f, 5.2f, 0f), 0.24f).Beam(new Vector3(0.2f, 4.6f, 0f), new Vector3(1.4f, 4.6f, 0f), 0.14f);
             post[flag].Box(new Vector3(0.2f, 5.4f, 0f), new Vector3(0.42f, 0.36f, 0.42f)).Box(new Vector3(0.95f, 4f, 0f), new Vector3(0.9f, 0.9f, 0.06f));
             post[drift].Lump(new Vector3(0f, 0.1f, 0f), new Vector3(1.4f, 0.8f, 1.4f), Quaternion.identity, 0.1f, 8, 4);
+            await Slices.Breath;
             Made marker = post.Done("route marker", drift);
+            await Slices.Breath;
             for (int i = 0; i < 16; i++) Stand(marker, new Vector3(i % 2 == 0 ? -13f : 12f, Lie(i % 2 == 0 ? -13f : 12f) + 0.4f, i / 2 * Span / 8f));
         }
 
@@ -476,16 +490,19 @@ namespace StarGyre
         }
 
         /// <summary>The way from one part of the ice to the next: a throat worn through a dam of it, ribbed by the water, hung with ice at its lip.</summary>
-        void IceThroat()
+        async void IceThroat()
         {
             Transform g = Node("Ice Throat", Vector3.zero);
             var dam = new[] { clear[0], clear[1], clear[2], clear[3] };
+            await Slices.Breath;
             Mesh[] made = Bore((a, u) => 14.9f + 1.5f * Mathf.Abs(Mathf.Sin(u * Mathf.PI * 3f + 0.5f * Mathf.Sin(a * 3f))) + 1.3f * Mathf.Abs(Mathf.Sin(a * 4f + u * 2f)), a => 95f, -12f, 12f, 56, 4f, dam.Length, (a, r, face) =>
                 face == 0 ? 1 + (int)(2.9f * Hash((int)(a * 5f), 220)) : Mathf.Clamp((int)(4f * (Mathf.Exp(-(r - 14f) / 9f) * 0.8f + 0.5f * (Hash((int)(a * 8f), (int)(r * 0.3f) + 221) - 0.25f))), 0, 3));
+            await Slices.Breath;
             for (int i = 0; i < made.Length; i++) if (made[i] != null) MeshKit.Child(g, "Ice", made[i], dam[i], Vector3.zero, Vector3.zero);
             var c = new Cast();
             for (int end = -1; end <= 1; end += 2)
             {
+                await Slices.Breath;
                 // Broken blades standing out round both mouths, like teeth of a trap that never shut.
                 for (int i = 0; i < 30; i++)
                 {
@@ -495,15 +512,19 @@ namespace StarGyre
                 }
                 for (int i = 0; i < 4; i++) { float x = -10f + 5f * i; Icicles(c[clear[3]], new Vector3(x, 21f - 0.05f * x * x, end * 14f), new Vector3(x + 5f, 21f - 0.05f * (x + 5f) * (x + 5f), end * 14f), 6, 3f, i + 9 * end + 20); }
             }
+            await Slices.Breath;
             for (int i = 0; i < 7; i++) c[drift].Lump(new Vector3(-12f + 4f * i, -17.6f, 9f * (Hash(i, 233) - 0.5f)), new Vector3(4f, 1.1f, 9f), Quaternion.identity, 0.08f, 12, 6);
+            await Slices.Breath;
             Raised(c.Done("throat ice", drift), g);
+            await Slices.Breath;
             Portal(g);
         }
 
-        void SlopeAir()
+        async void SlopeAir()
         {
             for (int i = 0; i < 30; i++)
             {
+                await Slices.Breath;
                 // Blown snow running down off the mountain, low over the ground.
                 float x = -44f + 88f * Hash(i, 190);
                 Wisp(false, i, new Vector3(x, Mathf.Min(Lie(x) + 2f, -14.8f + 0.3f * Mathf.Max(0f, Mathf.Abs(x) - 14f)), i * Span / 30f), new Vector3(0f, 0f, x < 0f ? -12f : -5f), new Vector2(17f, 2.6f), 0.36f, t => Color.Lerp(t.Fog, Color.white, 0.45f), 1.2f + 0.3f * Hash(i, 191));

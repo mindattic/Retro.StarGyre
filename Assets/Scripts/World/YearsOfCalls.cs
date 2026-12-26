@@ -99,13 +99,14 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the Line
 
-        void Line()
+        async void Line()
         {
             Material rib = Felt(t => Color.Lerp(t.Rock, new Color(0.34f, 0.24f, 0.16f), 0.4f), 0.1f, 7f), iron = Iron(0.42f), wire = Solid(t => t.Rock * 0.45f, 0.08f), lamp = Shine(t => Ember * 1.5f), resin = Solid(t => new Color(0.46f, 0.25f, 0.1f), 0.24f);
             // Each its own morning: most of them clear, some warm, a few nearly gone.
             Material[] light = { Shine(t => Voice * 0.6f), Shine(t => Color.Lerp(Voice, Morning, 0.55f) * 0.6f), Shine(t => new Color(0.4f, 0.62f, 1f) * 0.58f), Shine(t => Color.Lerp(t.Fog, Voice, 0.36f)) };
             for (int i = 0; i < Year; i++)
             {
+                await Slices.Breath;
                 Transform n = Node("Kept Call", Vector3.zero), r = Joint(n, Vector3.zero);
                 float size = 24.4f + 1.5f * Mathf.Sin(i * Tunnel.TwoPi / Year * 3f) + 0.8f * Hash(i, 633);
                 Part(r, "Ring", Ring(i % 7), light[i % 9 == 4 ? 1 : i % 7 == 5 ? 2 : i % 5 == 3 ? 3 : 0], Vector3.zero, new Vector3(0f, 0f, 43f * i), new Vector3(size, size, 12f));
@@ -115,6 +116,7 @@ namespace StarGyre
             // What they are hung from: great ribs like a keel's, three to a side, and stays down to every ring between.
             for (int i = 0; i < 6; i++)
             {
+                await Slices.Breath;
                 Transform n = Node("Rib", Vector3.zero);
                 var bone = new Sculpt(); var pin = new Sculpt(); var eye = new Sculpt();
                 for (int e = -1; e <= 1; e += 2)
@@ -130,6 +132,7 @@ namespace StarGyre
             // Other years: tubes of finer rings, running along beside this one at every height.
             for (int c = 0; c < 6; c++)
             {
+                await Slices.Breath;
                 float s = c % 2 * 2f - 1f, x = s * (58f + 13f * (c / 2) + 5f * Hash(c, 634)), y = new[] { 26f, 8f, -16f, -30f, 38f, -4f }[c], r = 7f + 4f * Hash(c, 635); int id = c;
                 Transform n = Node("Other Year", Vector3.zero);
                 const float period = Span * 0.25f;
@@ -178,12 +181,13 @@ namespace StarGyre
         // ---------------------------------------------------------------- the ring that broke
 
         /// <summary>One call as big as a gate, gone out and cracked through, others fused into it all round.</summary>
-        void BrokenCall()
+        async void BrokenCall()
         {
             Transform g = Node("The Broken Call", Vector3.zero);
             Material ash = Solid(t => Color.Lerp(t.Rock, new Color(0.3f, 0.28f, 0.33f), 0.5f), 0.1f, Surface.Rock, 9f), glass = Felt(t => new Color(0.4f, 0.3f, 0.27f), 0.13f, 6f), dark = Solid(t => t.Rock * 0.5f, 0.08f, Surface.Rock, 8f), hot = Shine(t => Ember * 1.5f);
             const int n = 72;
             // The hoop: a heavy ring of slabs, cracks between them still hot.
+            await Slices.Breath;
             Part(g, "Hoop", new Sculpt().With(s =>
             {
                 for (int i = 0; i < 18; i++)
@@ -200,23 +204,28 @@ namespace StarGyre
                     if (i % 2 == 0) s.Tube(new[] { Around(a + w * 0.5f, 24.6f + lift, 0f), Around(a + w * 0.5f + 0.02f, 29f + 9f * Hash(i, 643), 0.6f) }, new[] { 1.5f, 0.1f }, 6);
                 }
             }).Done("broken call"), glass, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Part(g, "Embers", new Sculpt().With(s => s.Hoop(new Vector3(0f, 0f, 1f), Vector3.right, Vector3.up, 22.4f, 0.7f, 60, 6)).Done("broken embers"), hot, Vector3.zero, Vector3.zero, Vector3.one);
             // The wall it is stuck in, slag drawn in folds toward it.
             Vector3 W(int i, int k) { float a = i % n * Tunnel.TwoPi / n, u = k / 9f, r = Mathf.Lerp(24.4f, 94f, u * u * 0.6f + u * 0.4f); return Around(a, r, 2f + 4f * Mathf.Sin(a * 7f + r * 0.12f) * Mathf.Clamp01(u * 4f) + 3f * Mathf.Sin(a * 17f + k) * Mathf.Clamp01(u * 3f) - 3f * u); }
+            await Slices.Breath;
             Part(g, "Slag", new Sculpt().With(s => { for (int i = 0; i < n; i++) for (int k = 0; k < 9; k++) { s.Face(W(i, k), W(i + 1, k), W(i + 1, k + 1), W(i, k + 1), Vector3.back); Vector3 b = Vector3.forward * 9f; s.Face(W(i, k) + b, W(i + 1, k) + b, W(i + 1, k + 1) + b, W(i, k + 1) + b, Vector3.forward); } }).Done("broken slag"), ash, Vector3.zero, Vector3.zero, Vector3.one);
             // Smaller ones caught in it at all angles.
+            await Slices.Breath;
             for (int i = 0; i < 12; i++) { float a = i * Tunnel.TwoPi / 12f + 0.3f * Hash(i, 644), r = 41f + 20f * Hash(i, 645), size = 6f + 6f * Hash(i, 646); Part(g, "Caught Call", Dead(i % 6), i % 3 == 0 ? glass : dark, Around(a, r, -1.4f), new Vector3(50f * (Hash(i, 647) - 0.5f), 60f * (Hash(i, 648) - 0.5f), 100f * i), Vector3.one * size); }
+            await Slices.Breath;
             Portal(g, 0f);
         }
 
         // ---------------------------------------------------------------- the Dead Air
 
-        void DeadAir()
+        async void DeadAir()
         {
             Material ash = Solid(t => t.Rock * 1.02f, 0.09f, Surface.Sand, 11f), dust = Solid(t => Color.Lerp(t.Rock, t.Fog, 0.4f), 0.14f), ember = Shine(t => Ember * 1.2f), wire = Solid(t => t.Rock * 0.4f, 0.07f);
             Material[] hoop = { Felt(t => new Color(0.42f, 0.36f, 0.35f), 0.11f, 5f), Felt(t => new Color(0.25f, 0.23f, 0.27f), 0.1f, 5f), Felt(t => new Color(0.46f, 0.33f, 0.22f), 0.13f, 5f) };
             // Dunes, blown up against whatever stands in them.
             const int rows = 22;
+            await Slices.Breath;
             Length[] dune = Loft("Ash Dunes", Span * 0.5f, rows, r =>
             {
                 float u = r * Tunnel.TwoPi / rows; var o = new Vector2[31];
@@ -229,10 +238,12 @@ namespace StarGyre
                 }
                 return o;
             }, new[] { ash }, (r, e) => 0, 1f);
+            await Slices.Breath;
             Smooth(0.1f, Array.ConvertAll(dune, l => l.Mesh));
             // The fallen calls, standing, leaning and flat, big ones out from the lane and small ones by it.
             for (int i = 0; i < 44; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f, size = 5f + 15f * Hash(i, 650) * Hash(i, 651), x = s * (22f + size * 0.95f + 32f * Hash(i, 652) * Hash(i, 653)), far = Mathf.InverseLerp(12f, 60f, Mathf.Abs(x)), y = -25f + 12f * far + size * (0.1f + 0.55f * Hash(i, 654));
                 Transform n = Node("Fallen Call", Vector3.zero);
                 Part(n, "Hoop", Dead(i % 9), hoop[i % 3], new Vector3(x, y, 0f), new Vector3(-20f + 44f * Hash(i, 655), s * (24f + 58f * Hash(i, 656)), 360f * Hash(i, 657)), new Vector3(size, size, size * 0.9f));
@@ -242,6 +253,7 @@ namespace StarGyre
             // Great ones that came down whole, arching high at the edges of sight; the stays they fell with trail from them.
             for (int i = 0; i < 8; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f, size = 27f + 9f * Hash(i, 659), x = s * (48f + 8f * Hash(i, 660)); int id = i;
                 Transform n = Node("Great Call", Vector3.zero);
                 Part(n, "Hoop", Dead(i % 3 * 3), hoop[(i + 1) % 3], new Vector3(x, -14f + 6f * Hash(i, 661), 0f), new Vector3(8f * (Hash(i, 662) - 0.5f), s * (52f + 22f * Hash(i, 663)), 90f * i), Vector3.one * size);
@@ -249,8 +261,11 @@ namespace StarGyre
                 Stream(n, new Vector3(0f, 0f, Back + (i + 0.5f) * Span / 8f));
             }
             // Here and there one hasn't quite gone out.
+            await Slices.Breath;
             for (int i = 0; i < 9; i++) { float s = i % 2 * 2f - 1f, x = s * (21f + 9f * Hash(i, 665)), size = 2.4f + 2.6f * Hash(i, 666); Stream("Last of One", Ring(i % 7), ember, new Vector3(x, -22.5f + size * 0.5f, Back + (i + 0.5f) * Span / 9f), new Vector3(12f, s * 34f, 50f * i), new Vector3(size, size, size * 2f)); }
+            await Slices.Breath;
             Mesh flake = MeshKit.Keep("ash flake", () => new Sculpt().Sheet(new Vector3(-1f, -0.4f, 0f), new Vector3(0.2f, -0.8f, 0.2f), new Vector3(1f, 0.3f, 0f), new Vector3(-0.3f, 0.7f, -0.2f)).Done("ash flake"));
+            await Slices.Breath;
             for (int i = 0; i < 60; i++) { float a = Hash(i, 667) * Tunnel.TwoPi, r = 15.5f + 16f * Hash(i, 668); if (Mathf.Sin(a) * r < -19f) continue; Stream("Flake", flake, dust, Around(a, r, Back + (i + 0.5f) * Span / 60f), new Vector3(180f * Hash(i, 669), 180f * Hash(i, 670), 0f), Vector3.one * (0.12f + 0.2f * Hash(i, 671))); }
         }
 
@@ -287,7 +302,7 @@ namespace StarGyre
         // ---------------------------------------------------------------- the threshold
 
         /// <summary>The last of the lit calls set one inside another in clear amber, like the rings of a tree cut across.</summary>
-        void Threshold()
+        async void Threshold()
         {
             Transform g = Node("Threshold", Vector3.zero);
             Material[] amber = { Felt(t => new Color(0.4f, 0.2f, 0.08f), 0.2f, 12f), Solid(t => new Color(0.62f, 0.35f, 0.13f), 0.26f), Solid(t => new Color(0.86f, 0.56f, 0.24f), 0.34f) };
@@ -298,6 +313,7 @@ namespace StarGyre
             float Z(int k) => -5f + 1.5f * k;
             for (int t = 0; t < 3; t++)
             {
+                await Slices.Breath;
                 int tone = t;
                 Part(g, "Amber", new Sculpt().With(s =>
                 {
@@ -315,6 +331,7 @@ namespace StarGyre
                     }
                 }).Done("threshold"), amber[t], Vector3.zero, Vector3.zero, Vector3.one);
             }
+            await Slices.Breath;
             for (int h = 0; h < 2; h++)
                 Part(g, "Calls", new Sculpt().With(s =>
                 {
@@ -325,18 +342,20 @@ namespace StarGyre
                             if (loud > 0.2f) s.Beam(Around(a, r, Z(k) - 0.05f), Around(a, r + 1.2f * loud, Z(k) + 0.05f), 0.24f);
                         }
                 }).Done("threshold calls"), h == 0 ? light : cool, Vector3.zero, Vector3.zero, Vector3.one);
+            await Slices.Breath;
             Portal(g, 0f);
         }
 
         // ---------------------------------------------------------------- the First Morning
 
-        void Pools()
+        async void Pools()
         {
             Material clear = Felt(t => new Color(0.72f, 0.48f, 0.28f), 0.17f, 8f), under = Felt(t => new Color(0.58f, 0.34f, 0.2f), 0.18f, 8f), rim = Solid(t => new Color(0.84f, 0.66f, 0.45f), 0.2f), water = Solid(t => new Color(0.6f, 0.47f, 0.42f), 0.22f), stem = Solid(t => new Color(0.7f, 0.46f, 0.27f), 0.22f);
             Material thin = Shine(t => new Color(1f, 0.93f, 0.76f) * 0.95f);
             // Steps of basins down both sides, each with its lip, its still water and what ran over it stopped on the way down.
             for (int i = 0; i < 26; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f; int id = i;
                 Transform n = Node("Basins", Vector3.zero);
                 Sculpt stone = new Sculpt(), lip = new Sculpt(), pool = new Sculpt(), drip = new Sculpt();
@@ -361,16 +380,20 @@ namespace StarGyre
                 Stream(n, new Vector3(0f, 0f, Back + (i / 2 + 0.5f * (i % 2) + 0.25f) * Span / 13f));
             }
             // The sheet all of them run down to, under the lane.
+            await Slices.Breath;
             Length[] still = Loft("Still Water", Span * 0.5f, 10, r => { var o = new Vector2[15]; for (int i = 0; i < 15; i++) { float x = (i - 7f) * 11f; o[i] = new Vector2(x, -26.4f + 0.3f * Mathf.Sin(r * Tunnel.TwoPi / 10f * 2f + x * 0.14f)); } return o; }, new[] { water }, (r, e) => 0, 1f);
+            await Slices.Breath;
             Smooth(-2f, Array.ConvertAll(still, l => l.Mesh));
             // Reeds of amber, fine as wire, heads bent all one way; and a few calls, newly made, going up.
             for (int i = 0; i < 24; i++)
             {
+                await Slices.Breath;
                 float s = i % 2 * 2f - 1f, x = s * (18.5f + 5f * Hash(i, 696)); int id = i;
                 Transform n = Node("Reeds", Vector3.zero);
                 Put(n, "Reeds", stem, k => { for (int c = 0; c < 6; c++) { float px = x + 2.4f * (Hash(id * 6 + c, 697) - 0.5f), pz = (c - 2.5f) * 1.1f, h = 5f + 7f * Hash(id * 6 + c, 698); if (new Vector2(px - 1.4f, -26.6f + h).magnitude < 17f) h *= 0.6f; k.Tube(new[] { new Vector3(px, -26.6f, pz), new Vector3(px - 0.2f, -26.6f + h * 0.6f, pz), new Vector3(px - 0.7f, -26.6f + h * 0.92f, pz), new Vector3(px - 1.4f, -26.6f + h, pz) }, new[] { 0.12f, 0.1f, 0.07f, 0.04f }, 4); } });
                 Stream(n, new Vector3(0f, 0f, Back + (i + 0.5f) * Span / 24f));
             }
+            await Slices.Breath;
             for (int i = 0; i < 12; i++) { float s = i % 2 * 2f - 1f, size = 2f + 3.4f * Hash(i, 699), a = (12f + 60f * Hash(i, 700)) * Mathf.Deg2Rad, r = 26f + 22f * Hash(i, 701); Stream("New Call", Ring(i % 7), thin, new Vector3(s * Mathf.Cos(a) * r, Mathf.Sin(a) * r, Back + (i + 0.5f) * Span / 12f), new Vector3(16f * (Hash(i, 702) - 0.5f), s * 26f, 40f * i), new Vector3(size, size, size * 2f)); }
         }
 

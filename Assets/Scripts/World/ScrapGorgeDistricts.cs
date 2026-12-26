@@ -154,22 +154,27 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the way into the Press: a hull with nothing left in it
 
-        void Gutted()
+        async void Gutted()
         {
             Transform g = Node("Gutted Hull", Vector3.zero);
+            await Slices.Breath;
             Mesh[] made = Bore((a, u) => 16.4f, a => 88f, -13f, 13f, 48, 2.6f, 3, (a, r, face) => face == 0 ? 2 : r < 26f ? 1 : 0);
             var mats = new[] { burnt, gutted, hollow };
+            await Slices.Breath;
             for (int i = 0; i < 3; i++) if (made[i] != null) MeshKit.Child(g, "Hull", made[i], mats[i], Vector3.zero, Vector3.zero);
             Sculpt ribs = new Sculpt(), plates = new Sculpt();
             // Her frames, and the stringers that still hold them apart.
+            await Slices.Breath;
             for (int k = 0; k < 7; k++)
                 ribs.Lathe(new[] { new Vector2(17.2f, -0.55f), new Vector2(14.6f, -0.45f), new Vector2(14.6f, 0.45f), new Vector2(17.2f, 0.55f) }, 36, new Vector3(0f, 0f, -13.6f + 4.53f * k), Quaternion.Euler(90f, 0f, 0f));
             for (int k = 0; k < 14; k++)
             {
+                await Slices.Breath;
                 float a = (k + 0.5f) * Tunnel.TwoPi / 14f;
                 ribs.Beam(Around(a, 15.7f, -13.8f), Around(a, 15.7f, 13.8f), 0.6f);
             }
             // Her skin, peeled back off both ends of her like a tin.
+            await Slices.Breath;
             for (int e = -1; e <= 1; e += 2)
                 for (int k = 0; k < 18; k++)
                 {
@@ -177,11 +182,14 @@ namespace StarGyre
                     Vector3 P(float ang, float u) => Around(ang, 17.4f + far * u * u + 1f * u, e * (13.4f + 5.4f * Mathf.Sin(u * 2.3f)));
                     for (int j = 0; j < 4; j++) plates.Sheet(P(a, j / 4f), P(b, j / 4f), P(b, (j + 1) / 4f), P(a, (j + 1) / 4f));
                 }
+            await Slices.Breath;
             MeshKit.Child(g, "Frames", ribs.Done("hull frames"), frame, Vector3.zero, Vector3.zero);
+            await Slices.Breath;
             MeshKit.Child(g, "Peeled Skin", plates.Done("peeled skin"), gutted, Vector3.zero, Vector3.zero);
             // What she was jammed into the wall with.
             for (int s = -1; s <= 1; s += 2)
             {
+                await Slices.Breath;
                 var c = new Shears(s);
                 for (int k = 0; k < 11; k++)
                 {
@@ -190,13 +198,15 @@ namespace StarGyre
                 }
                 c.On(g);
             }
+            await Slices.Breath;
             Weld(g);
+            await Slices.Breath;
             Portal(g);
         }
 
         // ---------------------------------------------------------------- the Press
 
-        void Press()
+        async void Press()
         {
             frame = Solid(t => t.Rock * 0.34f, 0.05f, Surface.Plate, 7f);
             polished = Solid(t => Color.Lerp(t.Rock, Color.white, 0.25f) * 0.62f, 0.09f);
@@ -213,6 +223,7 @@ namespace StarGyre
             const int rows = 20;
             for (int s = -1; s <= 1; s += 2)
             {
+                await Slices.Breath;
                 float side = s;
                 // Concrete to the crane rail, sheeting above it, a row of high windows, and the roof coming in over all.
                 Loft("Hall Wall", Period, rows, r =>
@@ -226,6 +237,7 @@ namespace StarGyre
                 }, new[] { floor, frame, sheet, day }, (r, e) => e < 1 ? 0 : e < 4 ? 1 : e == 5 ? r % 4 == 0 || r % 4 == 3 ? 2 : 3 : e == 8 ? r % 2 == 0 ? 3 : 2 : 2, side);
             }
             // The floor: a conveyor let into the middle of it, on which the bales go out.
+            await Slices.Breath;
             Loft("Hall Floor", 22f, 4, r => new[]
             {
                 new Vector2(-44f, Bed), new Vector2(-11f, Bed), new Vector2(-9.6f, Bed + 0.8f), new Vector2(-8.4f, Bed + 0.8f), new Vector2(-8f, Bed - 0.7f),
@@ -235,15 +247,23 @@ namespace StarGyre
             var bars = new Sculpt();
             Vector3 Low(int k) => new Vector3(-42f + 7f * k, 32f + 4f * Mathf.Sin(k * Mathf.PI / 12f), 0f);
             Vector3 Top(int k) => new Vector3(-42f + 7f * k, Mathf.Lerp(33.6f, 44f, 1f - Mathf.Abs(k - 6) / 6f), 0f);
+            await Slices.Breath;
             for (int k = 0; k < 12; k++) bars.Beam(Low(k), Low(k + 1), 0.8f).Beam(Top(k), Top(k + 1), 0.8f).Beam(k % 2 == 0 ? Low(k) : Top(k), k % 2 == 0 ? Top(k + 1) : Low(k + 1), 0.45f).Beam(Low(k + 1), Top(k + 1), 0.4f);
+            await Slices.Breath;
             MeshKit.Child(truss, "Truss", bars.Done("roof truss"), frame, new Vector3(0f, 0f, 11f), Vector3.zero);
+            await Slices.Breath;
             Strew(truss, 22f);
+            await Slices.Breath;
             for (int i = 0; i < 8; i++) Stroke(i, stripes);
+            await Slices.Breath;
             for (int i = 0; i < 8; i++) Stacked(i);
+            await Slices.Breath;
             for (int i = 0; i < 12; i++) Bale(i);
+            await Slices.Breath;
             for (int i = 0; i < 4; i++) Main(i);
             for (int i = 0; i < 10; i++)
             {
+                await Slices.Breath;
                 // Daylight let down through the roof, across the haze.
                 float side = i % 2 * 2f - 1f;
                 Transform t = Part(transform, "Daylight", Look.HaloCard, ray, Vector3.zero, new Vector3(0f, 0f, side * -16f), new Vector3(15f, 86f, 1f));
@@ -251,6 +271,7 @@ namespace StarGyre
             }
             for (int i = 0; i < 16; i++)
             {
+                await Slices.Breath;
                 float size = 9f + 5f * Hash(i, 612);
                 Transform t = Part(transform, "Dust", Look.CloudCard(i), cloud, Vector3.zero, new Vector3(0f, 0f, 30f * (Hash(i, 613) - 0.5f)), new Vector3(size, size * 0.4f, 1f));
                 mist.Add(new Soft { It = Stream(t, new Vector3((i % 2 * 2f - 1f) * (12f + 16f * Hash(i, 614)), -17f + 5f * Hash(i, 615), Back + (i + 0.5f) * Span / 16f)), R = t.GetComponent<MeshRenderer>(), Strength = 0.3f });
@@ -434,17 +455,19 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the way out: the hall's far doors
 
-        void HallDoors()
+        async void HallDoors()
         {
             Transform g = Node("Hall Doors", Vector3.zero);
             // Square-shouldered, as a doorway is.
             float Way(float a) => 14.8f / Mathf.Max(0.8f, Mathf.Max(Mathf.Abs(Mathf.Cos(a)), Mathf.Abs(Mathf.Sin(a))));
             Material concrete = Solid(t => t.Rock * 0.38f, 0.05f, Surface.Stone, 13f), stained = Solid(t => Color.Lerp(t.Rock, new Color(0.4f, 0.24f, 0.15f), 0.5f) * 0.34f, 0.05f, Surface.Stone, 9f);
+            await Slices.Breath;
             Mesh[] made = Bore((a, u) => Way(a), a => 88f, -8f, 8f, 64, 0.3f, 2, (a, r, face) => face == 0 || r < 22f ? 1 : 0);
             if (made[0] != null) MeshKit.Child(g, "Gable", made[0], concrete, Vector3.zero, Vector3.zero);
             if (made[1] != null) MeshKit.Child(g, "Gable", made[1], stained, Vector3.zero, Vector3.zero);
             for (int s = -1; s <= 1; s += 2)
             {
+                await Slices.Breath;
                 var c = new Shears(s);
                 foreach (float z in new[] { -9.6f, 9.6f })
                 {
@@ -459,7 +482,9 @@ namespace StarGyre
                 }
                 c.On(g);
             }
+            await Slices.Breath;
             Weld(g);
+            await Slices.Breath;
             Portal(g);
         }
 
@@ -475,7 +500,7 @@ namespace StarGyre
             return new Vector3(Mathf.Max(0.012f, wide) * (1f + 0.06f * v), v * (1f + 0.17f * Mathf.Pow(1f - u, 3f)), u + (1f - v) * 0.16f * (1f - u) * (1f - u));
         }
 
-        void Shore()
+        async void Shore()
         {
             mud = Solid(t => t.Rock * 0.42f, 0.05f, Surface.Sand, 16f);
             wet = Solid(t => Color.Lerp(t.Rock * 0.3f, t.Fog, 0.4f), 0.1f, Surface.Sand, 22f);
@@ -488,6 +513,7 @@ namespace StarGyre
             Material hot = Shine(t => new Color(1f, 0.74f, 0.42f) * 1.9f);
             const int rows = 44;
             // The flat, ribbed by the tide, with what is left of the water lying in its channels.
+            await Slices.Breath;
             Loft("Tidal Flat", Period, rows, r =>
             {
                 float u = r * Tunnel.TwoPi / rows, a = 4f * Mathf.Sin(u) + 1.4f * Mathf.Sin(u * 3f), b = 7f * Mathf.Sin(u + 2f) + 2f * Mathf.Sin(u * 4f), d = 6f * Mathf.Sin(u * 2f + 4f), k = 0.35f * Mathf.Sin(u * 11f);
@@ -498,12 +524,17 @@ namespace StarGyre
                     new Vector2(43f - b, Bed + 1f), new Vector2(47f - b, Bed), new Vector2(64f + d, Bed), new Vector2(70f + d, Bed + 1.4f), new Vector2(150f, Bed + 1f)
                 };
             }, new[] { mud, wet, water }, (r, e) => e == 2 || e == 7 || e == 12 ? 2 : e == 1 || e == 3 || e == 6 || e == 8 || e == 11 || e == 13 ? 1 : 0, 1f);
+            await Slices.Breath;
             for (int i = 0; i < 6; i++) Beached(i, hot);
+            await Slices.Breath;
             for (int i = 0; i < 5; i++) Stripped(i);
+            await Slices.Breath;
             for (int i = 0; i < 6; i++) Screw(i);
+            await Slices.Breath;
             for (int i = 0; i < 14; i++) Litter(i);
             for (int i = 0; i < 22; i++)
             {
+                await Slices.Breath;
                 float size = 13f + 8f * Hash(i, 662);
                 Transform t = Part(transform, "Sea Mist", Look.CloudCard(i), cloud, Vector3.zero, new Vector3(0f, 0f, 16f * (Hash(i, 663) - 0.5f)), new Vector3(size, size * 0.24f, 1f));
                 mist.Add(new Soft { It = Stream(t, new Vector3(Mathf.Lerp(-50f, 50f, Hash(i, 664)), Bed + 2.6f + 2f * Hash(i, 665), Back + (i + 0.5f) * Span / 22f)), R = t.GetComponent<MeshRenderer>(), Strength = 0.34f });

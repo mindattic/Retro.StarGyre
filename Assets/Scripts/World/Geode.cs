@@ -131,11 +131,12 @@ namespace StarGyre
             return 26f + 2.2f * Mathf.Sin(a * 3f + u) + 1.6f * Mathf.Sin(a * 5f - u * 2f + 1f) + 3f * Mathf.Sin(u * 2f + 0.6f) * Mathf.Cos(a);
         }
 
-        void Druse()
+        async void Druse()
         {
             const int rows = 22, around = 26, cut = 7;
             const float gap = 0.34f;
             // Down one cut edge of the split, round the inside, and up the other.
+            await Slices.Breath;
             Loft("Rind", Period, rows, r =>
             {
                 float z = r * Period / rows, u = z / Period * Tunnel.TwoPi, wide = gap + 0.12f * Mathf.Sin(u * 2f) + 0.06f * Mathf.Sin(u * 5f + 1f);
@@ -155,10 +156,12 @@ namespace StarGyre
                 return beyond < 0 ? 0 : beyond == cut - 1 ? 0 : 1 + new[] { 4, 1, 3, 0, 2, 1 }[beyond];
             }, 1f);
             var linings = new[] { Lining(0), Lining(1), Lining(2) };
+            await Slices.Breath;
             for (int i = 0; i < 16; i++) Sing(linings[i % 3], new Vector3(0f, 0f, (i + 0.5f) * Span / 16f), i / 3 % 2 * 180f);
             var sprays = new[] { Spray(0), Spray(1) };
             for (int i = 0; i < 12; i++)
             {
+                await Slices.Breath;
                 float a = -2.9f + 2.7f * Hash(i, 10) + (i % 2 == 0 ? 0f : 0.1f);
                 Item it = Sing(sprays[i % 2], new Vector3(Mathf.Cos(a) * 25f, Mathf.Sin(a) * 25f, (i + Hash(i, 11)) * Span / 12f), 0f);
                 Turned(it, Quaternion.FromToRotation(Vector3.up, new Vector3(-Mathf.Cos(a), -Mathf.Sin(a), 0f)));
@@ -202,10 +205,11 @@ namespace StarGyre
             return c.Done("crystal spray");
         }
 
-        void DruseAir()
+        async void DruseAir()
         {
             for (int i = 0; i < 9; i++)
                 Wisp(true, i, new Vector3(2.5f * Mathf.Sin(i * 2f), 17f, (i + 0.5f) * Span / 9f), new Vector3(0f, 0f, 9f * Mathf.Sin(i * 1.7f)), new Vector2(8f, 40f), 0.09f, t => Color.Lerp(t.Accent, Violet(t), 0.4f));
+            await Slices.Breath;
             for (int i = 0; i < 14; i++)
                 Wisp(true, i, Around(3.4f + 2.6f * Hash(i, 50), 17f, i * Span / 14f), default, new Vector2(15f, 12f), 0.12f, Violet);
         }
@@ -259,10 +263,11 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the beams
 
-        void Beams()
+        async void Beams()
         {
             const int rows = 20, around = 30;
             // A cavern of plain grey rock, so that the shafts are the thing.
+            await Slices.Breath;
             Loft("Cavern", Period, rows, r =>
             {
                 var p = new Vector2[around + 1];
@@ -275,8 +280,10 @@ namespace StarGyre
                 }
                 return p;
             }, new[] { rind, floor }, (r, e) => e > around * 0.58f && e < around * 0.92f ? 1 : 0, 1f);
+            await Slices.Breath;
             for (int i = 0; i < 26; i++) Sing(Shaft(i), new Vector3(0f, 0f, (i + 0.4f * Hash(i, 160)) * Span / 26f), 0f);
             var beds = new[] { Bed(0), Bed(1), Bed(2) };
+            await Slices.Breath;
             for (int i = 0; i < 15; i++) Sing(beds[i % 3], new Vector3(0f, 0f, (i + 0.3f) * Span / 15f), i % 2 * 180f);
         }
 
@@ -325,10 +332,11 @@ namespace StarGyre
             return c.Done("crystal bed");
         }
 
-        void BeamsAir()
+        async void BeamsAir()
         {
             for (int i = 0; i < 12; i++)
                 Wisp(true, i, Around(i * 2.1f, 20f, i * Span / 12f), new Vector3(0f, 0f, i * 40f), new Vector2(26f, 18f), 0.13f, t => Color.Lerp(Violet(t), t.Accent, 0.25f));
+            await Slices.Breath;
             for (int i = 0; i < 12; i++)
                 Wisp(false, i, new Vector3(-14f + 28f * Hash(i, 240), -21f, i * Span / 12f), default, new Vector2(16f, 3f), 0.24f, t => Color.Lerp(t.Fog, Violet(t), 0.2f));
         }
@@ -385,9 +393,10 @@ namespace StarGyre
             return Mathf.Clamp((int)(at + 0.8f * (Hash(e, 261) - 0.5f) + 0.5f), 0, Stones - 2);
         }
 
-        void Agate()
+        async void Agate()
         {
             const int rows = 36;
+            await Slices.Breath;
             Smooth(Loft("Banded Stone", Period, rows, r =>
             {
                 var p = new Vector2[Veins + 1];
@@ -404,6 +413,7 @@ namespace StarGyre
             var bunches = new[] { Bunch(0), Bunch(1), Bunch(2) };
             for (int i = 0; i < 20; i++)
             {
+                await Slices.Breath;
                 float a = i * 2.39996f;
                 float off = Seat(a, i * Span / 20f);
                 Turned(Stand(bunches[i % 3], new Vector3(Mathf.Cos(a) * off, Mathf.Sin(a) * off, i * Span / 20f)), Quaternion.FromToRotation(Vector3.up, new Vector3(-Mathf.Cos(a), -Mathf.Sin(a), 0f)));
@@ -411,6 +421,7 @@ namespace StarGyre
             var pockets = new[] { Pocket(0), Pocket(1) };
             for (int i = 0; i < 13; i++)
             {
+                await Slices.Breath;
                 float a = i * 2.39996f + 1.1f;
                 float off = Seat(a, (i + 0.5f) * Span / 13f);
                 Turned(Sing(pockets[i % 2], new Vector3(Mathf.Cos(a) * off, Mathf.Sin(a) * off, (i + 0.5f) * Span / 13f), 0f), Quaternion.FromToRotation(Vector3.up, new Vector3(-Mathf.Cos(a), -Mathf.Sin(a), 0f)));

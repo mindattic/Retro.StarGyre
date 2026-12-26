@@ -48,6 +48,7 @@ namespace StarGyre
             bool first = true;
             foreach (MeshFilter f in body.GetComponentsInChildren<MeshFilter>())
             {
+                MeshKit.Keep(f.sharedMesh);
                 Bounds b = f.sharedMesh.bounds;
                 for (int i = 0; i < 8; i++)
                 {
@@ -57,7 +58,7 @@ namespace StarGyre
                 }
                 var r = f.GetComponent<MeshRenderer>();
                 r.sharedMaterial = Paint(family, f.name.Contains("Parts") ? "Parts" : "Main", livery, glow);
-                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;       // RSG-T323
             }
             float k = length / Mathf.Max(0.001f, Mathf.Max(all.size.x, Mathf.Max(all.size.y, all.size.z)));
             body.localScale *= k;

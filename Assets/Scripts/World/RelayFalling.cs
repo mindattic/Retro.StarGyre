@@ -17,15 +17,14 @@ namespace StarGyre
         static void Register() => Biomes.Own<RelayFalling>(90);
 
         static readonly Color Cyan = new Color(0.3f, 1f, 0.95f), Warm = new Color(1f, 0.74f, 0.42f), Shell = new Color(0.52f, 0.54f, 0.62f), Pale = new Color(0.72f, 0.7f, 0.82f);
-        District arms, side, lip;
+        District side;
         Item window;
         Transform officer, head;
         float windowAt;
-        MeshRenderer drives;
 
         protected override District[] Course() => new[]
         {
-            arms = new District
+            new District
             {
                 Name = "The Shed Arms",
                 Look = t =>
@@ -34,7 +33,7 @@ namespace StarGyre
                     t.Fog = new Color(0.14f, 0.12f, 0.225f); t.Background = new Color(0.047f, 0.04f, 0.08f); t.FogStart = 42f; t.FogEnd = 188f;
                 },
                 Air = new Surrounds.Place { Banks = 24, Thick = 0.22f, Size = 40f, Pale = 0.12f, From = 180f, To = 360f },
-                Build = Arms, Mark = Relay
+                Build = Arms
             },
             side = new District
             {
@@ -45,9 +44,9 @@ namespace StarGyre
                     t.Fog = new Color(0.16f, 0.15f, 0.2f); t.Background = new Color(0.05f, 0.05f, 0.078f); t.FogStart = 38f; t.FogEnd = 176f;
                 },
                 Air = new Surrounds.Place { Banks = 18, Thick = 0.18f, Size = 34f, Tint = 0.06f, From = 120f, To = 260f },
-                Gate = Collar, Build = Side, Mark = Hub
+                Gate = Collar, Build = Side
             },
-            lip = new District
+            new District
             {
                 Name = "The Lip", From = 0.63f,
                 Look = t =>
@@ -56,7 +55,7 @@ namespace StarGyre
                     t.Fog = new Color(0.4f, 0.395f, 0.5f); t.Background = new Color(0.235f, 0.235f, 0.33f); t.FogStart = 40f; t.FogEnd = 190f;
                 },
                 Air = new Surrounds.Place { Banks = 26, Thick = 0.22f, Size = 40f, Pale = 0.6f, From = 195f, To = 345f },
-                Gate = Spine, Build = Lip, Mark = Edge
+                Gate = Spine, Build = Lip
             }
         };
 
@@ -69,7 +68,6 @@ namespace StarGyre
 
         protected override void Going(float dt)
         {
-            if (Marked == arms) { Color c = Cyan * ((0.55f + 0.12f * Mathf.PerlinNoise(Clock * 5f, 2f)) * Sight(arms)); c.a = 1f; Look.Fade(drives, c, Color.black, 0.999f); }
             // She is there once. When that window comes round again the room behind it is empty.
             if (window.Pos.z > windowAt + 50f && Share(side) > 0.98f) officer.gameObject.SetActive(false);
             windowAt = window.Pos.z;
@@ -127,13 +125,14 @@ namespace StarGyre
             })
         };
 
-        void Arms()
+        async void Arms()
         {
             Material shell = Solid(t => Shell * 0.92f, 0.11f, Surface.Plate, 5f), dull = Solid(t => t.Rock * 0.55f, 0.09f, Surface.Plate, 4f), trim = Solid(t => new Color(0.4f, 0.24f, 0.15f), 0.1f, Surface.Plate, 5f), dark = Solid(t => t.Rock * 0.26f, 0.06f, Surface.Plate, 4f), wire = Solid(t => t.Rock * 0.4f, 0.08f), lamp = Shine(t => Cyan * 1.2f);
             // Two booms still stand out from her the whole way along, one low on the right and one high on the left, with what they carried.
             const float Bay = Span / 8f;
             foreach (Vector2 at in new[] { new Vector2(25f, -13f), new Vector2(-27f, 11f) })
             {
+                await Slices.Breath;
                 Vector3 c = at;
                 float s = Mathf.Sign(at.x);
                 Transform boom = Node("Aerial Boom", Vector3.zero);
@@ -152,11 +151,16 @@ namespace StarGyre
                 Model("Boom Dish", of => { Quaternion q = Quaternion.Euler(-24f, 58f, 0f); Petals(of(shell), of(dull), new Vector3(11f, 9f, 0f), q, 9f, 0, 18, 18, 9030); for (int k = 0; k < 3; k++) of(dull).Beam(new Vector3(11f, 9f, 0f) + q * Around(k * 2.09f, 7f, -2f), new Vector3(11f, 9f, 0f) + q * new Vector3(0f, 0f, -9f), 0.24f); Slab(of(dark), new Vector3(11f, 9f, 0f) + q * new Vector3(0f, 0f, -9.4f), new Vector3(1.4f, 1.4f, 1.8f), 0.4f, q); Lattice(of(dull), new Vector3(12f, 0f, 0f), new Vector3(11.6f, 8f, 0.8f), 1.8f, 0.3f, 3); }),
                 Model("Broken Dish", of => { Quaternion q = Quaternion.Euler(-8f, 40f, 30f); Petals(of(shell), of(dull), new Vector3(11f, 9f, 0f), q, 9f, 0, 9, 18, 9033); Snapped(of(dull), new Vector3(12f, 0f, 0f), new Vector3(11.6f, 9f, 0.8f), 1.8f, 0.3f, 3, 9036); })
             };
+            await Slices.Breath;
             for (int i = 0; i < 8; i++) Beside(Pick(dishes, i), i % 2 == 0 ? 1f : -1f, i % 2 == 0 ? -10f : 13f, 21f, (i + 0.5f) * Span / 8f);
 
             Transform[] shed = Shed(shell, dull, trim, dark, lamp);
+            // She goes by herself once in a while, over the low boom, half her lights gone.
+            Set(Relay(shell, dull, lamp), new Vector2(47f, 33f), 0.5f * Span, Vector3.zero, 0.55f);
             for (int i = 0; i < 44; i++)
             {
+                await Slices.Breath;
+                if (Mathf.Cos((i * 0.382f + 0.12f) * Tunnel.TwoPi - 0.6f) > 0.6f && Mathf.Abs((i + 0.5f) * Span / 44f - 0.5f * Span) < 26f) continue;
                 bool far = i % 3 == 2;
                 float a = (i * 0.382f + 0.12f) * Tunnel.TwoPi, spin = far ? 6f : 14f;
                 Item it = Adrift(Pick(shed, i), a, far ? 40f + 40f * Hash(i, 9040) : 14.4f + 9f * Hash(i, 9041), (i + 0.5f) * Span / 44f, far ? 1.5f + 1.4f * Hash(i, 9042) : 0.65f + 0.4f * Hash(i, 9043), new Vector3(Hash(i, 9044), Hash(i, 9045), Hash(i, 9046)) * 360f, (new Vector3(Hash(i, 9047), Hash(i, 9048), Hash(i, 9049)) - Vector3.one * 0.5f) * 2f * spin);
@@ -166,53 +170,10 @@ namespace StarGyre
             Specks(60, Shine(t => Color.Lerp(t.Fog, Cyan, 0.4f)), new Vector3(0.05f, 0.05f, 0.5f), Vector3.zero, 26f, 1.2f, 9070);
         }
 
-        /// <summary>The landmark of the Shed Arms: Outer Relay herself, over on her side, and the tow going up from her to one small ship.</summary>
-        Transform Relay()
-        {
-            Transform end = Node("Outer Relay", Vector3.zero);
-            Material[] shell = Tones(7, t => t.Background * 0.8f, t => Color.Lerp(Shell, Color.white, 0.14f)), dull = Tones(5, t => t.Background * 0.8f, t => t.Rock * 0.8f);
-            Material lit = Distant(t => Warm * 1.02f), rope = Distant(t => Color.Lerp(t.Fog, t.Rock, 0.7f)), lamp = Distant(t => Cyan);
-            Transform body = Joint(end, new Vector3(8f, -7f, 8f));
-            Quaternion lie = Quaternion.Euler(-34f, 30f, 22f);
-            const float R = 34f;
-            Vector3 P(float x, float y, float z) => lie * new Vector3(x, y, z);
-            Vector3 On(float a, float r, float z) => lie * Around(a, r, z);
-            Quaternion Turn(float a) => lie * Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg);
-            Shape(body, "relay ring", shell, s =>
-            {
-                // The ring the crew lives in, by sectors; three of them are gone.
-                for (int k = 0; k < 24; k++) { if (k == 5 || k == 6 || k == 17) continue; float a = (k + 0.5f) * Tunnel.TwoPi / 24f; Slab(s, On(a, R, 0f), new Vector3(k % 6 == 0 ? 8f : 6.2f, 8.2f, k % 6 == 0 ? 9f : 7f), 1.3f, Turn(a)); if (k % 2 == 0) Slab(s, On(a, R + 4f, 0f), new Vector3(2f, 4f, 4f), 0.6f, Turn(a)); }
-                // Her spine: drums and collars, the berth toward us.
-                float[] z = { -26f, -22f, -21f, -9f, -8f, 7f, 8f, 20f, 21f, 34f }, r = { 3f, 5f, 7f, 7.4f, 9.6f, 9.6f, 7f, 6.4f, 4f, 3.4f };
-                for (int i = 0; i + 1 < z.Length; i++) s.Tube(new[] { P(0f, 0f, z[i]), P(0f, 0f, z[i + 1]) }, new[] { r[i], r[i + 1] }, 18);
-                for (int k = 0; k < 4; k++) { float a = k * Mathf.PI * 0.5f + 0.4f; s.Tube(new[] { On(a, 9f, 0f), On(a, k == 1 ? 21f : R - 3f, 0f) }, new[] { 1.8f, 1.5f }, 9); }
-            });
-            Shape(body, "relay works", dull, s =>
-            {
-                for (int k = 0; k < 4; k++) for (int e = -1; e <= 1; e += 2) { float a = k * Mathf.PI * 0.5f + 0.4f; s.Beam(On(a + e * 0.26f, 9f, 2f), On(a + e * 0.04f, R - 3f, 2f), 0.7f); }
-                Lattice(s, P(0f, 9f, 12f), P(0f, 58f, 16f), 3f, 0.6f, 11); Petals(s, s, P(0f, 60f, 14f), lie * Quaternion.Euler(-20f, 30f, 0f), 13f, 2, 17, 18, 9080);
-                for (int e = -1; e <= 1; e += 2) { Lattice(s, P(e * 6f, 0f, 30f), P(e * 47f, 0f, 32f), 2.4f, 0.5f, 9); for (int k = 0; k < 4; k++) if (e < 0 || k != 2) Slab(s, P(e * (17f + 9f * k), 0f, 33f), new Vector3(7.6f, 15f, 0.8f), 0.2f, lie); }
-            }, 0.04f);
-            Dressed(body, "Relay Lights", of =>
-            {
-                // Lit along one half; the other has been let go.
-                for (int k = 0; k < 24; k++) { if (k == 5 || k == 6 || k == 17) continue; for (int i = 0; i < 6; i++) { float a = (k + 0.14f + 0.14f * i) * Tunnel.TwoPi / 24f; if (Hash(k * 6 + i, 9081) > (k > 7 && k < 19 ? 0.28f : 0.78f)) continue; of(lit).Box(On(a, R - 0.6f + 1.8f * (i % 2), -3.8f), new Vector3(0.9f, 0.7f, 0.4f), Turn(a)); } }
-                for (int k = 0; k < 16; k++) if (Hash(k, 9082) > 0.4f) { float a = k * Tunnel.TwoPi / 16f; of(lit).Box(On(a, 7.4f, -14f), new Vector3(0.5f, 1f, 1f), Turn(a)); }
-                for (int k = 0; k < 4; k++) of(lamp).Box(On(k * Mathf.PI * 0.5f + 0.8f, 7f, -23f), Vector3.one * 1.2f);
-            });
-            // The Cormorant, a long way up her cables, everything she has going into it.
-            var ship = new Vector3(-66f, 52f, 26f);
-            Quaternion way = Quaternion.LookRotation(new Vector3(-0.8f, 0.55f, 0.24f));
-            Shape(end, "cormorant", shell, s => { Hulk(s, s, ship, way, 21f, 9083); for (int e = -1; e <= 1; e += 2) Slab(s, ship + way * new Vector3(e * 4.6f, 0f, -2f), new Vector3(6.6f, 0.9f, 7f), 0.3f, way * Quaternion.Euler(0f, e * 14f, e * 6f)); });
-            Dressed(end, "Tow", of => { for (int e = -1; e <= 1; e += 2) Slung(of(rope), ship + way * new Vector3(e * 2f, -1f, -9f), new Vector3(8f, -7f, 8f) + On(1.9f + 0.55f * e, R + 2f, 0f), 1.4f, 0.42f, 12); });
-            drives = Lit(end, ship + way * new Vector3(0f, 0f, -12f) + Vector3.back * 2f, 30f, 24f, Color.white, 1f);
-            return end;
-        }
-
         // ---------------------------------------------------------------- the Lit Side
 
         /// <summary>Her berthing collar, from inside: latches back, port and starboard lights still burning, the plate behind it holed.</summary>
-        void Collar()
+        async void Collar()
         {
             Material core = Solid(t => t.Rock * 0.24f, 0.06f, Surface.Plate, 5f), clad = Solid(t => Shell * 0.62f, 0.09f, Surface.Plate, 10f), pale = Solid(t => Shell * 0.86f, 0.1f, Surface.Plate, 10f), dull = Solid(t => t.Rock * 0.42f, 0.08f, Surface.Plate, 5f), hazard = Solid(t => new Color(0.52f, 0.42f, 0.15f), 0.1f, Surface.Hazard, 2.6f);
             Material port = Shine(t => new Color(1f, 0.24f, 0.18f) * 1.4f), starboard = Shine(t => new Color(0.24f, 1f, 0.5f) * 1.2f), white = Shine(t => new Color(1f, 0.92f, 0.8f) * 1.2f);
@@ -235,10 +196,11 @@ namespace StarGyre
                 for (int k = 0; k < 13; k++) { float a = k * Tunnel.TwoPi / 13f; Vector3 c = new Vector3(-30f, 30f, -9.6f); of(k % 3 == 0 ? clad : dull).Sheet(c + Around(a, 4f, 0f), c + Around(a + 0.44f, 4f, 0f), c + Around(a + 0.36f, 6f + 2f * Hash(k, 9106), -2f - 2f * Hash(k, 9107)), c + Around(a + 0.1f, 6f + 2f * Hash(k, 9108), -2f - 2f * Hash(k, 9109))); }
                 of(core).Lathe(new[] { new Vector2(0f, -9.1f), new Vector2(4.4f, -9.1f) }, 13, new Vector3(-30f, 30f, 0f), Onward);
             });
+            await Slices.Breath;
             Portal(g);
         }
 
-        void Side()
+        async void Side()
         {
             Material hull = Solid(t => Shell * 0.72f, 0.1f, Surface.Plate, 12f), belt = Solid(t => Shell * 0.92f, 0.11f, Surface.Plate, 7f), dull = Solid(t => t.Rock * 0.42f, 0.08f, Surface.Plate, 5f), dark = Solid(t => t.Rock * 0.2f, 0.05f, Surface.Plate, 5f), trim = Solid(t => new Color(0.4f, 0.24f, 0.15f), 0.1f, Surface.Plate, 5f), hazard = Solid(t => new Color(0.5f, 0.41f, 0.15f), 0.1f, Surface.Hazard, 2f);
             Material lit = Shine(t => Warm * 0.95f), dim = Shine(t => Color.Lerp(t.Fog, Warm, 0.18f) * 0.8f), lamp = Shine(t => Cyan * 1.2f), white = Shine(t => new Color(1f, 0.95f, 0.86f) * 1.2f);
@@ -260,6 +222,7 @@ namespace StarGyre
                 return p.ToArray();
             }
             Vector2[] skin = Skin();
+            await Slices.Breath;
             Loft("Relay Hull", Period, Rows, r => skin, new[] { hull, belt, dark, lit, dim }, (r, e) =>
             {
                 int k = e - 1;
@@ -285,6 +248,7 @@ namespace StarGyre
                 }
                 for (int i = 0; i < 2; i++) { Vector2 a = Belly(-26f + 1.2f * i); of(i == 0 ? trim : dull).Tube(new[] { new Vector3(a.x - 0.5f, a.y, 0f), new Vector3(a.x - 0.5f, a.y, Period) }, new[] { 0.45f, 0.45f }, 8); }
             });
+            await Slices.Breath;
             Strew(frame, Period);
 
             // On the left the open works between hull and spine: a girder up and one down, struts, and the lines she is losing.
@@ -297,6 +261,7 @@ namespace StarGyre
                 Lattice(of(dull), new Vector3(-30f, 20f, Period * 0.7f), new Vector3(20f, 33f, Period * 0.7f), 2.6f, 0.36f, 13); Lattice(of(dull), new Vector3(-30f, -19f, Period * 0.7f), new Vector3(20f, -31f, Period * 0.7f), 2.6f, 0.36f, 13);
                 of(lamp).Box(new Vector3(-27.6f, -17f, Period * 0.3f), Vector3.one * 0.7f).Box(new Vector3(-27.6f, 20f, Period * 0.3f), Vector3.one * 0.7f);
             });
+            await Slices.Breath;
             Strew(open, Period);
 
             Transform[] on =
@@ -318,11 +283,14 @@ namespace StarGyre
                     for (int k = 0; k < 9; k++) { float a = k * Tunnel.TwoPi / 9f; Vector3 p = new Vector3(2f, Mathf.Sin(a) * 4f, Mathf.Cos(a) * 4.6f), q = new Vector3(2f, Mathf.Sin(a + 0.66f) * 4f, Mathf.Cos(a + 0.66f) * 4.6f); of(hull).Sheet(p, q, q * 1.16f + Vector3.left * (1.6f + Hash(k, 9120)), p * 1.2f + Vector3.left * (1.4f + Hash(k, 9121))); }
                 })
             };
+            await Slices.Breath;
             for (int i = 0; i < 12; i++) { float y = i % 3 == 0 ? -2f : i % 3 == 1 ? -10f : 14f; Beside(Pick(on, i), 1f, y, 17.4f + 0.0105f * y * y - 1.4f, (i + 0.2f) * Span / 12f); }
             window = WatchRoom(dull, belt, white);
 
             Transform[] shed = Shed(hull, dull, trim, dark, lamp);
+            await Slices.Breath;
             for (int i = 0; i < 16; i++) { Item it = Adrift(Pick(shed, i), Mathf.PI * (0.72f + 0.56f * Hash(i, 9130)), i % 2 == 0 ? 15f + 6f * Hash(i, 9131) : 44f + 30f * Hash(i, 9131), (i + 0.5f) * Span / 16f, i % 2 == 0 ? 0.6f + 0.3f * Hash(i, 9132) : 2f, new Vector3(Hash(i, 9133), Hash(i, 9134), Hash(i, 9135)) * 360f, (new Vector3(Hash(i, 9136), Hash(i, 9137), Hash(i, 9138)) - Vector3.one * 0.5f) * 22f); it.Mul = 0.9f + 0.2f * Hash(i, 9139); }
+            await Slices.Breath;
             for (int i = 0; i < 6; i++) { Transform t = Node("Deck Light", Vector3.zero); Lantern(t, Vector3.zero, 30f, Warm * 0.1f, 0f, 0f); Aim(Stream(t, new Vector3(17f, -8f + 16f * (i % 2), Back + (i + 0.5f) * Span / 6f))); }
             Specks(60, Shine(t => Color.Lerp(t.Fog, Color.white, 0.4f)), new Vector3(0.05f, 0.05f, 0.3f), Vector3.zero, 16f, 1.1f, 9140);
         }
@@ -368,40 +336,10 @@ namespace StarGyre
             return Beside(t, 1f, 3f, 14.6f, 0.86f * Span);
         }
 
-        /// <summary>The landmark of the Lit Side: the middle of her, spokes and hub and great dish, with the ring closing over it.</summary>
-        Transform Hub()
-        {
-            Transform end = Node("The Hub", Vector3.zero);
-            Material[] near = Tones(7, t => t.Background * 0.85f, t => Color.Lerp(Shell, Color.white, 0.08f)), far = Tones(5, t => Color.Lerp(t.Background, t.Fog, 0.5f), t => Color.Lerp(t.Fog, Shell, 0.5f));
-            Material lit = Distant(t => Warm * 0.95f), dead = Distant(t => t.Background * 0.9f);
-            Shape(end, "far ring", far, s => { for (int k = 0; k < 30; k++) { float a = Mathf.Lerp(-0.5f, Mathf.PI + 0.5f, k / 29f); if (k == 21 || k == 22) continue; Slab(s, new Vector3(Mathf.Cos(a) * 92f + 12f, Mathf.Sin(a) * 66f - 20f, 26f), new Vector3(15f, 9.6f, 10f), 2f, Quaternion.Euler(0f, 0f, Mathf.Atan2(Mathf.Sin(a) * 66f, Mathf.Cos(a) * 92f) * Mathf.Rad2Deg)); } });
-            Shape(end, "hub", near, s =>
-            {
-                var c = new Vector3(-12f, -8f, 14f);
-                Quaternion q = Quaternion.Euler(68f, 0f, -14f);
-                s.Lathe(new[] { new Vector2(0f, -30f), new Vector2(9f, -29f), new Vector2(12f, -25f), new Vector2(12f, -12f), new Vector2(17f, -10f), new Vector2(17f, 6f), new Vector2(13f, 8f), new Vector2(13f, 26f), new Vector2(8f, 30f) }, 28, c, q);
-                for (int k = 0; k < 4; k++) s.Hoop(c + q * new Vector3(0f, -22f + 4f * k, 0f), q * Vector3.right, q * Vector3.forward, 12.6f, 0.6f, 28, 6);
-                // Spokes to the ring; one parted, its end hanging.
-                Lattice(s, c + new Vector3(14f, 6f, 0f), new Vector3(90f, 28f, 22f), 6f, 1f, 10); s.Tube(new[] { c + new Vector3(14f, 6f, 0f), new Vector3(90f, 28f, 22f) }, new[] { 2.2f, 2.2f }, 10); Lattice(s, c + new Vector3(-12f, 12f, 0f), new Vector3(-62f, 34f, 22f), 6f, 1f, 9);
-                Lattice(s, c + new Vector3(4f, 16f, 2f), new Vector3(8f, 27f, 18f), 6f, 1f, 3); Snapped(s, new Vector3(8f, 27f, 18f), new Vector3(14f, 34f, 17f), 6f, 1f, 1, 9150); Snapped(s, new Vector3(24f, 48f, 24f), new Vector3(22f, 40f, 23f), 6f, 1f, 1, 9154);
-                for (int e = -1; e <= 1; e += 2) Lattice(s, c + new Vector3(e * 9f, -18f, 2f), new Vector3(e * 58f - 10f, -48f, 18f), 5f, 0.9f, 9);
-            });
-            Shape(end, "great dish", near, s => { Quaternion q = Quaternion.Euler(-28f, -34f, 0f); var c = new Vector3(48f, 4f, 4f); Petals(s, s, c, q, 27f, 0, 21, 26, 9158); for (int k = 0; k < 3; k++) s.Beam(c + q * Around(k * 2.09f, 20f, -5f), c + q * new Vector3(0f, 0f, -27f), 0.8f); Slab(s, c + q * new Vector3(0f, 0f, -28f), new Vector3(4f, 4f, 5f), 1f, q); Lattice(s, c + q * Vector3.forward * 2f, new Vector3(56f, -50f, 14f), 5f, 0.9f, 7); }, 0.05f);
-            Dressed(end, "Hub Lights", of =>
-            {
-                var c = new Vector3(-12f, -8f, 14f);
-                Quaternion q = Quaternion.Euler(68f, 0f, -14f);
-                for (int d = 0; d < 3; d++) for (int k = 0; k < 22; k++) { float a = Mathf.PI + (k + 0.5f) * Mathf.PI / 22f; of(Hash(k + 22 * d, 9160) > 0.42f ? lit : dead).Box(c + q * new Vector3(Mathf.Cos(a) * 17.2f, -7f + 4.4f * d, Mathf.Sin(a) * 17.2f), new Vector3(1.4f, 1.6f, 0.5f), q * Quaternion.Euler(0f, 90f - a * Mathf.Rad2Deg, 0f)); }
-                for (int k = 0; k < 30; k++) { float a = Mathf.Lerp(-0.5f, Mathf.PI + 0.5f, k / 29f); if (k == 21 || k == 22) continue; for (int i = 0; i < 3; i++) if (Hash(k * 3 + i, 9161) > (k < 14 ? 0.35f : 0.8f)) { float b = a + (i - 1f) * 0.035f; of(lit).Box(new Vector3(Mathf.Cos(b) * 88f + 12f, Mathf.Sin(b) * 62f - 20f, 20.6f), new Vector3(1.6f, 1.2f, 0.4f)); } }
-            });
-            Lit(end, new Vector3(-12f, -8f, -6f), 74f, 54f, Warm, 0.13f);
-            return end;
-        }
-
         // ---------------------------------------------------------------- the Lip
 
         /// <summary>The way off her is where her back has broken: frames sprung, plate peeled, the core of her gone.</summary>
-        void Spine()
+        async void Spine()
         {
             Material core = Solid(t => t.Rock * 0.2f, 0.05f, Surface.Plate, 5f), clad = Solid(t => Shell * 0.6f, 0.09f, Surface.Plate, 10f), pale = Solid(t => Shell * 0.84f, 0.1f, Surface.Plate, 10f), dull = Solid(t => t.Rock * 0.42f, 0.08f, Surface.Plate, 5f), trim = Solid(t => new Color(0.4f, 0.24f, 0.15f), 0.1f, Surface.Plate, 5f), arc = Shine(t => Cyan * 1.3f);
             Transform g = Node("Broken Spine", Vector3.zero);
@@ -422,15 +360,18 @@ namespace StarGyre
                 for (int k = 0; k < 3; k++) for (int i = 0; i < 30; i++) { if (Hash(i + 30 * k, 9185) > 0.86f) continue; float a = i * Tunnel.TwoPi / 30f, b = (i + 1f) * Tunnel.TwoPi / 30f; of(k == 1 ? pale : dull).Beam(Around(a, Rent(a) + 1.4f, -7f + 7f * k), Around(b, Rent(b) + 1.4f, -7f + 7f * k), 1.1f); }
                 for (int s = -1; s <= 1; s += 2) { Snapped(of(dull), new Vector3(s * 62f, 26f * s, -12f), new Vector3(s * 30f, 15f * s, -15f), 5f, 0.7f, 7, 9186); Slab(of(pale), new Vector3(s * 46f, -20f * s, -13f), new Vector3(20f, 9f, 8f), 1.8f, Quaternion.Euler(0f, 0f, 12f * s)); }
             });
+            await Slices.Breath;
             Portal(g);
         }
 
-        void Lip()
+        async void Lip()
         {
             Material[] dust = { Solid(t => Pale * 0.6f, 0.16f, Surface.Sand, 30f), Solid(t => Pale * 0.66f, 0.17f, Surface.Sand, 30f), Solid(t => Color.Lerp(Pale, new Color(0.6f, 0.68f, 0.86f), 0.5f) * 0.6f, 0.17f, Surface.Sand, 30f) };
+            await Slices.Breath;
             foreach (Material m in dust) m.SetFloat("_Relief", 0.14f);
             Material shell = Solid(t => Shell * 0.86f, 0.12f, Surface.Plate, 6f), dull = Solid(t => t.Rock * 0.5f, 0.1f, Surface.Plate, 5f), dark = Solid(t => t.Rock * 0.26f, 0.08f, Surface.Plate, 5f), trim = Solid(t => new Color(0.42f, 0.28f, 0.2f), 0.11f, Surface.Plate, 5f), rope = Solid(t => t.Rock * 0.46f, 0.1f, Surface.Plate, 2.4f), lamp = Shine(t => Cyan * 1.1f), run = Shine(t => Color.Lerp(t.Fog, Color.white, 0.55f));
             // What falls in here falls level, in long streams that keep their places: dust, drawn out as fine as silk.
+            await Slices.Breath;
             Length[] flow = Loft("Infall", Span / 2f, 22, r =>
             {
                 var p = new Vector2[33];
@@ -441,11 +382,13 @@ namespace StarGyre
                 }
                 return p;
             }, dust, (r, e) => (int)(2.99f * (0.5f + 0.5f * Mathf.Sin(e * 0.8f + 1.3f * Mathf.Sin(e * 0.31f)))), 1f, 34f);
+            await Slices.Breath;
             Modelling.Smooth(Array.ConvertAll(flow, l => l.Mesh));
 
             // The tow: two cables from the Cormorant to the relay, taut, each as thick as a man is tall; clamps on them where they were joined.
             foreach (Vector2 at in new[] { new Vector2(20f, 13f), new Vector2(-21f, 10f) })
             {
+                await Slices.Breath;
                 Vector2 on = at;
                 Length[] cable = Loft("Tow Cable", Span / 8f, 14, r =>
                 {
@@ -476,40 +419,51 @@ namespace StarGyre
             };
             for (int i = 0; i < 12; i++)
             {
+                await Slices.Breath;
                 float a = i % 2 == 0 ? -0.35f + 0.9f * Hash(i, 9193) : Mathf.PI - 0.55f + 0.9f * Hash(i, 9194);
                 Item it = Adrift(Again(sectors, i % 3 == 2 ? 1 : 0), a, 26f + 34f * Hash(i, 9195), (i + 0.5f) * Span / 12f, 1f + 0.7f * Hash(i, 9196), new Vector3(Hash(i, 9197), Hash(i, 9198), Hash(i, 9199)) * 360f, (new Vector3(Hash(i, 9200), Hash(i, 9201), Hash(i, 9202)) - Vector3.one * 0.5f) * 6f);
                 it.Mul = 0.92f;
             }
             Transform[] shed = Shed(shell, dull, trim, dark, lamp);
+            await Slices.Breath;
             for (int i = 0; i < 12; i++) { Item it = Adrift(Pick(shed, i), (i * 0.382f + 0.2f) * Tunnel.TwoPi, 16f + 22f * Hash(i, 9210), (i + 0.2f) * Span / 12f, 0.7f, new Vector3(Hash(i, 9211), Hash(i, 9212), Hash(i, 9213)) * 360f, (new Vector3(Hash(i, 9214), Hash(i, 9215), Hash(i, 9216)) - Vector3.one * 0.5f) * 10f); it.Mul = 1.05f; if (it.Pos.y < -12f) it.Pos.y = -it.Pos.y; }
             Specks(110, run, new Vector3(0.04f, 0.04f, 1.6f), Vector3.zero, 30f, 1.35f, 9220);
         }
 
-        /// <summary>The landmark of the last stretch: the edge itself. The streams run out to it, bend, and are gone; over it hangs an even paleness.</summary>
-        Transform Edge()
+        /// <summary>What is left of the relay herself, small with the distance she has fallen ahead: the ring her crew lived in with three sectors gone, her spine, her last aerial and wings.</summary>
+        Transform Relay(Material shell, Material dull, Material lamp)
         {
-            Transform end = Node("The Edge", Vector3.zero);
-            Material sky = Ramp(t => t.Background, t => t.Fog, t => Color.Lerp(t.Fog, new Color(0.7f, 0.72f, 0.86f), 0.45f), t => new Color(0.8f, 0.82f, 0.94f)), fall = Ramp(t => t.Background * 0.5f, t => Color.Lerp(t.Background, t.Fog, 0.9f), t => Pale * 0.86f, t => Color.Lerp(Pale, Color.white, 0.5f));
-            const float Brow = -9f;
-            // Light bent round from what is behind it: brightest in a low bow over the brow, falling off evenly upward. No disc, no sun.
-            Modelling.Shade(end, Modelling.Sheet("bent light", 48, 30, (i, j) => new Vector3((i - 24f) * 6.6f, -20f + j * 3.4f, 40f), Vector3.back), sky, (v, n) =>
+            Transform end = Node("Outer Relay", Vector3.zero);
+            Material lit = Shine(t => Warm * 1.02f);
+            Quaternion lie = Quaternion.Euler(-34f, 30f, 22f);
+            const float R = 34f;
+            Vector3 P(float x, float y, float z) => lie * new Vector3(x, y, z);
+            Vector3 On(float a, float r, float z) => lie * Around(a, r, z);
+            Quaternion Turn(float a) => lie * Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg);
+            Dressed(end, "relay ring", of =>
             {
-                float up = v.y - (Brow - 0.0016f * v.x * v.x), bow = Mathf.Exp(-Mathf.Pow((up - 7f) / 9f, 2f)), arc = Mathf.Exp(-Mathf.Pow((new Vector2(v.x * 0.62f, v.y + 40f).magnitude - 86f) / 5f, 2f));
-                return 0.33f + (0.36f * bow + 0.2f * Mathf.Exp(-Mathf.Max(0f, up) / 40f) + 0.13f * arc) * Mathf.Exp(-v.x * v.x / 16000f) + 0.05f * Modelling.Noise(new Vector3(v.x * 0.02f, v.y * 0.07f, 0f), 33f);
+                Sculpt s = of(shell);
+                // The ring the crew lives in, by sectors; three of them are gone.
+                for (int k = 0; k < 24; k++) { if (k == 5 || k == 6 || k == 17) continue; float a = (k + 0.5f) * Tunnel.TwoPi / 24f; Slab(s, On(a, R, 0f), new Vector3(k % 6 == 0 ? 8f : 6.2f, 8.2f, k % 6 == 0 ? 9f : 7f), 1.3f, Turn(a)); if (k % 2 == 0) Slab(s, On(a, R + 4f, 0f), new Vector3(2f, 4f, 4f), 0.6f, Turn(a)); }
+                // Her spine: drums and collars, the berth toward us.
+                float[] z = { -26f, -22f, -21f, -9f, -8f, 7f, 8f, 20f, 21f, 34f }, r = { 3f, 5f, 7f, 7.4f, 9.6f, 9.6f, 7f, 6.4f, 4f, 3.4f };
+                for (int i = 0; i + 1 < z.Length; i++) s.Tube(new[] { P(0f, 0f, z[i]), P(0f, 0f, z[i + 1]) }, new[] { r[i], r[i + 1] }, 18);
+                for (int k = 0; k < 4; k++) { float a = k * Mathf.PI * 0.5f + 0.4f; s.Tube(new[] { On(a, 9f, 0f), On(a, k == 1 ? 21f : R - 3f, 0f) }, new[] { 1.8f, 1.5f }, 9); }
             });
-            // The dust going over: every stream of it a furrow, light along its back, all of them closing on one place under the brow.
-            Modelling.Shade(end, Modelling.Sheet("the brow", 150, 26, (i, j) =>
+            Dressed(end, "relay works", of =>
             {
-                float u = i / 75f - 1f, w = j / 26f, x = u * Mathf.Lerp(230f, 150f, w), drop = 1f - w;
-                return new Vector3(x, Brow - 0.0016f * x * x - 58f * drop * drop + 0.7f * Mathf.Sin(i * 1.3f) * drop, Mathf.Lerp(-22f, 30f, w));
-            }, new Vector3(0f, 0.6f, -1f)), fall, (v, n) =>
-            {
-                float w = Mathf.InverseLerp(-22f, 30f, v.z), u = v.x / Mathf.Lerp(230f, 150f, w), streams = 0.5f + 0.3f * Mathf.Sin(u * 61f) + 0.2f * Mathf.Sin(u * 143f + 1f);
-                return 0.24f + 0.3f * w + 0.3f * streams * (0.4f + 0.6f * w) + 0.2f * Mathf.Exp(-(1f - w) * 18f) - 0.1f * Mathf.Abs(u);
+                Sculpt s = of(dull);
+                for (int k = 0; k < 4; k++) for (int e = -1; e <= 1; e += 2) { float a = k * Mathf.PI * 0.5f + 0.4f; s.Beam(On(a + e * 0.26f, 9f, 2f), On(a + e * 0.04f, R - 3f, 2f), 0.7f); }
+                Lattice(s, P(0f, 9f, 12f), P(0f, 58f, 16f), 3f, 0.6f, 11); Petals(s, s, P(0f, 60f, 14f), lie * Quaternion.Euler(-20f, 30f, 0f), 13f, 2, 17, 18, 9080);
+                for (int e = -1; e <= 1; e += 2) { Lattice(s, P(e * 6f, 0f, 30f), P(e * 47f, 0f, 32f), 2.4f, 0.5f, 9); for (int k = 0; k < 4; k++) if (e < 0 || k != 2) Slab(s, P(e * (17f + 9f * k), 0f, 33f), new Vector3(7.6f, 15f, 0.8f), 0.2f, lie); }
             });
-            // Far off and small, a few of the things that went before.
-            Material[] small = Tones(4, t => Color.Lerp(t.Background, t.Fog, 0.6f), t => t.Fog * 1.12f);
-            Shape(end, "gone before", small, s => { for (int i = 0; i < 9; i++) { float x = (i < 4 ? -1f : 1f) * (36f + 13f * (i % 5)); Hulk(s, s, new Vector3(x, Brow + 1f - 0.0016f * x * x + 7f * Hash(i, 9230), 26f), Quaternion.Euler(20f + 40f * Hash(i, 9231), 60f * (Hash(i, 9232) - 0.5f) + 90f, 50f * Hash(i, 9233)), 7f + 5f * Hash(i, 9234), i + 700); } });
+            Dressed(end, "Relay Lights", of =>
+            {
+                // Lit along one half; the other has been let go.
+                for (int k = 0; k < 24; k++) { if (k == 5 || k == 6 || k == 17) continue; for (int i = 0; i < 6; i++) { float a = (k + 0.14f + 0.14f * i) * Tunnel.TwoPi / 24f; if (Hash(k * 6 + i, 9081) > (k > 7 && k < 19 ? 0.28f : 0.78f)) continue; of(lit).Box(On(a, R - 0.6f + 1.8f * (i % 2), -3.8f), new Vector3(0.9f, 0.7f, 0.4f), Turn(a)); } }
+                for (int k = 0; k < 16; k++) if (Hash(k, 9082) > 0.4f) { float a = k * Tunnel.TwoPi / 16f; of(lit).Box(On(a, 7.4f, -14f), new Vector3(0.5f, 1f, 1f), Turn(a)); }
+                for (int k = 0; k < 4; k++) of(lamp).Box(On(k * Mathf.PI * 0.5f + 0.8f, 7f, -23f), Vector3.one * 1.2f);
+            });
             return end;
         }
     }

@@ -67,7 +67,7 @@ namespace StarGyre
         }
 
         /// <summary>The hall itself: everything in it but the Tap.</summary>
-        void Forges()
+        async void Forges()
         {
             black = Solid(t => Color.Lerp(t.Background, t.Rock, 0.22f), 0.05f, Surface.Plate, 5f);
             plate = Solid(t => Color.Lerp(t.Rock, new Color(0.3f, 0.28f, 0.26f), 0.6f) * 0.32f, 0.05f, Surface.Plate, 8f);
@@ -90,10 +90,14 @@ namespace StarGyre
 
             Shell();
             River();
+            await Slices.Breath;
             for (int s = -1; s <= 1; s += 2)
                 for (int b = 0; b < Bays; b++) Stand((s > 0 ? Right : Left)[b % 5], s, b);
+            await Slices.Breath;
             for (int i = 0; i < 10; i++) Truss(i);
+            await Slices.Breath;
             for (int i = 0; i < 10; i++) Billet(i);
+            await Slices.Breath;
             for (int i = 0; i < 4; i++) Pour(i);
             Air();
         }

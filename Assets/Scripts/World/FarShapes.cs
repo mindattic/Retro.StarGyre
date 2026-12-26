@@ -16,6 +16,7 @@ namespace StarGyre
         const float Begin = 74f, Dark = 122f, Going = 200f, Gone = 372f;
         const float Eye = Tunnel.CameraZ, From = Begin + Eye - 14f, To = Gone + Eye;
         const float Gather = 1.3f, Jump = 25f;
+        const float Widest = 34f;       // wider and taller than this, a thing fills the lane
         const int Batch = 250;
 
         /// <summary>One solid piece of something: what to draw, and since when it has been where it is.</summary>
@@ -58,7 +59,17 @@ namespace StarGyre
         {
             f = r.GetComponent<MeshFilter>();
             // Ground and water laid along the whole rail reach the horizon by themselves.
-            return f != null && f.sharedMesh != null && Solid.IsSolid(r.sharedMaterial) && !Solid.IsBent(r.sharedMaterial) && f.sharedMesh.bounds.size.z * r.transform.lossyScale.z < 110f;
+            return f != null && f.sharedMesh != null && Solid.IsSolid(r.sharedMaterial) && !Solid.IsBent(r.sharedMaterial) && f.sharedMesh.bounds.size.z * r.transform.lossyScale.z < 110f && !Fills(f);
+        }
+
+        /// <summary>
+        /// A gate or a wall right across the way (RSG-T285): as a dark shape it would be a hard disc or a square standing on the
+        /// sky, so it comes out of the fog by itself.
+        /// </summary>
+        static bool Fills(MeshFilter f)
+        {
+            Vector3 b = f.sharedMesh.bounds.size, s = f.transform.lossyScale;
+            return Mathf.Abs(b.x * s.x) > Widest && Mathf.Abs(b.y * s.y) > Widest;
         }
 
         /// <summary>The solid pieces of a streaming thing, found once.</summary>
@@ -69,6 +80,9 @@ namespace StarGyre
                 if (Fits(r, out MeshFilter f)) list.Add(new Piece { R = r, T = r.transform, F = f });
             return list.ToArray();
         }
+
+        /// <summary>Find a thing's pieces ahead of time (RSG-T295).</summary>
+        internal static void Learn(Scenic.Item it) { if (me != null) it.Pieces ??= PiecesOf(it.T); }
 
         public static void Showing(Scenic s) { if (me != null) { me.scenic = s; me.listAt = -9f; } }
 

@@ -850,7 +850,6 @@ namespace StarGyre
         MeshRenderer[] shafts;
         Material shaft;
         Behind back;
-        Color ambient;
         bool lightUp;
         float facing = -Mathf.PI * 0.5f, glow, wantGlow, clock, stride, risen, fell, trod, nextStep;
         int foot;
@@ -1315,7 +1314,6 @@ if ((q * Vector3.up).z < -0.5f) continue;
                 Juice.I.Shake(0.1f);
                 yield return Wait(0.14f);
             }
-            ambient = RenderSettings.ambientLight;
             lightUp = true;
             AudioHub.I.Play(Sfx.BigBoom, 1f, 0.5f);
             Juice.I.Shake(0.7f);
@@ -1325,7 +1323,7 @@ if ((q * Vector3.up).z < -0.5f) continue;
             for (float t = 0f; t < 1.7f; t += Time.deltaTime)
             {
                 float k = Mathf.Clamp01(t * 8f) * (1f - Tunnel.EaseInOut((t - 0.8f) / 0.9f));
-                RenderSettings.ambientLight = ambient + new Color(1.3f, 1.2f, 0.95f) * k;
+                Lighting.Flood = new Color(1.3f, 1.2f, 0.95f) * k;       // RSG-T323
                 Look.Fade(sun, Light * (0.42f * k), Color.black, 0.999f);
                 yield return null;
             }
@@ -1365,7 +1363,7 @@ if ((q * Vector3.up).z < -0.5f) continue;
             Juice.I.Shake(0.5f);
         }
 
-        void RestoreLight() { if (lightUp) RenderSettings.ambientLight = ambient; lightUp = false; }
+        void RestoreLight() { if (lightUp) Lighting.Flood = Color.black; lightUp = false; }
         void OnDestroy() { RestoreLight(); if (beam != null) MeshKit.ReleaseOwned(beam.gameObject); if (shaft != null) Destroy(shaft); }
     }
 

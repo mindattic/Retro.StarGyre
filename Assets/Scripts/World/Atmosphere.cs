@@ -151,6 +151,7 @@ namespace StarGyre
             mood = own.TryGetValue(t.Stage, out Mood m) ? m : Usual(t.Scenery);
             swell = 0f;
             lit = 1f;
+            if (Railscape.I != null && Railscape.I.Changing) return;        // what is in the air stays, and the new comes as it goes round (RSG-T295)
             for (int i = 0; i < Specks; i++) Fresh(i, Random.Range(NearZ, SpeckFar));
             for (int i = 0; i < Mists; i++) Stream(i, Random.Range(NearZ, Far));
             for (int i = 0; i < Shafts; i++) Fall(i, Mathf.Lerp(NearZ, Far, (i + Random.value) / Shafts));

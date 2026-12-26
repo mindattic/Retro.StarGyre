@@ -42,7 +42,7 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the Burning Shore
 
-        void Shore()
+        async void Shore()
         {
             Material[] crust = Run(4, 0.5f, 1.15f, Surface.Rock, 12f, t => t.Rock, 0.1f);
             Material melt = Shine(t => Melt * 0.62f), hot = Shine(t => Color.Lerp(Melt, t.Accent, 0.4f) * 0.95f);
@@ -54,6 +54,7 @@ namespace StarGyre
             var plates = new Mesh[kinds][];
             for (int k = 0; k < kinds; k++)
             {
+                await Slices.Breath;
                 Sculpt[] s = Sculpts(4);
                 for (int i = -11; i <= 11; i++)
                     for (int j = 0; j < 3; j++)
@@ -65,12 +66,14 @@ namespace StarGyre
                     }
                 plates[k] = Cast("crust", false, s);
             }
+            await Slices.Breath;
             for (int i = 0; i < bays; i++) Set("Crust", plates[i * 3 % kinds], crust, (i + 0.5f) * bay, 0f, i % 2 == 0);
 
             // Stacks of old basalt that the melt has eaten in under, and an arch between two of them now and then.
             var stack = new Mesh[4][];
             for (int k = 0; k < 4; k++)
             {
+                await Slices.Breath;
                 Sculpt[] s = Sculpts(5);
                 var rock = new[] { s[0], s[1], s[2], s[3] };
                 int seed = k * 17 + 3;
@@ -81,10 +84,13 @@ namespace StarGyre
                 stack[k] = Cast("stack", false, s);
             }
             Material[] stone = { crust[0], crust[1], crust[2], crust[3], hot };
+            await Slices.Breath;
             for (int i = 0; i < 9; i++) Set("Stack", stack[i * 3 % 4], stone, (i + 0.5f) * Span / 9f, 0f, i % 2 == 1);
 
             // Falls of melt off a shelf of rock at the sides, far enough out to be only a light on the smoke.
+            await Slices.Breath;
             for (int i = 0; i < 10; i++) { float side = i % 2 * 2f - 1f; Card(true, i, new Vector3(side * (22f + 20f * Hash(i, 50)), -15f, (i + 0.5f) * Span / 10f), Vector3.zero, new Vector2(34f, 15f), 0.3f, t => Melt, 0.7f); }
+            await Slices.Breath;
             for (int i = 0; i < 8; i++) { float side = i % 2 * 2f - 1f; Card(false, i, new Vector3(side * (36f + 20f * Hash(i, 52)), -2f + 14f * Hash(i, 53), (i + 0.5f) * Span / 8f), new Vector3(0f, 0f, 360f * Hash(i, 54)), new Vector2(34f, 26f), 0.4f, t => Color.Lerp(t.Background, t.Fog, 0.45f), 0.2f); }
             Flecks(hot, 10, 9, 0.13f, 15f, 34f, 3f, 1.6f);
         }
@@ -135,7 +141,7 @@ namespace StarGyre
 
         // ---------------------------------------------------------------- the Throat
 
-        void Flank()
+        async void Flank()
         {
             Material[] rock = Run(4, 0.45f, 1.1f, Surface.Rock, 14f, t => t.Rock, 0.12f);
             Material melt = Shine(t => Melt * 0.95f);
@@ -145,6 +151,7 @@ namespace StarGyre
             var run = new Sculpt();
             for (int i = 0; i < 19; i++)
             {
+                await Slices.Breath;
                 float a = (i + 0.4f * Hash(i, 61)) * Tunnel.TwoPi / 19f, r = 17.4f + 1.5f * Hash(i, 62);
                 Vector3 way = new Vector3(Mathf.Cos(a) * 0.55f, Mathf.Sin(a) * 0.55f, -1f).normalized;
                 float big = 1.6f + 1.8f * Hash(i, 63);
@@ -152,6 +159,7 @@ namespace StarGyre
             }
             for (int i = 0; i < 5; i++)
             {
+                await Slices.Breath;
                 float x = -34f + 17f * i + 4f * Hash(i, 64), foot = Mathf.Abs(x) < 19f ? Mathf.Sqrt(Mathf.Max(0f, 19f * 19f - x * x)) + 1f : -30f;
                 var p = new Vector3[7];
                 for (int k = 0; k < 7; k++) p[k] = new Vector3(x + 2.5f * Mathf.Sin(k * 1.3f + i), Mathf.Lerp(66f, foot, k / 6f), -15.5f);
@@ -159,10 +167,11 @@ namespace StarGyre
             }
             On(g, rock[1], lip);
             On(g, melt, run);
+            await Slices.Breath;
             Portal(g, 2f);
         }
 
-        void Throat()
+        async void Throat()
         {
             Material[] rock = Run(4, 0.55f, 1.3f, Surface.Rock, 7f, t => t.Rock, 0.1f);
             Material glow = Shine(t => Melt * 0.5f), hot = Shine(t => Color.Lerp(Melt, t.Accent, 0.5f) * 0.9f);
@@ -179,6 +188,7 @@ namespace StarGyre
             var ends = new Mesh[kinds][];
             for (int k = 0; k < kinds; k++)
             {
+                await Slices.Breath;
                 Sculpt[] s = Sculpts(4);
                 for (int j = 0; j < rows; j++)
                     for (int i = 0; i < about; i++)
@@ -192,12 +202,14 @@ namespace StarGyre
                     }
                 ends[k] = Cast("columns", false, s);
             }
+            await Slices.Breath;
             for (int i = 0; i < sections; i++) Set("Columns", ends[i * 3 % kinds], rock, (i + 0.5f) * along);
 
             // Where a flow broke through late: bundles hanging down out of the roof and up from the floor.
             var late = new Mesh[2][];
             for (int k = 0; k < 2; k++)
             {
+                await Slices.Breath;
                 Sculpt[] s = Sculpts(2);
                 for (int i = 0; i < 9; i++)
                 {
@@ -206,7 +218,9 @@ namespace StarGyre
                 }
                 late[k] = Cast("late flow", false, s);
             }
+            await Slices.Breath;
             for (int i = 0; i < 7; i++) Set("Late Flow", late[i % 2], new[] { rock[1], rock[2] }, (i + 0.3f) * Span / 7f, i * 137f);
+            await Slices.Breath;
             for (int i = 0; i < 9; i++) Card(true, i, new Vector3(0f, -17f * (i % 2 * 2 - 1), (i + 0.5f) * Span / 9f), Vector3.zero, new Vector2(42f, 13f), 0.2f, t => Melt, 0.9f);
             Flecks(hot, 9, 8, 0.1f, 14.4f, 16f, 8f, 1.8f);
         }
@@ -240,23 +254,25 @@ namespace StarGyre
         // ---------------------------------------------------------------- the Dead Rim
 
         /// <summary>The lip of the crater: its columns sprung apart like a broken crown.</summary>
-        void Lip()
+        async void Lip()
         {
             Material[] rock = Run(4, 0.42f, 1f, Surface.Rock, 14f, t => t.Rock, 0.1f);
             Transform g = Hole("Lip", rock, (a, u) => 15f + 1.2f * Uneven(a, u + 7f) + 2.5f * u, a => 80f - 34f * Mathf.Max(0f, Mathf.Sin(a)), -9f, 9f, 5f, (a, r, f) => f == 0 ? 0 : (int)(1.5f + 1.4f * Uneven(a * 2f, r * 0.1f + 5f)));
             Sculpt[] s = Sculpts(2);
             for (int i = 0; i < 40; i++)
             {
+                await Slices.Breath;
                 float a = (i + 0.5f * Hash(i, 101)) * Tunnel.TwoPi / 40f, r = 17.5f + 3f * (i % 2), open = 0.35f + 0.4f * Hash(i, 102), size = 1.3f + 0.6f * Hash(i, 103);
                 Vector3 foot = Around(a, r + 1f, 4f), way = new Vector3(Mathf.Cos(a) * open, Mathf.Sin(a) * open, -1f).normalized;
                 s[i % 3 == 0 ? 1 : 0].Tube(new[] { foot, foot + way * (13f + 7f * Hash(i, 104)) }, new[] { size, size * 0.95f }, 6);
             }
             On(g, rock[1], s[0]);
             On(g, rock[3], s[1]);
+            await Slices.Breath;
             Portal(g);
         }
 
-        void Rim()
+        async void Rim()
         {
             Material[] ash = Run(4, 0.5f, 0.8f, Surface.Sand, 16f, t => Color.Lerp(t.Rock, t.Fog, 0.25f), 0.08f), rock = Run(5, 0.4f, 1.05f, Surface.Rock, 13f, t => t.Rock, 0.08f);
 
@@ -273,12 +289,15 @@ namespace StarGyre
 
             // Dykes: the melt that filled the old cracks, left standing as walls when the ash washed out from round it.
             var dyke = new Mesh[4][];
+            await Slices.Breath;
             for (int k = 0; k < 4; k++) dyke[k] = Dyke(k);
+            await Slices.Breath;
             for (int i = 0; i < 10; i++) Set("Dyke", dyke[i * 3 % 4], new[] { rock[0], rock[2], rock[4] }, (i + 0.5f) * Span / 10f, 0f, i % 2 == 0);
 
             // What was thrown out in its day and lies half in the ash.
             for (int i = 0; i < 18; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 * 2f - 1f, x = side * (4f + 24f * Hash(i, 110)), size = 1.2f + 2.4f * Hash(i, 111) * Mathf.Clamp01(Mathf.Abs(x) / 16f);
                 Transform t = Node("Bomb", Vector3.zero);
                 Part(t, "Bomb", Crag(200 + i % 5, 2), rock[1 + i % 3], Vector3.zero, new Vector3(360f * Hash(i, 112), 360f * Hash(i, 113), 0f), new Vector3(size, size * 0.8f, size));
@@ -286,6 +305,7 @@ namespace StarGyre
             }
             Material fall = Solid(t => Color.Lerp(t.Rock, t.Accent, 0.4f), 0.4f);
             Flecks(fall, 12, 14, 0.14f, 14.6f, 40f, 2.2f, 1.2f);
+            await Slices.Breath;
             for (int i = 0; i < 10; i++) { float side = i % 2 * 2f - 1f; Card(false, i, new Vector3(side * (26f + 26f * Hash(i, 116)), -14f + 6f * Hash(i, 117), (i + 0.5f) * Span / 10f), new Vector3(0f, 0f, 20f * Hash(i, 118)), new Vector2(52f, 15f), 0.42f, t => Color.Lerp(t.Fog, t.Rock, 0.2f), 0.3f); }
         }
 

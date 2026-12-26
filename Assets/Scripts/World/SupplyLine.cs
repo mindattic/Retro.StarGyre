@@ -72,7 +72,7 @@ namespace StarGyre
 
         const float Pit = -28.5f, Terrace = -19.5f, Shelf = -8f;
 
-        void Yards()
+        async void Yards()
         {
             Material ballast = Solid(t => t.Rock * 0.36f, 0.09f, Surface.Rock, 5f), ballast2 = Solid(t => t.Rock * 0.46f, 0.09f, Surface.Rock, 4f), wall = Solid(t => t.Rock * 0.62f, 0.08f, Surface.Stone, 8f);
             Material steel = Steel(0.6f), dark = Steel(0.32f), rail = Solid(t => new Color(0.46f, 0.45f, 0.47f), 0.12f), lamp = Shine(t => Sodium * 1.9f), slit = Shine(t => Sodium * 0.9f);
@@ -80,18 +80,23 @@ namespace StarGyre
             Material hazard = Solid(t => new Color(0.42f, 0.32f, 0.1f), 0.08f, Surface.Hazard, 2.2f);
             // Ballast in a pit and on two terraces, the walls between them of cut stone.
             float[] x = { -120f, -74f, -46f, -45.2f, -22.4f, -21.6f, 0f, 21.6f, 22.4f, 45.2f, 46f, 74f, 120f }, y = { 20f, Shelf, Shelf, Terrace, Terrace, Pit, Pit, Pit, Terrace, Terrace, Shelf, Shelf, 20f };
+            await Slices.Breath;
             Loft("Yard", Span * 0.5f, 10, r => { var o = new Vector2[x.Length]; for (int i = 0; i < o.Length; i++) o[i] = new Vector2(x[i], y[i]); return o; }, new[] { ballast, ballast2, wall }, (r, e) => e == 2 || e == 4 || e == 7 || e == 9 ? 2 : e == 5 || e == 6 ? 0 : 1, 1f);
+            await Slices.Breath;
             foreach (float at in new[] { -46.4f, -22.8f, 22.8f, 46.4f }) Run("Coping", steel, at - 0.6f, at + 0.6f, Mathf.Abs(at) > 30f ? Shelf - 0.5f : Terrace - 0.5f, Mathf.Abs(at) > 30f ? Shelf + 0.5f : Terrace + 0.5f);
             float[] track = { -36f, -28.5f, -13.5f, -4.5f, 4.5f, 13.5f, 28.5f, 36f };
             Transform ties = Node("Sleepers", Vector3.zero);
             Put(ties, "Sleepers", dark, s => { foreach (float a in track) for (int j = 0; j < 5; j++) s.Box(new Vector3(a, Level(a) + 0.18f, (j + 0.5f) * 4.4f), new Vector3(4f, 0.34f, 1f)); });
+            await Slices.Breath;
             Strew(ties, 22f);
+            await Slices.Breath;
             foreach (float a in track) for (int e = -1; e <= 1; e += 2) Run("Rail", rail, a + e * 1.45f - 0.16f, a + e * 1.45f + 0.16f, Level(a) + 0.36f, Level(a) + 0.74f);
             // Trains made up and waiting, and two on the move, one each way.
             var kinds = new[] { Builder.Wagon(0), Builder.Wagon(1), Builder.Wagon(2), Builder.Wagon(3) };
             const int fit = 16;
             for (int a = 0; a < track.Length; a++)
             {
+                await Slices.Breath;
                 float mul = a == 3 ? 0.55f : a == 4 ? 1.5f : 1f;
                 for (int i = 0; i < fit; i++)
                 {
@@ -109,6 +114,7 @@ namespace StarGyre
             Mesh legs = Crane(out Mesh crab, out Mesh load, out Mesh floods);
             for (int i = 0; i < 4; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 * 2f - 1f, over = side * (27f + 5f * Hash(i, 50));
                 Transform c = Node("Crane", Vector3.zero);
                 Part(c, "Legs", legs, steel, Vector3.zero, Vector3.zero, Vector3.one);
@@ -120,9 +126,11 @@ namespace StarGyre
                 Stand(c, 0f, 0f, Back + (i + 0.5f) * Span / 4f);
             }
             // Boxes stacked on the shelf, a control tower among them, and lamps on tall poles.
+            await Slices.Breath;
             Mesh boxes = Stacks(), tower = Control(out Mesh panes), pole = new Sculpt().With(s => { s.Tube(new[] { new Vector3(0f, 0f, 0f), new Vector3(0f, 26f, 0f) }, new[] { 0.5f, 0.24f }, 8); s.Beam(new Vector3(-2.2f, 26f, 0f), new Vector3(2.2f, 26f, 0f), 0.3f); for (int k = 0; k < 4; k++) s.Box(new Vector3(-1.8f + 1.2f * k, 26.4f, -0.3f), new Vector3(0.9f, 0.7f, 0.5f), Quaternion.Euler(-30f, 0f, 0f)); }).Done("lamp pole"), bulbs = new Sculpt().With(s => { for (int k = 0; k < 4; k++) s.Box(new Vector3(-1.8f + 1.2f * k, 26.2f, -0.62f), new Vector3(0.76f, 0.5f, 0.12f), Quaternion.Euler(-30f, 0f, 0f)); }).Done("pole lamps");
             for (int i = 0; i < 12; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 * 2f - 1f;
                 Transform n = Node("Shelf", Vector3.zero);
                 if (i % 6 < 4) { Part(n, "Stack", boxes, paint[i % 3], new Vector3(side * 57f, Shelf, 0f), new Vector3(0f, i % 4 < 2 ? 0f : 180f, 0f), Vector3.one); }
@@ -238,12 +246,14 @@ namespace StarGyre
         // ---------------------------------------------------------------- the blast lock
 
         /// <summary>An eight-sided frame that can be shut against a blast, its leaves drawn back all round on their rams.</summary>
-        void BlastLock()
+        async void BlastLock()
         {
             Transform g = Node("Blast Lock", Vector3.zero);
             Material body = Steel(0.48f), dark = Steel(0.28f), leaf = Paint(new Color(0.3f, 0.32f, 0.36f), 0.85f), hazard = Solid(t => new Color(0.46f, 0.35f, 0.1f), 0.1f, Surface.Hazard, 2.6f);
             float Eight(float a, float flat) => flat / Mathf.Cos(Mathf.Repeat(a + Mathf.PI / 8f, Mathf.PI / 4f) - Mathf.PI / 8f);
+            await Slices.Breath;
             Mesh[] m = Bore((a, u) => Eight(a, u < 0.3f ? 17f : u < 0.7f ? 15.6f : 16.6f), a => Eight(a, 47f), 0f, 15f, 64, 0f, 2, (a, r, face) => face == 0 ? 1 : 0);
+            await Slices.Breath;
             for (int i = 0; i < 2; i++) if (m[i] != null) Part(g, "Frame", m[i], i == 0 ? body : dark, Vector3.zero, Vector3.zero, Vector3.one);
             Part(g, "Frame Edge", Builder.Rim(a => Eight(a, 47f), 0f, 15f, 64), dark, Vector3.zero, Vector3.zero, Vector3.one);
             Quaternion Way(int i) => Quaternion.Euler(0f, 0f, i * 45f - 90f);
@@ -271,6 +281,7 @@ namespace StarGyre
             });
             Put(g, "Edge Marks", hazard, s => { for (int i = 0; i < 8; i++) { Quaternion q = Way(i); s.Box(q * new Vector3(0f, 17.7f, -0.8f), new Vector3(13.6f, 1f, 1.5f), q); } });
             Put(g, "Lamps", Shine(t => Go * 1.7f), s => { for (int i = 0; i < 8; i++) { Quaternion h = Quaternion.Euler(0f, 0f, i * 45f - 67.5f); s.Box(h * new Vector3(0f, 21.5f, -3f), new Vector3(0.8f, 2.4f, 0.5f), h); } });
+            await Slices.Breath;
             Portal(g);
         }
 
@@ -282,10 +293,11 @@ namespace StarGyre
 
         static float Turn(float z) => (z - Back) / Pitch * Tunnel.TwoPi;
 
-        void Screw()
+        async void Screw()
         {
             Material steel = Steel(0.66f), dark = Steel(0.36f), bed = Steel(0.46f), rail = Solid(t => new Color(0.5f, 0.52f, 0.6f), 0.14f), lamp = Shine(t => Cold * 1.8f), green = Shine(t => Go * 1.8f), slit = Shine(t => Cold * 1.1f);
             Vector2[] Box(float r0, float r1, float z0, float z1) => new[] { new Vector2(r0, z0), new Vector2(r1, z0), new Vector2(r1, z1), new Vector2(r0, z1) };
+            await Slices.Breath;
             void Wind(string name, Material m, Vector2[] section)
             {
                 for (int k = 0; k < 2; k++)
@@ -297,14 +309,18 @@ namespace StarGyre
                 }
             }
             Wind("Track Bed", bed, Box(Bed, Bed + 1.1f, -4.6f, 4.6f));
+            await Slices.Breath;
             foreach (float e in new[] { -4.6f, 4.6f }) Wind("Girder", dark, Box(Bed - 0.7f, Bed + 2.6f, e - 0.45f, e + 0.45f));
+            await Slices.Breath;
             foreach (float e in new[] { -1.75f, 1.75f }) Wind("Rail", rail, Box(Bed - 0.36f, Bed + 0.1f, e - 0.19f, e + 0.19f));
             // The cage: eight long girders, hoops of lattice round them, feet down to the valley.
             for (int c = 0; c < 8; c++)
             {
+                await Slices.Breath;
                 Vector2 at = (Vector2)Around(c * Mathf.PI / 4f, Cage, 0f);
                 Loft("Long Girder", Pitch, 10, r => { var o = new Vector2[5]; for (int i = 0; i < 5; i++) { float a = (i + c * 0.5f + 0.5f) * Mathf.PI * 0.5f; o[i] = at + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 1.5f; } return o; }, new[] { dark }, (r, e) => 0, -1f);
             }
+            await Slices.Breath;
             Mesh hoop = new Sculpt().With(s =>
             {
                 for (int c = 0; c < 8; c++) Lattice(s, Around(c * Mathf.PI / 4f, Cage, 0f), Around((c + 1) * Mathf.PI / 4f, Cage, 0f), 2.4f, 2.4f, 0.55f, 6);
@@ -313,12 +329,14 @@ namespace StarGyre
             }).Done("cage hoop");
             for (int i = 0; i < 8; i++)
             {
+                await Slices.Breath;
                 Transform h = Node("Cage", Vector3.zero);
                 Part(h, "Hoop", hoop, i % 3 == 0 ? dark : steel, Vector3.zero, Vector3.zero, Vector3.one);
                 for (int c = 1; c < 8; c += 2) Light(h, Around(c * Mathf.PI / 4f, Cage - 2.6f, -1.6f), 0.7f, Cold, i * 0.125f, 0.6f);
                 Stand(h, 0f, 0f, Back + (i + 0.25f) * Span / 8f);
             }
             // Where each eighth of a turn is hung from the cage: a bracket, its walkway, its lamp. x runs outward, z along the lane.
+            await Slices.Breath;
             Mesh bracket = new Sculpt().With(s =>
             {
                 for (int e = -1; e <= 1; e += 2)
@@ -328,6 +346,7 @@ namespace StarGyre
                 }
                 s.Box(new Vector3(Bed + 1.9f, 0f, 0f), new Vector3(1.4f, 1.8f, 9.6f)).Box(new Vector3(Bed + 5f, 0f, 0f), new Vector3(3f, 3.4f, 2.6f));
             }).Done("track bracket"), lens = new Sculpt().Box(new Vector3(Bed - 3.3f, 0.6f, 5f), new Vector3(0.5f, 0.8f, 0.8f)).Box(new Vector3(Bed - 3.3f, -0.6f, -5f), new Vector3(0.5f, 0.8f, 0.8f)).Done("track lamp");
+            await Slices.Breath;
             for (int k = 0; k < 2; k++)
                 for (int i = 0; i < 16; i++)
                 {
@@ -343,6 +362,7 @@ namespace StarGyre
             Material[] paint = { Paint(new Color(0.23f, 0.24f, 0.33f), 0.8f), Paint(new Color(0.33f, 0.26f, 0.24f), 0.8f) };
             var kinds = new[] { Builder.Wagon(0), Builder.Wagon(1), Builder.Wagon(2), Builder.Wagon(3) };
             float round = Tunnel.TwoPi * Bed, step = (Builder.WagonLong + 0.5f) * Pitch / Mathf.Sqrt(round * round + Pitch * Pitch);
+            await Slices.Breath;
             for (int k = 0; k < 2; k++)
                 for (int train = 0; train < 2; train++)
                     for (int i = 0; i < 9; i++)
@@ -411,13 +431,15 @@ namespace StarGyre
         // ---------------------------------------------------------------- the throat
 
         /// <summary>The last tunnel, its lining squeezed out of true, with everything that ran in behind it jammed round the outside.</summary>
-        void Throat()
+        async void Throat()
         {
             Transform g = Node("Throat", Vector3.zero);
             Material lining = Solid(t => t.Rock * 0.62f, 0.08f, Surface.Plate, 7f), inside = Solid(t => t.Rock * 0.4f, 0.08f, Surface.Plate, 5f), dark = Steel(0.3f), rust = Steel(0.6f, 0.7f), slit = Shine(t => t.Accent * 0.7f);
             float In(float a, float u) => 15.3f + 0.5f * Mathf.Sin(a * 3f + 1f) * u;
             float Out(float a) => 20.4f + 0.7f * Mathf.Sin(a * 2f);
+            await Slices.Breath;
             Mesh[] m = Bore(In, Out, -4f, 24f, 48, 0f, 2, (a, r, face) => face == 0 ? 1 : 0);
+            await Slices.Breath;
             for (int i = 0; i < 2; i++) if (m[i] != null) Part(g, "Lining", m[i], i == 0 ? lining : inside, Vector3.zero, Vector3.zero, Vector3.one);
             Part(g, "Lining Back", Builder.Rim(Out, -4f, 24f, 48), lining, Vector3.zero, Vector3.zero, Vector3.one);
             Put(g, "Lining Ribs", dark, s =>
@@ -431,6 +453,7 @@ namespace StarGyre
             var kinds = new[] { Builder.Wagon(0, false), Builder.Wagon(1, false) };
             for (int i = 0; i < 38; i++)
             {
+                await Slices.Breath;
                 int ring = i < 11 ? 0 : i < 24 ? 1 : 2, n = ring == 0 ? 11 : ring == 1 ? 13 : 14;
                 float a = (i + 0.3f * Hash(i, 80)) * Tunnel.TwoPi / n + ring * 0.3f, r = 28f + ring * 9.5f + 1.6f * Hash(i, 81);
                 Transform w = Joint(jam, Around(a, r, 4f + 5f * Hash(i, 82) + ring * 2f));
@@ -439,23 +462,26 @@ namespace StarGyre
                 w.localScale = Vector3.one * (1.25f + 0.25f * Hash(i, 85));
                 Stock(w, kinds[i % 4 == 3 ? 1 : 0], paint[i % 3], dark, slit);
             }
+            await Slices.Breath;
             Weld(jam);
             Put(g, "Torn Rails", rust, s =>
             {
                 for (int i = 0; i < 12; i++) { float a = i * Tunnel.TwoPi / 12f + 0.2f; s.Tube(new[] { Around(a, 22.5f, -3f), Around(a, 23f, -11f), Around(a + 0.1f, 26f + 3f * Hash(i, 86), -16f - 3f * Hash(i, 87)), Around(a + 0.16f, 33f, -17f) }, new[] { 0.3f, 0.3f, 0.26f, 0.14f }, 5); }
             });
             Put(g, "Lamps", Shine(t => new Color(0.95f, 1f, 0.86f) * 1.7f), s => { for (int i = 0; i < 6; i++) { float a = (i + 0.5f) * Tunnel.TwoPi / 6f; s.Box(Around(a, 18f, -5.2f), new Vector3(0.7f, 2f, 0.4f), Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg)); } });
+            await Slices.Breath;
             Portal(g);
         }
 
         // ---------------------------------------------------------------- the Last Halt
 
-        void LastHalt()
+        async void LastHalt()
         {
             Material ash = Solid(t => t.Rock * 0.6f, 0.1f, Surface.Sand, 12f), ash2 = Solid(t => t.Rock * 0.74f, 0.1f, Surface.Sand, 9f), dark = Steel(0.3f, 0.2f), rust = Steel(0.6f, 0.75f), steel = Steel(0.5f), rail = Steel(0.7f, 0.4f), slit = Shine(t => t.Accent * 0.55f), lit = Shine(t => t.Accent * 1.9f);
             Material[] paint = { rust, Paint(new Color(0.27f, 0.29f, 0.25f), 0.85f), Paint(new Color(0.25f, 0.25f, 0.31f), 0.85f), Paint(new Color(0.36f, 0.27f, 0.2f), 0.8f) };
             // Ash has drifted over the tracks and half way up the wrecks.
             const int rows = 22;
+            await Slices.Breath;
             Length[] ground = Loft("Ash", Span * 0.5f, rows, r =>
             {
                 float u = r * Tunnel.TwoPi / rows;
@@ -467,7 +493,9 @@ namespace StarGyre
                 }
                 return o;
             }, new[] { ash, ash2 }, (r, e) => e % 4 == 1 ? 1 : 0, 1f);
+            await Slices.Breath;
             Smooth(Array.ConvertAll(ground, l => l.Mesh));
+            await Slices.Breath;
             for (int e = -1; e <= 1; e += 2) for (int k = -1; k <= 1; k += 2) Run("Rail", rail, k * 5f + e * 1.45f - 0.17f, k * 5f + e * 1.45f + 0.17f, -26.4f, -25.4f);
 
             // Four heaps, each some of a dozen trains that telescoped; every place in the two ridges is one of them, turned about.
@@ -478,6 +506,7 @@ namespace StarGyre
             (float y, float x, int n)[] tier = { (-23.5f, 21f, 3), (-15f, 30f, 3), (-7f, 32.5f, 3), (1f, 36f, 2), (9f, 41f, 2) };
             for (int h = 0; h < heaps; h++)
             {
+                await Slices.Breath;
                 Transform t = Node("Heap", Vector3.zero);
                 int at = 0;
                 foreach ((float y, float x, int n) in tier)
@@ -496,6 +525,7 @@ namespace StarGyre
             }
             for (int i = 0; i < along * 2; i++)
             {
+                await Slices.Breath;
                 bool left = i % 2 == 1;
                 Transform n = Node("Wrecked Trains", Vector3.zero), t = Joint(n, Vector3.zero);
                 t.localRotation = Quaternion.Euler(0f, left ? 180f : 0f, 0f);
@@ -505,6 +535,7 @@ namespace StarGyre
             // Hulls that were thrown up on end, with rails torn up round them like wire.
             for (int i = 0; i < 6; i++)
             {
+                await Slices.Breath;
                 float side = i % 2 * 2f - 1f;
                 Transform n = Node("Hull On End", Vector3.zero), w = Joint(n, new Vector3(side * (33f + 4f * Hash(i, 100)), -2f, 0f));
                 w.localRotation = Quaternion.Euler(-78f + 16f * Hash(i, 101), side * 40f, 12f * side);
@@ -522,6 +553,7 @@ namespace StarGyre
                 Stand(n, 0f, 0f, Back + (i + 0.5f) * Span / 6f);
             }
             // The wires' gantries still reach over it all, pushed out of line.
+            await Slices.Breath;
             Mesh gantry = new Sculpt().With(s =>
             {
                 Lattice(s, new Vector3(-54f, -18f, 0f), new Vector3(-50f, 31f, 0f), 2.4f, 2.4f, 0.5f, 10);
@@ -532,6 +564,7 @@ namespace StarGyre
             }).Done("wire gantry");
             for (int i = 0; i < 5; i++)
             {
+                await Slices.Breath;
                 Transform n = Node("Gantry", Vector3.zero), t = Joint(n, Vector3.zero);
                 t.localRotation = Quaternion.Euler(0f, i % 2 * 180f, 4f * (Hash(i, 105) - 0.5f));
                 Part(t, "Gantry", gantry, i % 2 == 0 ? steel : rust, Vector3.zero, Vector3.zero, Vector3.one);
