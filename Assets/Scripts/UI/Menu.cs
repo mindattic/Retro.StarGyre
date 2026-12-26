@@ -288,6 +288,7 @@ namespace StarGyre
                     Part("Dust and mist", () => q.air, v => q.air = v);
                     Part("Glow", () => q.bloom, v => q.bloom = v);
                     Part("Motion blur", () => q.motionBlur, v => q.motionBlur = v);
+                    Switch("Weathering", q.weathering, v => { q.profile = Quality.Custom; q.weathering = v; });
                     Add("Back", Back).Gap = 10f;
                     break;
 

@@ -25,6 +25,8 @@ namespace StarGyre
                 new WaveStep(new WaveSpec { Pattern = "99N99N99", Streams = 2, SpinTurns = 1.4f, EnterTime = 2.7f, FormationSpin = -0.3f, DiveEvery = 2.6f, FireEvery = 2.9f, ShotSpeed = 17f, TimeLimit = 15f })));
             // The moment: the names.
             l.Add(new SceneStep(g => NamePlates.Create(g), 15f));
+            l.Add(new BannerStep("", "It won't stand much longer - watch the posts", 1.6f));
+            l.Add(new GiveWayStep("LRB", 2.7f));      // RSG-T301
             StageKit.Breather(l, "Quiet, and a lamp for each of them - free points", -1.5f);
             l.Add(new BannerStep("", "The whole lock is turning", 1.8f));
             l.Add(Gates(0.1f, 1.25f, 10, 6, 1));

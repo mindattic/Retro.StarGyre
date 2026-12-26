@@ -23,6 +23,8 @@ namespace StarGyre
             l.Add(new TogetherStep(
                 Boughs(0.4f, 2.6f, 1, "AXBHX"),
                 new WaveStep(new WaveSpec { Pattern = "JOJJOJ", Also = "Tether", Streams = 2, SpinTurns = 1.4f, EnterTime = 2.8f, FormationSpin = 0.28f, DiveEvery = 2.8f, FireEvery = 3f, ShotSpeed = 15f, TimeLimit = 15f })));
+            l.Add(new BannerStep("", "It won't stand much longer - watch the posts", 1.6f));
+            l.Add(new GiveWayStep("LRL", 2.6f));      // RSG-T301
             StageKit.Breather(l, "Clear air under the leaves - free points", 1.6f);
             l.Add(new BannerStep("", "These are the burnt ones", 1.8f));
             l.Add(Boughs(0.1f, 2.3f, 2, "HAXBHXAX"));

@@ -165,6 +165,8 @@ namespace StarGyre
             l.Add(new HazardStep()
                 .Add(0.1f, g => GreatArch(g.HazardRoot, deck, 17f))
                 .Add(1.2f, g => { Shelled(3f); return null; }).Add(1.1f, g => { Shelled(2f); return null; }).Add(0.9f, g => { Shelled(4f); return null; }));
+            l.Add(new BannerStep("", "It won't stand much longer - watch the posts", 1.6f));
+            l.Add(new GiveWayStep("LBR", 2.7f));      // RSG-T301
             StageKit.Breather(l, "Dray's cargo, cut loose - free points", -1.6f);
             l.Add(new BannerStep("", "The whole length is failing", 1.8f));
             l.Add(new HazardStep()

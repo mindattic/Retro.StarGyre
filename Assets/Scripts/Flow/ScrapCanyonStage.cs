@@ -22,6 +22,8 @@ namespace StarGyre
             l.Add(new TogetherStep(
                 Cranes(0.3f, 1.5f, "DTLRD"),
                 new WaveStep(new WaveSpec { Pattern = "SPSSPS", Also = "Splitter", Streams = 2, SpinTurns = -1.2f, EnterTime = 2.8f, FormationSpin = 0.26f, DiveEvery = 3f, FireEvery = 3.2f, ShotSpeed = 16.5f, TimeLimit = 15f })));
+            l.Add(new BannerStep("", "It won't stand much longer - watch the posts", 1.6f));
+            l.Add(new GiveWayStep("RLBR", 2.5f));      // RSG-T301
             StageKit.Breather(l, "Loose salvage - free points", -1.6f);
             l.Add(new BannerStep("", "Two at a time now - fly between them", 1.8f));
             l.Add(Cranes(0.1f, 1.35f, "PTPDLPR"));

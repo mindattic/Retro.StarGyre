@@ -39,6 +39,8 @@ namespace StarGyre
         static int builtAt = -99;
         static float listAt = -9f;
         static Theme listed;
+        /// <summary>Something shows another mesh than it did (RSG-T299): look at everything afresh now.</summary>
+        internal static void Again() { listAt = -9f; builtAt = -99; }
 
         internal static bool IsBent(Material m) => m.HasProperty(BentId) && m.GetFloat(BentId) > 0.5f;
         internal static bool IsSolid(Material m) => m != null && m.renderQueue < 2500 && (m.shader.name.EndsWith("/Lit") || m.shader.name == "StarGyre/Skin");
@@ -50,6 +52,9 @@ namespace StarGyre
             if (!s.Box) { mesh.GetVertices(s.V); s.T = mesh.triangles; Chunk(s); }
             return s;
         }
+
+        /// <summary>Read a mesh ahead of time: a place's all at once are a long frame (RSG-T295).</summary>
+        internal static void Learn(Mesh m) => ShapeOf(m);
 
         static void Chunk(Shape s)
         {
@@ -79,6 +84,24 @@ namespace StarGyre
             Chunk(s);
         }
 
+        /// <summary>
+        /// This mesh has just been drawn afresh, all of it, from these corners and faces (RSG-T309): what is dug is open to shots and ships in
+        /// the same frame. Whoever says so says it every time, so the mesh is not looked over for changes as well.
+        /// </summary>
+        public static void Changed(Mesh mesh, Vector3[] v, int corners, int[] t, int places)
+        {
+            if (!shapes.TryGetValue(mesh, out Shape s)) shapes[mesh] = s = new Shape { Mesh = mesh };
+            s.Looks = 1000;
+            s.V.Clear();
+            for (int i = 0; i < corners; i++) s.V.Add(v[i]);
+            // What is left of the array is faces of no size: they hit nothing, and it need not be made again for every change.
+            if (s.T == null || s.T.Length < places || s.T.Length == 0) s.T = new int[Mathf.Max(PerChunk * 3, (places + places / 3) / (PerChunk * 3) * (PerChunk * 3) + PerChunk * 3)];
+            System.Array.Copy(t, s.T, places);
+            System.Array.Clear(s.T, places, s.T.Length - places);
+            if (corners == 0) s.V.Add(Vector3.zero);
+            Chunk(s);
+        }
+
         static void List(Component under, Transform wall, bool hullOnly = false, Boss boss = null)
         {
             under.GetComponentsInChildren(false, found);
@@ -100,7 +123,7 @@ namespace StarGyre
             if (rail == null) return;
             if (rail.CurrentTheme != listed || Time.time - listAt > 0.7f || Time.time < listAt)
             {
-                if (rail.CurrentTheme != listed) shapes.Clear();
+                if (rail.CurrentTheme != listed && !rail.Between) shapes.Clear();      // a crossing has just learned them all (RSG-T295)
                 listed = rail.CurrentTheme;
                 listAt = Time.time;
                 bodies.Clear();
@@ -217,6 +240,31 @@ namespace StarGyre
             if (on == null) return false;
             if (Vector3.Dot(normal, b - a) > 0f) normal = -normal;
             return true;
+        }
+
+        /// <summary>
+        /// Does the scenery stand between a place and the light (RSG-T323)? way points to the light. Only faces turned to it count, as only
+        /// they throw a shadow: a tube drawn from the inside alone does not.
+        /// </summary>
+        internal static bool Shades(Vector3 from, Vector3 way, float far)
+        {
+            Railscape rail = Railscape.I;
+            if (rail == null) return false;
+            Vector3 a = from + way * far, mid = (a + from) * 0.5f, half = (a - from) * 0.5f;
+            half = new Vector3(Mathf.Abs(half.x), Mathf.Abs(half.y), Mathf.Abs(half.z));
+            foreach (Body b in bodies)
+            {
+                if (b.R == null || b.Wall != null || b.Of != null || !b.R.enabled || !b.R.gameObject.activeInHierarchy) continue;
+                Vector3 p = a, q = from;
+                if (b.Bent) { p -= rail.Bend(p.z); q -= rail.Bend(q.z); }
+                Bounds box = b.R.bounds;
+                Vector3 d = box.center - (b.Bent ? (p + q) * 0.5f : mid), e = box.extents + half;
+                if (Mathf.Abs(d.x) > e.x || Mathf.Abs(d.y) > e.y || Mathf.Abs(d.z) > e.z) continue;
+                Vector3 lp = b.T.InverseTransformPoint(p), lq = b.T.InverseTransformPoint(q);
+                float k = 1f;
+                if (Cast(b.S, lp, lq - lp, 0.8f, ref k, out Vector3 face) && Vector3.Dot(b.T.localToWorldMatrix.inverse.transpose.MultiplyVector(face), way) > 0f) return true;
+            }
+            return false;
         }
 
         static bool Cast(Shape s, Vector3 o, Vector3 d, float boxed, ref float best, out Vector3 face)

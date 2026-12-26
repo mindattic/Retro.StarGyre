@@ -95,6 +95,8 @@ namespace StarGyre
             // The moment: a sea hangs over the city, and the fishing fleet is still working it.
             l.Add(new BannerStep("", "Water overhead - and lights on it", 1.8f));
             l.Add(Show(g => HangingFleet.Create(g), 15f));
+            l.Add(new BannerStep("", "It won't stand much longer - watch the posts", 1.6f));
+            l.Add(new GiveWayStep("RBLRB", 2.4f));      // RSG-T301
             StageKit.Breather(l, "Under the fleet - free points", 1.6f);
             l.Add(new BannerStep("", "The whole quarter is moving - stay off the water", 1.8f));
             l.Add(new TogetherStep(

@@ -118,6 +118,8 @@ namespace StarGyre
                 new WaveStep(new WaveSpec { Pattern = "SSSSSSSSS", Streams = 3, SpinTurns = 1.4f, EnterTime = 2.7f, FormationSpin = 0.3f, DiveEvery = 2.6f, FireEvery = 2.8f, ShotSpeed = 17f, TimeLimit = 15f })));
             // The moment: a man on a broken roof with a hand lamp.
             l.Add(Show(g => SignalRoof.Create(g), 12f));
+            l.Add(new BannerStep("", "It won't stand much longer - watch the posts", 1.6f));
+            l.Add(new GiveWayStep("LBRB", 2.5f));      // RSG-T301
             StageKit.Breather(l, "Slack water in the wreck - free points", 1.7f);
             l.Add(new BannerStep("", "The rest of it is still coming down", 1.8f));
             l.Add(Do(0.1f, g => Fallen(g, 2.1f, "G,5,10 G,-5,10", "B,R,2 W,-5,0", "G,0,-60", "W,-4,30 W,4,30", "G,-5,0 B,L,3", "G,5,80 G,-5,80", "B,L,-3 B,R,4", "G,0,35")));

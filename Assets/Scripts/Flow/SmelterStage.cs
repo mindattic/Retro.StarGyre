@@ -25,6 +25,8 @@ namespace StarGyre
             l.Add(new SceneStep(LastPlate.Create, 11.5f));
             l.Add(new BannerStep("", "Billets on the line - go over or under them", 2f));
             l.Add(Line((0f, 'H', 0f), (2f, 'R', 20f), (2f, 'V', 0f), (2f, 'L', -20f), (2f, 'H', 60f)));
+            l.Add(new BannerStep("", "It won't stand much longer - watch the posts", 1.6f));
+            l.Add(new GiveWayStep("BRL", 2.5f));      // RSG-T301
             StageKit.Breather(l, "Cooling run - free points", 1.6f);
             l.Add(new BannerStep("", "Full shift - every press on the line", 1.9f));
             l.Add(Line((0.3f, 'L', 0f), (1.7f, 'R', 0f), (1.7f, 'V', 30f), (1.7f, 'H', -45f), (1.7f, 'L', 15f), (1.7f, 'R', -15f), (1.7f, 'V', 90f), (1.7f, 'H', 20f)));

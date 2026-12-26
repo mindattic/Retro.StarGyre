@@ -209,6 +209,8 @@ namespace StarGyre
             // The moment: the one you have just flown under lets go behind you.
             l.Add(new BannerStep("", "Main span ahead - it is failing", 1.7f));
             l.Add(Do(0.1f, g => SpanFalls.Create(g.HazardRoot, steel)));
+            l.Add(new BannerStep("", "It won't stand much longer - watch the posts", 1.6f));
+            l.Add(new GiveWayStep("LR", 2.9f));      // RSG-T301
             StageKit.Breather(l, "Lane clear - free points", -1.6f);
             l.Add(new BannerStep("", "Spans closing - keep switching", 1.6f));
             l.Add(new HazardStep()

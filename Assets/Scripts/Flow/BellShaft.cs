@@ -25,6 +25,8 @@ namespace StarGyre
                 new WaveStep(new WaveSpec { Pattern = "WWDWWDWW", Streams = 2, SpinTurns = 1.4f, EnterTime = 2.7f, FormationSpin = 0.3f, DiveEvery = 2.6f, FireEvery = 2.8f, ShotSpeed = 17f, TimeLimit = 15f })));
             // The moment: every bell at the end of its swing at once, and nothing moves.
             l.Add(Bells(0.1f, 0.8f, "LRLRLTTTTRLR", 5));
+            l.Add(new BannerStep("", "It won't stand much longer - watch the posts", 1.6f));
+            l.Add(new GiveWayStep("BLB", 2.6f));      // RSG-T301
             StageKit.Breather(l, "Clear air under the bells - free points", 1.7f);
             l.Add(new BannerStep("", "They're ringing all of them", 1.8f));
             l.Add(Bells(0.1f, 1.25f, "LTRlRTLrLR"));

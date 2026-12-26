@@ -17,6 +17,22 @@ namespace StarGyre
         static readonly Dictionary<Surface, Texture2D[]> images = new Dictionary<Surface, Texture2D[]>();
         static Shader shader;
         static bool looked;
+        static readonly Dictionary<Surface, ResourceRequest[]> asked = new Dictionary<Surface, ResourceRequest[]>();
+
+        /// <summary>Have a surface's images read in the background; true once they are here (RSG-T295).</summary>
+        internal static bool Ahead(Surface s)
+        {
+            if (images.ContainsKey(s)) return true;
+            if (!asked.TryGetValue(s, out ResourceRequest[] two))
+            {
+                string name = "Surfaces/" + s.ToString().ToLowerInvariant();
+                asked[s] = two = new[] { Resources.LoadAsync<Texture2D>(name), Resources.LoadAsync<Texture2D>(name + "-n") };
+            }
+            if (!two[0].isDone || !two[1].isDone) return false;
+            images[s] = new[] { two[0].asset as Texture2D, two[1].asset as Texture2D };
+            asked.Remove(s);
+            return true;
+        }
 
         /// <summary>
         /// tile is how many metres one repeat of the image covers. light is the colour of the image's own lights (windows,
@@ -67,6 +83,7 @@ namespace StarGyre
             m.SetFloat("_ByScale", byScale);
             m.SetFloat("_Upright", s == Surface.Windows ? 1f : 0f);
             m.SetFloat("_Gloss", s == Surface.Plate ? 0.5f : s == Surface.Ice ? 0.75f : s == Surface.Windows ? 0.55f : s == Surface.Hide ? 0.45f : 0.12f);
+            m.SetFloat("_Ship", ShipMirror.Clear(s, c));
             cache[key] = m;
             return m;
         }

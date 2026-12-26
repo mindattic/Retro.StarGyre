@@ -22,6 +22,8 @@ namespace StarGyre
                 new WaveStep(new WaveSpec { Pattern = "LLGLLGLL", Streams = 2, SpinTurns = 1.4f, EnterTime = 2.8f, FormationSpin = 0.28f, DiveEvery = 2.8f, FireEvery = 2.9f, ShotSpeed = 16.5f, TimeLimit = 15f })));
             // The moment: a pool with nothing moving on it, and a star in it.
             l.Add(new SceneStep(g => StillPool.Create(g), 13f));
+            l.Add(new BannerStep("", "It won't stand much longer - watch the posts", 1.6f));
+            l.Add(new GiveWayStep("LBR", 2.6f));      // RSG-T301
             StageKit.Breather(l, "Dry pipe - free points", 1.6f);
             l.Add(new BannerStep("", "Every valve in the sump is going", 1.8f));
             l.Add(Falls(0.1f, 1.45f, "-5,7v 5,7v -8,3/0,2v/8,3 5,8 -5,8v 0,6v 7,4/-3,4v -7,4/3,4v 0,5"));

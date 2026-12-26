@@ -23,6 +23,8 @@ namespace StarGyre
                 new WaveStep(new WaveSpec { Pattern = "FFFFFF", Also = "WallCrawler", Streams = 2, SpinTurns = 1.2f, EnterTime = 2.7f, DiveEvery = 3f, FireEvery = 99f, ShotSpeed = 16f, TimeLimit = 13f })));
             // The moment: the ninth.
             l.Add(new SceneStep(g => TankNine.Create(g), 7.5f));
+            l.Add(new BannerStep("", "It won't stand much longer - watch the posts", 1.6f));
+            l.Add(new GiveWayStep("RLR", 2.6f));      // RSG-T301
             StageKit.Breather(l, "Every other tank is still full - free points", 1.5f);
             l.Add(new WaveStep(new WaveSpec { Pattern = "FOIFOIFOIFOI", Also = "NetCaster Splitter WallCrawler", Streams = 3, SpinTurns = 1.6f, TwoRings = true, EnterTime = 2.5f, FormationSpin = 0.36f, DiveEvery = 1.8f, FireEvery = 2.1f, ShotSpeed = 17f, TimeLimit = 20f }));
             l.Add(new BannerStep("", "The whole store is running out", 1.8f));
