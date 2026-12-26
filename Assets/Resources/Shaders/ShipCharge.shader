@@ -1,14 +1,13 @@
-// The barrel roll's charge, shown on the ship's own hull (RSG-T304): light runs round the ship like the hand of a clock as the roll
-// recharges, and when it is ready a blue glow licks along the edges of the hull. Drawn over the same meshes as the ship.
+// The barrel roll's charge as a battery in the ship's wings (RSG-T304): three cells to a wing, filled from the hull outward, dark
+// while they are empty and a steady blue when all are full. Drawn over the hull's own mesh, in the ship's own measures.
 Shader "StarGyre/ShipCharge"
 {
     Properties
     {
         _Fill ("Charged, 0 to 1", Float) = 0
-        _Lit ("Alight, 0 to 1", Float) = 0
-        _Flash ("Just lit, 0 to 1", Float) = 0
+        _Lit ("Ready, 0 to 1", Float) = 0
+        _Flash ("Just filled, 0 to 1", Float) = 0
         _Denied ("Asked for too soon, 0 to 1", Float) = 0
-        _Middle ("The ship's middle", Vector) = (0, 0, 0, 0)
     }
     SubShader
     {
@@ -17,7 +16,7 @@ Shader "StarGyre/ShipCharge"
         {
             Name "ShipCharge"
             Tags { "LightMode" = "UniversalForward" }
-            Blend One One
+            Blend One OneMinusSrcAlpha
             ZWrite Off
             ZTest LEqual
             Offset -1, -1
@@ -27,44 +26,35 @@ Shader "StarGyre/ShipCharge"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float _Fill, _Lit, _Flash, _Denied;
-                float4 _Middle;
             CBUFFER_END
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
-            struct Varyings { float4 positionCS : SV_POSITION; float3 at : TEXCOORD0; float3 normal : TEXCOORD1; float4 middle : TEXCOORD2; float4 here : TEXCOORD3; };
-            Varyings Vert(Attributes v)
+            struct Varyings { float4 positionCS : SV_POSITION; float3 at : TEXCOORD0; };
+            Varyings Vert(float4 p : POSITION)
             {
                 Varyings o;
-                o.at = TransformObjectToWorld(v.positionOS.xyz);
-                o.positionCS = TransformWorldToHClip(o.at);
-                o.here = ComputeScreenPos(o.positionCS);
-                o.middle = ComputeScreenPos(TransformWorldToHClip(_Middle.xyz));
-                o.normal = TransformObjectToWorldNormal(v.normalOS);
+                o.at = p.xyz;
+                o.positionCS = TransformObjectToHClip(p.xyz);
                 return o;
             }
-            float Hash(float3 p) { p = frac(p * 0.3183 + 0.1); p *= 17; return frac(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-            float Noise(float3 x)
-            {
-                float3 i = floor(x), f = frac(x);
-                f = f * f * (3 - 2 * f);
-                return lerp(lerp(lerp(Hash(i), Hash(i + float3(1, 0, 0)), f.x), lerp(Hash(i + float3(0, 1, 0)), Hash(i + float3(1, 1, 0)), f.x), f.y),
-                            lerp(lerp(Hash(i + float3(0, 0, 1)), Hash(i + float3(1, 0, 1)), f.x), lerp(Hash(i + float3(0, 1, 1)), Hash(i + float3(1, 1, 1)), f.x), f.y), f.z);
-            }
+            // The wing as ShipModel builds it: from 0.5 out to 1.3, its edges at x.
+            static const float Root = 0.5, Tip = 1.3, Cells = 3;
             half4 Frag(Varyings i) : SV_Target
             {
-                float2 d = i.here.xy / i.here.w - i.middle.xy / i.middle.w;
-                d.x *= _ScreenParams.x / _ScreenParams.y;
-                float turn = frac(atan2(d.x, d.y) / 6.2831853 + 1);       // 0 at the top, round with the clock
-                float rim = pow(saturate(1 - abs(dot(normalize(i.normal), normalize(_WorldSpaceCameraPos - i.at)))), 2.2);
-                float behind = _Fill - turn;
-                float on = step(0, behind) * (1 - _Lit) * step(0.001, _Fill);
-                float hand = on * exp(-behind * 26);
-                float3 c = float3(0.05, 0.17, 0.32) * on * (0.4 + 0.9 * rim) + float3(0.75, 1.5, 2.1) * hand;
-                float lick = Noise(i.at * 3.1 + float3(0, 0, _Time.y * 4.2)) * 0.65 + Noise(i.at * 7.3 + float3(0, _Time.y * 2.1, _Time.y * 6.5)) * 0.35;
-                float breathe = 0.86 + 0.14 * sin(_Time.y * 3.1);
-                c += float3(0.06, 0.3, 1.05) * _Lit * breathe * (rim * (0.35 + 1.3 * lick) + 0.1 * smoothstep(0.5, 0.85, lick));
-                c += float3(0.4, 1.0, 2.1) * _Flash * (0.22 + rim);
-                c = lerp(c, float3(2.2, 0.12, 0.08) * (0.3 + rim), _Denied);
-                return half4(c, 0);
+                float x = abs(i.at.x), out01 = (x - Root) / (Tip - Root);
+                clip(min(out01, 1 - out01));
+                float lead = x < 1.02 ? lerp(0.26, 0.5, saturate((x - 0.5) / 0.52)) : lerp(0.5, 0.78, (x - 1.02) / 0.32);
+                float trail = x < 0.62 ? lerp(-0.6, -0.52, (x - 0.5) / 0.12) : x < 1.02 ? lerp(-0.52, -0.06, (x - 0.62) / 0.4) : lerp(-0.06, 0.34, (x - 1.02) / 0.32);
+                float cell = out01 * Cells, n = floor(cell), f = frac(cell);
+                float2 edge = float2(min(f, 1 - f) * (Tip - Root) / Cells, min(lead - i.at.y, i.at.y - trail)) - 0.035;       // a frame of bare hull round each
+                float soft = max(fwidth(x), fwidth(i.at.y));
+                float inside = saturate(min(edge.x, edge.y) / max(soft, 1e-4) + 0.5);
+                float full = saturate(_Fill * Cells - n);        // this cell's own charge
+                float charged = step(0.999, full);
+                float level = step(f, full);                     // the one that is filling fills outward
+                float3 c = lerp(float3(0.004, 0.012, 0.03), float3(0.05, 0.5, 0.85), level * lerp(0.55, 1, charged));
+                c = lerp(c, float3(0.1, 0.62, 2.3), _Lit);
+                c += float3(1.1, 1.9, 2.6) * _Flash;
+                c = lerp(c, float3(2.4, 0.12, 0.08), _Denied);
+                return half4(c, 0.94) * inside;
             }
             ENDHLSL
         }
