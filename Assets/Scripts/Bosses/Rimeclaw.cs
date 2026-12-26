@@ -9,7 +9,7 @@ namespace StarGyre
     /// round its frozen heart, and each breaks at its wrist. Now and then it glazes over white, shrugs off everything, and breathes out
     /// a ring of frost whose one gap is where it has lifted a claw aside. With the claws gone the heart is bare, until its plates freeze shut.
     /// </summary>
-    public sealed class Rimeclaw : KitBoss
+    public sealed partial class Rimeclaw : KitBoss
     {
         static readonly Color Cold = new Color(0.08f, 0.75f, 1f), Frost = new Color(0.6f, 0.9f, 1f), Steam = new Color(0.62f, 0.74f, 0.82f), Bright = new Color(0.5f, 0.95f, 1f);
         const int Claws = 6, Legs = 4, Plates = 6, Crests = 7, TailLinks = 6, FeelerLinks = 8, Palps = 4;
@@ -103,6 +103,7 @@ namespace StarGyre
             BuildTail();
             for (int i = 0; i < Legs; i++) BuildLeg(i);
             for (int i = 0; i < Claws; i++) BuildClaw(i);
+            BuildSecond();
             keel = Bones.Hang(trunk, 0.5f, 0.5f);
             keel.Breath = 0.2f; keel.Roll = 1.6f;
 
@@ -130,9 +131,9 @@ namespace StarGyre
             {
                 if (p.R[i] == null) continue;
                 string n = p.R[i].name;
-                if (n == DeepGem) p.M[i] = open ? gem : gemOut;
-                else if (n == PaleGem) p.M[i] = open ? gemPale : gemOut;
-                else if (open) p.M[i] = Look.Glow(Bright, 1.9f);
+                if (n == DeepGem) p.M[i] = open ? (Form == 2 ? hotGem : gem) : gemOut;
+                else if (n == PaleGem) p.M[i] = open ? (Form == 2 ? hotPale : gemPale) : gemOut;
+                else if (open) p.M[i] = Look.Glow(Form == 2 ? WhiteHot : Bright, 1.9f);
                 if (p.Flash <= 0f) p.R[i].sharedMaterial = p.M[i];
             }
         }
@@ -147,11 +148,19 @@ namespace StarGyre
             {
                 float w = 5.9f - Mathf.Abs(k - 1.4f) * 0.55f, h = 1.95f - Mathf.Abs(k - 1.2f) * 0.13f, z = -1.05f + k * 1.25f;
                 int seed = k;
-                Bit(b, "Band", Foundry.Sheet("rime band" + k, 16, 3, (u, v) =>
+                // Two halves that meet along the back, each on a hinge low on its own side: it is there that the shell gives (RSG-T313).
+                for (int s = -1; s <= 1; s += 2)
                 {
-                    float a = Mathf.Lerp(-0.18f, Mathf.PI + 0.18f, u), lip = (1f - v) * 0.28f;
-                    return P(Mathf.Cos(a) * (w * 0.5f + lip), 0.12f + Mathf.Sin(a) * (h + lip), z + v * 1.5f - (1f - v) * 0.22f * Mathf.Abs(Mathf.Sin(u * 13f + seed)));
-                }, (u, v) => 0.12f), k % 2 == 0 ? plate : shell);
+                    int half = s > 0 ? 0 : 1;
+                    Vector3 pin = P(s * w * 0.5f, -0.15f, 0f);
+                    Transform c = Joint(trunk, "Band half", pin);
+                    Bit(c, "Band", Foundry.Sheet("rime band" + k + s, 8, 3, (u0, v) =>
+                    {
+                        float u = (u0 + half) * 0.5f, a = Mathf.Lerp(-0.18f, Mathf.PI + 0.18f, u), lip = (1f - v) * 0.28f;
+                        return P(Mathf.Cos(a) * (w * 0.5f + lip), 0.12f + Mathf.Sin(a) * (h + lip), z + v * 1.5f - (1f - v) * 0.22f * Mathf.Abs(Mathf.Sin(u * 13f + seed))) - pin;
+                    }, (u, v) => 0.12f), k % 2 == 0 ? plate : shell);
+                    bands[k * 2 + half] = Bones.Bend(c, P(0f, 0f, -s), -1f, 128f, 1.6f, 0.4f);
+                }
                 for (int s = -1; s <= 1; s += 2)
                     Bit(b, "Side spine", Foundry.Rod("rime side spine" + k + s, 6, 0.3f, 0f, P(s * (w * 0.5f - 0.1f), 0.35f, z + 0.5f), P(s * (w * 0.5f + 0.6f), 0.55f, z + 0.65f), P(s * (w * 0.5f + 1.35f - k * 0.12f), 1.05f, z + 1.1f)), clear);
             }
@@ -379,7 +388,7 @@ namespace StarGyre
         {
             breath.Tick(dt);
             bool dying = State != St.Fight && State != St.Intro;
-            CoreOpen = !dying && !frozen && !ClawsLeft;
+            if (Form == 1) CoreOpen = !dying && !frozen && !ClawsLeft;
             glaze = Mathf.MoveTowards(glaze, ice.On && !dying ? 1f : 0f, dt * 2.4f);
             if (glaze != glazeWas) Whiten();
             gape = Mathf.MoveTowards(gape, gapeTo, dt * 4f);
@@ -387,9 +396,9 @@ namespace StarGyre
             for (int i = 0; i < Palps; i++) palps[i].Aim = 15f * Mathf.Sin(FightTime * 4.2f - i * 0.9f) - gape * 16f;
             throat.localScale = Vector3.one * (0.02f + gape);
             for (int i = 0; i < Plates; i++)
-                plates[i].Aim = CoreOpen || dying ? 102f - (i % 3) * 8f + 4f * Mathf.Sin(FightTime * 5f + i) : (2f + 3f * Mathf.Sin(FightTime * 1.5f - (i % 3) * 0.6f)) * (1f - glaze);
+                plates[i].Aim = CoreOpen || dying || bare ? 102f - (i % 3) * 8f + 4f * Mathf.Sin(FightTime * 5f + i) : (2f + 3f * Mathf.Sin(FightTime * 1.5f - (i % 3) * 0.6f)) * (1f - glaze);
             Core.T.localScale = Vector3.one * Big * (1f + 0.1f * Mathf.Pow(Mathf.Abs(Mathf.Sin(FightTime * (CoreOpen ? 3.4f : 1.5f))), 5f));
-            if (!dying) PoseBody(dt);
+            if (!dying && Form == 1) PoseBody(dt);
         }
 
         /// <summary>Frost runs over every plate of it, or melts off again: paler, but each part still keeps its own tone.</summary>
@@ -467,6 +476,7 @@ namespace StarGyre
 
         protected override void OnPartDestroyed(Part p)
         {
+            for (int i = 0; i < Claws; i++) if (p == joints[i]) { LoseScythe(i); return; }
             foreach (Claw c in claws)
             {
                 if (c.Part != p) continue;

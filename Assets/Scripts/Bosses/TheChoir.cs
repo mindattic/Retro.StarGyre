@@ -11,7 +11,7 @@ namespace StarGyre
     /// The leader's bare throat is where it can be silenced, and while there is no leader the core is uncovered. A silenced ship leaves a rest in
     /// every phrase after it.
     /// </summary>
-    public sealed class TheChoir : KitBoss
+    public sealed partial class TheChoir : KitBoss
     {
         const int Voices = 8;
         const float Place = Tunnel.TwoPi / Voices, Out = 4.7f;
@@ -43,7 +43,7 @@ namespace StarGyre
         readonly Leading leading = new Leading();
         Skeleton.Float keel;
         Skeleton.Spring turn;
-        Transform rig, collar, heart;
+        Transform rig, collar, heart, nave;
         MeshRenderer glow;
         Timed bare;
         float turnAt, open, held;
@@ -71,12 +71,13 @@ namespace StarGyre
             Ride(Core, heart);
             bare = Guard(new Timed(1f), Core);
             CoreOpen = true;
+            BuildSecond();
         }
 
         /// <summary>The command core: a white turned hull end on to you, its face shut by eight leaves, in a collar that carries the arms round.</summary>
         void BuildCore(Material iron, Material white, Material gilt)
         {
-            Transform c = Joint(rig, "Core hull", Vector3.zero);
+            Transform c = nave = Joint(rig, "Core hull", Vector3.zero);
             Bit(c, "Hull", Turned("choir hull", 30, -5.4f, 0f, -5.2f, 0.9f, -4.4f, 1.4f, -2.6f, 1.55f, -2.4f, 1.9f, -0.6f, 1.95f, 0.2f, 1.7f, 0.6f, 1.42f, 0.4f, 1.2f, -0.4f, 1.1f, -0.5f, 0f), white, default, P(0f, 180f, 0f));
             for (int k = 0; k < 4; k++) Bit(c, "Band", Turned("choir band" + k, 30, -0.09f, 1.4f, -0.09f, k == 0 ? 1.78f : 2.02f - 0.12f * (k - 1), 0.09f, k == 0 ? 1.78f : 2.02f - 0.12f * (k - 1), 0.09f, 1.4f), gilt, P(0f, 0f, new[] { -0.25f, 0.7f, 2.9f, 3.9f }[k]));
             for (int k = 0; k < 4; k++) Bit(c, "Fin", Foundry.Sheet("choir fin", 5, 3, (u, v) => P(1.3f + 1.5f * u, 0f, 3.2f + 1.4f * u + v * (2.4f - 1.2f * u)), (u, v) => 0.12f * (1f - 0.5f * u)), white, default, P(0f, 0f, 45f + 90f * k));
@@ -159,6 +160,7 @@ namespace StarGyre
             v.Halo = Signals.Light(v.Throat, "Halo", Look.HaloCard, P(0f, 0f, -0.5f), 2.6f);
             v.Part = WeakPoint("Voice " + (i + 1), a, 0.3f, 7, Song, Out / Tunnel.ConeRadius(Z), -0.6f, 1.1f);
             Bit(v.Part.T, "Lamp", Turned("choir lamp", 12, -0.24f, 0f, -0.2f, 0.2f, 0f, 0.29f, 0.14f, 0.24f, 0.18f, 0f), Look.Lit(Color.black));
+            v.Part.Form = 1;
             Ride(v.Part, v.Throat);
             Guard(leading, v.Part);
         }
@@ -245,6 +247,7 @@ namespace StarGyre
 
         protected override void OnPartDestroyed(Part p)
         {
+            for (int n = 0; n < 2; n++) if (p == palms[n]) { StillHand(n); return; }
             foreach (Voice v in voices)
             {
                 if (v.Part != p) continue;
@@ -272,6 +275,7 @@ namespace StarGyre
         protected override void Pose(float dt)
         {
             bool dying = State == St.Dying;
+            if (Form == 2) return;
             turn.Tick(turnAt, 0.8f, 0.85f, dt);
             collar.localRotation = Quaternion.Euler(0f, 0f, turn.At);
             keel.Lean = P(1.6f * Mathf.Sin(FightTime * 0.45f), 2.2f * Mathf.Sin(FightTime * 0.31f), 0f);

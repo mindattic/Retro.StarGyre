@@ -10,7 +10,7 @@ namespace StarGyre
     /// in your line of fire. Shoot them through while they hang; once the drum has them taut, that slice is shut until it lets go. Its plated
     /// visor lifts off the fire control for each slice it marks. In between it throws the grapples themselves.
     /// </summary>
-    public sealed class Enforcer : KitBoss
+    public sealed partial class Enforcer : KitBoss
     {
         public static readonly Color Red = new Color(1f, 0.13f, 0.08f);
         static readonly Color Sight = new Color(1f, 0.5f, 0.16f);
@@ -92,6 +92,7 @@ namespace StarGyre
             for (int i = 0; i < 2; i++) BuildGun(i);
             Rim.Light(rig, new Color(0.8f, 0.85f, 1f), P(0f, 7f, 3f), 0.8f);
             Guard(new Visor(this), Core);
+            BuildSecond();
         }
 
         static Quaternion Rest => Quaternion.LookRotation(P(0f, -0.62f, -0.78f), P(0f, 0.78f, -0.62f));
@@ -313,6 +314,8 @@ namespace StarGyre
             for (int k = 0; k < Slats; k++) slats[k].Aim = lifted * (122f - 38f * k);
             scan.localRotation = Quaternion.Euler(0f, 9f * lifted * Mathf.Sin(FightTime * 2.3f), 0f);
 
+            if (Form == 2) return;
+
             // It hunts from side to side, banks into it, and leans after whichever arm is out.
             float pull = 0f;
             foreach (Side a in sides) if (FightTime < a.Reaching) pull += Mathf.Clamp(a.Target.x / 8f, -1f, 1f);
@@ -396,6 +399,7 @@ namespace StarGyre
             Juice.I.Shake(1f); Juice.I.Flash(new Color(1f, 0.6f, 0.45f), 0.5f); Juice.I.HitStop(0.1f);
             backlight.gameObject.SetActive(false);
             Hull.gameObject.SetActive(false);
+            PutAway();
         }
     }
 

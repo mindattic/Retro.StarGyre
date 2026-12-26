@@ -7,12 +7,12 @@ using static StarGyre.Shipwright;
 namespace StarGyre
 {
     /// <summary>
-    /// Stage 58, THE CATACOMBS: CHARON (RSG-T135), a tall gilded funeral warship with a domed bow and twelve gun casemates round it, the crews that
+    /// Stage 57, THE CATACOMBS: CHARON (RSG-T135), a tall gilded funeral warship with a domed bow and twelve gun casemates round it, the crews that
     /// served them still standing at their stations, and eight long sweeps down her sides that keep the stroke. At every stroke another casemate opens and
     /// its gun does not stop. When three slices are left the first of them runs dry, straight across the ring from where you have been driven, and
     /// through it the vault is bare.
     /// </summary>
-    public sealed class Charon : KitBoss
+    public sealed partial class Charon : KitBoss
     {
         const int Ports = 12, Sweeps = 4;
         const float Slice = Tunnel.TwoPi / Ports;
@@ -43,7 +43,9 @@ namespace StarGyre
         readonly Transform[] drives = new Transform[4];
         readonly Through vault = new Through();
         Skeleton.Float keel;
-        Transform rig, bow, ship, seat;
+        Transform rig, bow, ship, seat, canopy, front, rear;
+        readonly Transform[] lanterns = new Transform[4];
+        readonly Skeleton.Hinge[] petals = new Skeleton.Hinge[6];
         PortFire guns;
         float stroke, strokeTo;
 
@@ -79,12 +81,13 @@ namespace StarGyre
             Ride(Core, seat);
             Guard(vault, Core);
             CoreOpen = true;
+            BuildSecond();
         }
 
         /// <summary>What marks her for a hearse: a tall pointed canopy on ribs over the hull, a black pall drawn over it, and a lantern at each corner.</summary>
         void BuildCanopy(Material gilt, Material old, Material black)
         {
-            Transform c = Joint(rig, "Canopy", P(0f, 1.6f, 5f));
+            Transform c = canopy = Joint(rig, "Canopy", P(0f, 1.6f, 5f));
             for (int k = 0; k < 5; k++)
             {
                 float z = -4f + 2.1f * k, high = 3.6f + 0.5f * k, next = high + 0.5f;
@@ -101,7 +104,7 @@ namespace StarGyre
             Kitbash.Join(c);
             for (int k = 0; k < 4; k++)
             {
-                Transform t = Joint(rig, "Lantern", P(k % 2 == 0 ? -2.9f : 2.9f, 2.9f + k / 2 * 1.4f, k / 2 == 0 ? 0.7f : 9.4f));
+                Transform t = lanterns[k] = Joint(rig, "Lantern", P(k % 2 == 0 ? -2.9f : 2.9f, 2.9f + k / 2 * 1.4f, k / 2 == 0 ? 0.7f : 9.4f));
                 Bit(t, "Frame", Turned("charon lantern", 6, -0.6f, 0f, -0.5f, 0.4f, -0.4f, 0.4f, -0.4f, 0.12f, 0.4f, 0.12f, 0.4f, 0.44f, 0.6f, 0.34f, 1f, 0f), old, default, P(-90f, 0f, 0f));
                 Signals.Tint(Signals.Light(t, "Flame", Look.HaloCard, P(0f, 0f, -0.45f), 1.9f), Lamplight * 0.8f);
             }
@@ -111,20 +114,27 @@ namespace StarGyre
         void BuildDome(Material gilt, Material old, Material black)
         {
             bow = Joint(rig, "Bow", P(0f, 0f, -2.6f));
-            Transform d = Joint(bow, "Dome", Vector3.zero);
+            // The rim with its ribs is one wheel and the drum behind it another: it is there that she comes apart (RSG-T313).
+            Transform d = rear = Joint(bow, "Dome", Vector3.zero), f = front = Joint(bow, "Rim", Vector3.zero);
             Bit(d, "Drum", Turned("charon drum", 36, -3.4f, 2.4f, -3f, 3.9f, -1.6f, 4.15f, -1.3f, 4.15f, -1.2f, 3.9f, -0.7f, 3.8f, -0.6f, 0f), old, default, P(0f, 180f, 0f));
-            Bit(d, "Shell", Turned("charon shell", 36, -0.7f, 3.55f, -0.8f, 3.95f, 0.4f, 3.9f, 0.4f, 3.4f, -0.7f, 3.55f), gilt);
+            Bit(f, "Shell", Turned("charon shell", 36, -0.7f, 3.55f, -0.8f, 3.95f, 0.4f, 3.9f, 0.4f, 3.4f, -0.7f, 3.55f), gilt);
             Bit(d, "Crown", Turned("charon crown", 24, -0.4f, 1.62f, 1.1f, 1.5f, 1.5f, 1.05f, 1.9f, 0.55f, 2.05f, 0f), gilt, P(0f, 0f, -0.5f), P(0f, 180f, 0f));
-            for (int k = 0; k < 3; k++) Bit(d, "Moulding", Turned("charon moulding" + k, 36, -0.1f, 3.9f, -0.1f, 4.35f - 0.1f * k, 0.1f, 4.35f - 0.1f * k, 0.1f, 3.9f), gilt, P(0f, 0f, -0.2f + 0.7f * k));
+            for (int k = 0; k < 3; k++) Bit(f, "Moulding", Turned("charon moulding" + k, 36, -0.1f, 3.9f, -0.1f, 4.35f - 0.1f * k, 0.1f, 4.35f - 0.1f * k, 0.1f, 3.9f), gilt, P(0f, 0f, -0.2f + 0.7f * k));
             for (int k = 0; k < Ports; k++)
             {
                 float a = (k + 0.5f) * Slice;
-                Bit(d, "Rib", Foundry.Rod("charon dome rib", 6, 0.17f, 0.12f, P(3.95f, 0f, 0.5f), P(3.7f, 0f, -0.9f), P(2.7f, 0f, -1.75f), P(1.5f, 0f, -2f)), gilt, default, Refit.Spoke(a));
-                Bit(d, "Stud", Turned("charon stud", 8, -0.1f, 0f, 0f, 0.2f, 0.3f, 0.14f, 0.4f, 0f), old, Forge.Polar(a, 3.75f, -1f), P(0f, 180f, 0f));
+                Bit(f, "Rib", Foundry.Rod("charon dome rib", 6, 0.17f, 0.12f, P(3.95f, 0f, 0.5f), P(3.7f, 0f, -0.9f), P(2.7f, 0f, -1.75f), P(1.5f, 0f, -2f)), gilt, default, Refit.Spoke(a));
+                Bit(f, "Stud", Turned("charon stud", 8, -0.1f, 0f, 0f, 0.2f, 0.3f, 0.14f, 0.4f, 0f), old, Forge.Polar(a, 3.75f, -1f), P(0f, 180f, 0f));
             }
-            for (int k = 0; k < 6; k++)
-                Bit(d, "Petal", Foundry.Sheet("charon petal", 4, 4, (u, v) => { float b = (u - 0.5f) * 1.02f * (1f - 0.6f * v), r = Mathf.Lerp(1.5f, 0.2f, v); return P(r * Mathf.Cos(b), r * Mathf.Sin(b), -1.9f - 0.8f * Mathf.Sin(v * 1.5f)); }, (u, v) => 0.09f), k % 2 == 0 ? black : old, default, P(0f, 0f, k * 60f));
             Kitbash.Join(d);
+            Kitbash.Join(f);
+            Vector3 pin = P(1.5f, 0f, -1.9f);
+            for (int k = 0; k < 6; k++)
+            {
+                Transform q = Joint(Joint(d, "Petal seat", default, P(0f, 0f, k * 60f)), "Petal", pin);
+                Bit(q, "Petal", Foundry.Sheet("charon petal", 4, 4, (u, v) => { float b = (u - 0.5f) * 1.02f * (1f - 0.6f * v), r = Mathf.Lerp(1.5f, 0.2f, v); return P(r * Mathf.Cos(b), r * Mathf.Sin(b), -1.9f - 0.8f * Mathf.Sin(v * 1.5f)) - pin; }, (u, v) => 0.09f), k % 2 == 0 ? black : old);
+                petals[k] = Bones.Bend(q, Vector3.down, -1f, 128f, 3.2f, 0.6f);
+            }
         }
 
         /// <summary>One casemate: a box open at the front with two of its crew standing in it, the gun on a slide between them, a lamp, and a heavy door
@@ -184,7 +194,7 @@ namespace StarGyre
 
         protected override IEnumerator Round()
         {
-            if (guns == null || guns.Dead) G.AddHazard(guns = PortFire.Create(G.HazardRoot, Ports, Fire, i => ports[i].Muzzle.position, () => State == St.Fight));
+            if (guns == null || guns.Dead) G.AddHazard(guns = PortFire.Create(G.HazardRoot, Ports, Fire, i => ports[i].Muzzle.position, () => State == St.Fight && Form == 1));
             float beat = Halved ? 0.74f : 0.9f;
             // The three slices that will be left, and the order: the one straight across first, then in from both sides of it.
             int first = UnityEngine.Random.Range(0, Ports), lean = UnityEngine.Random.value < 0.5f ? 1 : -1;
@@ -228,7 +238,7 @@ namespace StarGyre
             ports[i].Open = true;
             guns.Warn(i, warn);
             yield return Wait(warn);
-            ports[i].Fires = !ports[i].Dry;
+            ports[i].Fires = Form == 1 && !ports[i].Dry;
         }
 
         void RunDry(int i)
@@ -259,7 +269,7 @@ namespace StarGyre
             float turn = stroke * Tunnel.TwoPi;
             keel.Lean = P(2f * Mathf.Sin(turn), 3f * Mathf.Sin(FightTime * 0.3f), 2f * Mathf.Sin(FightTime * 0.41f));
             keel.Shift = P(0f, 0.12f * Mathf.Sin(turn), -0.35f * Mathf.Sin(turn - 0.6f));
-            foreach (Sweep s in sweeps)
+            if (Form == 1 || dying) foreach (Sweep s in sweeps)
             {
                 // Forward high, down, a long pull, and out, each a little after the one ahead of it.
                 float at = turn - s.N * 0.35f;

@@ -6,12 +6,12 @@ using static StarGyre.Graft;
 namespace StarGyre
 {
     /// <summary>
-    /// Stage 44, THE BURROWER (RSG-T132): a leviathan of forty-two rings, shingled in glass that fused on it, with a round mouth of
+    /// Stage 45, THE BURROWER (RSG-T132): a leviathan of forty-two rings, shingled in glass that fused on it, with a round mouth of
     /// grinding plates set three deep, each ring turning against the last. It runs under the desert as a ridge. Where the ridge stops it breaches: up through the
     /// ring in two places at once, over, and down in front of you to hang there with its gills spread. They are lit only while it hangs.
     /// The whole animal lies on one curve, laid afresh for each leap; what goes through the ring is what is drawn there.
     /// </summary>
-    public sealed class SandLeviathan : KitBoss
+    public sealed partial class SandLeviathan : KitBoss
     {
         static readonly Color Blood = new Color(1f, 0.24f, 0.05f), Grit = new Color(0.9f, 0.68f, 0.42f), Glint = new Color(0.6f, 1f, 1f);
         const int Rings = 42, Samples = 150, Teeth = 9, Gills = 5;
@@ -56,6 +56,7 @@ namespace StarGyre
             BuildRidge();
             backlight = Around.Backlight(Hull, new Color(0.35f, 0.6f, 1f), 0.34f, R * 3.4f);
             Guard(hanging = new Timed(3f), Core);
+            BuildSecond();
             // It is seen first a long way off, crossing over the pan in one leap.
             Lay(P(-34f, Ground - 14f, 62f), P(-30f, Ground, 60f), P(-20f, 2f, 57f), P(-6f, 13f, 54f), P(10f, 9f, 52f), P(22f, -6f, 52f), P(27f, Ground, 52f), P(30f, Ground - 16f, 52f));
             up = true;
@@ -364,7 +365,7 @@ namespace StarGyre
 
         protected override void Pose(float dt)
         {
-            bool open = State == St.Fight && hanging.Open(Core);
+            bool open = State == St.Fight && (Form == 2 ? spent && !Turning : hanging.Open(Core));
             CoreOpen = open;
             foreach (Transform f in flares) f.gameObject.SetActive(open);
             if (State == St.Intro)
@@ -429,7 +430,7 @@ namespace StarGyre
                 float bulge = 1f + 0.05f * Mathf.Sin(gone * 0.7f + i * 0.8f + t * 2.4f);
                 rings[i].GetChild(0).localScale = new Vector3(GirthOf(i) * bulge, GirthOf(i) * bulge, 1.02f);
                 if (fins[i * 2] == null) continue;
-                float row = 26f * Mathf.Sin(gone * 0.5f + t * 3.2f - i * 0.62f);
+                float row = Form == 2 && i < Hooded ? Hood(i) : 26f * Mathf.Sin(gone * 0.5f + t * 3.2f - i * 0.62f);
                 fins[i * 2].Aim = row; fins[i * 2 + 1].Aim = row;
             }
         }
@@ -455,6 +456,7 @@ namespace StarGyre
         /// another, and the desert's glass with it.</summary>
         protected override IEnumerator Die()
         {
+            if (Form == 2) LetDown();
             CoreOpen = false; hanging.Hide(); running = false;
             Core.T.gameObject.SetActive(false);
             foreach (Transform f in flares) f.gameObject.SetActive(false);

@@ -11,7 +11,7 @@ namespace StarGyre
     /// shoulders. It breaks the wall, the cracks run round the gallery, and where two of them meet the roof falls. Then the shutter goes
     /// up while it looks at what it did, and that is when it can be hurt.
     /// </summary>
-    public sealed class Overseer : KitBoss
+    public sealed partial class Overseer : KitBoss
     {
         static readonly Color Ochre = new Color(0.6f, 0.36f, 0.1f), Search = new Color(0.3f, 0.7f, 1f), Amber = new Color(1f, 0.42f, 0.06f), Dust = new Color(0.36f, 0.3f, 0.34f), Crystal = new Color(0.1f, 0.75f, 0.42f);
         const int Slats = 5, Keys = 9;
@@ -100,7 +100,7 @@ namespace StarGyre
 
         void BuildGallery()
         {
-            Transform g = NewNode("Gallery");
+            Transform g = gallery = NewNode("Gallery");
             Bit(g, "Rock face", Foundry.Sheet("overseer face", 84, 6, (u, v) => Face(u * Tunnel.TwoPi, v), (u, v) => 0.7f), rock);
             Bit(g, "Wall", Foundry.Sheet("overseer wall", 84, 7, (u, v) => Wall(u * Tunnel.TwoPi, v), (u, v) => 0.7f), rock);
             for (int i = 0; i < 26; i++)
@@ -168,6 +168,7 @@ namespace StarGyre
             BuildRivetGun();
             for (int i = 0; i < 2; i++) BuildStack(i);
             BuildRack();
+            BuildSecond();
             lookAt = P(0f, -4f, 0f);
         }
 
@@ -448,12 +449,12 @@ namespace StarGyre
         protected override void Pose(float dt)
         {
             bool dying = State != St.Fight && State != St.Intro;
-            CoreOpen = State == St.Fight && shutter.Open(Core);
+            if (Form == 1) CoreOpen = State == St.Fight && shutter.Open(Core);
             Vector3 mark = PlayerReady ? G.Player.Position : CentrePos + Vector3.back * 17f;
             foreach (Arm m in arms) m.Blow.Tick(dt);
-            if (!dying) PoseBody();
-            for (int i = 0; i < 2; i++) PoseArm(i, dt, mark, dying);
-            PoseLegs(dt, dying);
+            if (!dying && !dug) PoseBody();
+            if (!dug) for (int i = 0; i < 2; i++) PoseArm(i, dt, mark, dying);
+            if (!free) PoseLegs(dt, dying);
 
             for (int k = 0; k < Slats; k++) slats[k].Aim = shutterUp > k * 0.12f ? 82f : 0f;       // they go up one after another, lowest first
             bool looking = shutterUp > 0f || lastLight;
@@ -766,6 +767,7 @@ namespace StarGyre
             for (int n = 0; n < Keys; n++)
             {
                 Transform t = keys[order[n]];
+                if (shed[order[n]]) continue;
                 quake = 1f;
                 Effects.I.Debris(t.position, Dust, 6, 1.4f);
                 Vector3 fall = (mech.position + Vector3.up - t.position) * 0.9f;

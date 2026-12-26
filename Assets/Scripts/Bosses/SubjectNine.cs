@@ -12,7 +12,7 @@ namespace StarGyre
     /// together, the ribs mesh over one violet spark. It parts, the halves run round the ring opposite ways and slam together where you are; the way out is
     /// straight across once they have left it. Thrown back by its own blow, it hangs open with the spark bare while the tissue knits.
     /// </summary>
-    public sealed class SubjectNine : KitBoss
+    public sealed partial class SubjectNine : KitBoss
     {
         static readonly Color Violet = new Color(0.72f, 0.42f, 1f);
         const float Length = 7f, Upper = 3f, Fore = 3.2f;
@@ -52,6 +52,7 @@ namespace StarGyre
             Body.Radius = 2f;
             foreach (Half h in halves) BuildHalf(h);
             BuildSpark();
+            BuildSecond();
         }
 
         void BuildHalf(Half h)
@@ -149,7 +150,7 @@ namespace StarGyre
 
         protected override void Pose(float dt)
         {
-            if (dying) return;
+            if (dying || Form == 2) return;
             open -= dt;
             bool wide = open > 0f && State == St.Fight, apart = run != null && !run.Dead;
             CoreOpen = wide && gape > 0.4f && !apart;
@@ -194,6 +195,12 @@ namespace StarGyre
             float away = apart ? Mathf.Clamp01((Vector3.Distance(halves[0].At, halves[1].At) - 4f) / 3f) : 0f;
             seat.SetPositionAndRotation(Vector3.Lerp(mid, halves[0].Spill.position, away), Quaternion.Euler(0f, FightTime * 40f, 12f));
             seat.localScale = Vector3.one * Mathf.Lerp(1f, 0.6f, away);
+            Knit();
+        }
+
+        /// <summary>What holds the halves together, drawn thin as they part.</summary>
+        void Knit()
+        {
             for (int k = 0; k < strands.Length; k++)
             {
                 float y = 1.5f - 0.75f * k, z = 0.8f * Mathf.Sin(k * 2.1f);
@@ -306,6 +313,7 @@ namespace StarGyre
         protected override IEnumerator Die()
         {
             dying = true;
+            if (Form == 2) LetGo();
             if (run != null && !run.Dead) run.Stop();
             Vector3 mid = (halves[0].At + halves[1].At) * 0.5f;
             AudioHub.I.Play(Sfx.BigBoom, 0.9f, 0.6f);

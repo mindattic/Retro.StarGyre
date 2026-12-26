@@ -102,7 +102,7 @@ namespace StarGyre
     /// that flex and close like a tuning fork, with a red core clawed between their roots. Each note draws the prongs apart and
     /// claps them to, and the whole ring shakes but for four still places. Halved, her notes slide while they sound.
     /// </summary>
-    public sealed class Resonator : KitBoss
+    public sealed partial class Resonator : KitBoss
     {
         static readonly Color Ice = new Color(0.3f, 0.85f, 1f), Red = new Color(1f, 0.1f, 0.06f), White = new Color(1f, 0.72f, 0.55f);
         static readonly Vector3[] Nozzles = { new Vector3(0f, -0.15f, -10f), new Vector3(3.4f, -1.35f, -7.2f), new Vector3(-3.4f, -1.35f, -7.2f) };
@@ -144,6 +144,7 @@ namespace StarGyre
             frame = Bones.Hang(ship, 0.7f, 0.6f);
             frame.Breath = 0.18f; frame.Roll = 1.3f;
             Guard(core = new Timed(1.4f), Core);
+            BuildSecond();
         }
 
         void BuildShip()
@@ -325,8 +326,8 @@ namespace StarGyre
         protected override void Pose(float dt)
         {
             note.Tick(dt);
-            bool dying = State == St.Dying;
-            if (!dying)
+            bool dying = State == St.Dying, first = Form == 1;
+            if (!dying && first)
             {
                 CoreOpen = core.Open(Core);
                 ring = Mathf.MoveTowards(ring, 0f, dt * 1.6f);
@@ -340,12 +341,12 @@ namespace StarGyre
             for (int s = 0; s < 2; s++)
             {
                 float outward = s * 2 - 1;
-                fork[s].Bend = new Vector3(0f, outward * note.Mix(0f, 26f, -24f), 0f);
+                if (first) fork[s].Bend = new Vector3(0f, outward * note.Mix(0f, 26f, -24f), 0f);
                 // The shiver is only while she sounds: both prongs against each other, as a struck fork's are.
-                prongs[s].localRotation = Quaternion.Euler(0f, outward * 1.5f * ring * Mathf.Sin(Time.time * 55f), 0f);
+                if (first) prongs[s].localRotation = Quaternion.Euler(0f, outward * 1.5f * ring * Mathf.Sin(Time.time * 55f), 0f);
                 if (PlayerReady) guns[s].Track(G.Player.Position);
             }
-            for (int i = 0; i < 4; i++) vanes[i].Aim = (i % 2 * 2 - 1) * (note.Mix(-4f, -26f, 20f) + 2f * Mathf.Sin(FightTime * 1.2f - i * 0.6f));
+            if (first) for (int i = 0; i < 4; i++) vanes[i].Aim = (i % 2 * 2 - 1) * (note.Mix(-4f, -26f, 20f) + 2f * Mathf.Sin(FightTime * 1.2f - i * 0.6f));
             for (int k = 0; k < 4; k++) claws[k].Aim = CoreOpen || dying ? 44f : 2f;
             float size = R * (CoreOpen ? 0.95f + 0.1f * Mathf.Sin(Time.time * 9f) : 0.4f);
             halo.localScale = Vector3.Lerp(halo.localScale, Vector3.one * size, 1f - Mathf.Exp(-dt * 12f));
@@ -358,7 +359,7 @@ namespace StarGyre
         /// <summary>While it sounds, current jumps between the prongs, running up the gap.</summary>
         void Discharge()
         {
-            bool on = State != St.Intro && ring > 0.45f && Mathf.PerlinNoise(Time.time * 17f, 2f) > 0.34f;
+            bool on = Form == 1 && State != St.Intro && ring > 0.45f && Mathf.PerlinNoise(Time.time * 17f, 2f) > 0.34f;
             int k = 1 + Mathf.FloorToInt((Links - 2) * Mathf.Repeat(Time.time * 1.3f, 1f));
             Vector3 from = links[0, k].position, to = links[1, k].position, was = from;
             for (int i = 0; i < arcs.Length; i++)
@@ -449,10 +450,10 @@ namespace StarGyre
         }
 
         /// <summary>A double-ended sonic blade lying along x, ridged toward you, barbed either side of its middle.</summary>
-        static Mesh Blade => Foundry.Merge("hum blade",
+        internal static Mesh Blade => Foundry.Merge("hum blade",
             (Foundry.Hull("hum blade body", Smith.Rib(-1f, 0.04f, 0.02f, 0.004f), Smith.Rib(-0.62f, 0.3f, 0.13f, 0.05f), Smith.Rib(-0.12f, 0.5f, 0.24f, 0.09f), Smith.Rib(0.12f, 0.5f, 0.24f, 0.09f), Smith.Rib(0.62f, 0.3f, 0.13f, 0.05f), Smith.Rib(1f, 0.04f, 0.02f, 0.004f)), Foundry.At(0f, 0f, 0f, 0f, 90f)),
             (Foundry.Hull("hum blade collar", Smith.Rib(-0.07f, 0.6f, 0.3f, 0.08f), Smith.Rib(0.07f, 0.6f, 0.3f, 0.08f)), Foundry.At(0f, 0f, 0f, 0f, 90f)));
-        static Mesh Edge => Foundry.Rod("hum edge", 4, 0.03f, 0.03f, new Vector3(-0.94f, 0f, -0.05f), new Vector3(-0.62f, 0f, -0.17f), new Vector3(-0.1f, 0f, -0.32f), new Vector3(0.1f, 0f, -0.32f), new Vector3(0.62f, 0f, -0.17f), new Vector3(0.94f, 0f, -0.05f));
+        internal static Mesh Edge => Foundry.Rod("hum edge", 4, 0.03f, 0.03f, new Vector3(-0.94f, 0f, -0.05f), new Vector3(-0.62f, 0f, -0.17f), new Vector3(-0.1f, 0f, -0.32f), new Vector3(0.1f, 0f, -0.32f), new Vector3(0.62f, 0f, -0.17f), new Vector3(0.94f, 0f, -0.05f));
 
         float Still(float t) => at + slide * Mathf.Max(0f, t - WarnTime);
         float Shake(float angle, float t) => Mathf.Abs(Mathf.Sin(2f * (angle - Still(t))));

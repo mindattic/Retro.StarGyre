@@ -10,7 +10,7 @@ namespace StarGyre
     /// a chain, and there the anchor on the end puts out four telescoping flukes across the ring and turns: nobody rolls across, and nobody stays
     /// where he is. The lamp in the anchor's crown can be hit while the chain is wound back in.
     /// </summary>
-    public sealed class TetherShip : KitBoss
+    public sealed partial class TetherShip : KitBoss
     {
         static readonly Color Lamplight = new Color(1f, 0.2f, 0.12f), Amber = new Color(1f, 0.66f, 0.26f);
         const float Seat = 22.4f, Heavy = 1.45f;    // where the projector is hung, and how much larger than its drawings it is
@@ -25,6 +25,7 @@ namespace StarGyre
         readonly Transform[,] stages = new Transform[4, 2];
         readonly Skeleton.Hinge[] claws = new Skeleton.Hinge[4], fingers = new Skeleton.Hinge[4];
         Transform ship, turret, head;
+        Piece hulk;
         Skeleton.Chain tail;
         Material hull, plate, steel, iron, copper;
         Flukes gate;
@@ -35,7 +36,7 @@ namespace StarGyre
         protected override float Uptime => 0.25f;
         protected override bool HullTurns => false;
         /// <summary>What there is to hit is the lamp in the anchor, and that goes up and down the lane.</summary>
-        protected override Vector3 BodyPos => placed ? P(0f, 0f, headZ) : base.BodyPos;
+        protected override Vector3 BodyPos => Form == 2 ? loose : placed ? P(0f, 0f, headZ) : base.BodyPos;
 
         static Vector3 P(float x, float y, float z) => new Vector3(x, y, z);
         static Transform Joint(Transform on, string name, Vector3 at, Vector3 degrees = default) { Transform t = Smith.Node(on, name, at); t.localRotation = Quaternion.Euler(degrees); return t; }
@@ -83,8 +84,9 @@ namespace StarGyre
                 Instantiate(one, links[i], false);
             }
             shop.gameObject.SetActive(false);
-            Piece hulk = AddPiece("Hulk", 0f, 0f, 3.6f);
+            hulk = AddPiece("Hulk", 0f, 0f, 3.6f);
             Ride(hulk, Joint(ship, "Hulk seat", P(0f, 0f, -2f)));
+            BuildSecond();
         }
 
         void BuildHull()
@@ -209,7 +211,7 @@ namespace StarGyre
 
         protected override void Pose(float dt)
         {
-            if (dying) return;
+            if (dying || Form == 2) return;
             float slow = FightTime * 0.5f;
             turret.SetPositionAndRotation(P(0f, 0f, Seat), Quaternion.Euler(0f, 180f, 0f));
             ship.SetPositionAndRotation(P(0f, 0f, Seat), Quaternion.Euler(1.5f * Mathf.Sin(slow * 1.3f), 0f, 3f * Mathf.Sin(slow)) * Lie);
@@ -334,6 +336,7 @@ namespace StarGyre
         {
             dying = true;
             CoreOpen = false;
+            if (Form == 2) { yield return Sink(); yield break; }
             if (Gated) gate.Remove();
             AudioHub.I.Play(Sfx.BigBoom, 0.8f, 1.1f);
             Juice.I.Shake(0.5f);

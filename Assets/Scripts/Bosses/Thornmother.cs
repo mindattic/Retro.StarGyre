@@ -11,7 +11,7 @@ namespace StarGyre
     /// the ring, end in jaws; one gapes, picks your lane and lunges the whole length of the tunnel to snap shut on it. Their throats are
     /// the only soft part of them. With all six cut off, the thorned plates over her heart have to open now and then for her to breathe.
     /// </summary>
-    public sealed class Thornmother : KitBoss
+    public sealed partial class Thornmother : KitBoss
     {
         static readonly Color Ember = new Color(1f, 0.34f, 0.04f), Deep = new Color(0.42f, 0.07f, 0.02f), Thorn = new Color(1f, 0.62f, 0.3f), Dust = new Color(0.2f, 0.19f, 0.1f);
         const int Limbs = 6, Plates = 6, Sacs = 9, Young = 6;
@@ -83,6 +83,7 @@ namespace StarGyre
             public Skeleton.Hinge Sway, Lid;
             public readonly Skeleton.Hinge[] Legs = new Skeleton.Hinge[2];
             public Vector3 Go;
+            public bool Lost;
         }
 
         readonly Limb[] limbs = new Limb[Limbs];
@@ -145,6 +146,7 @@ namespace StarGyre
             keel.Breath = 0.22f; keel.Roll = 1.8f;
             BuildHeart();
             BuildSinews();
+            BuildSecond();
         }
 
         void BuildTrunk()
@@ -379,6 +381,7 @@ namespace StarGyre
             l.Arm.Elbow = l.Out + P(0f, 0f, 0.8f);
 
             l.Part = WeakPoint("Jaws " + (i + 1), a, 0.34f, 16, Ember, 0.85f, -4f, 1.1f);
+            l.Part.Form = 1;
             Ride(l.Part, l.Throat);
             Guard(new Gaping(_ => l.Upper.Angle > 22f), l.Part);
             l.Part.T.localScale = Vector3.one * (JawSize[i] * Size);
@@ -463,11 +466,12 @@ namespace StarGyre
             clock += dt;
             heave.Tick(dt);
             bool dying = State != St.Fight && State != St.Intro;
-            CoreOpen = !dying && breathing && !JawsLeft;
+            if (Form == 1 || dying) CoreOpen = !dying && breathing && !JawsLeft;
             rattle = Mathf.MoveTowards(rattle, 0f, dt * 0.7f);
             for (int i = 0; i < palps.Length; i++) palps[i].Aim = 8f + 12f * Mathf.Sin(clock * 3.1f - i * 1.1f) + heave.Mix(0f, 18f, -10f);
             Core.T.localScale = Vector3.one * Size * (1f + 0.13f * Mathf.Pow(Mathf.Abs(Mathf.Sin(clock * (CoreOpen ? 3.2f : 1.7f))), 6f));
             if (dying) { PoseDeath(dt); return; }
+            if (Form == 2) return;
             for (int i = 0; i < Plates; i++)
             {
                 int row = i % 3;
@@ -539,6 +543,7 @@ namespace StarGyre
 
         protected override void OnPartDestroyed(Part p)
         {
+            for (int i = 0; i < Young; i++) if (p == pods[i]) { LosePod(i); return; }
             foreach (Limb l in limbs)
             {
                 if (l.Part != p) continue;
@@ -780,6 +785,7 @@ namespace StarGyre
             nest.gameObject.AddComponent<Nest>();
             foreach (Shell y in young)
             {
+                if (y.T == null || y.Lost) continue;
                 y.T.SetParent(nest, true);
                 y.Sway.Rest = y.T.localRotation * Quaternion.AngleAxis(-y.Sway.Angle, Vector3.forward);
                 y.Sway.Limp = true;
@@ -804,7 +810,7 @@ namespace StarGyre
             for (int i = 0; i < Young; i++)
             {
                 Shell y = young[i];
-                if (y.T == null) continue;
+                if (y.T == null || y.Lost) continue;
                 // They stir while she rots over them, then crack open, stand, and go.
                 y.Lid.Aim = (rot > 0.3f ? 9f + 9f * Mathf.Sin(clock * 13f + i * 2f) : 0f) + (loose > 0.3f + 0.1f * i ? 12f : 0f);
                 if (loose < 0f) { y.Sway.Aim = rot * 16f * Mathf.Sin(clock * 11f + i * 1.7f); continue; }

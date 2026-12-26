@@ -11,7 +11,7 @@ namespace StarGyre
     /// sound in the game goes. The echo of your last shot hangs on the ring, a pale swelling light; one wing folds its plates away, lines its blade up with
     /// that place and goes through it. Each stroke swings that wing's half of the cowl off the core, and that is when it can be hurt.
     /// </summary>
-    public sealed class Hush : KitBoss
+    public sealed partial class Hush : KitBoss
     {
         static readonly Color Pale = new Color(0.62f, 0.86f, 1f), Rose = new Color(1f, 0.62f, 0.52f);
         const float Upper = 8f, Fore = 8.4f, Blade = 4.3f;
@@ -32,7 +32,7 @@ namespace StarGyre
 
         readonly Wing[] wings = { new Wing { Side = -1f }, new Wing { Side = 1f } };
         Skeleton.Float body;
-        Transform frame;
+        Transform frame, shell, works, eye;
         Material black, plate, steel, trim;
         float echo = -Mathf.PI * 0.5f, hush, sag;
         bool dying;
@@ -58,18 +58,19 @@ namespace StarGyre
             gameObject.AddComponent<Ear>().Of = this;
             BuildHull();
             foreach (Wing w in wings) { BuildCowl(w); BuildWing(w); }
+            BuildSecond();
         }
 
         void BuildHull()
         {
-            Transform h = Joint(frame, "Hull", P(0f, 0.7f, 0.4f), P(0f, 180f, 0f));
+            Transform h = shell = Joint(frame, "Hull", P(0f, 0.7f, 0.4f), P(0f, 180f, 0f));
             if (Kitbash.Real && Fleet.Make(h, "NightAye", 3, Livery.Grey, 10f, 0.7f) is Transform stock) stock.localPosition = default;
             else
             {
                 Bit(h, "Hull", Foundry.Hull("hush hull", Rib(-2f, 1.4f, 1.1f, 0.4f), Rib(0f, 2f, 1.5f, 0.5f), Rib(1.6f, 1f, 0.9f, 0.35f), Rib(2.3f, 0.3f, 0.3f, 0.1f)), black);
                 for (int s = -1; s <= 1; s += 2) Of("CraizanStar_Wing", plate).Fill(0.3f, 1.4f, 4.6f).Mirror(s < 0).Put(h, P(s * 2.6f, 0.8f, 0f), P(0f, s * 90f, 0f));
             }
-            Transform w = Joint(frame, "Works", default);
+            Transform w = works = Joint(frame, "Works", default);
             // A yoke through the hull that takes the weight of the wings, and the stalk the core hangs on.
             Bit(w, "Yoke", Foundry.Hull("hush yoke", Rib(-2.9f, 0.7f, 0.8f, 0.24f), Rib(-1.4f, 1.3f, 1.1f, 0.36f), Rib(1.4f, 1.3f, 1.1f, 0.36f), Rib(2.9f, 0.7f, 0.8f, 0.24f)), plate, P(0f, 0.7f, 0.7f), P(0f, 90f, 0f));
             for (int s = -1; s <= 1; s += 2)
@@ -84,7 +85,7 @@ namespace StarGyre
             for (int k = 0; k < 12; k++) Bit(w, "Slot", MeshKit.Box(P(0.09f, 0.26f, 0.3f)), steel, P(0f, -1f, -1.9f) + Quaternion.Euler(0f, 0f, k * 30f) * P(0f, 1.2f, 0f), P(0f, 0f, k * 30f));
             Kitbash.Join(w);
             Heart("Sensor core", 220, Rose, 0.2f);
-            Transform seat = Joint(frame, "Core", P(0f, -1f, -1.75f));
+            Transform seat = eye = Joint(frame, "Core", P(0f, -1f, -1.75f));
             Ride(Core, seat);
             Lamp(Core.T, Turned("hush core", 26, -0.92f, 0f, -0.88f, 0.22f, -0.7f, 0.56f, -0.42f, 0.82f, -0.05f, 0.95f, 0.3f, 0.86f), Vector3.zero);
             // Bands across it, so that it is a thing in a housing and not a light.
@@ -196,6 +197,7 @@ namespace StarGyre
             PlayerShip ship = G.Player;
             if (State == St.Fight && ship.Alive && !ship.Rolling && GameInput.I.FireHeld) echo = ship.Angle;
             if (dying) { PoseDead(dt); return; }
+            if (Form == 2) return;
 
             float lean = 0f, dip = 0f;
             bool open = false;
@@ -241,7 +243,7 @@ namespace StarGyre
             void Update()
             {
                 bool on = Of != null && Of.State == St.Fight && !Of.dying && Of.G.State == Game.Mode.Playing && Of.hush > 0f && Of.G.Player.Alive;
-                mute = Mathf.MoveTowards(mute, on ? Of.hush : 0f, Time.unscaledDeltaTime * (on ? 2.2f : 3.5f));
+                mute = Mathf.MoveTowards(mute, on ? Of.hush : 0f, Time.unscaledDeltaTime * (on ? 2.2f : Of != null && Of.loud ? 40f : 3.5f));
                 AudioListener.volume = 1f - 0.93f * mute;
             }
 
