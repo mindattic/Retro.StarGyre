@@ -59,6 +59,13 @@ namespace StarGyre
                 new WaveStep(new WaveSpec { Pattern = "FFFFIFFFF", Streams = 3, SpinTurns = 1.4f, EnterTime = 2.7f, FormationSpin = 0.28f, DiveEvery = 2.7f, FireEvery = 2.9f, ShotSpeed = 16f, TimeLimit = 15f })));
             // The moment: something larger than a cruiser, caught in the ice in the middle of a step.
             l.Add(Show(g => FrozenGiant.Create(g), 12.5f));
+            l.Add(new BannerStep("", "It won't stand much longer - watch the posts", 1.6f));
+            l.Add(new GiveWayStep("BLR", 2.6f));      // RSG-T301
+            // Broken ice has jammed between the walls (RSG-T309).
+            l.Add(new BannerStep("", "Ice jammed in the crack - cut through it", 1.8f));
+            l.Add(new HazardStep()
+                .Add(0.1f, g => Digs.IceJam(g, 33f, Digs.Ways(Digs.Weak(g.Player.Angle - 1.5f)), Digs.Crystals(g.Player.Angle + 0.8f)))
+                .Add(3.2f, g => Digs.IceJam(g, 33f, null, Digs.Capsule(g.Player.Angle - 1f))));
             StageKit.Breather(l, "Clear shaft - free points", 1.6f);
             l.Add(new BannerStep("", "The whole crack is moving", 1.8f));
             l.Add(Do(0.1f, g => Bridges(g, 2.2f, "C,4", "F,12,0,-1,-70", "L,0", "R,3", "F,12,4,-3,48", "W,-5", "C,-1", "F,12,-1,1,8")));
@@ -86,6 +93,14 @@ namespace StarGyre
                 new WaveStep(new WaveSpec { Pattern = "SSSSSSSS", Streams = 2, SpinTurns = 1.5f, EnterTime = 2.6f, FormationSpin = 0.3f, DiveEvery = 2.6f, FireEvery = 2.8f, ShotSpeed = 17f, TimeLimit = 14f })));
             // The moment: the last crawlers down the mountain, flat out, and their lamps as you go by.
             l.Add(Show(g => CrawlerConvoy.Create(g), 11f));
+            // Snow the last slide left lying across the slope (RSG-T309).
+            const float Six = -Mathf.PI * 0.5f;
+            Color snow = new Color(0.46f, 0.51f, 0.58f);
+            l.Add(new BannerStep("", "Banks of fallen snow - over, or straight through", 1.8f));
+            l.Add(new HazardStep()
+                .Add(0.1f, g => Digs.Drift(g, 40f, snow, -20.5f, 3f, Digs.Crystals(Six)))
+                .Add(2.4f, g => Digs.Drift(g, 40f, snow, -20.5f, 6f, Digs.Capsule(Six + 0.7f)))
+                .Add(2.4f, g => Digs.Drift(g, 40f, snow, -20.5f, 9f, Digs.Crystals(Six - 0.8f))));
             StageKit.Breather(l, "Ahead of it, for now - free points", -1.8f);
             l.Add(new BannerStep("", "Here is the rest of the mountain", 1.8f));
             l.Add(Do(0.1f, g => Ice(g, 1.45f, "5 6 7", "3 4 9 10", "11 12 1 6", "1 2 3 4 5 6", "8 9 10", "4 5 6 7 8", "12 2 4 6 8 10", "6 7 8 9 10 11", "3 5 12")));
@@ -113,6 +128,14 @@ namespace StarGyre
                 new WaveStep(new WaveSpec { Pattern = "SSUSSUSS", Streams = 2, SpinTurns = 1.4f, EnterTime = 2.7f, FormationSpin = 0.28f, DiveEvery = 2.7f, FireEvery = 2.9f, ShotSpeed = 16.5f, TimeLimit = 15f })));
             // The moment: the wind takes the sand off a street of towers, all the way down it, and puts it back.
             l.Add(Show(g => StrippedAvenue.Create(g), 12f));
+            // Drifts across the avenue, higher each time (RSG-T309).
+            const float Six = -Mathf.PI * 0.5f;
+            Color sand = new Color(0.4f, 0.27f, 0.15f);
+            l.Add(new BannerStep("", "Drifts across the way - the sand is soft", 1.8f));
+            l.Add(new HazardStep()
+                .Add(0.1f, g => Digs.Drift(g, 36f, sand, -23.5f, 2f, Digs.Capsule(Six)))
+                .Add(2.8f, g => Digs.Drift(g, 36f, sand, -23.5f, 7f, Digs.Crystals(Six + 0.9f), Digs.Crystals(Six - 0.9f)))
+                .Add(2.8f, g => Digs.Drift(g, 36f, sand, -23.5f, 11.5f, Digs.Crystals(Six - 0.5f))));
             StageKit.Breather(l, "The wind has dropped - free points", 1.7f);
             l.Add(new BannerStep("", "All of it at once - keep high", 1.8f));
             l.Add(Do(0.1f, g => Desert(g, 2.2f, "D,-6,4 G,-1,8", "D,6,-4 G,-3,-8", "G,1,0", "D,-7,-2 D,0,-2", "D,7,4 G,-2,12", "D,-4,6", "G,1,-14", "D,-8,2 D,8,-2 G,-3,0")));
@@ -682,15 +705,13 @@ namespace StarGyre
     // ================================================================ 44: the glass desert
 
     /// <summary>
-    /// Dust devils and glass. A devil stands from the ground to the top of the sky and walks across the way at its own pace, a rope of whirling
+    /// Dust devils and glass. A devil stands from the ground to the top of the sky and walks across the way at its own pace, a funnel of whirling
     /// sand and splinters; a wave of glass comes up out of the desert over the lower half, stands, and goes down again behind you.
     /// </summary>
     public sealed class DustDevils : Works9
     {
-        sealed class Thing { public bool Devil; public float At, Way, Turn; public Transform T; public Transform[] Layers; public readonly List<MeshRenderer> Dust = new List<MeshRenderer>(); }
+        sealed class Thing { public bool Devil; public float At, Way, Turn; public Transform T, Torn; public Tornado Wind; }
         const float Rising = 2.1f, Low = -21f;
-        static readonly Color Haze = new Color(0.55f, 0.4f, 0.26f, 0.34f);
-        static Material haze;
         protected override float Deep => 2.2f;
 
         public static DustDevils Create(Game g, float every, string[] rows)
@@ -701,12 +722,9 @@ namespace StarGyre
                 string[] w = one.Split(',');
                 return w[0] == "D" ? new Thing { Devil = true, At = int.Parse(w[1]), Way = int.Parse(w[2]) } : new Thing { At = int.Parse(w[1]), Turn = int.Parse(w[2]) * Mathf.Deg2Rad };
             }));
-            foreach (string s in new[] { "V0", "V1", "V2", "G0", "G1" }) Destroy(d.Part(s, d.transform).gameObject);
+            foreach (string s in new[] { "V0", "G0", "G1" }) Destroy(d.Part(s, d.transform).gameObject);
             return d;
         }
-
-        /// <summary>How thick a devil is at this height: a foot you could step over, opening out as it goes up.</summary>
-        static float Wide(float y) => Mathf.Lerp(0.7f, 2f, Mathf.Clamp01((y + 14f) / 30f));
 
         static Material SandSkin(float k) => Skins.Of(Surface.Sand, new Color(0.62f, 0.43f, 0.26f) * k, 5f, 0.1f);
         static Material GlassSkin(bool deep) => Skins.Of(Surface.Ice, deep ? new Color(0.09f, 0.24f, 0.27f) : new Color(0.2f, 0.46f, 0.5f), 7f, 0.16f);
@@ -716,19 +734,10 @@ namespace StarGyre
             int v = key[1] - '0';
             if (key[0] == 'V')
             {
-                // One layer of the funnel: torn curtains of sand wound round it, thinner in one place than another, and what they carry.
-                for (int k = 0; k < 3; k++)
-                {
-                    float from = k * 2.094f + v, turns = 5.2f - 0.9f * v, grow = 0.72f + 0.16f * v;
-                    MeshKit.Child(t, "Curtain", Foundry.Sheet($"devil curtain{v}{k}", 3, 46, (u, w) =>
-                    {
-                        float y = Mathf.Lerp(Low, 22f, w), a = from - w * turns * Tunnel.TwoPi + u * (0.75f + 0.5f * Mathf.Sin(w * 23f + k * 2f + v)), r = Wide(y) * (grow + 0.1f * Mathf.Sin(w * 41f + k));
-                        return new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r);
-                    }, (u, w) => 0.05f), SandSkin(0.72f + 0.14f * v), Vector3.zero, Vector3.zero);
-                }
+                // What it has picked up, going round in it.
                 for (int k = 0; k < 26; k++)
                 {
-                    float h = Forms.Hash(k, v + 81), y = Mathf.Lerp(-17f, 20f, Forms.Hash(k, v + 85)), a = k * 2.4f, r = Wide(y) * (0.8f + 0.25f * h);
+                    float h = Forms.Hash(k, v + 81), y = Mathf.Lerp(-17f, 20f, Forms.Hash(k, v + 85)), a = k * 2.4f, r = Tornado.Wide(y) * (0.8f + 0.25f * h);
                     MeshKit.Child(t, "Splinter", k % 3 == 0 ? MeshKit.Ico(0.2f, 1, 0.3f, k % 5) : MeshKit.Octa(0.07f, 0.32f, 0.1f), k % 3 == 0 ? SandSkin(0.5f) : GlassSkin(k % 2 == 0), new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r), new Vector3(h * 180f, a * 50f, 40f));
                 }
                 return;
@@ -757,14 +766,8 @@ namespace StarGyre
                 if (!s.Devil) hub.localRotation = Quaternion.Euler(0f, 0f, s.Turn * Mathf.Rad2Deg);
                 s.T = Smith.Node(hub, "At");
                 if (!s.Devil) { Part("G" + r.N % 2, s.T); continue; }
-                s.Layers = new Transform[3];
-                for (int k = 0; k < 3; k++) s.Layers[k] = Part("V" + k, s.T);
-                // The loose dust round it, too thin to matter.
-                for (int k = 0; k < 9; k++)
-                {
-                    float y = -17f + k * 4.4f;
-                    s.Dust.Add(MeshKit.Child(s.T, "Dust", Look.CloudCard(k % 3), haze != null ? haze : haze = Look.Cloud(Haze, false), new Vector3(0.5f * Mathf.Sin(k * 2f), y, -0.6f), Vector3.zero, Wide(y) * 3.6f + (k == 0 ? 5f : 0f)).GetComponent<MeshRenderer>());
-                }
+                s.Wind = Tornado.Create(s.T, new Color(0.78f, 0.56f, 0.34f), new Color(0.13f, 0.085f, 0.06f), r.N * 2.3f + s.At);
+                s.Torn = Part("V0", s.T);
             }
         }
 
@@ -785,10 +788,8 @@ namespace StarGyre
                 s.T.localPosition = new Vector3(s.At - s.Way * Mathf.Clamp(t, -1f, 4.4f), 0f, 0f);
                 // It leans back from where it is going, its head trailing after its foot.
                 s.T.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan(s.Way * 0.02f) * Mathf.Rad2Deg);
-                Color thin = Haze;          // nothing hides it far off, so it gathers as it comes
-                thin.a *= Mathf.Clamp01((118f - z) / 45f);
-                foreach (MeshRenderer m in s.Dust) Look.Fade(m, thin, Color.black, 0.999f);
-                for (int k = 0; k < 3; k++) s.Layers[k].localRotation = Quaternion.Euler(0f, Clock * (k == 1 ? 520f : 400f + 150f * k), 0f);
+                s.Wind.Tick(dt, Mathf.Clamp01((132f - z) / 40f), z);         // nothing hides it far off, so it gathers as it comes
+                s.Torn.localRotation = Quaternion.Euler(0f, Clock * 430f, 0f);
                 if (z > 2f && z < 95f && Random.value < dt * 22f) Effects.I.Sparkle(s.T.TransformPoint(new Vector3(Random.Range(-2f, 2f), Random.Range(-18f, -12f), -1f)), new Color(0.85f, 0.65f, 0.42f), 3, 2.4f);
             }
         }
@@ -801,7 +802,7 @@ namespace StarGyre
             {
                 if (!s.Devil) { if (Lastlight.Turned(p, -s.Turn).y < Height(s, t) + hull) return true; continue; }
                 Vector2 q = Lastlight.Turned(p - new Vector2(s.At - s.Way * Mathf.Clamp(t, -1f, 4.4f), 0f), -Mathf.Atan(s.Way * 0.02f));
-                if (Mathf.Abs(q.x) < Wide(q.y) * 1.08f + hull) return true;
+                if (Mathf.Abs(q.x - s.Wind.Sway(q.y, later)) < Tornado.Wide(q.y) * 0.95f + hull) return true;
             }
             return false;
         }
