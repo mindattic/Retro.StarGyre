@@ -130,7 +130,7 @@ namespace StarGyre
             jet.localScale = new Vector3(1f, 1f, Random.Range(0.8f, 1.3f));
             wake -= dt;
             if (wake <= 0f) { wake = 0.04f; Vfx.I.Wake(at - model.forward * 0.9f, Flame * 0.7f, 0.6f); }
-            if (ship.Alive && !ship.Shielded && Vector3.Distance(at, ship.Position) < Body + HullHalf) { game.PlayerCrash(); Blow(); return; }
+            if (ship.Alive && !ship.Shielded && Vector3.Distance(at, ship.Position) < Body + HullHalf) { game.PlayerMeets(at); Blow(); return; }
             if (z < -9f) Remove();
         }
 

@@ -167,7 +167,7 @@ namespace StarGyre
             transform.position = Vector3.Lerp(from + Vector3.back * (from.z - z), Tunnel.Point(angle, z), Tunnel.EaseOut(life / 0.5f));
             model.Rotate(0f, 0f, 160f * dt, Space.Self);
             lamp.localScale = Vector3.one * (Mathf.Repeat(life * Mathf.Lerp(12f, 4f, z / 12f), 1f) < 0.5f ? 1.3f : 0.3f);
-            if (ship.Alive && !ship.Shielded && Vector3.Distance(transform.position, ship.Position) < Body + HullHalf) { game.PlayerCrash(); GoOff(); }
+            if (ship.Alive && !ship.Shielded && Vector3.Distance(transform.position, ship.Position) < Body + HullHalf) { game.PlayerMeets(transform.position); GoOff(); }
             else if (z <= 0f) GoOff();
         }
 

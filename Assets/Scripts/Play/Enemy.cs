@@ -157,7 +157,7 @@ namespace StarGyre
         Vector3 HoldPos()
         {
             if (Style != null) return Style.Station();
-            float rot = Wave != null ? Wave.FormationRot : 0f;
+            float rot = Wave != null ? Wave.FormationRot : 0f;       // where it joins; from there on Drill flies it (RSG-T312)
             float breathe = Wave != null ? Wave.Breath : 0f;
             float wobble = role == EnemyKind.Weaver ? Mathf.Sin(holdT * 3.2f + SlotAngle * 3f) * 0.22f : 0f;
             return Tunnel.Point(SlotAngle + rot + wobble, SlotZ + breathe * 1.5f, SlotScale);
@@ -213,14 +213,14 @@ namespace StarGyre
                         if (life <= 0f) Leave();
                         break;
                     }
-                    transform.position = HoldPos();
+                    transform.position = Drilled(dt);
                     if (role == EnemyKind.Gunner || role == EnemyKind.Bruiser) TryFire(dt, game, ship, 1f);
                     break;
                 }
                 case Phase.Dive:
                 {
                     float u = Mathf.Min(PastCamera, t / dur);      // 1 is just behind the ring; it flies on out of sight
-                    if (ship.Alive && u < 1f) diveAngle += Mathf.Clamp(Tunnel.Delta(diveAngle, ship.Angle), -1.2f * dt, 1.2f * dt);
+                    if (ship.Alive && u < 1f) diveAngle += Mathf.Clamp(Tunnel.Delta(diveAngle, ship.Angle + diveAside), -1.2f * dt, 1.2f * dt);
                     float z = Mathf.LerpUnclamped(diveZ0, -7f, u * u * (Kind == EnemyKind.Bat ? 1f : 0.9f) + u * 0.1f);
                     float ang = diveFromAngle + Tunnel.Delta(diveFromAngle, diveAngle) * Tunnel.EaseInOut(Mathf.Min(1f, u * 1.4f));
                     Vector3 target = Tunnel.Point(ang, z);
@@ -249,12 +249,11 @@ namespace StarGyre
             if (Style != null) AnimateStyled(dt); else Animate(dt);
             TickArrival(dt);
 
-            // Running into one is the end of both of you, whatever it was doing and rolling or not (RSG-T88).
+            // Running into one is the end of both of you, unless you are rolling: then it is only the end of it, and it counts.
             if (Kind != EnemyKind.Gold && ship.Alive && !ship.Shielded
-                && Vector3.Distance(transform.position, ship.Position) < Radius * 0.85f + 0.4f)
+                && Vector3.Distance(transform.position, ship.Position) < Radius * 0.85f + (ship.Ramming ? 1.1f : 0.4f))
             {
-                game.PlayerCrash();
-                Die(game, false);
+                Die(game, game.PlayerMeets(transform.position));
             }
         }
 
@@ -274,13 +273,14 @@ namespace StarGyre
             else game.Shots.FireEnemy(transform.position, aim, speed);
         }
 
-        /// <summary>Start a dive from the formation at the player's current angle.</summary>
-        public bool TryDive(Game game)
+        /// <summary>Start a dive from the formation at the player's current angle, or beside it for a wingman.</summary>
+        public bool TryDive(Game game, float aside = 0f)
         {
             if (State != Phase.Hold || Dead || Style != null) return false;
             diveFrom = transform.position;
             diveFromAngle = Tunnel.AngleOf(diveFrom);
-            diveAngle = game.Player.Alive ? game.Player.Angle : diveFromAngle;
+            diveAside = aside;
+            diveAngle = game.Player.Alive ? game.Player.Angle + aside : diveFromAngle;
             diveZ0 = diveFrom.z;
             t = 0f;
             dur = (Wave != null ? Wave.Spec.DiveTime : 1.7f) * (Kind == EnemyKind.Racer ? 0.7f : 1f);
@@ -319,6 +319,7 @@ namespace StarGyre
             if (byPlayer && role == EnemyKind.Bruiser) Juice.I.HitStop(0.04f);
             if (byPlayer)
             {
+                Destroyed++;
                 int pts = Points * (State == Phase.Dive ? 2 : 1);
                 game.AddScore(pts, transform.position);
                 game.OnEnemyKilled(this);

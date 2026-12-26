@@ -144,7 +144,7 @@ namespace StarGyre
             float blink = Armed ? 1f : Mathf.Repeat(life * 7f, 1f) < 0.4f ? 0.9f : 0f;
             lamp.localScale = Vector3.one * blink;
             PlayerShip ship = game.Player;
-            if (Armed && ship.Alive && !ship.Shielded && Vector3.Distance(transform.position, ship.Position) < Body + HullHalf * 0.8f) { game.PlayerCrash(); Blow(); }
+            if (Armed && ship.Alive && !ship.Shielded && Vector3.Distance(transform.position, ship.Position) < Body + HullHalf * 0.8f) { game.PlayerMeets(transform.position); Blow(); }
         }
 
         void Blow()

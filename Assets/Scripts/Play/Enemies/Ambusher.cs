@@ -112,7 +112,7 @@ namespace StarGyre
                 Z = Mathf.Lerp(from, -9f, k * k * 0.55f + k * 0.45f);
                 snap = Mathf.Clamp01(1f - Mathf.Abs(Z) / 5f);
                 Throttle = 2.4f;
-                if (Mathf.Abs(Z) < 1.3f && Ship.Alive && !Ship.Shielded && Vector2.Distance(E.Pos, Ship.Position) < Grasp * Tunnel.RingRadius) G.PlayerCrash();
+                if (Mathf.Abs(Z) < 1.3f && Ship.Alive && !Ship.Shielded && Vector2.Distance(E.Pos, Ship.Position) < Grasp * Tunnel.RingRadius) { if (G.PlayerMeets(E.Pos)) E.Hit(99, G); }
                 if (Z < 0f) Off(arc);
             });
             Off(arc);

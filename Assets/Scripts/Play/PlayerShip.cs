@@ -22,6 +22,8 @@ namespace StarGyre
         public float RollReady01 => Mathf.Clamp01(1f - rollCooldownLeft / Mathf.Max(0.01f, Tuning.D.rollCooldown));
         /// <summary>Shots, beams and blasts miss: rolling, just landed, or shielded.</summary>
         public bool Invulnerable => !Alive || Rolling || graceLeft > 0f || shieldLeft > 0f;
+        /// <summary>The roll is a weapon (RSG-T327): whatever flies into it is what breaks. Scenery and hulls are not impressed.</summary>
+        public bool Ramming => Alive && (Rolling || graceLeft > 0f);
         /// <summary>Nothing at all can hurt it: the few seconds after a respawn (RSG-T88).</summary>
         public bool Shielded => !Alive || shieldLeft > 0f;
         /// <summary>1 just after a roll was asked for before it had recharged, fading to 0.</summary>
@@ -46,7 +48,7 @@ namespace StarGyre
         const float DeniedTime = 0.35f;
         // How far the nose tips into the tunnel (RSG-T178). A shot runs in at 85 degrees; the ship points along it, held a
         // touch higher so its top still shows.
-        const float NoseTip = 78f;
+        const float NoseTip = 88f;
         const float RollTurns = 900f;              // two and a half turns: with the half turn of the far side, it lands right side up
         float rollT, rollFrom, rollDir = 1f, rollCooldownLeft, graceLeft, shieldLeft, deniedLeft, readyFlash;
         float bank, lead;
@@ -67,7 +69,8 @@ namespace StarGyre
             model = new GameObject("Model").transform;
             model.SetParent(transform, false);
             body = ShipModel.Create(model);
-            glow = RollGlow.Create(model, body, transform);
+            glow = RollGlow.Create(model, body);
+            ShipMirror.Create(this, body);
             shieldRing = MeshKit.Make("Shield", MeshKit.Circle(1.4f, 32), Look.Glow(Look.ShipTrim, 1.6f), transform).transform;
         }
 
@@ -162,8 +165,10 @@ namespace StarGyre
                 float slide = Controllable ? input.SlideRadians : 0f;
                 Angle = Tunnel.Wrap(Angle + velocity * dt + slide);
                 float turn = velocity + (dt > 0f ? slide / dt : 0f) * 0.25f;
-                bank = Mathf.Lerp(bank, Mathf.Clamp(-turn * 9f, -48f, 48f), 1f - Mathf.Exp(-dt * 10f));
-                lead = Mathf.Lerp(lead, Mathf.Clamp(-turn * 3f, -15f, 15f), 1f - Mathf.Exp(-dt * 7f));     // the nose leads the turn
+                // The nose leads: into the way it is steered, and into the way the course bends ahead. The bank follows the nose.
+                float bend = Railscape.I != null ? Vector3.Dot(Railscape.I.Bend(34f) - Railscape.I.Bend(0f), Tunnel.FaceCentre(Angle) * Vector3.right) / 34f * Mathf.Rad2Deg : 0f;
+                lead = Mathf.Lerp(lead, Mathf.Clamp(-turn * 6f - Mathf.Clamp(bend, -14f, 14f), -30f, 30f), 1f - Mathf.Exp(-dt * 8f));
+                bank = Mathf.Lerp(bank, Mathf.Clamp(lead * 2.1f, -58f, 58f), 1f - Mathf.Exp(-dt * 12f));
                 Place(Tunnel.Ring(Angle), Angle, bank);
                 if (Controllable && input.RollPressed)
                 {
@@ -208,7 +213,7 @@ namespace StarGyre
             // burning harder the faster it goes, and flat out through a roll.
             float throttle = Rolling ? 1f : 0.45f * Mathf.Clamp01(Mathf.Abs(velocity) / Mathf.Max(0.1f, t.orbitSpeed));
             body.Tick(dt, Power, throttle);
-            glow.Tick(dt, RollReady01, Rolling, RollReadyFlash01, RollDenied01, -model.up, model.gameObject.activeSelf);
+            glow.Tick(dt, RollReady01, Rolling, RollReadyFlash01, RollDenied01);
             if (model.gameObject.activeSelf) Vfx.I.Exhaust(body.Nozzle(0), body.Nozzle(1), -model.up, throttle);
         }
 

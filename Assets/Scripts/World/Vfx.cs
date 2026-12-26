@@ -18,6 +18,7 @@ namespace StarGyre
             public readonly Vector3[] Points;
             public readonly float[] Widths;
             public int Count;
+            const int Fine = 5;         // steps of a smooth curve from each point to the next
             readonly Vector3[] verts;
             readonly Mesh mesh;
             readonly MeshRenderer r;
@@ -27,9 +28,10 @@ namespace StarGyre
             {
                 Points = new Vector3[max];
                 Widths = new float[max];
-                verts = new Vector3[max * 2];
-                var tris = new int[(max - 1) * 12];
-                for (int i = 0, t = 0; i < max - 1; i++)
+                int all = (max - 1) * Fine + 1;
+                verts = new Vector3[all * 2];
+                var tris = new int[(all - 1) * 12];
+                for (int i = 0, t = 0; i < all - 1; i++)
                 {
                     int a = i * 2, b = a + 1, c = a + 2, d = a + 3;
                     // Both windings, so the strip shows whichever way the path turns it.
@@ -55,23 +57,36 @@ namespace StarGyre
             {
                 if (Count < 2) { r.enabled = false; return; }
                 r.enabled = true;
-                for (int i = 0; i < Count; i++)
+                // Never thinner than a line the screen can draw: under two pixels it would break up into dashes.
+                Camera cam = Juice.I != null ? Juice.I.Cam : null;
+                float pixel = cam != null ? 2f * Mathf.Tan(cam.fieldOfView * Mathf.Deg2Rad * 0.5f) / Mathf.Max(1, cam.pixelHeight) : 0.001f;
+                int n = (Count - 1) * Fine + 1;
+                Vector3 before = Curve(0, 0f);
+                for (int i = 0; i < n; i++)
                 {
-                    Vector3 p = Points[i];
-                    Vector3 toEye = eye - p;
-                    Vector3 tan = Points[Mathf.Min(i + 1, Count - 1)] - Points[Mathf.Max(i - 1, 0)];
-                    Vector3 side = Vector3.Cross(tan, toEye);
-                    float m = side.magnitude;
-                    side = m > 1e-5f ? side * (Widths[i] * 0.5f / m) : Vector3.zero;
+                    int k = Mathf.Min(i / Fine, Count - 2);
+                    float f = (i - k * Fine) / (float)Fine;
+                    Vector3 p = Curve(k, f), next = i < n - 1 ? Curve(Mathf.Min((i + 1) / Fine, Count - 2), (i + 1 - Mathf.Min((i + 1) / Fine, Count - 2) * Fine) / (float)Fine) : p;
+                    Vector3 toEye = eye - p, side = Vector3.Cross(next - before, toEye);
+                    before = p;
+                    float m = side.magnitude, wide = Mathf.Max(Mathf.Lerp(Widths[k], Widths[k + 1], f), toEye.magnitude * pixel * 2.2f);
+                    side = m > 1e-5f ? side * (wide * 0.5f / m) : Vector3.zero;
                     if (towardEye != 0f) p += toEye.normalized * towardEye;
                     verts[i * 2] = p - side;
                     verts[i * 2 + 1] = p + side;
                 }
-                Vector3 last = verts[Count * 2 - 1];
-                for (int i = Count * 2; i < verts.Length; i++) verts[i] = last;   // the unused tail collapses to nothing
+                Vector3 last = verts[n * 2 - 1];
+                for (int i = n * 2; i < verts.Length; i++) verts[i] = last;   // the unused tail collapses to nothing
                 mesh.vertices = verts;
                 mesh.RecalculateBounds();
                 Look.Fade(r, hdr, Color.black, brightness);
+            }
+
+            /// <summary>Between point k and the one after it, on a curve through them all.</summary>
+            Vector3 Curve(int k, float t)
+            {
+                Vector3 a = Points[Mathf.Max(0, k - 1)], b = Points[k], c = Points[k + 1], d = Points[Mathf.Min(Count - 1, k + 2)];
+                return 0.5f * (2f * b + (c - a) * t + (2f * a - 5f * b + 4f * c - d) * (t * t) + (3f * b - a - 3f * c + d) * (t * t * t));
             }
 
             public void Hide() { Count = 0; r.enabled = false; }
@@ -180,6 +195,9 @@ namespace StarGyre
         /// </summary>
         public void Fireball(Vector3 at, float size, Color tint)
         {
+            Dig.Blast(at, size);            // it takes sand and rock with it (RSG-T309)
+            Water.Disturb(at, 1.4f + 1.6f * Mathf.Sqrt(size), 0.9f * Mathf.Sqrt(size));       // the blast on any water under it (RSG-T303)
+            Lighting.Blast(at, size, tint);         // it lights what stands round it (RSG-T323)
             float root = Mathf.Sqrt(size);
             Color warm = Color.Lerp(Color.white, tint, 0.45f);
             var e = new ParticleSystem.EmitParams { position = at + Vector3.back * 0.4f, velocity = Vector3.zero, startColor = Color.white, startSize = 2.3f * size, startLifetime = 0.06f + 0.02f * size };

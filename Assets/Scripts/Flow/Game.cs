@@ -91,6 +91,7 @@ namespace StarGyre
             State = Mode.Title;
             Player.Hide();
             Progress01 = 0f;
+            Resources.UnloadUnusedAssets();     // can't be cut up, so never in flight (RSG-T295)
             // The start menu flies down the stage you have got to (RSG-T182).
             LevelDef at = Levels.Get(Save.Furthest);
             ApplyTheme(at != null ? at.Theme : Levels.TitleTheme);
@@ -206,26 +207,34 @@ namespace StarGyre
         IEnumerator Campaign(int start)
         {
             int next;
+            bool first = true, flows = false;
             for (int i = Levels.Next(start); i >= 0; i = next)   // stages not built yet are flown past (RSG-T120)
             {
-                next = Levels.Next(i + 1);
+                next = Levels.After(i);
+                LevelDef stage = Levels.Get(i);
+                crossed = false;
+                if (flows) ApplyTheme(stage.Theme);
+                else yield return Cross(stage, i, first);
+                first = false;
                 LevelIndex = i;
                 sectorScoreFrom = SelfTest.Active ? -1 : Score;   // the autopilot's points are not yours
-                Level = Levels.Get(i);
+                Level = stage;
                 Progress01 = 0f;
-                ApplyTheme(Level.Theme);
+                flows = Level.FlowsOn && next == i + 1;
+                if (flows) StartCoroutine(Ahead(i, next));
                 int step = 0;
                 foreach (Step s in Level.Steps)
                 {
                     Progress01 = step++ / (float)Level.Steps.Count;
                     skipRequested = false;
+                    if (crossed && step == 1 && s is BannerStep) continue;      // its name has been shown
                     if (SelfTest.WallsOnly) { if (!s.HasWalls) continue; UnityEngine.Random.InitState(184 + step); }
                     yield return s.Run(this);
                 }
                 RecordSector(true);
                 // A sector that runs straight into the next (swallowed, then thrown out: RSG-T58..T60) skips the
                 // clear banner and the bonus run, so the story doesn't stop.
-                if (Level.FlowsOn && next == i + 1) continue;
+                if (flows) continue;
                 yield return Wait(1.2f);
                 ShowBanner("STAGE CLEAR", Level.Name, 2.6f);
                 AudioHub.I.Play(Sfx.ExtraLife, 0.6f);
@@ -240,12 +249,76 @@ namespace StarGyre
             campaign = null;
         }
 
+        // ---------------------------------------------------------------- from one world into the next (RSG-T295)
+
+        bool crossed;
+
+        /// <summary>Fly over into a stage's world; the first of a run only arrives. Comes back when that world stands round the ship.</summary>
+        IEnumerator Cross(LevelDef to, int index, bool arrival)
+        {
+            Railscape rail = Railscape.I;
+            // The title may be flying down this very place already.
+            if (SelfTest.Straight || rail == null || (arrival && rail.CurrentTheme.Stage == index + 1 && rail.Built(to.Theme) != null))
+            {
+                if (arrival) { LevelIndex = index; Level = to; }
+                ApplyTheme(to.Theme);
+                yield break;
+            }
+            if (arrival) { LevelIndex = index; Level = to; Progress01 = 0f; }
+            Crossing way = Crossing.I;
+            way.Begin(to.Theme, index + 1, arrival);
+            while (way.Busy && !way.Swapped) yield return null;
+            ShowBanner("", (index + 1) + "   " + to.Name, 3.4f);
+            while (!way.Arrived) yield return null;
+            if (rail.CurrentTheme != to.Theme) ApplyTheme(to.Theme);       // it was broken off
+            crossed = true;
+        }
+
+        /// <summary>A stage that runs straight into the next has no crossing: the next place is built while this one is flown.</summary>
+        IEnumerator Ahead(int index, int next)
+        {
+            while (Crossing.I.Busy) yield return null;
+            LevelDef to = Levels.Get(next);
+            if (State == Mode.Playing && LevelIndex == index && Railscape.I.Built(to.Theme) == null) Crossing.I.Prepare(to.Theme, next + 1, false);
+        }
+
+        internal void TakeTheme(Theme t) => ApplyTheme(t);
+
+        /// <summary>Only the crossings between these stages, one after another, for looking at them (-crossing).</summary>
+        internal void StartCrossings(List<int> stages)
+        {
+            NewRun();
+            bossOnly = true;
+            campaign = StartCoroutine(Crossings(stages));
+        }
+
+        IEnumerator Crossings(List<int> stages)
+        {
+            LevelIndex = stages[0] - 1;
+            Level = Levels.Get(LevelIndex);
+            Progress01 = 1f;                // as its boss leaves it
+            ApplyTheme(Level.Theme);
+            yield return Wait(3f);
+            for (int i = 1; i < stages.Count; i++)
+            {
+                LevelDef to = Levels.Get(stages[i] - 1);
+                Debug.Log($"[StarGyre] crossing from stage {stages[i - 1]} to {stages[i]}");
+                yield return Cross(to, stages[i] - 1, false);
+                LevelIndex = stages[i] - 1;
+                Level = to;
+                Progress01 = 0f;
+                yield return Wait(6f);
+            }
+            campaign = null;
+            ToTitle();
+        }
+
         IEnumerator BonusRound()
         {
             InBonus = true;
             BonusHits = 0;
             BonusTotal = 0;
-            ApplyTheme(Levels.BonusTheme);
+            AudioHub.I.PlayMusic(Levels.BonusTheme.Music);     // flown in the world just won: the crossing out of it comes after (RSG-T295)
             Shots.ClearEnemyShots();
             ShowBanner("BONUS RUN", "Shoot the gold - nothing here can hurt you", 2.4f);
             yield return Wait(2f);
@@ -316,8 +389,8 @@ namespace StarGyre
                 bool inner = spec.TwoRings && i % 2 == 1;
                 e.SlotAngle = baseAngle + i * Tunnel.TwoPi / n;
                 e.SlotZ = inner ? spec.HoldZ + 5f : spec.HoldZ;
-                e.SlotScale = inner ? 0.82f : 1f;
-                e.Enter(run, way, entry, spec.SpinTurns * sign, spec.EnterTime, spec.SwoopZ);
+                e.SlotScale = inner ? 0.92f : 1f;      // at 0.82 a small one deep in the inner ring was out of reach of every shot (RSG-T312)
+                e.Enter(run, way, entry, spec.SpinTurns * sign, spec.EnterTime + 0.35f * (stream % 3), spec.SwoopZ + 2.2f * (stream % 3));
                 enemies.Add(e);
                 run.Members.Add(e);
                 if (stream == streams - 1) yield return Wait(spec.SpawnGap);
@@ -332,12 +405,12 @@ namespace StarGyre
                 t += dt;
                 run.FormationRot += spec.FormationSpin * dt;
                 run.Breath = Mathf.Sin(t * 1.3f);
-                dive -= dt;
-                if (dive <= 0f && Player.Alive)
+                run.Drill.Step(run, dt, this);
+                dive -= dt * run.Drill.Urge;
+                if (dive <= 0f && Player.Alive && !RingClaim.Held)
                 {
                     dive = spec.DiveEvery * UnityEngine.Random.Range(0.7f, 1.3f);
-                    var holders = run.Members.FindAll(m => m != null && !m.Dead && m.State == Enemy.Phase.Hold && m.Style == null);
-                    if (holders.Count > 0) holders[UnityEngine.Random.Range(0, holders.Count)].TryDive(this);
+                    run.Drill.Dive(run, this);
                 }
                 yield return null;
             }
@@ -472,7 +545,23 @@ namespace StarGyre
         public void PlayerHit()
         {
             if (!Player.Alive || Player.Invulnerable || InBonus || SelfTest.Spared("shot")) return;
+            if (SelfTest.Active) Debug.Log($"[StarGyre] shot down at {Player.Angle:0.00}, {(Boss != null ? Boss.Title : "no boss")}");
             LoseShip();
+        }
+
+        /// <summary>
+        /// The ship met something that flies: an enemy, a missile, a mine. In a roll it is the other that breaks, and true comes back;
+        /// at any other time it is the ship.
+        /// </summary>
+        public bool PlayerMeets(Vector3 at)
+        {
+            if (!Player.Ramming) { PlayerCrash(); return false; }
+            Vfx.I.Wake(at, new Color(0.3f, 0.7f, 1f), 3.2f);
+            Effects.I.Sparks(at, new Color(0.6f, 0.9f, 1f), 16);
+            AudioHub.I.Play(Sfx.BigBoom, 0.45f, 1.7f);
+            Juice.I.HitStop(0.035f);
+            Juice.I.Shake(0.16f);
+            return true;
         }
 
         /// <summary>The ship ran into something solid (RSG-T88). Any touch is the end of it: a roll is no protection, only the moment after a respawn is (RSG-T212).</summary>

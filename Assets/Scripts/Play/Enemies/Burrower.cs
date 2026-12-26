@@ -211,7 +211,7 @@ namespace StarGyre
             if (owner == null || owner.Dead) { Remove(); return; }
             if (!shown || !game.Player.Alive || game.Player.Shielded) return;
             foreach (Transform l in links)
-                if (Vector3.Distance(l.position, game.Player.Position) < Thick + HullHalf * 0.8f) { game.PlayerCrash(); return; }
+                if (Vector3.Distance(l.position, game.Player.Position) < Thick + HullHalf * 0.8f) { if (game.PlayerMeets(l.position)) owner.Hit(6, game); return; }
         }
 
         public override bool Thrown => true;
