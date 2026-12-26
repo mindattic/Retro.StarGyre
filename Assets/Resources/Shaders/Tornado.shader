@@ -95,16 +95,20 @@ Shader "StarGyre/Tornado"
                 float depth = dot(i.ws - GetCameraPositionWS(), -UNITY_MATRIX_V[2].xyz) / whole;        // metres of depth to a metre along the look
                 float from = max(0, near - half_), to = min(near + half_, scene / max(depth, 1e-3));
                 clip(to - from);
-                const int Steps = 34;
-                float step_ = (to - from) / Steps, clear = 1;
+                // Close together through the middle, where the dust is thick, and wide apart in the thin air round it: even steps show as
+                // rings on the funnel, like the grain in wood.
+                const int Steps = 48;
+                float clear = 1, was = near - half_;
                 float3 sum = 0;
                 [loop] for (int k = 0; k < Steps; k++)
                 {
-                    float3 p = o + d * (from + (k + 0.5) * step_);
-                    if (p.y < Foot || p.y > Top) continue;
+                    float s = (k + 1) * 2.0 / Steps - 1, next = near + half_ * s * pow(abs(s), 0.7), a = max(was, from), b = min(next, to), step_ = b - a;
+                    was = next;
+                    float3 p = o + d * (a + b) * 0.5;
+                    if (step_ <= 0 || p.y < Foot || p.y > Top) continue;
                     float lit, much = Dust(p.xz - Sway(p.y), p.y, lit);
                     much *= saturate((Top - p.y) / 7);
-                    float took = 1 - exp(-much * step_ * 2.1);
+                    float took = 1 - exp(-much * step_ * 1.25);
                     sum += lerp(_Deep.rgb, _Sand.rgb, lit) * took * clear;
                     clear *= 1 - took;
                     if (clear < 0.02) break;
