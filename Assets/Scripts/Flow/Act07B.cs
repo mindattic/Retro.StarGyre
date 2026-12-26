@@ -14,10 +14,10 @@ namespace StarGyre
         {
             switch (number)
             {
-                // 66  DEBTORS' CANYON, boss THE BAILIFF
-                // 67  THE MINT, boss THE ASSAYER
-                // 68  WRONG WINDOW, boss RED TAPE
-                // 69  NO STOPPING, boss COMPOUND INTEREST
+                case 66: return ScrapCanyonStage.Level();
+                case 67: return SmelterStage.Level();
+                case 68: return KillZoneStage.Level();
+                case 69: return NoStopping.Level();
                 // 70  IRON CITADEL, boss CITADEL CORE (hand-made already, in Levels; a case here would replace it)
                 default: return null;
             }
@@ -27,6 +27,9 @@ namespace StarGyre
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void RegisterBosses()
         {
+            BossCatalog.Add<Enforcer>(66, "shuts the ring a slice at a time with red cables; shoot them through before they pull taut");
+            BossCatalog.Add<Crucible>(67, "fills one of its two hanging vats so the ring tilts down to that side, and pours it there; the pin it balances on is bare as it swings past level");
+            BossCatalog.Add<GridWalker>(68, "walks round the ring drawing a wall of laser behind it; when the coils run dry its emitter hub is bare");
             BossCatalog.Add<CitadelCore>(70, "a crown of eight armour petals that turns back on itself and twists each spiral the other way");
         }
     }
