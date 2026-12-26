@@ -15,6 +15,7 @@ namespace StarGyre
     ///   -shots DIR        pictures of it: DIR/045-00.png and so on
     ///   -shotEvery S      seconds between them (default 3)
     ///   -timeScale X      run faster
+    ///   -seams            log what flickers: see <see cref="SeamCheck"/>
     /// The ship is carried twice round the ring, and the log says "place 45: ring clear" or what it touched. After that it is
     /// yours to fly for as long as -viewFor has left. Pause works; going back to the title ends it.
     /// </summary>

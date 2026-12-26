@@ -10,8 +10,11 @@ namespace StarGyre
     /// a timed quit.
     ///   -autoplay N      start at stage N (1 to 100), or the next one built, with the autopilot
     ///   -placeView N     stage N's place with nothing in it: see <see cref="PlaceViewer"/>
+    ///   -seams           log what flickers, with any of these: see <see cref="SeamCheck"/>
     ///   -god             the player can't die; every death it is spared is logged with what would have done it
     ///   -bossOf N        fight stage N's boss (1 to 100) and nothing else, in its stage's colours, then quit (RSG-T111)
+    ///   -crossing A,B    fly the crossing from stage A's world into stage B's and quit; more numbers go on from there (RSG-T295)
+    ///   -straight        no crossings: every stage begins at once
     ///   -bossCheck       log the stages with no boss, and any boss class or signature used twice; alone, then quit
     ///   -walls           fly only the parts of a stage with things to dodge, the same way each time (RSG-T184)
     ///   -shots DIR       a screenshot every -shotEvery seconds (default 5) into DIR
@@ -46,7 +49,7 @@ namespace StarGyre
         {
             string[] args = System.Environment.GetCommandLineArgs();
             bool any = false, place = false;
-            foreach (string a in args) if (a == "-autoplay" || a == "-shots" || a == "--tour" || a == "-bossOf" || a == "-bossCheck" || a == "-placeView") any = true;
+            foreach (string a in args) if (a == "-autoplay" || a == "-shots" || a == "--tour" || a == "-bossOf" || a == "-bossCheck" || a == "-crossing" || a == "-placeView") any = true;
             if (!any) return;
             var t = root.AddComponent<SelfTest>();
             me = t;
@@ -57,6 +60,12 @@ namespace StarGyre
                 {
                     case "-autoplay": Active = true; int.TryParse(next, out t.level); t.level = Mathf.Clamp(t.level, 1, Levels.Count); break;
                     case "-god": God = true; break;
+                    case "-straight": Straight = true; break;
+                    case "-crossing":
+                        Active = true;
+                        t.level = Mathf.Max(t.level, 1);
+                        foreach (string s in next.Split(',')) if (int.TryParse(s, out int stage) && Levels.Built(stage - 1)) t.crossings.Add(stage);
+                        break;
                     case "-placeView": God = place = true; break;
                     case "-bossOf": Active = true; int.TryParse(next, out t.bossOf); t.level = Mathf.Max(t.level, 1); break;
                     case "-bossCheck": t.bossCheck = true; break;
@@ -91,6 +100,7 @@ namespace StarGyre
             {
                 started = true;
                 if (bossOf != 0) StartBossOf();
+                else if (crossings.Count > 1) Game.I.StartCrossings(crossings);
                 else if (Tour) StartTourSector(level - 1);
                 else Game.I.StartCampaign(level - 1);
             }
@@ -103,6 +113,7 @@ namespace StarGyre
                 if (!Active && string.IsNullOrEmpty(shotDir)) Application.Quit();
             }
             if (bossOf != 0 && started && Game.I.State == Game.Mode.Title) { bossOf = 0; Application.Quit(); }
+            if (crossings.Count > 1 && started && Game.I.State == Game.Mode.Title) { crossings.Clear(); Application.Quit(); }
             if (Tour && started) TickTour();
             if (toBoss && started && Game.I.State == Game.Mode.Playing && Game.I.Boss == null && now > nextSkip) { nextSkip = now + 0.3f; skipNow = true; }
             if (toRing && started && Game.I.State == Game.Mode.Playing)
@@ -133,6 +144,10 @@ namespace StarGyre
         }
 
         // ---------------------------------------------------------------- one boss (RSG-T111)
+
+        /// <summary>-straight: no crossings (RSG-T295).</summary>
+        public static bool Straight { get; private set; }
+        readonly System.Collections.Generic.List<int> crossings = new System.Collections.Generic.List<int>();
 
         int bossOf;
         bool bossCheck;
