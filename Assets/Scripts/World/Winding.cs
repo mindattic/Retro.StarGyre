@@ -31,6 +31,13 @@ namespace StarGyre
         /// <summary>The pieces that run the length of the rail, for what is set down on them (RSG-T310): their unbent points, how far
         /// they have slid, and between which depths they are there now.</summary>
         internal int LongPieces => lengths.Count;
+        /// <summary>A long piece as it lies along the rail just now; false for one that is put away.</summary>
+        internal bool Standing(int i, out Vector3[] now, out Mesh mesh)
+        {
+            Length l = lengths[i];
+            now = l.Now; mesh = l.Mesh;
+            return !l.Hid && l.On != null && l.On.activeInHierarchy;
+        }
         internal GameObject LongPiece(int i, out Vector3[] rest, out Mesh mesh, out float off, out float drift, out float from, out float to)
         {
             Length l = lengths[i];
@@ -189,6 +196,7 @@ namespace StarGyre
         /// <summary>Lay a mesh along the rail. It must reach from Back to Front plus one period, and repeat every period.</summary>
         protected Length Lay(string name, Mesh mesh, Material mat, float period, float drift = 0f)
         {
+            if (Refine.Wants(mat) && !Water.Covers(this, name)) Refine.Shape(mesh, mat, period);
             mesh.MarkDynamic();
             var l = new Length { Mesh = mesh, Rest = mesh.vertices, Period = period, Drift = drift };
             l.Now = new Vector3[l.Rest.Length];
