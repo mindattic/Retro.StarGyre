@@ -40,6 +40,7 @@ namespace StarGyre
             Shader s = Resources.Load<Shader>("Shaders/Skin");
             if (s == null || !s.isSupported || !m.HasProperty("_Smoothness")) return m;
             float gloss = m.GetFloat("_Smoothness");
+            if (gloss < 0f) gloss = m.GetFloat("_Gloss");
             m.shader = s;
             m.SetFloat("_Gloss", gloss);
             m.SetFloat(Ship, much);

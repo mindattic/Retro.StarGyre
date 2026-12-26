@@ -21,6 +21,8 @@ Shader "StarGyre/Skin"
         _Calm ("Steps of blur a fine pattern gains far off", Float) = 0
         _Ship ("How much of the ship it mirrors", Range(0, 1)) = 0
         _Stain ("Strength of the wear in the mesh", Float) = 1
+        _Smoothness ("Shine by the name plain materials give it; below 0, Shine above", Float) = -1
+        _Same ("1: things of two sizes may wear alike, as one that grows must", Float) = 0
     }
     SubShader
     {
@@ -29,7 +31,7 @@ Shader "StarGyre/Skin"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseColor, _EmissionColor, _LightColor;
-            float _Tile, _Relief, _Gloss, _ByScale, _Upright, _Ride, _Bent, _Dim, _Calm, _Stain, _Ship;
+            float _Tile, _Relief, _Gloss, _ByScale, _Upright, _Ride, _Bent, _Dim, _Calm, _Stain, _Ship, _Smoothness, _Same;
         CBUFFER_END
 
         // Railscape's path. Strips whose points are moved along it every frame have it undone for the pattern, which then
@@ -93,7 +95,7 @@ Shader "StarGyre/Skin"
                     p.xy -= BendAt(p.z);
                     p.z += _RailRide.x;
                 }
-                else if (_Bent < 0.5) p += frac(s.xyz * 7.31 + s.yzx * 3.7) * _Tile * _ByScale;     // no two sizes alike
+                else if (_Bent < 0.5) p += frac(s.xyz * 7.31 + s.yzx * 3.7) * _Tile * _ByScale * (1 - _Same);     // no two sizes alike
                 o.at = p / _Tile;
                 o.normal = v.normalOS / max(s, 0.0001);
                 o.worn = v.wear.w > 1.5 ? max(0, 1 + v.wear.xyz * _Stain) : 1;     // a mesh without it reads 0 or 1 there
@@ -104,6 +106,7 @@ Shader "StarGyre/Skin"
 
             half4 Frag(Varyings i) : SV_Target
             {
+                float gloss = _Smoothness >= 0 ? _Smoothness : _Gloss;
                 float3 n = normalize(i.normal);
                 float3 w = pow(abs(n), 6);
                 w /= w.x + w.y + w.z;
@@ -129,17 +132,17 @@ Shader "StarGyre/Skin"
                 half sun = 1, facing = saturate(dot(N, key.direction));
                 [branch] if (_Shade.x > 0 && facing > 0) sun = InSun(i.positionWS, i.positionCS.xy);
                 half3 light = Around(N) + key.color * (facing * sun) + _FillLight.rgb * saturate(dot(N, _FillFrom.xyz)), glint = 0;
-                [branch] if (_Shade.z > 0) light += Lamps(i.positionWS, N, V, _Gloss, glint);
-                [branch] if (_Shade.w > 0) glint = (glint + Sheen(N, V, _Gloss)) * _Shade.w;
+                [branch] if (_Shade.z > 0) light += Lamps(i.positionWS, N, V, gloss, glint);
+                [branch] if (_Shade.w > 0) glint = (glint + Sheen(N, V, gloss)) * _Shade.w;
                 float3 H = normalize(key.direction + V);
-                half shine = pow(saturate(dot(N, H)), exp2(3 + _Gloss * 7)) * _Gloss;
+                half shine = pow(saturate(dot(N, H)), exp2(3 + gloss * 7)) * gloss;
                 half3 spec = (key.color * (shine * 0.8 * sun) + glint) * p.r * 2;
                 half3 c = colour * light + spec * lerp(half3(1, 1, 1), _BaseColor.rgb, 0.5) * _Dim;
                 c += (_EmissionColor.rgb * (p.rgb * 2) + _LightColor.rgb * p.a * _Dim) * min(i.worn, 1);
 
                 // The ship, broken up over the facets (RSG-T322): the bumps count for less than the cut.
                 [branch] if (_Ship * _ShipLook.x > 0.001)
-                    c = ShipOn(c, i.positionWS, normalize(lerp(normalize(i.normalWS), N, 0.35)), eye, colour, _Ship * (0.55 + 0.45 * p.r * 2), 2.6, 0.6 + 2 * (1 - _Gloss));
+                    c = ShipOn(c, i.positionWS, normalize(lerp(normalize(i.normalWS), N, 0.35)), eye, colour, _Ship * (0.55 + 0.45 * p.r * 2), 2.6, 0.6 + 2 * (1 - gloss));
 
                 float fog = saturate(eye * unity_FogParams.z + unity_FogParams.w);      // the game only uses linear fog
                 c = lerp(unity_FogColor.rgb, c, fog);

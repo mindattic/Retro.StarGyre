@@ -23,6 +23,20 @@ namespace StarGyre
             glowBase = Resources.Load<Material>("Materials/glow-unlit-00");
             if (litBase == null) litBase = new Material(Shader.Find("Universal Render Pipeline/Lit"));
             if (litEmissiveBase == null) litEmissiveBase = litBase;
+            // A plain colour is never dead flat: it has the faint wear of a used thing, and the light the skins have (RSG-T290).
+            Shader worn = Resources.Load<Shader>("Shaders/Skin");
+            Texture2D wear = Resources.Load<Texture2D>("Surfaces/wear");
+            if (worn != null && worn.isSupported && wear != null)
+            {
+                litBase = litEmissiveBase = new Material(worn) { name = "flat-worn" };
+                litBase.SetTexture("_Pattern", wear);
+                litBase.SetTexture("_Bumps", Resources.Load<Texture2D>("Surfaces/wear-n"));
+                litBase.SetFloat("_Tile", 7f);
+                litBase.SetFloat("_Relief", 0.8f);
+                litBase.SetFloat("_Smoothness", 0.34f);
+                litBase.SetFloat("_Same", 1f);
+                litBase.SetFloat("_Calm", 1f);
+            }
             if (glowBase == null) glowBase = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
         }
 
