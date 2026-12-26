@@ -42,12 +42,14 @@ namespace StarGyre
             EntryFrom from = asked;
             if (from == EntryFrom.Auto)
             {
+                // The streams of one wave come from different sides and depths, never all of them past you from behind (RSG-T312).
+                bool even = stream % 2 == 0;
                 switch (wave % 4)
                 {
-                    case 0: from = EntryFrom.Sides; break;
-                    case 1: from = EntryFrom.Behind; break;
-                    case 2: from = EntryFrom.Deep; break;
-                    default: from = stream % 2 == 0 ? EntryFrom.Behind : EntryFrom.Sides; break;
+                    case 0: from = even ? EntryFrom.Sides : EntryFrom.Deep; break;
+                    case 1: from = even ? EntryFrom.Deep : EntryFrom.Behind; break;
+                    case 2: from = stream % 3 == 2 ? EntryFrom.Sides : EntryFrom.Deep; break;
+                    default: from = stream % 3 == 0 ? EntryFrom.Sides : stream % 3 == 1 ? EntryFrom.Behind : EntryFrom.Deep; break;
                 }
             }
             return from == EntryFrom.Sides && Walled ? EntryFrom.Behind : from;

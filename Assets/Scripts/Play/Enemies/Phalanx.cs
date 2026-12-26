@@ -182,7 +182,7 @@ namespace StarGyre
             PlayerShip ship = game.Player;
             Vector3 p = ship.Position;
             if (!ship.Alive || ship.Shielded || Mathf.Abs(style.Depth - p.z) > 0.7f || new Vector2(p.x, p.y).magnitude < Tunnel.RingRadius * 0.72f) return;
-            if (style.Facing(Tunnel.AngleOf(p), HullHalf / Tunnel.RingRadius)) game.PlayerCrash();
+            if (!ship.Ramming && style.Facing(Tunnel.AngleOf(p), HullHalf / Tunnel.RingRadius)) game.PlayerCrash();
         }
 
         public override bool Thrown => true;

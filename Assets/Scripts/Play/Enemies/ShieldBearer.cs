@@ -71,7 +71,8 @@ namespace StarGyre
         protected override IEnumerator Attack()
         {
             float round = UnityEngine.Random.value < 0.5f ? 0.2f : -0.2f;
-            yield return Over(2.6f / Haste, k => A += round * Dt);
+            // In front of whoever works from the back, if anyone does (RSG-T312).
+            yield return Over(2.6f / Haste, k => { float ward = Escort.Ward(G, E); if (float.IsNaN(ward)) A += round * Dt; else Track(ward, 0.6f); });
             yield return Turn();
             AudioHub.I.Play(Sfx.Warning, 0.25f, 1.1f);
             yield return Over(0.65f, k => alarm = k);

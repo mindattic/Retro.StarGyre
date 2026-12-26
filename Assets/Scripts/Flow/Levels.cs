@@ -46,7 +46,7 @@ namespace StarGyre
     public sealed class WaveStep : Step
     {
         readonly WaveSpec spec;
-        public WaveStep(WaveSpec spec) { this.spec = spec; }
+        public WaveStep(WaveSpec spec) { this.spec = spec; Squads.Note(spec); }
         public override IEnumerator Run(Game g) { yield return g.RunWave(spec); }
     }
 
@@ -569,10 +569,12 @@ namespace StarGyre
         {
             if (index < 0 || index >= Count) return null;
             int number = index + 1;
+            Squads.Begin();
             LevelDef l = Acts[index / 5](number);
-            if (l != null) { Biomes.Settle(l.Theme, number); return l; }
+            if (l != null) { Squads.Fit(number); Biomes.Settle(l.Theme, number); return l; }
             l = Sector(Campaign.StageAt(number)?.existing ?? 0);
             if (l == null) return null;
+            Squads.Fit(number);
             for (int i = 0; i < l.Steps.Count; i++)
                 if (l.Steps[i] is BossStep) l.Steps[i] = new BossStep(BossCatalog.For(number));
             Biomes.Settle(l.Theme, number);
@@ -587,6 +589,9 @@ namespace StarGyre
             for (int i = Mathf.Max(0, index); i < Count; i++) if (Built(i)) return i;
             return -1;
         }
+
+        /// <summary>The stage flown after this one, or -1 after the last. The one place that knows the order (RSG-T295).</summary>
+        public static int After(int index) => Next(index + 1);
 
         public static int BuiltCount
         {
@@ -1084,6 +1089,12 @@ namespace StarGyre
                 .Add(2.4f, g => Obstacles.Jaws(g.HazardRoot, mine, 31f, g.Player.Angle, 0.55f))
                 .Add(2.8f, g => Obstacles.Crossed(g.HazardRoot, prop, 32f, g.Player.Angle, 0.7f))
                 .Add(2.4f, g => Obstacles.Gate(g.HazardRoot, mine, 32f, g.Player.Angle + 2f, 42f)));
+            // Galleries whose roofs came down long ago, and what the miners left in them (RSG-T309).
+            l.Add(new BannerStep("", "Collapsed galleries - dig, and mind the ore", 2f));
+            l.Add(new HazardStep()
+                .Add(0.1f, g => Digs.CaveIn(g, 31f, Digs.Ways(Digs.Weak(g.Player.Angle + 1.3f)), Digs.Crystals(g.Player.Angle - 0.7f)))
+                .Add(3.4f, g => Digs.CaveIn(g, 31f, null, Digs.Crystals(g.Player.Angle + 0.8f), Digs.Crystals(g.Player.Angle - 1.9f)))
+                .Add(3.4f, g => Digs.CaveIn(g, 31f, Digs.Ways(Digs.Weak(g.Player.Angle + 3.1f), Digs.Weak(g.Player.Angle - 1.4f)), Digs.Capsule(g.Player.Angle + 1.3f))));
             l.Add(new SatelliteStep());
             GoldRun(l, "Crystal glints - free points", -1.6f);
             // Loose rock with weavers in it.

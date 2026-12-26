@@ -93,7 +93,7 @@ namespace StarGyre
         {
             for (float t = 0f; t < startDelay; t += Dt) yield return null;
             startDelay = 0f;
-            while (!Ship.Alive || Ship.Shielded || (Time.time >= lastTurn && Time.time < lastTurn + gap)) yield return null;
+            while (!Ship.Alive || Ship.Shielded || RingClaim.Held || (Time.time >= lastTurn && Time.time < lastTurn + gap)) yield return null;
             lastTurn = Time.time;
         }
 
