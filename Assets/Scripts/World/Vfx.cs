@@ -95,8 +95,8 @@ namespace StarGyre
         // ---------------------------------------------------------------- roll ribbons
 
         // One thin ribbon off each wing tip (RSG-T87), in its wing light's colour. The ship turns as it crosses, so
-        // they wind round each other into a corkscrew: the shape of the roll, left hanging for a moment behind it.
-        const int RollPoints = 56;
+        // they wind round each other into a corkscrew: the shape of the roll, close behind the wings.
+        const int RollPoints = 56, RollTail = 13;
         const float RollFade = 0.45f, RollWidth = 0.13f;
         Ribbon tipL, tipR;
         bool rollOn;
@@ -413,7 +413,8 @@ namespace StarGyre
                 if (fade <= 0f) { rollOn = false; tipL.Hide(); tipR.Hide(); return; }
             }
             int n = tipL.Count;
-            for (int i = 0; i < n; i++) tipL.Widths[i] = tipR.Widths[i] = RollWidth * i / Mathf.Max(1f, n - 1f) * fade;   // to a point at the tail (RSG-T99)
+            // To a point at the tail (RSG-T99), which is never far behind: the whole way across would be scribbled over the ring.
+            for (int i = 0; i < n; i++) tipL.Widths[i] = tipR.Widths[i] = RollWidth * Mathf.Clamp01((i - (n - 1f - RollTail)) / RollTail) * fade;
             tipL.Rebuild(eye, 0.25f + 0.6f * fade);
             tipR.Rebuild(eye, 0.25f + 0.6f * fade);
         }
