@@ -26,6 +26,8 @@ namespace StarGyre
             public int Hp, Max;
             public bool Alive = true;
             public bool Targetable = true;
+            /// <summary>Which of its boss's forms it belongs to (RSG-T313): 0 for all of them, else 1 or 2.</summary>
+            public int Form;
             public Color Color;
             public float Size = 1f;
             public MeshRenderer[] R;
@@ -66,11 +68,19 @@ namespace StarGyre
             get
             {
                 float hp = 0, max = 0;
-                foreach (Part p in Parts) { hp += Mathf.Max(0, p.Hp); max += p.Max; }
+                foreach (Part p in Parts) if (InForm(p)) { hp += Mathf.Max(0, p.Hp); max += p.Max; }
                 if (Core != null) { hp += Mathf.Max(0, Core.Hp); max += Core.Max; }
                 return max <= 0 ? 0 : hp / max;
             }
         }
+
+        /// <summary>Which form it is in, 1 or 2 (RSG-T313). Its health is that form's own.</summary>
+        public int Form { get; private protected set; } = 1;
+        protected bool InForm(Part p) => p.Form == 0 || p.Form == Form;
+
+        /// <summary>The core has gone: true if that was only the first of it, and it goes on.</summary>
+        private protected virtual bool Rises() => false;
+        private protected void Hush() { StopAllCoroutines(); beam.Stop(); }
 
         public void Init(Game game)
         {
@@ -302,12 +312,14 @@ namespace StarGyre
 
         protected void Damage(Part p, int damage, Vector3 at)
         {
+            if (!p.Alive) return;
             p.Hp -= damage;
             StartFlash(p);
             Effects.I.Sparks(at, p.Color, 3);
             AudioHub.I.Play(Sfx.Hit, 0.4f, p == Core ? 0.8f : 1f);
             if (p.Hp > 0) return;
             p.Alive = false;
+            if (p == Core && Rises()) return;
             if (p == Core && SelfTest.Active) Debug.Log($"[StarGyre] boss down: {Title} in {FightTime:0.0}s, gun {G.Player.WeaponName}");
             Vector3 pos = p == Core ? CentrePos : PartPos(p);
             for (int i = 0; i < p.R.Length; i++) if (p.R[i] != null) p.R[i].sharedMaterial = p.M[i];     // not white-hot from the last hit
@@ -334,13 +346,13 @@ namespace StarGyre
         internal void BringTo(float share)
         {
             float max = 0f, left = 0f;
-            foreach (Part p in Parts) { max += p.Max; left += Mathf.Max(0, p.Hp); }
+            foreach (Part p in Parts) if (InForm(p)) { max += p.Max; left += Mathf.Max(0, p.Hp); }
             if (Core != null) { max += Core.Max; left += Mathf.Max(0, Core.Hp); }
             float take = left - max * share;
             foreach (Part p in Parts.ToArray())
             {
                 if (take < 1f || State != St.Fight) return;
-                if (!p.Alive || p.Hp <= 0) continue;
+                if (!p.Alive || p.Hp <= 0 || !InForm(p)) continue;
                 int cut = Mathf.Min(p.Hp, Mathf.CeilToInt(take));
                 take -= cut;
                 Damage(p, cut, PartPos(p));

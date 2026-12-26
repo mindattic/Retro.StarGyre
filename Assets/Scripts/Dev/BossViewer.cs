@@ -95,7 +95,16 @@ namespace StarGyre
             boss.BringTo(0.47f);
             yield return Film("4-half", 5f, Mathf.Max(0.4f, every));
             boss.BringTo(0f);
-            yield return Film("5-death", 5.5f, 0.33f);
+            if (boss is KitBoss k && k.HasSecond)      // it isn't over (RSG-T313)
+            {
+                yield return Film("5-change", 1f, 0.33f);
+                for (int i = 0; i < 12 && k.Turning; i++) yield return Film("5-change" + (char)('b' + i), 1f, 0.33f);
+                yield return Film("6-second", watch * 1.5f, every);
+                boss.BringTo(0.47f);
+                yield return Film("7-late", 5f, Mathf.Max(0.4f, every));
+                boss.BringTo(0f);
+            }
+            yield return Film("9-death", 5.5f, 0.33f);
         }
 
         IEnumerator Wait(float seconds) { for (float t = 0f; t < seconds; t += Step) yield return null; }

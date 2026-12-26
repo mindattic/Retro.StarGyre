@@ -48,9 +48,18 @@ namespace StarGyre
         {
             _ = Body;       // Build may never have asked for it, and without it nothing stops a shot or shows the core
             float total = Core != null ? Core.Max : 0f;
-            foreach (Part p in Parts) total += p.Max;
+            foreach (Part p in Parts) if (p.Form != 2) total += p.Max;
             if (total <= 0f) return;
-            float scale = PlasmaDamagePerSecond * PlasmaSeconds(Stage, Grade) * Uptime / Toughness / total;
+            // One with a second form has less in each, and more in the two together (RSG-T313).
+            float whole = PlasmaDamagePerSecond * PlasmaSeconds(Stage, Grade) * (HasSecond ? 0.7f : 1f) / Toughness, scale = whole * Uptime / total;
+            if (HasSecond)
+            {
+                float later = SecondCore;
+                foreach (Part p in Parts) if (p.Form == 2) later += p.Max;
+                float to = whole * SecondUptime / Mathf.Max(1f, later);
+                foreach (Part p in Parts) if (p.Form == 2) p.Max = Mathf.Max(1, Mathf.RoundToInt(p.Max * to / scale));
+                secondCore = SecondCore * to;
+            }
             foreach (Part p in Parts) p.Max = Mathf.Max(1, Mathf.RoundToInt(p.Max * scale));
             if (Core != null) Core.Max = Mathf.Max(1, Mathf.RoundToInt(Core.Max * scale));
         }
@@ -88,15 +97,16 @@ namespace StarGyre
 
         protected sealed override void Animate(float dt)
         {
-            if (State == St.Fight && !Halved && Health01 <= 0.5f) { Halved = true; OnHalved(); }
+            if (State == St.Fight && !Turning && !Halved && Health01 <= 0.5f) { Halved = true; if (Form == 1) OnHalved(); else OnSecondHalved(); }
             if (hull != null && HullTurns) hull.localRotation = Quaternion.Euler(0f, 0f, Spin * Mathf.Rad2Deg);
             foreach (Piece c in pieces) PlacePiece(c);
             if (State == St.Dying) foreach (Part p in Parts) if (p.T != null) p.T.rotation = transform.rotation * p.T.rotation;
-            for (int i = 0; i < locks.Count; i++) locks[i].Tick(dt, this);      // a finished sequence may put a new lock on
+            for (int i = 0; i < locks.Count; i++) if (Form == 1 || !locks[i].Parts.TrueForAll(p => p.Form == 1)) locks[i].Tick(dt, this);      // a finished sequence may put a new lock on
             Pose(dt);
             TickBones(dt);
             foreach (Part p in Parts) Relight(p);
             if (Core != null) Relight(Core);
+            if (Form == 2 || HasSecond) PoseSecond(dt);
             foreach (Part p in Parts) planes[p] = PlaneOf(p);
             foreach (Piece c in pieces) c.LastPlane = PlaneOf(c);
         }
@@ -230,7 +240,7 @@ namespace StarGyre
             }
             if (hit == null && struck == null) return false;
             Vector3 where = Tunnel.Point(angle, at);
-            if (State != St.Fight) { Effects.I.Sparks(where, Color.white, 2); return true; }
+            if (State != St.Fight || Turning) { Effects.I.Sparks(where, Color.white, 2); return true; }
             if (struck == null) Shoot(hit, angle, damage, where);
             else if (struck == body && coreShows) Shoot(Core, angle, damage, where);
             else Deflect(where);
@@ -255,7 +265,7 @@ namespace StarGyre
         /// own beam. Nothing happens outside the fight.</summary>
         protected void Strike(Part p, float share)
         {
-            if (State != St.Fight || p == null || !p.Alive) return;
+            if (State != St.Fight || Turning || p == null || !p.Alive) return;
             Vector3 at = p == Core ? CentrePos : PartPos(p);
             Effects.I.Burst(at, p.Color, 1.6f, 14);
             Juice.I.Shake(0.3f);
@@ -268,7 +278,7 @@ namespace StarGyre
         public bool Aim(float from, out float angle, out bool roll)
         {
             angle = from; roll = false;
-            if (State != St.Fight) return false;
+            if (State != St.Fight || Turning) return false;
             float best = float.MaxValue;
             foreach (Part p in Parts) if (p.Alive && p.Targetable) Consider(p, from, ref best, ref angle, ref roll);
             if (best == float.MaxValue && CoreOpen && Core != null && Core.Alive && (LockOf(Core) != null || BodyOut > 0.05f)) Consider(Core, from, ref best, ref angle, ref roll);

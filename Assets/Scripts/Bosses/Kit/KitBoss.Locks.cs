@@ -158,7 +158,7 @@ namespace StarGyre
 
         void Relight(Part p)
         {
-            bool on = State == St.Fight && p.Alive && p.Targetable && (p != Core || CoreOpen) && (LockOf(p)?.Open(p) ?? true);
+            bool on = State == St.Fight && !Turning && p.Alive && p.Targetable && (p != Core || CoreOpen) && (LockOf(p)?.Open(p) ?? true);
             if (lit.TryGetValue(p, out bool was) && was == on) return;
             lit[p] = on;
             for (int i = 0; i < p.R.Length; i++)
