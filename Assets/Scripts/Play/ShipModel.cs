@@ -150,7 +150,7 @@ namespace StarGyre
         {
             var k = new MeshKit();
             make(k);
-            return MeshKit.Make(name, k.Build("ship " + name), m, transform).transform;
+            return MeshKit.Make(name, k.Build("ship " + name), DangerSlice.Front(m), transform).transform;
         }
 
         static void Pair(System.Action<float> each) { each(-1f); each(1f); }
