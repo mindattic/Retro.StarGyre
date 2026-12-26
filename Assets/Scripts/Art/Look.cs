@@ -88,7 +88,7 @@ namespace StarGyre
                 softDot.Apply(false, true);
             }
             m.SetTexture("_BaseMap", softDot);
-            m.SetVector(CameraFade, new Vector4(SkyDome.VeilEnd, 1f / (SkyDome.VeilStart - SkyDome.VeilEnd), 0f, 0f));      // it goes into the haze where solid things do
+            SkyDome.Hazed(m, x => x.SetVector(CameraFade, new Vector4(SkyDome.VeilEnd, 1f / (SkyDome.VeilStart - SkyDome.VeilEnd), 0f, 0f)));      // it goes into the haze where solid things do
             m.SetColor(BaseColor, new Color(intensity, intensity, intensity, 1f));
             return m;
         }
@@ -106,26 +106,62 @@ namespace StarGyre
             return m;
         }
 
-        static readonly Mesh[] cloudCards = new Mesh[4];
+        static readonly Mesh[] cloudCards = new Mesh[16];
 
-        /// <summary>One of four soft clouds as a flat 2x2 card (radius 1) facing the camera, for <see cref="Cloud"/> (RSG-T174).</summary>
+        /// <summary>One of four soft clouds as a flat 2x2 card (radius 1) facing the camera, for <see cref="Cloud"/> (RSG-T174); each of
+        /// the sixteen cards turns over in its own way (RSG-T289).</summary>
         public static Mesh CloudCard(int i)
         {
-            i = (i % 4 + 4) % 4;
-            if (cloudCards[i] != null) return cloudCards[i];
-            float u = i % 2 * 0.5f, v = i / 2 * 0.5f;
-            return cloudCards[i] = new Mesh
+            int one = (i % 16 + 16) % 16;
+            return cloudCards[one] != null ? cloudCards[one] : cloudCards[one] = KeptCard(one);
+        }
+        static Mesh KeptCard(int one) => MeshKit.Keep("cloud " + one, () => MakeCard(one));
+
+        static Mesh MakeCard(int one)
+        {
+            int i = one % 4;
+            float u = i % 2 * 0.5f, v = i / 2 * 0.5f, seed = one * 1.37f + 0.5f;
+            var m = new Mesh
             {
-                name = "cloud " + i,
+                name = "cloud " + one,
                 vertices = new[] { new Vector3(-1f, -1f), new Vector3(1f, -1f), new Vector3(1f, 1f), new Vector3(-1f, 1f) },
                 uv = new[] { new Vector2(u, v), new Vector2(u + 0.5f, v), new Vector2(u + 0.5f, v + 0.5f), new Vector2(u, v + 0.5f) },
                 colors = new[] { Color.white, Color.white, Color.white, Color.white },
                 triangles = new[] { 0, 2, 1, 0, 3, 2 },
             };
+            // What Roil reads: the place on the card, which card it is, and that it is one.
+            m.SetUVs(1, new[] { new Vector4(-1f, -1f, seed, 1f), new Vector4(1f, -1f, seed, 1f), new Vector4(1f, 1f, seed, 1f), new Vector4(-1f, 1f, seed, 1f) });
+            return m;
         }
 
-        /// <summary>Soft cloud in one colour: glowing gas adds its light; otherwise it hides what is behind it, by its alpha.</summary>
-        public static Material Cloud(Color c, bool glowing)
+        /// <summary>Soft cloud in one colour: glowing gas adds its light; otherwise it hides what is behind it, by its alpha. It roils (RSG-T289).</summary>
+        public static Material Cloud(Color c, bool glowing) => Roil(c, glowing, glowing ? 0.12f : 0.2f);
+
+        static Shader roil;
+        static bool roilTried;
+
+        /// <summary>
+        /// Cloud that turns over, billow rising through billow, lit on one side (RSG-T289), for <see cref="CloudCard"/>. mix is how far its
+        /// colour wanders to the stage's other hues, pulse how strongly a slow light comes and goes within, speed how fast it turns.
+        /// </summary>
+        public static Material Roil(Color c, bool glowing, float mix, float pulse = 0f, float speed = 1f)
+        {
+            if (!roilTried) { roilTried = true; roil = Churn.Of("Roil"); }
+            if (roil == null) return StillCloud(c, glowing);
+            var m = new Material(roil) { name = "roil", renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent - 30 };
+            m.SetTexture("_BaseMap", Resources.Load<Texture2D>("Surfaces/mist"));
+            float past = (float)(glowing ? UnityEngine.Rendering.BlendMode.One : UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            m.SetFloat("_DstBlend", past);
+            m.SetFloat("_DstBlendAlpha", past);
+            SkyDome.Hazed(m, x => x.SetVector(CameraFade, new Vector4(SkyDome.VeilEnd, 1f / (SkyDome.VeilStart - SkyDome.VeilEnd), 0f, 0f)));
+            m.SetFloat("_Mix", mix);
+            m.SetFloat("_Pulse", pulse);
+            m.SetFloat("_Speed", speed);
+            m.SetColor(BaseColor, c);
+            return m;
+        }
+
+        static Material StillCloud(Color c, bool glowing)
         {
             Material m = Smoke();
             if (glowing)
