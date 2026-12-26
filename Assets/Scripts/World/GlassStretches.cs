@@ -4,7 +4,7 @@ using UnityEngine;
 namespace StarGyre
 {
     /// <summary>
-    /// Stage 44, The Glass Desert (RSG-T272). The Breakers, dunes that lightning melted as they moved, so that they stand as waves of
+    /// Stage 45, The Glass Desert (RSG-T272). The Breakers, dunes that lightning melted as they moved, so that they stand as waves of
     /// glass and curl right over the lane; in at the gate of the city the sand had covered, and up the Buried Avenue, its towers
     /// leaning and the sand banked to their windows; and out over the last ridge on to the Strike, a pan of black glass under the storm that
     /// made it all, with the trees the lightning grew in the ground standing where the wind has dug them out. The Burrower lives there.
@@ -12,7 +12,7 @@ namespace StarGyre
     public sealed class GlassStretches : LandPlace
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Register() => Biomes.Own<GlassStretches>(44);
+        static void Register() => Biomes.Own<GlassStretches>(45);
 
         readonly List<Transform> bolts = new List<Transform>();
 

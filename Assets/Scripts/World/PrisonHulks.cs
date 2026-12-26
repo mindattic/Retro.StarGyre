@@ -4,7 +4,7 @@ using UnityEngine;
 namespace StarGyre
 {
     /// <summary>
-    /// Stage 14, The Prison Hulks (RSG-T253): down the line of them, from the moorings to where they have got loose. The Moorings,
+    /// Stage 15, The Prison Hulks (RSG-T253): down the line of them, from the moorings to where they have got loose. The Moorings,
     /// dead warships in chains bow to stern over and under the lane, and the gaol they belong to ahead; through one that has
     /// broken in half to the Cell Stacks, tier on tier of cells with a lit one here and there; and out under a raised grille to
     /// the Dragging Ground, a dead moon's plain that the hulks are ploughing with their anchors.
@@ -14,7 +14,7 @@ namespace StarGyre
     public sealed class PrisonHulks : StagePlace
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Register() => Biomes.Own<PrisonHulks>(14);
+        static void Register() => Biomes.Own<PrisonHulks>(15);
 
         static readonly Color Red = new Color(1f, 0.2f, 0.1f), Warm = new Color(1f, 0.68f, 0.32f), Sodium = new Color(1f, 0.74f, 0.28f), Signal = new Color(0.78f, 1f, 0.36f);
 

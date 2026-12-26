@@ -6,7 +6,7 @@ using static StarGyre.Graft;
 namespace StarGyre
 {
     /// <summary>
-    /// Stage 45, THE DELUGE (RSG-T132): the machine that was built to hold the river in its bed. An armoured carrier's hull reared up between four
+    /// Stage 44, THE DELUGE (RSG-T132): the machine that was built to hold the river in its bed. An armoured carrier's hull reared up between four
     /// jointed legs that stand across the whole canyon, feet planted while the hull works above them; and in her belly, turned on you, a slewing ring of
     /// six projector gates. She opens them one after another, in an order that her lamps show first, and lava comes down the lane of each. The
     /// control bridge is behind gate six, and gate six is always the last. Once it has run dry it stands open.

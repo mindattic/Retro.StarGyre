@@ -3,7 +3,7 @@ using UnityEngine;
 namespace StarGyre
 {
     /// <summary>
-    /// Stage 58, THE CATACOMBS (RSG-T135): a corkscrew down through the walls where the Called lay out the dead of every ship that fell, crew by crew.
+    /// Stage 57, THE CATACOMBS (RSG-T135): a corkscrew down through the walls where the Called lay out the dead of every ship that fell, crew by crew.
     /// Gates of bone in iron stand across it and turn like the tumblers of a lock, each opening a third of the way round from the last. Further down
     /// hang the name plates of the ships.
     /// </summary>

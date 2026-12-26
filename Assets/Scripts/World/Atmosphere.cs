@@ -77,14 +77,14 @@ namespace StarGyre
         {
             { 10, new Mood { Kind = Fleck.Ember, With = Fleck.Ash, Mixed = 0.4f, Many = 0.65f, Mist = 0.55f, Light = 0.55f, Lean = 14f, Lamp = Fire, Flicker = 0.35f } },
             { 19, new Mood { Kind = Fleck.Ash, Many = 0.4f, Mist = 0.6f, Light = 0.35f, Lean = 48f } },                                                                 // the guns are quiet
-            { 23, new Mood { Kind = Fleck.Silt, With = Fleck.Spore, Mixed = 0.2f, Many = 0.8f, Mist = 0.45f, Light = 1f, Lean = 9f, Lamp = new Color(0.7f, 1f, 0.8f) } },
-            { 24, new Mood { Kind = Fleck.Silt, Many = 0.7f, Mist = 0.55f, Light = 0.8f, Lean = 16f } },
+            { 24, new Mood { Kind = Fleck.Silt, With = Fleck.Spore, Mixed = 0.2f, Many = 0.8f, Mist = 0.45f, Light = 1f, Lean = 9f, Lamp = new Color(0.7f, 1f, 0.8f) } },
+            { 23, new Mood { Kind = Fleck.Silt, Many = 0.7f, Mist = 0.55f, Light = 0.8f, Lean = 16f } },
             { 26, new Mood { Kind = Fleck.Spray, Many = 0.6f, Mist = 0.6f, Light = 0.5f, Lean = 28f } },
             { 34, new Mood { Kind = Fleck.Dust, With = Fleck.Ember, Mixed = 0.3f, Many = 0.65f, Mist = 0.8f, Light = 0.45f, Lean = 30f, Storm = 0.3f, Flicker = 0.1f } },
             { 35, new Mood { Kind = Fleck.Spore, Many = 0.9f, Mist = 0.7f, Light = 0.6f, Lean = 14f } },
             { 37, new Mood { Kind = Fleck.Spray, With = Fleck.Spore, Mixed = 0.4f, Many = 0.7f, Mist = 0.7f, Light = 0.9f, Lean = 12f } },
             { 40, new Mood { Kind = Fleck.Dust, Many = 0.25f, Mist = 0.5f, Light = 0.45f, Lean = 40f } },                                                              // nothing stirs in the Lull
-            { 44, new Mood { Kind = Fleck.Dust, With = Fleck.Glint, Mixed = 0.6f, Many = 0.8f, Mist = 0.5f, Light = 0.7f, Lean = 30f, Lamp = Sun } },
+            { 45, new Mood { Kind = Fleck.Dust, With = Fleck.Glint, Mixed = 0.6f, Many = 0.8f, Mist = 0.5f, Light = 0.7f, Lean = 30f, Lamp = Sun } },
             { 46, new Mood { Kind = Fleck.Ember, With = Fleck.Ash, Mixed = 0.5f, Many = 0.9f, Mist = 0.7f, Light = 0.4f, Lean = 20f, Lamp = Fire, Flicker = 0.4f } },
             { 55, new Mood { Kind = Fleck.Dust, With = Fleck.Glint, Mixed = 0.3f, Many = 0.6f, Mist = 0.4f, Light = 1f, Lean = 18f, Lamp = Sun } },
             { 85, new Mood { Kind = Fleck.Rain, Many = 0.55f, Mist = 0.7f, Light = 0.4f, Lean = 10f, Flicker = 0.2f, Storm = 0.4f } },

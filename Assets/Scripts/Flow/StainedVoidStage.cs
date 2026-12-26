@@ -4,7 +4,7 @@ using UnityEngine;
 namespace StarGyre
 {
     /// <summary>
-    /// Stage 57, STAINED VOID (RSG-T135): a hall walled in coloured glass, with great wheels of it turning across the lane, every one a pane short. Three
+    /// Stage 58, STAINED VOID (RSG-T135): a hall walled in coloured glass, with great wheels of it turning across the lane, every one a pane short. Three
     /// screens stand across the hall with an arch in each and a window over it, and the ship in the middle one is the MERIDIAN.
     /// </summary>
     static class StainedVoidStage

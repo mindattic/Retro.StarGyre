@@ -4,7 +4,7 @@ using UnityEngine;
 namespace StarGyre
 {
     /// <summary>
-    /// Stage 12's three districts (RSG-T252). The Revetment is the trench as it was dug. A mine has gone up under the cross wall at
+    /// Stage 11's three districts (RSG-T252). The Revetment is the trench as it was dug. A mine has gone up under the cross wall at
     /// its end, and through the breach the walls are gone: the Craters, shelled earth, bent frames and fires, with a dreadnought
     /// down across the skyline. Beyond them an armoured lock lets into the Steel Line, the enemy's own works, in blown sleet.
     /// </summary>

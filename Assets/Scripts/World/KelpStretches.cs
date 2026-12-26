@@ -3,7 +3,7 @@ using UnityEngine;
 namespace StarGyre
 {
     /// <summary>
-    /// Stage 23, The Kelp Shaft (RSG-T269), straight up through green water. The Stand, giant kelp running the way you go, its canopy
+    /// Stage 24, The Kelp Shaft (RSG-T269), straight up through green water. The Stand, giant kelp running the way you go, its canopy
     /// spread toward a light that something passes in front of (Act03A.Passing, which calls Dim); through the knotted holdfasts to the
     /// Chimney, a narrow shaft of cold limestone, ledge over ledge, weed hanging off every one; and out over its rim to the Barrens,
     /// where all the kelp has been eaten to the stump and urchins lie on bare boulders under a violet dusk. The Mantle hunts there.
@@ -11,7 +11,7 @@ namespace StarGyre
     public sealed class KelpStretches : SeaPlace
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Register() => Biomes.Own<KelpStretches>(23);
+        static void Register() => Biomes.Own<KelpStretches>(24);
 
         /// <summary>0 as it always is; 1 with something between you and the light.</summary>
         public static float Dim;

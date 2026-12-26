@@ -5,7 +5,7 @@ using UnityEngine;
 namespace StarGyre
 {
     /// <summary>
-    /// Stage 57, Stained Void (RSG-T280): a hall with no floor, walled in coloured glass. The Lancets, a nave of tall windows with
+    /// Stage 58, Stained Void (RSG-T280): a hall with no floor, walled in coloured glass. The Lancets, a nave of tall windows with
     /// the light coming down through them in shafts. Through the
     /// tracery of a wheel to the Wheelwrights, where rose windows hang on chains and turn, one of them a pane short. And out by a
     /// hole in the wall to the Fallen Lights, frames standing empty in a pale mist; pale, for Sunlance is black.
@@ -13,7 +13,7 @@ namespace StarGyre
     public sealed class StainedVoid : LandPlace
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Register() => Biomes.Own<StainedVoid>(57);
+        static void Register() => Biomes.Own<StainedVoid>(58);
 
         protected override District[] Stretch() => new[]
         {

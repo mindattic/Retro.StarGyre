@@ -5,7 +5,7 @@ using UnityEngine;
 namespace StarGyre
 {
     /// <summary>
-    /// Stage 11 (RSG-T253): the war over the crystal field, in three districts. The Shoals are living crystal grown over rock, a split
+    /// Stage 12 (RSG-T253): the war over the crystal field, in three districts. The Shoals are living crystal grown over rock, a split
     /// moon of it on the horizon. A cruiser's torn hull lets into the Wreck Line, where both fleets lie, with one more ship breaking in
     /// half ahead and both halves still firing. Through a lens of fused glass is the Mirror Field, pale and bright: glass melted to
     /// sheets and shattered. The fight between the fleets goes on over all of it.

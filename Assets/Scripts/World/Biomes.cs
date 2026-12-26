@@ -87,7 +87,7 @@ namespace StarGyre
         // What each stage flew through before its biome was planned (RSG-T217).
         static readonly Dictionary<int, Scenery> before = new Dictionary<int, Scenery>
         {
-            { 8, Scenery.Canyon }, { 12, Scenery.Canyon }, { 36, Scenery.Canyon }, { 39, Scenery.Canyon }, { 45, Scenery.Canyon }, { 47, Scenery.Lava },
+            { 8, Scenery.Canyon }, { 11, Scenery.Canyon }, { 36, Scenery.Canyon }, { 39, Scenery.Canyon }, { 44, Scenery.Canyon }, { 47, Scenery.Lava },
             { 49, Scenery.Bridges }, { 50, Scenery.Asteroids }, { 51, Scenery.Canyon }, { 54, Scenery.Facility }, { 59, Scenery.Antennas }, { 60, Scenery.Cathedral },
             { 65, Scenery.Bridges }, { 66, Scenery.Canyon }, { 67, Scenery.Clockwork }, { 68, Scenery.Labyrinth }, { 69, Scenery.Canyon }, { 72, Scenery.Canyon },
             { 73, Scenery.Clockwork }, { 75, Scenery.Spindle }, { 77, Scenery.Bridges }, { 83, Scenery.Bridges }, { 89, Scenery.Asteroids }, { 99, Scenery.Antennas }
@@ -98,7 +98,7 @@ namespace StarGyre
             asked >= Scenery.WarTrench && !entries.ContainsKey(asked) && before.TryGetValue(stage, out Scenery old) ? old : asked;
 
         // Stages with a place of their own, whatever kind of place the script or their act's file calls it (RSG-T253).
-        static readonly Dictionary<int, Scenery> placed = new Dictionary<int, Scenery> { { 11, Scenery.GlassFront }, { 15, Scenery.FlakCorridor }, { 16, Scenery.ShatteredMoon }, { 19, Scenery.TruceLine }, { 20, Scenery.FallenLine }, { 95, Scenery.LightBridge } };
+        static readonly Dictionary<int, Scenery> placed = new Dictionary<int, Scenery> { { 12, Scenery.GlassFront }, { 14, Scenery.FlakCorridor }, { 16, Scenery.ShatteredMoon }, { 19, Scenery.TruceLine }, { 20, Scenery.FallenLine }, { 95, Scenery.LightBridge } };
 
         /// <summary>Give a stage's look the place that is that stage's alone, if it has one.</summary>
         internal static void Settle(Theme t, int stage)

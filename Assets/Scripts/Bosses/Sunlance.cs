@@ -7,7 +7,7 @@ using static StarGyre.Shipwright;
 namespace StarGyre
 {
     /// <summary>
-    /// Stage 57, STAINED VOID: SUNLANCE (RSG-T135), a slender black cruiser with twelve long jointed wings fanned out round her, a projector at the tip
+    /// Stage 58, STAINED VOID: SUNLANCE (RSG-T135), a slender black cruiser with twelve long jointed wings fanned out round her, a projector at the tip
     /// of each, in four colours by turns. The lens at her bow looks through one coloured glass after another; the colour it settles on is the colour whose
     /// three slices of the ring are about to fill with light as hard as stone. Between two colours there is nothing over the lens.
     /// </summary>

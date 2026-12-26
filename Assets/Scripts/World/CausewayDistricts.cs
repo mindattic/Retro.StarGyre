@@ -4,7 +4,7 @@ using UnityEngine;
 namespace StarGyre
 {
     /// <summary>
-    /// Stage 24, Sunken Causeway (RSG-T278). The Causeway itself, standing on its piers on one hand and down in the silt on the other,
+    /// Stage 23, Sunken Causeway (RSG-T278). The Causeway itself, standing on its piers on one hand and down in the silt on the other,
     /// with everything that was on it still on it, and the towers that carried it, half their cables gone; out of the transit tunnel (Act03B.TransitTunnel) by its flood doors to the
     /// Interchange, road over road over road with the sodium lamps still burning; and between two lock gates folded back into the Lock,
     /// a chamber deep enough to float a warship. Ironjaw is wedged there.
@@ -13,7 +13,7 @@ namespace StarGyre
     public sealed class CausewayDistricts : SeaPlace
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Register() => Biomes.Own<CausewayDistricts>(24);
+        static void Register() => Biomes.Own<CausewayDistricts>(23);
 
         static readonly Color Sodium = new Color(1f, 0.62f, 0.24f), Day = new Color(0.5f, 0.86f, 0.84f);
 

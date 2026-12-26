@@ -5,7 +5,7 @@ using UnityEngine;
 namespace StarGyre
 {
     /// <summary>
-    /// Stage 15 (RSG-T253): the belt no fleet has crossed, in three districts. The Barrier is rock chained to rock, with iron hedgehogs
+    /// Stage 14 (RSG-T253): the belt no fleet has crossed, in three districts. The Barrier is rock chained to rock, with iron hedgehogs
     /// hung between, in rust-brown smoke. Through a shot-out crater rim the way runs low over the Long Rock, ground pitted by twenty
     /// years of shells and heaped with their cases; the gun the size of a city comes up over it. A blast door lets into the Magazine,
     /// furnace-lit racks of rounds, with the open breech of a great gun at the end. The flak towers are the stage's own and stand in all of it.
