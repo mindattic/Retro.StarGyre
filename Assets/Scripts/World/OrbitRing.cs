@@ -71,7 +71,7 @@ namespace StarGyre
                 float h = heat[i] = Mathf.Max(0f, heat[i] - dt / CoolTime);
                 // It narrows as it cools, and licks a little, like something still burning.
                 float lick = 0.75f + 0.5f * Mathf.PerlinNoise(i * 0.45f, t * 5f);
-                width[i] = Width * h * h * lick + 0.02f * h;
+                width[i] = h < 0.03f ? 0f : Width * h * h * lick + 0.04f * Mathf.Min(1f, 0.55f + h);     // never thinner than the screen can draw: it cools away and doesn't fray
             }
             // Twice round each way, so a taper carries across the seam of the circle.
             for (int i = 1; i < Segments * 2; i++) width[i % Segments] = Mathf.Min(width[i % Segments], width[(i - 1) % Segments] + Taper);
