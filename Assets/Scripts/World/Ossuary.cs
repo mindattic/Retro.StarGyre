@@ -4,7 +4,7 @@ using UnityEngine;
 namespace StarGyre
 {
     /// <summary>
-    /// Where the Called laid the crews of every ship that fell (RSG-T254, stage 58). The Shaft goes down through them: a round well
+    /// Where the Called laid the crews of every ship that fell (RSG-T254, stage 57). The Shaft goes down through them: a round well
     /// cut with niches, each with someone in it in a shroud and a lamp by some, a stair winding down the wall with you. The Bone Vaults
     /// are older, a nave whose walls are long bones laid end on and courses of skulls between stone piers. The Roll is where the
     /// ships' own plates were set up, hull doors and nameplates standing in ranks, round the prow of one brought whole.

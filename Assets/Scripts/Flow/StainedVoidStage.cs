@@ -11,7 +11,7 @@ namespace StarGyre
     {
         public static LevelDef Level()
         {
-            LevelDef l = StageKit.Open(57);
+            LevelDef l = StageKit.Open(58);
             // A wheel is where its gap will be as you go through, in twelfths of the way round from the right by way of the top (a and b are ten and eleven).
             HazardStep Wheels(float delay, float every, string gaps, float rate) => new HazardStep().Add(delay, g => GlassWheels.Create(g, every, gaps, rate));
 
@@ -29,7 +29,7 @@ namespace StarGyre
             l.Add(new BannerStep("", "Wheel behind wheel, all the way down", 1.8f));
             l.Add(Wheels(0.1f, 1.35f, "90358ba274", 0.95f));
             l.Add(new WaveStep(new WaveSpec { Pattern = "7W87W87W87W87W8", Also = "Phalanx Sniper", Streams = 4, SpinTurns = -1.8f, TwoRings = true, EnterTime = 2.5f, FormationSpin = 0.4f, DiveEvery = 1.8f, FireEvery = 2.1f, ShotSpeed = 18f, TimeLimit = 20f }));
-            StageKit.BossFight(l, 57, "Something black is standing in the light");
+            StageKit.BossFight(l, 58, "Something black is standing in the light");
             return l;
         }
     }
@@ -159,7 +159,7 @@ namespace StarGyre
     }
 
     /// <summary>
-    /// The moment of stage 57. Three screens of stone cross the hall, each with an arch to fly through and a window above it. In the first, people
+    /// The moment of stage 58. Three screens of stone cross the hall, each with an arch to fly through and a window above it. In the first, people
     /// stand on a rim under a light; in the second a Relay cruiser is in flight with her name on her side; in the third there is only the dark ring
     /// and a small light going into it.
     /// </summary>

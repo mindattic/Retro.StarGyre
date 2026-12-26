@@ -6,7 +6,7 @@ namespace StarGyre
 {
     /// <summary>
     /// A square-cut fighting trench (RSG-T224), all straight edges and hard corners, with a flat floor and batteries in its
-    /// walls. Between the two fronts (stage 12) it is cut stone and timber, sandbagged, shelled and half fallen in, with gunfire
+    /// walls. Between the two fronts (stage 11) it is cut stone and timber, sandbagged, shelled and half fallen in, with gunfire
     /// on the sky and a broken bastion holding one huge gun at the end; beyond a breach the walls are gone and it is burning
     /// craters under a fallen dreadnought, and past those the enemy's steel line in the sleet (RSG-T252). On the way to the Citadel it is armour plate: roofed in
     /// by leaning eaves and squeezed through armoured throats (68), or clean, fast and cut with the names of ships (69). Each
@@ -85,7 +85,7 @@ namespace StarGyre
 
         protected override void Dress(Theme t)
         {
-            mood = t.Stage == 12 ? Mood.Shelled : t.Stage == 68 ? Mood.Throats : Mood.Names;
+            mood = t.Stage == 11 ? Mood.Shelled : t.Stage == 68 ? Mood.Throats : Mood.Names;
             if (!sets.TryGetValue(mood, out now))
             {
                 sets[mood] = now = new Set();
@@ -527,7 +527,7 @@ namespace StarGyre
             return b;
         }
 
-        // ---------------------------------------------------------------- stone and timber: stage 12
+        // ---------------------------------------------------------------- stone and timber: stage 11
 
         /// <summary>The bays that have lost the top of their wall.</summary>
         static bool Fallen(float side, int bay) => bay % 5 == (side > 0f ? 4 : 1);

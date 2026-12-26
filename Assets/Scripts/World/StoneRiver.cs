@@ -6,7 +6,7 @@ using Random = UnityEngine.Random;
 namespace StarGyre
 {
     /// <summary>
-    /// A red gorge cut by a river of lava (RSG-T226, stage 45). The walls overhang, wide at the bottom where the river ate them
+    /// A red gorge cut by a river of lava (RSG-T226, stage 44). The walls overhang, wide at the bottom where the river ate them
     /// and close where you fly, so it can be seen winding far ahead; a black tide mark shows where it stood higher, and the rock
     /// still burns at the foot. Natural arches stand over the bends. The people who fled here are camped on the ledges with
     /// everything they own, their lamps lit and lines strung over the gorge. Crust rides the river, tips and drowns; embers

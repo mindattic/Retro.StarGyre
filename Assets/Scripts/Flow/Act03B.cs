@@ -17,7 +17,7 @@ namespace StarGyre
         {
             switch (number)
             {
-                case 24: return SunkenCauseway();
+                case 23: return SunkenCauseway();
                 case 25: return Whalefall();
                 case 26: return NarrowSea();
                 default: return null;       // 27 to 30 are in Levels; a case here would replace them
@@ -27,7 +27,7 @@ namespace StarGyre
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void RegisterBosses()
         {
-            BossCatalog.Add<Ironjaw>(24, "an assault carrier that drops its bow door and lets a load of crushed hulls tumble round the ring");
+            BossCatalog.Add<Ironjaw>(23, "an assault carrier that drops its bow door and lets a load of crushed hulls tumble round the ring");
             BossCatalog.Add<Carrion>(25, "two bone claws that slide round the ring from the far side and meet where you are");
             BossCatalog.Add<CormorantRearmed>(26, "folds its vanes, dives on your slice and drags you half round the ring by the hull");
             BossCatalog.Add<OilTanker>(29, "lobbed drums that burst into burning slicks and hold their slice of the ring");
@@ -42,7 +42,7 @@ namespace StarGyre
 
         static LevelDef SunkenCauseway()
         {
-            LevelDef l = StageKit.Open(24);
+            LevelDef l = StageKit.Open(23);
             l.Theme.Background = new Color(0.035f, 0.085f, 0.105f);
             l.Theme.Fog = new Color(0.075f, 0.19f, 0.225f);
             l.Theme.FogEnd = 170f;
@@ -64,7 +64,7 @@ namespace StarGyre
             l.Add(new BannerStep("", "The interchange - watch every signal", 1.6f));
             l.Add(Do(0.1f, g => Spans(g, (0f, 0f, false), (1.55f, 2f, false), (1.5f, 0.6f, true), (1.6f, -1.6f, false), (1.5f, -2.6f, true), (1.6f, 0.4f, false), (1.4f, 1.9f, true), (1.6f, -1f, false), (1.5f, -2f, true))));
             l.Add(new WaveStep(new WaveSpec { Pattern = "GSQGSQGSQGSQGS", Also = "Carrier", Streams = 4, SpinTurns = 1.6f, TwoRings = true, EnterTime = 2.6f, FormationSpin = 0.34f, DiveEvery = 2f, FireEvery = 2.5f, ShotSpeed = 16f, TimeLimit = 17f }));
-            StageKit.BossFight(l, 24, "Lock gate ahead - it is under its own power");
+            StageKit.BossFight(l, 23, "Lock gate ahead - it is under its own power");
             return l;
         }
 
@@ -381,7 +381,7 @@ namespace StarGyre
         protected override void OnDestroy() { }     // all it is made of is shared
     }
 
-    // ================================================================ 24
+    // ================================================================ 23
 
     /// <summary>
     /// The drowned causeway, over and over across the way: a road on its embankment, wall to wall. One side of it stands and kills;

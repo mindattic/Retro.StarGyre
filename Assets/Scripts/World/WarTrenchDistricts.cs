@@ -10,7 +10,7 @@ namespace StarGyre
     /// </summary>
     public sealed partial class WarTrench
     {
-        const float SetBack = 4.4f;     // the steel stands this much farther out here: stage 12 hangs its own batteries before it
+        const float SetBack = 4.4f;     // the steel stands this much farther out here: stage 11 hangs its own batteries before it
 
         District[] Course() => Settle(
             new District

@@ -19,8 +19,8 @@ namespace StarGyre
             {
                 case 21: return TheSpill();
                 case 22: return ReefRun();
-                case 23: return TheKelpShaft();
-                case 24: case 25: return Act03B.Stage(number);
+                case 24: return TheKelpShaft();
+                case 23: case 25: return Act03B.Stage(number);
                 default: return null;
             }
         }
@@ -31,7 +31,7 @@ namespace StarGyre
         {
             BossCatalog.Add<Fathom>(21, "a drowned submarine whose every sonar pulse floods the ring higher, until you have only the top of it");
             BossCatalog.Add<Spineback>(22, "swells until its spines fill the ring, and draws them in one slice at a time");
-            BossCatalog.Add<Mantle>(23, "closes its web right round the ring and leaves one long slit of light that wanders");
+            BossCatalog.Add<Mantle>(24, "closes its web right round the ring and leaves one long slit of light that wanders");
         }
 
         static HazardStep Do(float delay, Func<Game, Hazard> make) => new HazardStep().Add(delay, make);
@@ -105,7 +105,7 @@ namespace StarGyre
 
         static LevelDef TheKelpShaft()
         {
-            LevelDef l = StageKit.Open(23);
+            LevelDef l = StageKit.Open(24);
             l.Theme.Scenery = Scenery.Reef;         // the place is the stage's own: World/KelpStretches.cs
             l.Theme.Tunnel = Color.black;
             l.Theme.Background = new Color(0.02f, 0.085f, 0.06f);
@@ -130,7 +130,7 @@ namespace StarGyre
             l.Add(new BannerStep("", "The swell is getting up", 1.6f));
             l.Add(Do(0.1f, g => Curtains(g, 0.62f, 1f, 3.9f, 0f, 0.3f, 0.6f, 0.9f, 1.2f, 1.1f, 0.8f, 0.5f, 0.2f, -0.1f, -0.4f, -0.7f, -1f, -1.3f)));
             l.Add(new WaveStep(new WaveSpec { Pattern = "ALWLALWLALWLA", Also = "Minelayer", Streams = 3, SpinTurns = 1.5f, TwoRings = true, EnterTime = 2.8f, FormationSpin = 0.3f, DiveEvery = 2.2f, FireEvery = 2.6f, ShotSpeed = 15.5f, TimeLimit = 18f }));
-            StageKit.BossFight(l, 23, "Nothing on sensors - but the wall just moved");
+            StageKit.BossFight(l, 24, "Nothing on sensors - but the wall just moved");
             return l;
         }
     }
@@ -996,7 +996,7 @@ namespace StarGyre
         protected override void OnDestroy() => Brine.Release(gameObject);
     }
 
-    // ================================================================ 23
+    // ================================================================ 24
 
     /// <summary>
     /// A well a mile deep, hung with giant kelp, and you climb it: the stalks run up it beside you, turning slowly round the way,

@@ -910,6 +910,79 @@
   },
   {
    "number": 11,
+   "title": "NO MAN'S CANYON",
+   "act": 2,
+   "existing": 0,
+   "place": "A trench kilometres deep between the two fronts, lined on both sides with gun ports.",
+   "scenery": "WarTrench",
+   "palette": {
+    "sky": "#0B0A12",
+    "fog": "#1C1A28",
+    "rock": "#575064",
+    "accent": "#FF5A5A"
+   },
+   "twist": 0.7,
+   "speed": 36,
+   "hazardIdea": "The left wall fires, then the right wall fires: cross to whichever side has just gone quiet.",
+   "moment": "Both walls stop firing for as long as it takes one hospital ship to pass through.",
+   "boss": {
+    "name": "THE BRISTLE",
+    "subtitle": "Concord minelayer",
+    "body": "A Concord warship standing through the middle of a great armoured disc, telescoping launchers all round the rim with a mine locked on each, a reactor pod under its chin.",
+    "signature": "Rolls round the rim of the ring itself, a solid moving wall, and you roll across as it comes by.",
+    "weakPoint": "Every third lap it stops to draw its launchers in, and the armour over its reactor opens.",
+    "death": "A mine detonates in its launcher; it lurches off the rim and breaks up down the trench."
+   },
+   "lines": [
+    {
+     "cue": "start",
+     "speaker": "roon",
+     "text": "Unknown ship, Admiral Roon, Concord fleet. Leave that trench now."
+    },
+    {
+     "cue": "start",
+     "speaker": "tolly",
+     "text": "I can't, Admiral. The only way is through."
+    },
+    {
+     "cue": "start",
+     "speaker": "roon",
+     "text": "Then be quick. My gunners fire on anything that moves."
+    },
+    {
+     "cue": "hazard",
+     "speaker": "tolly",
+     "text": "Left wall is reloading. Now the right. Cross on the silence."
+    },
+    {
+     "cue": "mid",
+     "speaker": "tolly",
+     "text": "They've stopped. Both sides. There's a hospital ship."
+    },
+    {
+     "cue": "mid",
+     "speaker": "bight",
+     "text": "It is the one rule they have both kept. Move while it lasts."
+    },
+    {
+     "cue": "boss",
+     "speaker": "tolly",
+     "text": "Minelayer on the rim, coming round. Roll across it!"
+    },
+    {
+     "cue": "bossDown",
+     "speaker": "roon",
+     "text": "That was one of mine. No crew left. I should have recalled it."
+    },
+    {
+     "cue": "hurt",
+     "speaker": "roon",
+     "text": "Hold fire! Hold fire! That ship is neutral!"
+    }
+   ]
+  },
+  {
+   "number": 12,
    "title": "GLASS FRONT",
    "act": 2,
    "existing": 4,
@@ -987,79 +1060,6 @@
    ]
   },
   {
-   "number": 12,
-   "title": "NO MAN'S CANYON",
-   "act": 2,
-   "existing": 0,
-   "place": "A trench kilometres deep between the two fronts, lined on both sides with gun ports.",
-   "scenery": "WarTrench",
-   "palette": {
-    "sky": "#0B0A12",
-    "fog": "#1C1A28",
-    "rock": "#575064",
-    "accent": "#FF5A5A"
-   },
-   "twist": 0.7,
-   "speed": 36,
-   "hazardIdea": "The left wall fires, then the right wall fires: cross to whichever side has just gone quiet.",
-   "moment": "Both walls stop firing for as long as it takes one hospital ship to pass through.",
-   "boss": {
-    "name": "THE BRISTLE",
-    "subtitle": "Concord minelayer",
-    "body": "A Concord warship standing through the middle of a great armoured disc, telescoping launchers all round the rim with a mine locked on each, a reactor pod under its chin.",
-    "signature": "Rolls round the rim of the ring itself, a solid moving wall, and you roll across as it comes by.",
-    "weakPoint": "Every third lap it stops to draw its launchers in, and the armour over its reactor opens.",
-    "death": "A mine detonates in its launcher; it lurches off the rim and breaks up down the trench."
-   },
-   "lines": [
-    {
-     "cue": "start",
-     "speaker": "roon",
-     "text": "Unknown ship, Admiral Roon, Concord fleet. Leave that trench now."
-    },
-    {
-     "cue": "start",
-     "speaker": "tolly",
-     "text": "I can't, Admiral. The only way is through."
-    },
-    {
-     "cue": "start",
-     "speaker": "roon",
-     "text": "Then be quick. My gunners fire on anything that moves."
-    },
-    {
-     "cue": "hazard",
-     "speaker": "tolly",
-     "text": "Left wall is reloading. Now the right. Cross on the silence."
-    },
-    {
-     "cue": "mid",
-     "speaker": "tolly",
-     "text": "They've stopped. Both sides. There's a hospital ship."
-    },
-    {
-     "cue": "mid",
-     "speaker": "bight",
-     "text": "It is the one rule they have both kept. Move while it lasts."
-    },
-    {
-     "cue": "boss",
-     "speaker": "tolly",
-     "text": "Minelayer on the rim, coming round. Roll across it!"
-    },
-    {
-     "cue": "bossDown",
-     "speaker": "roon",
-     "text": "That was one of mine. No crew left. I should have recalled it."
-    },
-    {
-     "cue": "hurt",
-     "speaker": "roon",
-     "text": "Hold fire! Hold fire! That ship is neutral!"
-    }
-   ]
-  },
-  {
    "number": 13,
    "title": "BROKEN ARCH",
    "act": 2,
@@ -1129,74 +1129,6 @@
   },
   {
    "number": 14,
-   "title": "THE PRISON HULKS",
-   "act": 2,
-   "existing": 0,
-   "place": "Chained lines of dead warships that both sides use as prisons, now dragging their anchors down the lane.",
-   "scenery": "Graveyard",
-   "palette": {
-    "sky": "#05070B",
-    "fog": "#0D131C",
-    "rock": "#48505C",
-    "accent": "#C8FF5A"
-   },
-   "twist": 0.45,
-   "speed": 30,
-   "hazardIdea": "Mooring chains swing across the tunnel in pairs; the slack one is safe, the tight one is about to snap round.",
-   "moment": "A row of ports lights up one by one as the prisoners see a ship that isn't a guard.",
-   "boss": {
-    "name": "THE GAOLER",
-    "subtitle": "Warden cruiser",
-    "body": "A black high-sterned prison cruiser, armoured ram prow, a signal furnace in the foot of its bridge tower, towing seven armoured cell hulls on jointed couplings that swing behind it.",
-    "signature": "Drops a cage on you: a line of barrier pylons either side of your ship, and the whole cage moves round the ring with you inside.",
-    "weakPoint": "One coupling turns red to match the bars on its signal mast; shoot that coupling and the cage falls away.",
-    "death": "Its couplings release. All down the line the cell doors open and lifeboats launch."
-   },
-   "lines": [
-    {
-     "cue": "start",
-     "speaker": "bight",
-     "text": "Both fleets keep prisoners here. The anchors are failing."
-    },
-    {
-     "cue": "hazard",
-     "speaker": "tolly",
-     "text": "Chains across the lane. The tight one swings first."
-    },
-    {
-     "cue": "mid",
-     "speaker": "tolly",
-     "text": "There are people in these hulks. Thousands."
-    },
-    {
-     "cue": "mid",
-     "speaker": "tolly",
-     "text": "The guards have gone. They left them locked in."
-    },
-    {
-     "cue": "boss",
-     "speaker": "tolly",
-     "text": "Warden ship. It's caged me. The walls are moving!"
-    },
-    {
-     "cue": "bossHalf",
-     "speaker": "bight",
-     "text": "Move with it. Find the coupling that matches the lamp."
-    },
-    {
-     "cue": "bossDown",
-     "speaker": "tolly",
-     "text": "Locks are open. Lifeboats launching, from both fleets."
-    },
-    {
-     "cue": "bossDown",
-     "speaker": "bight",
-     "text": "I have their transponders. I will tell both sides to hold fire."
-    }
-   ]
-  },
-  {
-   "number": 15,
    "title": "FLAK CORRIDOR",
    "act": 2,
    "existing": 0,
@@ -1265,6 +1197,74 @@
      "cue": "bossDown",
      "speaker": "roon",
      "text": "...In forty years, that is the first thing he has asked me."
+    }
+   ]
+  },
+  {
+   "number": 15,
+   "title": "THE PRISON HULKS",
+   "act": 2,
+   "existing": 0,
+   "place": "Chained lines of dead warships that both sides use as prisons, now dragging their anchors down the lane.",
+   "scenery": "Graveyard",
+   "palette": {
+    "sky": "#05070B",
+    "fog": "#0D131C",
+    "rock": "#48505C",
+    "accent": "#C8FF5A"
+   },
+   "twist": 0.45,
+   "speed": 30,
+   "hazardIdea": "Mooring chains swing across the tunnel in pairs; the slack one is safe, the tight one is about to snap round.",
+   "moment": "A row of ports lights up one by one as the prisoners see a ship that isn't a guard.",
+   "boss": {
+    "name": "THE GAOLER",
+    "subtitle": "Warden cruiser",
+    "body": "A black high-sterned prison cruiser, armoured ram prow, a signal furnace in the foot of its bridge tower, towing seven armoured cell hulls on jointed couplings that swing behind it.",
+    "signature": "Drops a cage on you: a line of barrier pylons either side of your ship, and the whole cage moves round the ring with you inside.",
+    "weakPoint": "One coupling turns red to match the bars on its signal mast; shoot that coupling and the cage falls away.",
+    "death": "Its couplings release. All down the line the cell doors open and lifeboats launch."
+   },
+   "lines": [
+    {
+     "cue": "start",
+     "speaker": "bight",
+     "text": "Both fleets keep prisoners here. The anchors are failing."
+    },
+    {
+     "cue": "hazard",
+     "speaker": "tolly",
+     "text": "Chains across the lane. The tight one swings first."
+    },
+    {
+     "cue": "mid",
+     "speaker": "tolly",
+     "text": "There are people in these hulks. Thousands."
+    },
+    {
+     "cue": "mid",
+     "speaker": "tolly",
+     "text": "The guards have gone. They left them locked in."
+    },
+    {
+     "cue": "boss",
+     "speaker": "tolly",
+     "text": "Warden ship. It's caged me. The walls are moving!"
+    },
+    {
+     "cue": "bossHalf",
+     "speaker": "bight",
+     "text": "Move with it. Find the coupling that matches the lamp."
+    },
+    {
+     "cue": "bossDown",
+     "speaker": "tolly",
+     "text": "Locks are open. Lifeboats launching, from both fleets."
+    },
+    {
+     "cue": "bossDown",
+     "speaker": "bight",
+     "text": "I have their transponders. I will tell both sides to hold fire."
     }
    ]
   },
@@ -1801,79 +1801,6 @@
   },
   {
    "number": 23,
-   "title": "THE KELP SHAFT",
-   "act": 3,
-   "existing": 0,
-   "place": "A vertical shaft of giant kelp in green water, with failing light coming down from above.",
-   "scenery": "Reef",
-   "palette": {
-    "sky": "#04120E",
-    "fog": "#0A2C1E",
-    "rock": "#3C7A4A",
-    "accent": "#B8FF6A"
-   },
-   "twist": 0.5,
-   "speed": 28,
-   "hazardIdea": "Curtains of kelp sway across the ring together; the opening moves round with the swell.",
-   "moment": "Something enormous passes overhead, slowly, and for five seconds you are in its shadow.",
-   "boss": {
-    "name": "THE MANTLE",
-    "subtitle": "You see it when it wants you to",
-    "body": "A giant cephalopod, its skin shifting to match the water, with a vast webbed mantle, long arms and pulses of blue light.",
-    "signature": "Closes its mantle right round the ring, leaving one long slit of light.",
-    "weakPoint": "Its pale underside and bright gill lines are bare while it is wrapped.",
-    "death": "Its colours run through every shade and stop, and it sinks into the dark below, white."
-   },
-   "lines": [
-    {
-     "cue": "start",
-     "speaker": "bight",
-     "text": "Your reserve fuel reads low."
-    },
-    {
-     "cue": "start",
-     "speaker": "tolly",
-     "text": "Dray's net took a tank. I can make it last."
-    },
-    {
-     "cue": "hazard",
-     "speaker": "tolly",
-     "text": "The kelp moves as one. Follow the opening round."
-    },
-    {
-     "cue": "mid",
-     "speaker": "tolly",
-     "text": "Something is passing over me. It hasn't ended yet."
-    },
-    {
-     "cue": "boss",
-     "speaker": "bight",
-     "text": "I have nothing on sensors. Nothing at all."
-    },
-    {
-     "cue": "boss",
-     "speaker": "tolly",
-     "text": "It's here. The wall just moved."
-    },
-    {
-     "cue": "bossHalf",
-     "speaker": "tolly",
-     "text": "It's closed round me! There's light on one side. Go for the light!"
-    },
-    {
-     "cue": "bossDown",
-     "speaker": "voice",
-     "text": "...green water, long way down... something in the kelp... don't stop..."
-    },
-    {
-     "cue": "bossDown",
-     "speaker": "tolly",
-     "text": "He was here eleven years ago. This ocean fell six months ago."
-    }
-   ]
-  },
-  {
-   "number": 24,
    "title": "SUNKEN CAUSEWAY",
    "act": 3,
    "existing": 0,
@@ -1942,6 +1869,79 @@
      "cue": "hurt",
      "speaker": "tolly",
      "text": "Struck by a hull. Losing pressure. Sealed."
+    }
+   ]
+  },
+  {
+   "number": 24,
+   "title": "THE KELP SHAFT",
+   "act": 3,
+   "existing": 0,
+   "place": "A vertical shaft of giant kelp in green water, with failing light coming down from above.",
+   "scenery": "Reef",
+   "palette": {
+    "sky": "#04120E",
+    "fog": "#0A2C1E",
+    "rock": "#3C7A4A",
+    "accent": "#B8FF6A"
+   },
+   "twist": 0.5,
+   "speed": 28,
+   "hazardIdea": "Curtains of kelp sway across the ring together; the opening moves round with the swell.",
+   "moment": "Something enormous passes overhead, slowly, and for five seconds you are in its shadow.",
+   "boss": {
+    "name": "THE MANTLE",
+    "subtitle": "You see it when it wants you to",
+    "body": "A giant cephalopod, its skin shifting to match the water, with a vast webbed mantle, long arms and pulses of blue light.",
+    "signature": "Closes its mantle right round the ring, leaving one long slit of light.",
+    "weakPoint": "Its pale underside and bright gill lines are bare while it is wrapped.",
+    "death": "Its colours run through every shade and stop, and it sinks into the dark below, white."
+   },
+   "lines": [
+    {
+     "cue": "start",
+     "speaker": "bight",
+     "text": "Your reserve fuel reads low."
+    },
+    {
+     "cue": "start",
+     "speaker": "tolly",
+     "text": "Dray's net took a tank. I can make it last."
+    },
+    {
+     "cue": "hazard",
+     "speaker": "tolly",
+     "text": "The kelp moves as one. Follow the opening round."
+    },
+    {
+     "cue": "mid",
+     "speaker": "tolly",
+     "text": "Something is passing over me. It hasn't ended yet."
+    },
+    {
+     "cue": "boss",
+     "speaker": "bight",
+     "text": "I have nothing on sensors. Nothing at all."
+    },
+    {
+     "cue": "boss",
+     "speaker": "tolly",
+     "text": "It's here. The wall just moved."
+    },
+    {
+     "cue": "bossHalf",
+     "speaker": "tolly",
+     "text": "It's closed round me! There's light on one side. Go for the light!"
+    },
+    {
+     "cue": "bossDown",
+     "speaker": "voice",
+     "text": "...green water, long way down... something in the kelp... don't stop..."
+    },
+    {
+     "cue": "bossDown",
+     "speaker": "tolly",
+     "text": "He was here eleven years ago. This ocean fell six months ago."
     }
    ]
   },
@@ -3379,79 +3379,6 @@
   },
   {
    "number": 44,
-   "title": "THE GLASS DESERT",
-   "act": 5,
-   "existing": 0,
-   "place": "A desert struck by so much lightning that the dunes have fused into waves of glass.",
-   "scenery": "Dunes",
-   "palette": {
-    "sky": "#2A160A",
-    "fog": "#6A3E1C",
-    "rock": "#C88E50",
-    "accent": "#7FE8FF"
-   },
-   "twist": 0.5,
-   "speed": 40,
-   "hazardIdea": "Dust devils walk round the ring at their own pace, and glass dunes rise and set across the lower half.",
-   "moment": "The wind strips the sand off a buried city, one long avenue of towers, and covers it again.",
-   "boss": {
-    "name": "THE BURROWER",
-    "subtitle": "The desert is where it keeps its food",
-    "body": "A sand leviathan as long as a fleet, armoured in fused glass, its round mouth ringed with grinding plates.",
-    "signature": "Dives into the wall and runs under the ring as a ridge of sand; where the ridge stops, it bursts out across the tunnel.",
-    "weakPoint": "The lit gill slits behind its head are open while it hangs across the tunnel, before it dives again.",
-    "death": "It breaches once more, falls across its own dunes, and the glass shatters for miles."
-   },
-   "lines": [
-    {
-     "cue": "start",
-     "speaker": "osk",
-     "text": "Unidentified interceptor. You are in space administered by the Cordon."
-    },
-    {
-     "cue": "start",
-     "speaker": "tolly",
-     "text": "By whose authority?"
-    },
-    {
-     "cue": "start",
-     "speaker": "osk",
-     "text": "By possession. We can tether a falling world, Captain. For those who can pay."
-    },
-    {
-     "cue": "start",
-     "speaker": "bight",
-     "text": "That is Director Osk. He sold these people a tether, then doubled the price."
-    },
-    {
-     "cue": "hazard",
-     "speaker": "tolly",
-     "text": "Twisters on the ring. Glass rising underneath. Stay high."
-    },
-    {
-     "cue": "mid",
-     "speaker": "tolly",
-     "text": "A city under the sand. I know that avenue. At home it's still standing."
-    },
-    {
-     "cue": "boss",
-     "speaker": "tolly",
-     "text": "Something's running under the sand. It's faster than I am."
-    },
-    {
-     "cue": "bossHalf",
-     "speaker": "bight",
-     "text": "Watch the ridge. Where it stops, it surfaces. Be on the far side."
-    },
-    {
-     "cue": "bossDown",
-     "speaker": "krill",
-     "text": "Osk quoted me forty thousand a head. There are children on this landing field."
-    }
-   ]
-  },
-  {
-   "number": 45,
    "title": "RIVER OF STONE",
    "act": 5,
    "existing": 0,
@@ -3525,6 +3452,79 @@
      "cue": "hurt",
      "speaker": "tolly",
      "text": "Clipped the arch. Hull's holding."
+    }
+   ]
+  },
+  {
+   "number": 45,
+   "title": "THE GLASS DESERT",
+   "act": 5,
+   "existing": 0,
+   "place": "A desert struck by so much lightning that the dunes have fused into waves of glass.",
+   "scenery": "Dunes",
+   "palette": {
+    "sky": "#2A160A",
+    "fog": "#6A3E1C",
+    "rock": "#C88E50",
+    "accent": "#7FE8FF"
+   },
+   "twist": 0.5,
+   "speed": 40,
+   "hazardIdea": "Dust devils walk round the ring at their own pace, and glass dunes rise and set across the lower half.",
+   "moment": "The wind strips the sand off a buried city, one long avenue of towers, and covers it again.",
+   "boss": {
+    "name": "THE BURROWER",
+    "subtitle": "The desert is where it keeps its food",
+    "body": "A sand leviathan as long as a fleet, armoured in fused glass, its round mouth ringed with grinding plates.",
+    "signature": "Dives into the wall and runs under the ring as a ridge of sand; where the ridge stops, it bursts out across the tunnel.",
+    "weakPoint": "The lit gill slits behind its head are open while it hangs across the tunnel, before it dives again.",
+    "death": "It breaches once more, falls across its own dunes, and the glass shatters for miles."
+   },
+   "lines": [
+    {
+     "cue": "start",
+     "speaker": "osk",
+     "text": "Unidentified interceptor. You are in space administered by the Cordon."
+    },
+    {
+     "cue": "start",
+     "speaker": "tolly",
+     "text": "By whose authority?"
+    },
+    {
+     "cue": "start",
+     "speaker": "osk",
+     "text": "By possession. We can tether a falling world, Captain. For those who can pay."
+    },
+    {
+     "cue": "start",
+     "speaker": "bight",
+     "text": "That is Director Osk. He sold these people a tether, then doubled the price."
+    },
+    {
+     "cue": "hazard",
+     "speaker": "tolly",
+     "text": "Twisters on the ring. Glass rising underneath. Stay high."
+    },
+    {
+     "cue": "mid",
+     "speaker": "tolly",
+     "text": "A city under the sand. I know that avenue. At home it's still standing."
+    },
+    {
+     "cue": "boss",
+     "speaker": "tolly",
+     "text": "Something's running under the sand. It's faster than I am."
+    },
+    {
+     "cue": "bossHalf",
+     "speaker": "bight",
+     "text": "Watch the ridge. Where it stops, it surfaces. Be on the far side."
+    },
+    {
+     "cue": "bossDown",
+     "speaker": "krill",
+     "text": "Osk quoted me forty thousand a head. There are children on this landing field."
     }
    ]
   },
@@ -4363,84 +4363,6 @@
   },
   {
    "number": 57,
-   "title": "STAINED VOID",
-   "act": 6,
-   "existing": 0,
-   "place": "A vast hall with no floor, walled in coloured glass, where the light falls in solid slabs.",
-   "scenery": "Prisms",
-   "palette": {
-    "sky": "#0A0614",
-    "fog": "#201034",
-    "rock": "#5A3A78",
-    "accent": "#FF6A8C"
-   },
-   "twist": 0.45,
-   "speed": 34,
-   "hazardIdea": "Great glass wheels turn across the tunnel with one pane missing; each wheel's gap is a different colour.",
-   "moment": "One window shows a ship in flight. It is an old Relay cruiser, and the name on its hull is MERIDIAN.",
-   "boss": {
-    "name": "SUNLANCE",
-    "subtitle": "Its light has weight",
-    "body": "A slender black cruiser that fans twelve long jointed lance-wings out round its hull, each tipped with a coloured beam projector, a clear targeting lens at the bow.",
-    "signature": "Throws twelve slices of coloured light on the ring; the colour its lens turns to becomes solid.",
-    "weakPoint": "Its lens can be shot in the moment it goes from one colour to the next.",
-    "death": "The wings shear off one after another in a fall of coloured light, and there is only black space behind them."
-   },
-   "lines": [
-    {
-     "cue": "start",
-     "speaker": "lull",
-     "text": "The windows show the Heir to the Ash. Look as you pass, Captain."
-    },
-    {
-     "cue": "hazard",
-     "speaker": "tolly",
-     "text": "Red wheel, gap's low. Blue wheel, gap's high. Keep rolling."
-    },
-    {
-     "cue": "mid",
-     "speaker": "tolly",
-     "text": "That's a Relay cruiser. In the glass. That's the MERIDIAN."
-    },
-    {
-     "cue": "mid",
-     "speaker": "lull",
-     "text": "The first of us. I was on the rim when he went by. The voice was calling him."
-    },
-    {
-     "cue": "mid",
-     "speaker": "tolly",
-     "text": "Calling him by name?"
-    },
-    {
-     "cue": "mid",
-     "speaker": "lull",
-     "text": "By his ship's name. We believed it would come to call each of us."
-    },
-    {
-     "cue": "boss",
-     "speaker": "tolly",
-     "text": "The lens picks a colour and the colour goes solid. Read the lens."
-    },
-    {
-     "cue": "bossHalf",
-     "speaker": "tolly",
-     "text": "It's between colours. Hit it now."
-    },
-    {
-     "cue": "bossDown",
-     "speaker": "tolly",
-     "text": "Wick, the signal was meant for one ship. The MERIDIAN. Can you clean it up?"
-    },
-    {
-     "cue": "bossDown",
-     "speaker": "wick",
-     "text": "I need a stronger source. The Called must have one. Keep going down."
-    }
-   ]
-  },
-  {
-   "number": 58,
    "title": "THE CATACOMBS",
    "act": 6,
    "existing": 0,
@@ -4514,6 +4436,84 @@
      "cue": "bossDown",
      "speaker": "tolly",
      "text": "Not yet."
+    }
+   ]
+  },
+  {
+   "number": 58,
+   "title": "STAINED VOID",
+   "act": 6,
+   "existing": 0,
+   "place": "A vast hall with no floor, walled in coloured glass, where the light falls in solid slabs.",
+   "scenery": "Prisms",
+   "palette": {
+    "sky": "#0A0614",
+    "fog": "#201034",
+    "rock": "#5A3A78",
+    "accent": "#FF6A8C"
+   },
+   "twist": 0.45,
+   "speed": 34,
+   "hazardIdea": "Great glass wheels turn across the tunnel with one pane missing; each wheel's gap is a different colour.",
+   "moment": "One window shows a ship in flight. It is an old Relay cruiser, and the name on its hull is MERIDIAN.",
+   "boss": {
+    "name": "SUNLANCE",
+    "subtitle": "Its light has weight",
+    "body": "A slender black cruiser that fans twelve long jointed lance-wings out round its hull, each tipped with a coloured beam projector, a clear targeting lens at the bow.",
+    "signature": "Throws twelve slices of coloured light on the ring; the colour its lens turns to becomes solid.",
+    "weakPoint": "Its lens can be shot in the moment it goes from one colour to the next.",
+    "death": "The wings shear off one after another in a fall of coloured light, and there is only black space behind them."
+   },
+   "lines": [
+    {
+     "cue": "start",
+     "speaker": "lull",
+     "text": "The windows show the Heir to the Ash. Look as you pass, Captain."
+    },
+    {
+     "cue": "hazard",
+     "speaker": "tolly",
+     "text": "Red wheel, gap's low. Blue wheel, gap's high. Keep rolling."
+    },
+    {
+     "cue": "mid",
+     "speaker": "tolly",
+     "text": "That's a Relay cruiser. In the glass. That's the MERIDIAN."
+    },
+    {
+     "cue": "mid",
+     "speaker": "lull",
+     "text": "The first of us. I was on the rim when he went by. The voice was calling him."
+    },
+    {
+     "cue": "mid",
+     "speaker": "tolly",
+     "text": "Calling him by name?"
+    },
+    {
+     "cue": "mid",
+     "speaker": "lull",
+     "text": "By his ship's name. We believed it would come to call each of us."
+    },
+    {
+     "cue": "boss",
+     "speaker": "tolly",
+     "text": "The lens picks a colour and the colour goes solid. Read the lens."
+    },
+    {
+     "cue": "bossHalf",
+     "speaker": "tolly",
+     "text": "It's between colours. Hit it now."
+    },
+    {
+     "cue": "bossDown",
+     "speaker": "tolly",
+     "text": "Wick, the signal was meant for one ship. The MERIDIAN. Can you clean it up?"
+    },
+    {
+     "cue": "bossDown",
+     "speaker": "wick",
+     "text": "I need a stronger source. The Called must have one. Keep going down."
     }
    ]
   },

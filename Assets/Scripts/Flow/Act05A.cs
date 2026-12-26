@@ -20,8 +20,8 @@ namespace StarGyre
                 // 41  FROSTFALL, boss RIMECLAW (hand-made already, in Levels; a case here would replace it)
                 case 42: return TheCrevasse();
                 case 43: return Avalanche();
-                case 44: return TheGlassDesert();
-                case 45: return RiverOfStone();
+                case 45: return TheGlassDesert();
+                case 44: return RiverOfStone();
                 default: return null;
             }
         }
@@ -33,8 +33,8 @@ namespace StarGyre
             BossCatalog.Add<Rimeclaw>(41, "glazes over white and shrugs off everything, then breathes out a ring of frost whose one gap is where it lifts a claw aside");
             BossCatalog.Add<Icebreaker>(42, "rams through the ring and leaves ridges of split ice on both sides of you, then rams the part you are shut in: only a roll gets out");
             BossCatalog.Add<Whiteout>(43, "vanishes white against white, and only its shadow sliding round the ring shows where it will stoop");
-            BossCatalog.Add<SandLeviathan>(44, "runs under the sand as a ridge, and where the ridge stops it breaches the length of the tunnel and hangs across it");
-            BossCatalog.Add<Deluge>(45, "opens its six gates in an order, and a solid column of lava comes down each; the bridge is behind the last");
+            BossCatalog.Add<SandLeviathan>(45, "runs under the sand as a ridge, and where the ridge stops it breaches the length of the tunnel and hangs across it");
+            BossCatalog.Add<Deluge>(44, "opens its six gates in an order, and a solid column of lava comes down each; the bridge is behind the last");
         }
 
         static HazardStep Do(float delay, Func<Game, Hazard> make) => new HazardStep().Add(delay, make);
@@ -113,13 +113,13 @@ namespace StarGyre
 
         static LevelDef TheGlassDesert()
         {
-            LevelDef l = StageKit.Open(44);
+            LevelDef l = StageKit.Open(45);
             // What stands in the way together: D a dust devil, so far across when you meet it and walking that way at so much a second;
             // G a wave of glass, up out of the ground to this height and leaning so many degrees.
             Hazard Desert(Game g, float every, params string[] rows) => DustDevils.Create(g, every, rows);
 
             l.Add(new WaveStep(new WaveSpec { Pattern = "UUSUUSUUS", Streams = 3, SpinTurns = 1.4f, EnterTime = 2.6f, DiveEvery = 2.3f, FireEvery = 2.7f, ShotSpeed = 16.5f, TimeLimit = 15f }));
-            l.Add(new BannerStep("", "Dust devils walking - and the glass comes up from below", 2.3f));
+            l.Add(new BannerStep("", "Tornadoes walking - and the glass comes up from below", 2.3f));
             l.Add(Do(0.1f, g => Desert(g, 2.7f, "D,-6,3", "G,-3,6", "D,5,-4 G,-5,-8", "D,-7,2 D,1,2")));
             l.Add(new WaveStep(new WaveSpec { Pattern = "USUUSUUSUU", Also = "Burrower Burrower", Streams = 2, SpinTurns = -1.5f, EnterTime = 2.6f, FormationSpin = 0.32f, DiveEvery = 2f, FireEvery = 2.5f, ShotSpeed = 17f, TimeLimit = 16f }));
             l.Add(new BannerStep("", "The waves are getting higher", 1.8f));
@@ -140,7 +140,7 @@ namespace StarGyre
             l.Add(new BannerStep("", "All of it at once - keep high", 1.8f));
             l.Add(Do(0.1f, g => Desert(g, 2.2f, "D,-6,4 G,-1,8", "D,6,-4 G,-3,-8", "G,1,0", "D,-7,-2 D,0,-2", "D,7,4 G,-2,12", "D,-4,6", "G,1,-14", "D,-8,2 D,8,-2 G,-3,0")));
             l.Add(new WaveStep(new WaveSpec { Pattern = "USUSUSUSUSUSUS", Also = "Minelayer Swarm", Streams = 4, SpinTurns = -1.8f, TwoRings = true, EnterTime = 2.5f, FormationSpin = 0.4f, DiveEvery = 1.7f, FireEvery = 2f, ShotSpeed = 17.5f, TimeLimit = 20f }));
-            StageKit.BossFight(l, 44, "The sand is moving, and there is no wind");
+            StageKit.BossFight(l, 45, "The sand is moving, and there is no wind");
             return l;
         }
 
@@ -148,7 +148,7 @@ namespace StarGyre
 
         static LevelDef RiverOfStone()
         {
-            LevelDef l = StageKit.Open(45);
+            LevelDef l = StageKit.Open(44);
             // A an arch at this height, tilted so many degrees; B a boulder riding the hot air, so far across and so high when you meet it.
             Hazard Canyon(Game g, float every, params string[] rows) => LavaArches.Create(g, every, rows);
 
@@ -166,7 +166,7 @@ namespace StarGyre
             l.Add(new BannerStep("", "The last bends, and the river rising", 1.8f));
             l.Add(Do(0.1f, g => Canyon(g, 1.65f, "A,-5,-4", "A,4,8", "B,-7,3 B,0,8 B,7,3", "A,-2,-14", "A,5,0 A,-6,0", "B,5,-6 B,-5,6", "A,0,40", "A,0,-40", "A,-4,0 B,2,7", "A,5,10 B,-5,-5")));
             l.Add(new WaveStep(new WaveSpec { Pattern = "VMVMVMVMVMVMVM", Also = "Lancer ShieldBearer", Streams = 4, SpinTurns = 1.8f, TwoRings = true, EnterTime = 2.5f, FormationSpin = 0.4f, DiveEvery = 1.7f, FireEvery = 2f, ShotSpeed = 18f, TimeLimit = 20f }));
-            StageKit.BossFight(l, 45, "It stands across the whole river");
+            StageKit.BossFight(l, 44, "It stands across the whole river");
             return l;
         }
     }
@@ -702,7 +702,7 @@ namespace StarGyre
         protected override void OnDestroy() => Brine.Release(gameObject);
     }
 
-    // ================================================================ 44: the glass desert
+    // ================================================================ 45: the glass desert
 
     /// <summary>
     /// Dust devils and glass. A devil stands from the ground to the top of the sky and walks across the way at its own pace, a funnel of whirling
@@ -809,7 +809,7 @@ namespace StarGyre
     }
 
     /// <summary>
-    /// The avenue (stage 44): a street of dead towers under a street of dunes. The wind gets in at the near end and the sand runs off them one
+    /// The avenue (stage 45): a street of dead towers under a street of dunes. The wind gets in at the near end and the sand runs off them one
     /// pair after another, away from you to the far end; and before you are through it is coming back.
     /// </summary>
     public sealed class StrippedAvenue : StageScene
@@ -869,7 +869,7 @@ namespace StarGyre
         protected override void OnDestroy() { if (Railscape.I != null) Railscape.I.SpeedScale = 1f; Brine.Release(gameObject); }
     }
 
-    // ================================================================ 45: the river of stone
+    // ================================================================ 44: the river of stone
 
     /// <summary>
     /// Arches the river left standing, wall to wall, some low and some high; and between them the boulders the hot air carries, coming up out of the
@@ -977,7 +977,7 @@ namespace StarGyre
     }
 
     /// <summary>
-    /// The camps on the arches (stage 45): five spans, tents and bundles and lamps along the tops of them, and people. Their lines are strung across the
+    /// The camps on the arches (stage 44): five spans, tents and bundles and lamps along the tops of them, and people. Their lines are strung across the
     /// canyon with everything they own drying on them; as you come they let one end go and haul the line in against the wall, all together, a pull at a time.
     /// </summary>
     public sealed class RefugeeArches : StageScene

@@ -5,7 +5,7 @@ using UnityEngine;
 namespace StarGyre
 {
     /// <summary>
-    /// The three stretches of stage 45 (RSG-T253). The Camps are the red gorge. The Pipe is the tunnel the river made for itself:
+    /// The three stretches of stage 44 (RSG-T253). The Camps are the red gorge. The Pipe is the tunnel the river made for itself:
     /// it froze at the edges, roofed itself over and ran on underneath, and every level it stood at has left a shelf of black
     /// glass along the walls, with the roof still dripping. The Caldera is where it breaks out: a plain of ropy black crust with
     /// bright rivers plaited through it, a forest of lava trees, black dykes, fountains of fire along a crack, ash coming down,

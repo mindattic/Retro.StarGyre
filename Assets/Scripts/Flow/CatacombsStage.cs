@@ -11,7 +11,7 @@ namespace StarGyre
     {
         public static LevelDef Level()
         {
-            LevelDef l = StageKit.Open(58);
+            LevelDef l = StageKit.Open(57);
             // How many gates, where the first one opens in twelfths of the way round, and which way the rest go from there.
             HazardStep Gates(float delay, float every, int count, int first, int way) => new HazardStep().Add(delay, g => BoneGates.Create(g, every, count, first, way));
 
@@ -31,7 +31,7 @@ namespace StarGyre
             l.Add(new BannerStep("", "The whole lock is turning", 1.8f));
             l.Add(Gates(0.1f, 1.25f, 10, 6, 1));
             l.Add(new WaveStep(new WaveSpec { Pattern = "N96N9N96N9N96N9N", Also = "Homer Phalanx", Streams = 4, SpinTurns = 1.7f, TwoRings = true, EnterTime = 2.6f, FormationSpin = 0.4f, DiveEvery = 1.8f, FireEvery = 2.1f, ShotSpeed = 17.5f, TimeLimit = 20f }));
-            StageKit.BossFight(l, 58, "A funeral ship, all gilt - and every gun port is manned");
+            StageKit.BossFight(l, 57, "A funeral ship, all gilt - and every gun port is manned");
             return l;
         }
     }
@@ -157,7 +157,7 @@ namespace StarGyre
     }
 
     /// <summary>
-    /// The moment of stage 58: the plates off the lost ships, set up one after another on brackets either side of the lane, a lamp over each. You fly
+    /// The moment of stage 57: the plates off the lost ships, set up one after another on brackets either side of the lane, a lamp over each. You fly
     /// between them for as long as it takes to read them out, and the last of them has no name on it yet.
     /// </summary>
     public sealed class NamePlates : StageScene

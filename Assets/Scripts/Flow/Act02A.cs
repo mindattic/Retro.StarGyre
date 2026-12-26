@@ -19,10 +19,10 @@ namespace StarGyre
             switch (number)
             {
                 // 11  GLASS FRONT, boss GLASS MARSHAL (hand-made already, in Levels; a case here would replace it)
-                case 12: return NoMansCanyon();
+                case 11: return NoMansCanyon();
                 case 13: return BrokenArch();
-                case 14: return PrisonHulks();
-                case 15: return FlakCorridor();
+                case 15: return PrisonHulks();
+                case 14: return FlakCorridor();
                 default: return null;
             }
         }
@@ -31,11 +31,11 @@ namespace StarGyre
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void RegisterBosses()
         {
-            BossCatalog.Add<GlassMarshal>(11, "throws its eight mirror plates end-on through the ring, four and then four, and calls them back round behind it");
-            BossCatalog.Add<Bristle>(12, "a warship in a mine-laying disc that mines both sides of you and rolls round the rim, then doubles back");
+            BossCatalog.Add<GlassMarshal>(12, "throws its eight mirror plates end-on through the ring, four and then four, and calls them back round behind it");
+            BossCatalog.Add<Bristle>(11, "a warship in a mine-laying disc that mines both sides of you and rolls round the rim, then doubles back");
             BossCatalog.Add<Sapper>(13, "demolition charges laid on every third of the ring that go off in the order they were laid");
-            BossCatalog.Add<Gaoler>(14, "a cage of barrier pylons shut round your ship and marched past the coupling that opens it");
-            BossCatalog.Add<SiegeBattery>(15, "six loading strikes, then one shell that fills half the tunnel");
+            BossCatalog.Add<Gaoler>(15, "a cage of barrier pylons shut round your ship and marched past the coupling that opens it");
+            BossCatalog.Add<SiegeBattery>(14, "six loading strikes, then one shell that fills half the tunnel");
         }
 
         static HazardStep Do(float delay, Func<Game, Hazard> make) => new HazardStep().Add(delay, make);
@@ -45,12 +45,12 @@ namespace StarGyre
 
         static LevelDef NoMansCanyon()
         {
-            LevelDef l = StageKit.Open(12);
+            LevelDef l = StageKit.Open(11);
             l.Theme.Background = new Color(0.07f, 0.06f, 0.12f);
             l.Theme.Fog = new Color(0.2f, 0.17f, 0.27f);
             l.Theme.Rock = new Color(0.5f, 0.46f, 0.6f);
             l.Theme.FogEnd = 175f;
-            ObstacleLook stone = ObstacleLook.Of(12, Skin.Stone);
+            ObstacleLook stone = ObstacleLook.Of(11, Skin.Stone);
             stone.Body = new Color(0.3f, 0.27f, 0.36f);
             // Which wall fires, volley by volley: Left, Right, both of them High, both of them Low; - is a breath.
             Hazard Fire(Game g, string volleys, float beat, float lead = 3.4f) => Broadside.Create(g, volleys, beat, lead);
@@ -83,14 +83,14 @@ namespace StarGyre
             l.Add(new TogetherStep(
                 Do(0.1f, g => Fire(g, "LRLRHORLHLRO", 1.62f, 3f)),
                 new WaveStep(new WaveSpec { Pattern = "GDGWGDGWGDGWGDGW", Also = "ShieldBearer Lancer", Streams = 4, SpinTurns = 1.5f, TwoRings = true, FormationSpin = 0.35f, DiveEvery = 2.2f, FireEvery = 2.6f, ShotSpeed = 16f, TimeLimit = 21f })));
-            StageKit.BossFight(l, 12, "Minelayer on the rim - roll across it");
+            StageKit.BossFight(l, 11, "Minelayer on the rim - roll across it");
             return l;
         }
 
         /// <summary>Contact mines cut loose from the front, one on each of these angles: only between them is clear.</summary>
         static Obstacle TrenchMines(Transform parent, float speed, float[] angles)
         {
-            ObstacleLook look = ObstacleLook.Of(12, Skin.Slab);
+            ObstacleLook look = ObstacleLook.Of(11, Skin.Slab);
             look.Body = new Color(0.26f, 0.25f, 0.31f); look.Trim = new Color(1f, 0.25f, 0.16f); look.Calm = look.Alarm;
             Obstacle o = Obstacle.Create(parent, "Trench Mines", look, speed, 0.4f, 300);
             for (int i = 0; i < angles.Length; i++)
@@ -343,7 +343,7 @@ namespace StarGyre
 
         static LevelDef PrisonHulks()
         {
-            LevelDef l = StageKit.Open(14);
+            LevelDef l = StageKit.Open(15);
             l.Theme.Background = new Color(0.035f, 0.055f, 0.085f);
             l.Theme.Fog = new Color(0.11f, 0.17f, 0.23f);
             l.Theme.Rock = new Color(0.48f, 0.55f, 0.64f);
@@ -378,7 +378,7 @@ namespace StarGyre
                 .Add(3.4f, g => Anchor(g, 32f, 0f, 1f))
                 .Add(1.7f, g => Chains(g, 1.9f, 3, 0f, 0.8f)));
             l.Add(new WaveStep(new WaveSpec { Pattern = "TSQSTSQSTSQSTS", Also = "Tether", Streams = 4, SpinTurns = 1.4f, TwoRings = true, EnterTime = 2.8f, FormationSpin = 0.28f, DiveEvery = 2.1f, FireEvery = 2.6f, ShotSpeed = 15.5f, TimeLimit = 20f }));
-            StageKit.BossFight(l, 14, "Warden ship ahead, towing cell blocks");
+            StageKit.BossFight(l, 15, "Warden ship ahead, towing cell blocks");
             return l;
         }
 
@@ -386,7 +386,7 @@ namespace StarGyre
         /// two flukes, each as solid as it looks. It comes through the place you were in.</summary>
         static Obstacle DraggedAnchor(Transform parent, float speed, float angle, float phase, float way)
         {
-            ObstacleLook iron = ObstacleLook.Of(14, Skin.Slab);
+            ObstacleLook iron = ObstacleLook.Of(15, Skin.Slab);
             iron.Body = new Color(0.33f, 0.36f, 0.4f); iron.Trim = new Color(0.5f, 0.3f, 0.2f);
             const float period = 2.6f, swing = 0.5f;
             Obstacle o = Obstacle.Create(parent, "Dragged Anchor", iron, speed, 0.26f, 300);
@@ -411,7 +411,7 @@ namespace StarGyre
 
         static LevelDef FlakCorridor()
         {
-            LevelDef l = StageKit.Open(15);
+            LevelDef l = StageKit.Open(14);
             l.Theme.Background = new Color(0.075f, 0.035f, 0.11f);
             l.Theme.Fog = new Color(0.21f, 0.1f, 0.26f);
             l.Theme.Rock = new Color(0.5f, 0.4f, 0.6f);
@@ -441,7 +441,7 @@ namespace StarGyre
                 .Add(0.1f, g => Shell(g, 5, 38f, 0.4f)).Add(1.45f, g => Shell(g, 5, 38f, -0.4f)).Add(1.5f, g => Salvo(g, 38f, 0f, 1f, -1f, 2.1f, -2.1f)).Add(1.45f, g => Shell(g, 6, 39f, 0.3f))
                 .Add(1.5f, g => Shell(g, 3, 39f, 0.9f)).Add(1.6f, g => Salvo(g, 39f, 0f, 0.9f, 1.8f, -0.9f, -2.2f)).Add(1.45f, g => Shell(g, 6, 39f, -0.5f)));
             l.Add(new WaveStep(new WaveSpec { Pattern = "JBJGJBJGJBJGJBJG", Also = "Flanker Homer", Streams = 4, SpinTurns = 1.7f, TwoRings = true, EnterTime = 2.5f, FormationSpin = 0.38f, DiveEvery = 1.9f, FireEvery = 2.3f, ShotSpeed = 17f, TimeLimit = 20f }));
-            StageKit.BossFight(l, 15, "Gun fortress - count six strikes, then move");
+            StageKit.BossFight(l, 14, "Gun fortress - count six strikes, then move");
             return l;
         }
     }
@@ -1298,7 +1298,7 @@ namespace StarGyre
 
         static ObstacleLook Casing()
         {
-            ObstacleLook k = ObstacleLook.Of(15, Skin.Slab);
+            ObstacleLook k = ObstacleLook.Of(14, Skin.Slab);
             k.Body = Steel; k.Trim = Rose; k.Edge = new Color(1f, 0.2f, 0.12f);
             return k;
         }
