@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -14,7 +15,7 @@ namespace StarGyre
     {
         public static Menu I { get; private set; }
 
-        enum Page { Main, NewGame, Load, Campaigns, Levels, Options, Display, Graphics, Controls, Credits, Confirm, Pause, End }
+        enum Page { Main, NewGame, Load, Campaigns, Levels, Options, Display, Graphics, Controls, Credits, MusicCredits, Confirm, Pause, End }
 
         sealed class Item
         {
@@ -77,7 +78,7 @@ namespace StarGyre
         {
             if (Game.I.State != Game.Mode.Title) return;
             Home(Page.Main);
-            var all = new[] { Page.Main, Page.NewGame, Page.Load, Page.Campaigns, Page.Levels, Page.Options, Page.Controls, Page.Credits, Page.Display, Page.Graphics };
+            var all = new[] { Page.Main, Page.NewGame, Page.Load, Page.Campaigns, Page.Levels, Page.Options, Page.Controls, Page.Credits, Page.MusicCredits, Page.Display, Page.Graphics };
             act = Save.Sectors[Save.Furthest].Act;
             if (n > 0) Open(all[n % all.Length], n % all.Length == 3 ? 2 : 0);
             opened -= 1f;       // no fade: the picture is taken at once
@@ -292,8 +293,13 @@ namespace StarGyre
                     Add("Back", Back).Gap = 10f;
                     break;
 
-                case Page.Controls:
                 case Page.Credits:
+                    if (Songbook.Songs.Any()) Add("Music", () => Open(Page.MusicCredits));
+                    Add("Back", Back);
+                    break;
+
+                case Page.Controls:
+                case Page.MusicCredits:
                     Add("Back", Back);
                     break;
 
@@ -370,7 +376,7 @@ namespace StarGyre
                 string sub = Sub(g);
                 if (sub != null) Ui.Text(new Rect(m, 134f, w - m * 2f, 26f), sub, 16, Ui.Dim, TextAnchor.UpperLeft, FontStyle.Normal);
                 Ui.Fill(new Rect(m, 172f, 44f, 2f), Ui.Accent);
-                top = page == Page.Controls || page == Page.Credits ? h - 118f : 208f;
+                top = page == Page.Credits && items.Count > 1 ? h - 160f : page == Page.Controls || page == Page.Credits || page == Page.MusicCredits ? h - 118f : 208f;
             }
 
             float gaps = 0f;
@@ -405,7 +411,7 @@ namespace StarGyre
 
             float dx = m + listW + Mathf.Max(48f, w * 0.06f);
             var right = new Rect(dx, 208f, Mathf.Min(500f, w - dx - m), h - 300f);
-            if (!two && right.width > 200f || page == Page.Controls || page == Page.Credits) Detail(g, right, m, w, h);
+            if (!two && right.width > 200f || page == Page.Controls || page == Page.Credits || page == Page.MusicCredits) Detail(g, right, m, w, h);
             Foot(m, w, h);
             GUI.enabled = true;
         }
@@ -457,6 +463,7 @@ namespace StarGyre
                 case Page.Graphics: return "GRAPHICS";
                 case Page.Controls: return "CONTROLS";
                 case Page.Credits: return "CREDITS";
+                case Page.MusicCredits: return "MUSIC";
                 case Page.Pause: return "PAUSED";
                 case Page.End: return g.State == Game.Mode.Victory ? "THE THREAD IS TIED" : "SHIP LOST";
                 default: return "";
@@ -559,6 +566,18 @@ namespace StarGyre
                     break;
                 }
 
+                case Page.MusicCredits:
+                {
+                    // Every piece with its maker and licence, as the licences ask; one that plays in several places is named once.
+                    var all = Songbook.Songs.GroupBy(s => s.title + s.artist).Select(s => s.First()).OrderBy(s => s.artist).ThenBy(s => s.title).ToList();
+                    int columns = w > 1000f ? 2 : 1, rows = Mathf.CeilToInt(all.Count / (float)columns);
+                    float line = Mathf.Min(24f, (h - 340f) / Mathf.Max(1, rows)), across = (w - m * 2f) / columns;
+                    Ui.Text(new Rect(m, 172f, w - m * 2f, 28f), Words.Of("Shortened and levelled for the game"), 14, Ui.Dim, TextAnchor.MiddleLeft);
+                    for (int i = 0; i < all.Count; i++)
+                        Ui.Text(new Rect(m + i / rows * across, 208f + i % rows * line, across - 14f, line), all[i].title + "  -  " + all[i].artist + "  -  " + all[i].licence, Mathf.Clamp((int)(line * 0.62f), 9, 15), Ui.White, TextAnchor.MiddleLeft);
+                    break;
+                }
+
                 case Page.Credits:
                 {
                     string[,] c = {
@@ -570,6 +589,7 @@ namespace StarGyre
                         { "Korean typeface", "IBM Plex Sans KR by IBM, SIL Open Font License" },
                         { "Ocean waves", "FFT-Ocean by Ivan Pensionerov, MIT licence" },
                         { "Fluid", "StableFluids by Keijiro Takahashi" },
+                        { "Voices", "Made with ElevenLabs" },
                         { "Engine", "Unity" } };
                     float y = 214f, wide = Mathf.Min(760f, w - m * 2f);
                     for (int i = 0; i < c.GetLength(0); i++)
@@ -612,7 +632,7 @@ namespace StarGyre
             if (GameInput.I.TouchUi)
             {
                 // No Esc on a phone: the way back is on the screen.
-                if (back.Count > 0 && page != Page.Options && page != Page.Display && page != Page.Graphics && page != Page.Controls && page != Page.Credits && page != Page.Confirm && Ui.Button(new Rect(w - m - 120f, h - 74f, 120f, 46f), Words.Of("Back"), 18)) queued = Back;
+                if (back.Count > 0 && page != Page.Options && page != Page.Display && page != Page.Graphics && page != Page.Controls && page != Page.Credits && page != Page.MusicCredits && page != Page.Confirm && Ui.Button(new Rect(w - m - 120f, h - 74f, 120f, 46f), Words.Of("Back"), 18)) queued = Back;
                 return;
             }
             const string gap = "      ";

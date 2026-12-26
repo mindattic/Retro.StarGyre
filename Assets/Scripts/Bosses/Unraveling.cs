@@ -487,6 +487,7 @@ namespace StarGyre
         void Begin()
         {
             form++;
+            AudioHub.I.PlayMusic("last-" + (form + 1), -1, 2.5f);
             turning = quiet = lifted = true;
             clock = clockWas = grown = 0f;
             mood = -1;

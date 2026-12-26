@@ -32,6 +32,7 @@ namespace StarGyre
             }
             musicSource = gameObject.AddComponent<AudioSource>();
             musicSource.loop = true;
+            score = gameObject.AddComponent<Songbook>();
             SetVolumes();
             BuildEffects();
         }
@@ -63,7 +64,20 @@ namespace StarGyre
             musicSource.Play();
         }
 
-        public void StopMusic() => musicSource.Stop();
+        public void StopMusic() { musicSource.Stop(); score.Quiet(0.6f); }
+
+        Songbook score;
+        /// <summary>The recorded song for this place, or, where there is none, the synthesised one (RSG-T325).</summary>
+        public void PlayMusic(string slot, int track, float over = 1.6f)
+        {
+            if (score.Play(slot, over)) musicSource.Stop();
+            else { score.Quiet(over); if (track >= 0) PlayMusic(track); }
+        }
+        /// <summary>The recorded music dies away; a synthesised song plays on, as it always has.</summary>
+        internal void Quiet(float over) => score.Quiet(over);
+        /// <summary>Gets a place's music ready; true once it can be played without a wait.</summary>
+        internal bool Has(string slot, int track) => score.Ready(slot) || Has(track);
+        internal void Ready(string slot, int track) { if (!score.Ready(slot)) Ready(track); }
 
         // Songs worked out on another thread, ahead of time (RSG-T295): a million samples are a long frame.
         readonly Dictionary<int, System.Threading.Tasks.Task<float[]>> coming = new Dictionary<int, System.Threading.Tasks.Task<float[]>>();
@@ -97,7 +111,12 @@ namespace StarGyre
         bool ducked;
 
         /// <summary>The music's level from the options (RSG-T182); call it when they change.</summary>
-        public void SetVolumes() => musicSource.volume = (ducked ? 0.18f : 0.52f) * Tuning.D.music * fade * (1f - 0.45f * under);
+        public void SetVolumes()
+        {
+            float v = Tuning.D.music * fade * (1f - 0.45f * under);
+            musicSource.volume = (ducked ? 0.18f : 0.52f) * v;
+            score.Volume = (ducked ? 0.26f : 0.8f) * v;
+        }
 
         float under;
         /// <summary>How far the music makes way for someone speaking, 0 to 1 (RSG-T324).</summary>

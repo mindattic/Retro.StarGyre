@@ -95,7 +95,7 @@ namespace StarGyre
             // The start menu flies down the stage you have got to (RSG-T182).
             LevelDef at = Levels.Get(Save.Furthest);
             ApplyTheme(at != null ? at.Theme : Levels.TitleTheme);
-            AudioHub.I.PlayMusic(Levels.TitleTheme.Music);
+            AudioHub.I.PlayMusic("title", Levels.TitleTheme.Music);
             GameInput.I.UiCapturesTouch = true;
         }
 
@@ -201,7 +201,7 @@ namespace StarGyre
             Juice.I.SetTheme(t);
             Entries.SetPlace(t);
             if (backdrop != null) backdrop.SetTheme(t);
-            AudioHub.I.PlayMusic(t.Music);
+            if (Boss == null && t != Levels.TitleTheme) AudioHub.I.PlayMusic(Songbook.ForStage(t.Stage > 0 ? t.Stage : LevelIndex + 1), t.Music, 2.5f);
         }
 
         IEnumerator Campaign(int start)
@@ -244,6 +244,7 @@ namespace StarGyre
             State = Mode.Victory;
             SaveHi();
             AudioHub.I.Play(Sfx.Victory, 0.7f);
+            AudioHub.I.PlayMusic("victory", -1);
             Player.Controllable = false;
             GameInput.I.UiCapturesTouch = true;
             campaign = null;
@@ -318,7 +319,7 @@ namespace StarGyre
             InBonus = true;
             BonusHits = 0;
             BonusTotal = 0;
-            AudioHub.I.PlayMusic(Levels.BonusTheme.Music);     // flown in the world just won: the crossing out of it comes after (RSG-T295)
+            AudioHub.I.PlayMusic("bonus", Levels.BonusTheme.Music);     // flown in the world just won: the crossing out of it comes after (RSG-T295)
             Shots.ClearEnemyShots();
             ShowBanner("BONUS RUN", "Shoot the gold - nothing here can hurt you", 2.4f);
             yield return Wait(2f);
@@ -428,9 +429,12 @@ namespace StarGyre
             Boss.Init(this);
             ShowBanner("WARNING", Boss.Title, 2.6f);
             Juice.I.Flash(Look.Danger, 0.2f);
+            AudioHub.I.PlayMusic(Songbook.ForBoss(LevelIndex + 1), Juice.I.Theme != null ? Juice.I.Theme.Music : -1, 0.9f);
+            bool beaten = false;
             while (Boss.State != Boss.St.Done)
             {
                 if (ConsumeSkip()) break;
+                if (!beaten && Boss.State == Boss.St.Dying) { beaten = true; AudioHub.I.Quiet(3f); }
                 // Beaten: the doors, bolts and wind it threw go with it, so none lands on you in the win (RSG-T91).
                 if (Boss.State == Boss.St.Dying && hazards.Count > 0)
                 {
@@ -593,6 +597,7 @@ namespace StarGyre
             RecordSector(false);
             SaveHi();
             AudioHub.I.Play(Sfx.GameOver, 0.6f);
+            AudioHub.I.PlayMusic("gameover", -1);
             GameInput.I.UiCapturesTouch = true;
         }
 

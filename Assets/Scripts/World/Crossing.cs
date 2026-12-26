@@ -182,7 +182,7 @@ namespace StarGyre
         IEnumerator Making(Theme t, int stage, bool shows)
         {
             doing = "images";
-            AudioHub.I.Ready(t.Music);
+            AudioHub.I.Ready(Songbook.ForStage(stage), t.Music);
             foreach (Surface s in Enum.GetValues(typeof(Surface))) while (!Skins.Ahead(s)) { Slices.Share(0f); yield return null; }
 
             Scenic place = rail.Built(t);
@@ -234,7 +234,7 @@ namespace StarGyre
             Type boss = BossCatalog.ClassOf(stage);
             if (boss != null) { IEnumerator<bool> code = Slices.Compiled(boss, typeof(MonoBehaviour)); while (code.MoveNext()) yield return null; }
             doing = "the music";
-            while (!AudioHub.I.Has(t.Music)) { Slices.Share(0f); yield return null; }
+            while (!AudioHub.I.Has(Songbook.ForStage(stage), t.Music)) { Slices.Share(0f); yield return null; }
             if (!shows && place != null && place.transform.parent == nursery) { rail.Adopt(t, place); made = null; }      // it waits there, put away
             doing = "";
         }
