@@ -93,7 +93,7 @@ namespace StarGyre
 
         protected override void Build()
         {
-            if (!Haze.On) Haze.Over(G, Haze.Rose, 18f, 128f, 0.8f);
+            if (!Haze.On) Haze.Over(G, Haze.Rose, 18f, 128f, Biomes.Owned(31) ? 0f : 0.8f);
             Body.Radius = R * 0.4f;
             hide = Skins.Of(Surface.Hide, new Color(0.2f, 0.125f, 0.15f), 2.3f, 0.12f, new Color(0.3f, 0.05f, 0.01f));
             plate = Skins.Of(Surface.Hide, new Color(0.36f, 0.25f, 0.26f), 1.7f, 0.06f);
@@ -1232,7 +1232,7 @@ namespace StarGyre
 
         protected override void Build()
         {
-            if (!Haze.On) Haze.Over(G, Haze.Ink, 24f, 150f, 0.85f);
+            if (!Haze.On) Haze.Over(G, Haze.Ink, 24f, 150f, Biomes.Owned(34) ? 0f : 0.85f);
             Body.Radius = R * 0.34f;
             backlight = Around.Backlight(Hull, new Color(0.32f, 0.42f, 0.95f), 0.6f, R * 4f);
             Transform flock = NewNode("Flock");

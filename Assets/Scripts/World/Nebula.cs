@@ -80,7 +80,7 @@ namespace StarGyre
             this.rail = rail;
 
             clouds = new Cloud[CloudCount];
-            Material gas = Look.Cloud(Color.white, true);
+            Material gas = Look.Roil(Color.white, true, 0.7f, 0.6f, 1.2f);
             for (int i = 0; i < CloudCount; i++)
             {
                 GameObject go = MeshKit.Make("Cloud", Look.CloudCard(i), gas, transform);

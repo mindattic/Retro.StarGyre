@@ -38,7 +38,7 @@ namespace StarGyre
             LevelDef l = StageKit.Open(31);
             l.Theme.Background = new Color(0.16f, 0.07f, 0.13f);
             l.Theme.Fog = Haze.Rose;
-            l.Steps.Insert(0, new SceneStep(g => Haze.Over(g, Haze.Rose, 18f, 128f, 0.8f)));
+            l.Steps.Insert(0, new SceneStep(g => Haze.Over(g, Haze.Rose, 18f, 128f, Biomes.Owned(31) ? 0f : 0.8f)));
             l.Add(new WaveStep(new WaveSpec { Pattern = "5555555555", Streams = 2, SpinTurns = 1.3f, EnterTime = 3.5f, DiveEvery = 2.8f, FireEvery = 99f, TimeLimit = 19f }));
             l.Add(new BannerStep("", "Shapes in the dust - if the edges light, it is rock", 2.6f));
             l.Add(new HazardStep()
@@ -130,7 +130,7 @@ namespace StarGyre
             LevelDef l = StageKit.Open(34);
             l.Theme.Background = Haze.Ink;
             l.Theme.Fog = Haze.Ink;
-            l.Steps.Insert(0, new SceneStep(g => { Haze.Over(g, Haze.Ink, 24f, 150f, 0.85f); FlakeDrift.Loose(g); }));
+            l.Steps.Insert(0, new SceneStep(g => { Haze.Over(g, Haze.Ink, 24f, 150f, Biomes.Owned(34) ? 0f : 0.85f); FlakeDrift.Loose(g); }));
             l.Add(new WaveStep(new WaveSpec { Pattern = "JJJJJJJJJJJJ", Also = "NetCaster", Streams = 3, SpinTurns = 1.9f, EnterTime = 2.3f, DiveEvery = 1.8f, FireEvery = 99f, TimeLimit = 18f }));
             l.Add(new BannerStep("", "Metal flakes - solid where they bunch", 2.4f));
             l.Add(new HazardStep()
