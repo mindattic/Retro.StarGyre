@@ -10,9 +10,19 @@ namespace StarGyre
     public static class Ui
     {
         public const float RefHeight = 720f;
-        public static float Scale => Screen.height / RefHeight;
-        public static float Width => Screen.width / Scale;
-        public static float Height => RefHeight;
+        // Every size and shape of screen (RSG-T311). The canvas is at least this wide, so on a tall screen it is drawn smaller; and at
+        // most this wide and high, in the middle, so on a very wide one nothing is out at the edges where the eye never goes.
+        const float Narrowest = 960f, Widest = 1440f, Tallest = 900f;
+        static Rect Safe { get { Rect r = Screen.safeArea; return r.width < 1f || r.height < 1f ? new Rect(0f, 0f, Screen.width, Screen.height) : r; } }
+        public static float Scale { get { Rect r = Safe; return Mathf.Max(0.01f, Mathf.Min(r.height / RefHeight, r.width / Narrowest)); } }
+        public static float Width => Mathf.Min(Widest, Safe.width / Scale);
+        public static float Height => Mathf.Min(Tallest, Safe.height / Scale);
+        /// <summary>The canvas's top left corner, in screen pixels from the top left.</summary>
+        public static Vector2 Corner { get { Rect r = Safe; float s = Scale; return new Vector2(r.x + (r.width - Width * s) * 0.5f, Screen.height - r.yMax + (r.height - Height * s) * 0.5f); } }
+        /// <summary>The whole of the screen, in the canvas's units: what a backdrop fills.</summary>
+        public static Rect Whole { get { Vector2 c = Corner; float s = Scale; return new Rect(-c.x / s, -c.y / s, Screen.width / s, Screen.height / s); } }
+        /// <summary>A place on the canvas for a point given in screen pixels from the bottom left, as a camera gives it.</summary>
+        public static Vector2 FromScreen(Vector3 p) { Vector2 c = Corner; float s = Scale; return new Vector2((p.x - c.x) / s, (Screen.height - p.y - c.y) / s); }
 
         public static readonly Color Accent = new Color(0.45f, 0.93f, 1f), White = new Color(0.96f, 0.98f, 1f);
         public static readonly Color Dim = new Color(0.8f, 0.87f, 0.95f, 0.72f), Faint = new Color(0.8f, 0.87f, 0.95f, 0.36f), Line = new Color(0.8f, 0.9f, 1f, 0.16f);
@@ -33,7 +43,7 @@ namespace StarGyre
         {
             GUI.depth = depth;
             float s = Scale;
-            GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(s, s, 1f));
+            GUI.matrix = Matrix4x4.TRS(Corner, Quaternion.identity, new Vector3(s, s, 1f));
         }
 
         public static Texture2D Disc => disc != null ? disc : (disc = MakeCircle(128, 0f));

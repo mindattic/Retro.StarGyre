@@ -27,7 +27,7 @@ namespace StarGyre
         {
             if (!Visible) return;
             Ui.Begin(-10);
-            float w = Ui.Width, h = Ui.Height;
+            float w = Ui.Width, h = Ui.RefHeight;
             float pw = Mathf.Min(760, w - 40), x = (w - pw) * 0.5f, y = 20;
             GUI.color = new Color(0.02f, 0.04f, 0.08f, 0.92f);
             GUI.DrawTexture(new Rect(x, y, pw, h - 40), Texture2D.whiteTexture);

@@ -162,6 +162,7 @@ namespace StarGyre
             typed = 0;
             length = now.Length;
             height = 0f;
+            Atmosphere.Swell(now.Cue);      // RSG-T291
             if (SelfTest.Active) Debug.Log($"[StarGyre] radio {now.Cue}: {now.Who.name}: {now.Text}");
         }
 
@@ -225,8 +226,8 @@ namespace StarGyre
             Ui.Begin(1);        // behind the HUD, its banners and the pause screen
 
             // As wide as there is room for between the ship's orbit and the edge, at the panel's lowest line.
-            float w = Ui.Width, orbit = 350f, low = Ui.Height * 0.5f - (Top + 124f);
-            float clear = w * 0.5f + Mathf.Sqrt(orbit * orbit - low * low);
+            float w = Ui.Width, orbit = 350f * Ui.Whole.height / Ui.RefHeight, low = Mathf.Min(orbit, Ui.Height * 0.5f - (Top + 124f));
+            float clear = w * 0.5f + Mathf.Sqrt(Mathf.Max(0f, orbit * orbit - low * low));
             float pw = Mathf.Clamp(w - Right - clear, Mathf.Min(260f, w - Right * 2f), 420f);
             float tw = pw - Face - Pad * 3f;
             if (height <= 0f || heightAt != tw)

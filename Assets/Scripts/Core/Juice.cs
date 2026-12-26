@@ -24,6 +24,21 @@ namespace StarGyre
         Vector3 basePos = new Vector3(0f, 0f, Tunnel.CameraZ);
         float roll;
 
+        const float FullBloom = 1.35f;
+        static float bloomStrength = 1f;
+        /// <summary>How strongly bright things glow, 0 (none) to 1 (as designed), up to 2. It may change at any time (RSG-T291).</summary>
+        public static float BloomStrength
+        {
+            get => bloomStrength;
+            set
+            {
+                bloomStrength = Mathf.Clamp(value, 0f, 2f);
+                if (I == null || I.bloom == null) return;
+                I.bloom.active = bloomStrength > 0.001f;
+                I.bloom.intensity.Override(FullBloom * bloomStrength);
+            }
+        }
+
         void Awake()
         {
             I = this;
@@ -48,7 +63,7 @@ namespace StarGyre
             volume.isGlobal = true;
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
             bloom = profile.Add<Bloom>(true);
-            bloom.intensity.Override(1.35f);
+            bloom.intensity.Override(FullBloom * bloomStrength);
             bloom.threshold.Override(0.85f);
             bloom.scatter.Override(0.65f);
             chroma = profile.Add<ChromaticAberration>(true);
@@ -122,8 +137,22 @@ namespace StarGyre
             RenderSettings.fogEndDistance = t.FogEnd;
         }
 
+        // The whole ring stays in view on a screen narrower than it is high, or nearly (RSG-T311): the view opens up as it narrows.
+        const float BaseFov = 60f, RingHalf = 0.68f;
+        float shapeFov = BaseFov;
+
+        void FitShape()
+        {
+            float half = Mathf.Max(Mathf.Tan(BaseFov * 0.5f * Mathf.Deg2Rad), RingHalf / Mathf.Max(0.2f, Cam.aspect));
+            float want = 2f * Mathf.Atan(half) * Mathf.Rad2Deg;
+            if (Mathf.Abs(want - shapeFov) < 0.01f) return;
+            Cam.fieldOfView += want - shapeFov;
+            shapeFov = want;
+        }
+
         void Update()
         {
+            FitShape();
             float dt = Time.unscaledDeltaTime;
             if (Game.I != null && Game.I.Paused) hitStopLeft = 0f;
             else if (hitStopLeft > 0f)
