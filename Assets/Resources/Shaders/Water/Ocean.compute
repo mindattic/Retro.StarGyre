@@ -1,0 +1,198 @@
+// Ocean waves (RSG-T303): a sea's spectrum summed on the GPU into heights, slopes and foam that repeat over a square.
+// Ported from FFT-Ocean by Ivan Pensionerov (gasgiant), MIT: see LICENSE-FFT-Ocean.txt. Its spectrum (JONSWAP with TMA depth,
+// Donelan and Hasselmann spreading), its butterflies and its foam from the Jacobian. Ours: one whole line of the transform per
+// group in shared memory, noise made here in place of a texture, and heights scaled so that a sea has the height it is given.
+#pragma kernel Begin
+#pragma kernel RowsFull N=256 STEPS=8
+#pragma kernel ColumnsFull N=256 STEPS=8
+#pragma kernel RowsHalf N=128 STEPS=7
+#pragma kernel ColumnsHalf N=128 STEPS=7
+
+#ifndef N
+#define N 256
+#define STEPS 8
+#endif
+
+static const float Pi = 3.14159265;
+
+uint _Size;
+float _Length, _CutLow, _CutHigh, _Gravity, _Depth, _Clock, _Step, _Choppy, _Linger;
+int _Seed;
+float4 _WindA, _WindB, _SwellA, _SwellB;      // A: strength, peak, sharpness, heading; B: how directional, how narrow, loss of short waves
+
+RWTexture2D<float4> _H0Out;
+Texture2D<float4> _H0;                        // a wave's start and that of its opposite
+RWTexture2D<float4> _AcrossOut, _AlongOut;
+Texture2D<float4> _Across, _Along;
+RWTexture2D<float4> _MoveOut;                 // sideways, up, along, and the foam's store
+RWTexture2D<float4> _LeanOut;                 // slopes across and along, then the stretch both ways
+RWTexture2D<float> _FoamStore;
+
+float Frequency(float k) { return sqrt(_Gravity * k * tanh(min(k * _Depth, 20))); }
+float FrequencySlope(float k)
+{
+    float kd = min(k * _Depth, 20), th = tanh(kd), ch = cosh(kd);
+    return _Gravity * (_Depth * k / ch / ch + th) / Frequency(k) / 2;
+}
+
+// ---- the spectrum
+
+float Normalised(float s)
+{
+    float s2 = s * s, s3 = s2 * s, s4 = s3 * s;
+    if (s < 5) return -0.000564 * s4 + 0.00776 * s3 - 0.044 * s2 + 0.192 * s + 0.163;
+    return -4.80e-08 * s4 + 1.07e-05 * s3 - 9.53e-04 * s2 + 5.90e-02 * s + 3.93e-01;
+}
+float SpreadPower(float w, float peak)
+{
+    if (w > peak) return 9.77 * pow(abs(w / peak), -2.5);
+    return 6.97 * pow(abs(w / peak), 5);
+}
+float Heading(float angle, float w, float4 a, float4 b)
+{
+    float s = SpreadPower(w, a.y) + 16 * tanh(min(w / a.y, 20)) * b.y * b.y;
+    float c = cos(angle), narrow = Normalised(s) * pow(abs(cos(0.5 * (angle - a.w))), 2 * s);
+    return lerp(c * c / Pi, narrow, b.x);
+}
+float Shallow(float w)
+{
+    float h = w * sqrt(_Depth / _Gravity);
+    if (h <= 1) return 0.5 * h * h;
+    if (h < 2) return 1.0 - 0.5 * (2.0 - h) * (2.0 - h);
+    return 1;
+}
+float Jonswap(float w, float4 a)
+{
+    float sigma = w <= a.y ? 0.07 : 0.09, off = (w - a.y) / (sigma * a.y), r = exp(-0.5 * off * off);
+    float over = 1 / w, peak = a.y / w, peak2 = peak * peak;
+    return a.x * Shallow(w) * _Gravity * _Gravity * over * over * over * over * over * exp(-1.25 * peak2 * peak2) * pow(abs(a.z), r);
+}
+
+uint Mixed(uint v)      // PCG
+{
+    uint s = v * 747796405u + 2891336453u, w = ((s >> ((s >> 28u) + 4u)) ^ s) * 277803737u;
+    return (w >> 22u) ^ w;
+}
+float2 Normal(uint2 at)
+{
+    uint a = Mixed(at.x + Mixed(at.y + Mixed((uint)_Seed))), b = Mixed(a);
+    float u = max((a >> 8) / 16777216.0, 1e-6), v = (b >> 8) / 16777216.0;
+    float r = sqrt(-2 * log(u));
+    return r * float2(cos(2 * Pi * v), sin(2 * Pi * v));
+}
+float2 Start(uint2 at)
+{
+    float grain = 2 * Pi / _Length;
+    float2 k = ((float2)at - _Size * 0.5) * grain;
+    float far = length(k);
+    // The first row and column have no opposite.
+    if (far > _CutHigh || far < _CutLow || at.x == 0 || at.y == 0) return 0;
+    float w = Frequency(far), angle = atan2(k.y, k.x);
+    float s = Jonswap(w, _WindA) * Heading(angle, w, _WindA, _WindB) * exp(-_WindB.z * _WindB.z * far * far);
+    if (_SwellA.x > 0) s += Jonswap(w, _SwellA) * Heading(angle, w, _SwellA, _SwellB) * exp(-_SwellB.z * _SwellB.z * far * far);
+    return Normal(at) * sqrt(max(0.25 * s * abs(FrequencySlope(far)) / far, 0)) * grain;
+}
+
+[numthreads(8, 8, 1)]
+void Begin(uint3 id : SV_DispatchThreadID)
+{
+    float2 there = Start(id.xy), back = Start(uint2((_Size - id.x) % _Size, (_Size - id.y) % _Size));
+    _H0Out[id.xy] = float4(there, back.x, -back.y);
+    _FoamStore[id.xy] = 1;
+}
+
+// ---- the transform: each group does one line, four signals at once
+
+groupshared float4 a0[N];
+groupshared float4 a1[N];
+groupshared float4 b0[N];
+groupshared float4 b1[N];
+
+float2 Times(float2 a, float2 b) { return float2(a.x * b.x - a.y * b.y, a.x * b.y + a.y * b.x); }
+float4 Turn(float2 w, float4 v) { return float4(Times(w, v.xy), Times(w, v.zw)); }
+
+void Wing(uint i, uint turnNo, out uint from, out uint half_, out float2 w)
+{
+    half_ = N >> (turnNo + 1);
+    uint block = i / half_;
+    from = (2 * half_ * block + i % half_) % N;
+    float angle = 2 * Pi * (block * half_) / N;
+    w = float2(cos(angle), sin(angle));
+}
+
+// Ends in a1 and b1 after an odd number of passes, in a0 and b0 after an even one.
+void Transform(uint i)
+{
+    [unroll] for (uint turnNo = 0; turnNo < STEPS; turnNo++)
+    {
+        uint from, half_;
+        float2 w;
+        Wing(i, turnNo, from, half_, w);
+        GroupMemoryBarrierWithGroupSync();
+        if (turnNo % 2 == 0)
+        {
+            a1[i] = a0[from] + Turn(w, a0[from + half_]);
+            b1[i] = b0[from] + Turn(w, b0[from + half_]);
+        }
+        else
+        {
+            a0[i] = a1[from] + Turn(w, a1[from + half_]);
+            b0[i] = b1[from] + Turn(w, b1[from + half_]);
+        }
+    }
+}
+float4 EndA(uint i) { return STEPS % 2 == 0 ? a0[i] : a1[i]; }
+float4 EndB(uint i) { return STEPS % 2 == 0 ? b0[i] : b1[i]; }
+
+void Rows(uint i, uint row)
+{
+    uint2 at = uint2(i, row);
+    float2 k = ((float2)at - N * 0.5) * (2 * Pi / _Length);
+    float far = length(k), over = far > 1e-6 ? 1 / far : 0;
+    float4 start = _H0[at];
+    float turn = Frequency(max(far, 1e-6)) * _Clock;
+    float2 e = float2(cos(turn), sin(turn));
+    float2 h = Times(start.xy, e) + Times(start.zw, float2(e.x, -e.y)), ih = float2(-h.y, h.x);
+
+    float2 dx = ih * k.x * over, dy = h, dz = ih * k.y * over;
+    float2 dxdx = -h * k.x * k.x * over, dydx = ih * k.x, dzdx = -h * k.x * k.y * over, dydz = ih * k.y, dzdz = -h * k.y * k.y * over;
+    // Two real fields ride in each complex one.
+    a0[i] = float4(dx.x - dz.y, dx.y + dz.x, dy.x - dzdx.y, dy.y + dzdx.x);
+    b0[i] = float4(dydx.x - dydz.y, dydx.y + dydz.x, dxdx.x - dzdz.y, dxdx.y + dzdz.x);
+    a1[i] = 0;
+    b1[i] = 0;
+    Transform(i);
+    GroupMemoryBarrierWithGroupSync();
+    _AcrossOut[at] = EndA(i);
+    _AlongOut[at] = EndB(i);
+}
+
+void Columns(uint i, uint column)
+{
+    uint2 at = uint2(column, i);
+    a0[i] = _Across[at];
+    b0[i] = _Along[at];
+    a1[i] = 0;
+    b1[i] = 0;
+    Transform(i);
+    GroupMemoryBarrierWithGroupSync();
+    float flip = 1.0 - 2.0 * ((at.x + at.y) % 2);
+    float4 a = EndA(i) * flip, b = EndB(i) * flip;
+    float2 stretch = b.zw * _Choppy;
+    // Where the surface folds over itself foam is made at once; it goes slowly.
+    float fold = (1 + stretch.x) * (1 + stretch.y) - _Choppy * _Choppy * a.w * a.w;
+    float foam = min(fold, _FoamStore[at] + _Step * _Linger / max(fold, 0.5));
+    foam = clamp(foam, -1, 1.5);
+    _FoamStore[at] = foam;
+    _MoveOut[at] = float4(_Choppy * a.x, a.z, _Choppy * a.y, foam);
+    _LeanOut[at] = float4(b.xy, stretch);
+}
+
+[numthreads(N, 1, 1)]
+void RowsFull(uint3 t : SV_GroupThreadID, uint3 g : SV_GroupID) { Rows(t.x, g.x); }
+[numthreads(N, 1, 1)]
+void ColumnsFull(uint3 t : SV_GroupThreadID, uint3 g : SV_GroupID) { Columns(t.x, g.x); }
+[numthreads(N, 1, 1)]
+void RowsHalf(uint3 t : SV_GroupThreadID, uint3 g : SV_GroupID) { Rows(t.x, g.x); }
+[numthreads(N, 1, 1)]
+void ColumnsHalf(uint3 t : SV_GroupThreadID, uint3 g : SV_GroupID) { Columns(t.x, g.x); }

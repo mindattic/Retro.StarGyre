@@ -1,0 +1,103 @@
+// The water's own motion round the ship (RSG-T303): currents, foam and ripples in a window that rides with the rail.
+// The solver is ported from StableFluids by Keijiro Takahashi (Unlicense, public domain): carry the flow along itself, then take out
+// what squeezes it with Jacobi steps. Ours: compute kernels, foam carried with the flow, pillars, a window that slides over the
+// water, open edges, and a ripple field beside it.
+#pragma kernel Carry
+#pragma kernel Squeeze
+#pragma kernel Settle
+#pragma kernel Free
+#pragma kernel Ripple
+
+uint2 _Cells;
+float _Cell, _Step, _FoamFade, _RippleSpeed;
+int2 _Slide;                    // cells the window has moved on since the last time
+int _DropCount, _PillarCount;
+float4 _Drops[48];              // place in the window, radius, how hard it presses the water down
+float4 _Pushes[48];             // the flow it gives, foam, how hard it drives the water outward
+float4 _Pillars[64];            // place in the window, radius
+float _PillarPace;              // how fast they go by the water
+
+Texture2D<float4> _Flow;        // flow, foam
+Texture2D<float> _Squeezed, _Press;
+Texture2D<float2> _Ripples;     // height, rate
+RWTexture2D<float4> _FlowOut;
+RWTexture2D<float> _SqueezedOut, _PressOut;
+RWTexture2D<float2> _RipplesOut;
+SamplerState sampler_LinearClamp;
+
+[numthreads(8, 8, 1)]
+void Carry(uint3 id : SV_DispatchThreadID)
+{
+    float2 at = (float2)id.xy + 0.5 + _Slide;
+    float2 v = _Flow[id.xy + _Slide].xy;
+    float2 from = (at - v * _Step / _Cell) / _Cells;
+    float4 f = _Flow.SampleLevel(sampler_LinearClamp, from, 0);
+    if (any(from < 0) || any(from > 1)) f = 0;
+    f.xy *= exp(-0.9 * _Step);
+    f.z *= exp(-_FoamFade * _Step);
+    float2 p = ((float2)id.xy + 0.5) * _Cell;
+    for (int i = 0; i < _DropCount; i++)
+    {
+        float2 d = p - _Drops[i].xy;
+        float r = _Drops[i].z, q = dot(d, d) / (r * r);
+        if (q > 6) continue;
+        float g = exp(-q);
+        f.xy += _Pushes[i].xy * g + d / r * (_Pushes[i].w * g);
+        f.z += _Pushes[i].z * g;
+    }
+    for (int k = 0; k < _PillarCount; k++)
+    {
+        float r = _Pillars[k].z, far = length(p - _Pillars[k].xy);
+        if (far > r + 1.6) continue;
+        f.xy = lerp(f.xy, float2(0, _PillarPace), smoothstep(r + 0.4, r - 0.2, far));
+        f.z += _Step * 1.5 * smoothstep(1.2, 0.1, abs(far - r - 0.2));
+    }
+    f.xy = clamp(f.xy, -30, 30);
+    f.z = min(f.z, 1.6);
+    _FlowOut[id.xy] = float4(f.xyz, 0);
+}
+
+[numthreads(8, 8, 1)]
+void Squeeze(uint3 id : SV_DispatchThreadID)
+{
+    int2 p = id.xy;
+    _SqueezedOut[id.xy] = ((_Flow[p + int2(1, 0)].x - _Flow[p - int2(1, 0)].x) + (_Flow[p + int2(0, 1)].y - _Flow[p - int2(0, 1)].y)) * 0.5;
+}
+
+[numthreads(8, 8, 1)]
+void Settle(uint3 id : SV_DispatchThreadID)
+{
+    int2 p = (int2)id.xy + _Slide;      // what was found last time is where this time starts
+    _PressOut[id.xy] = (_Press[p + int2(1, 0)] + _Press[p - int2(1, 0)] + _Press[p + int2(0, 1)] + _Press[p - int2(0, 1)] - _Squeezed[id.xy]) * 0.25;
+}
+
+[numthreads(8, 8, 1)]
+void Free(uint3 id : SV_DispatchThreadID)
+{
+    int2 p = id.xy;
+    float4 f = _Flow[p];
+    f.xy -= 0.5 * float2(_Press[p + int2(1, 0)] - _Press[p - int2(1, 0)], _Press[p + int2(0, 1)] - _Press[p - int2(0, 1)]);
+    _FlowOut[id.xy] = f;
+}
+
+[numthreads(8, 8, 1)]
+void Ripple(uint3 id : SV_DispatchThreadID)
+{
+    int2 p = (int2)id.xy + _Slide;
+    float2 r = _Ripples[p];
+    float bulge = _Ripples[p + int2(1, 0)].x + _Ripples[p - int2(1, 0)].x + _Ripples[p + int2(0, 1)].x + _Ripples[p - int2(0, 1)].x - 4 * r.x;
+    r.y += _RippleSpeed * _RippleSpeed / (_Cell * _Cell) * bulge * _Step;
+    r.y *= exp(-0.8 * _Step);
+    float2 at = ((float2)id.xy + 0.5) * _Cell;
+    for (int i = 0; i < _DropCount; i++)
+    {
+        float2 d = at - _Drops[i].xy;
+        float q = dot(d, d) / (_Drops[i].z * _Drops[i].z);
+        if (q < 6) r.y -= _Drops[i].w * exp(-q) * (1 - 0.6 * q);     // down in the middle, up round it
+    }
+    r.x = (r.x + r.y * _Step) * exp(-0.35 * _Step);
+    // Nothing comes back off the window's edge.
+    float2 in_ = min((float2)id.xy, (float2)(_Cells - 1 - id.xy)) / 12.0;
+    r *= saturate(0.9 + 0.1 * min(in_.x, in_.y));
+    _RipplesOut[id.xy] = clamp(r, -float2(1.6, 12), float2(1.6, 12));
+}
