@@ -120,6 +120,7 @@ namespace StarGyre
         {
             Become.Clear(G);
             Unlock(null);
+            Unguard(Core);          // the lamp opened it before; now it is the gun, when it cools
             Sign(0, Live);
             lamp.Hide();
             shipWas = ship.localRotation;
