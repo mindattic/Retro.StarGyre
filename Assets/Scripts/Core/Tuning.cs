@@ -33,6 +33,12 @@ namespace StarGyre
         // Options (RSG-T182)
         public float music = 0.8f, effects = 0.9f, voices = 0.9f;      // 0 to 1
         public bool vsync = true;                // frames wait for the screen, so nothing tears (RSG-T176)
+        // Graphics (RSG-T292), 0 to 1 where nothing else is said
+        public int frameRate = 0;                // frames a second to hold; 0 is the screen's own
+        public bool autoQuality = true;          // draw less while frames come late
+        public bool showFps = false;             // frames a second, in the corner
+        public int profile = -1;                 // -1 found by itself, 0 to 3 low to ultra, 4 the player's own
+        public float props = 0.7f, air = 1f, rays = 1f, clouds = 1f, water = 1f, bloom = 1f, renderScale = 1f, viewDistance = 1f;
         public bool orbitRing = false;           // the full line of the orbit; off, the afterburn suggests it (RSG-T93)
     }
 
@@ -86,8 +92,10 @@ namespace StarGyre
         /// <summary>With vsync the screen sets the pace; without it (and on phones, which ignore the setting) 60 a second.</summary>
         public static void ApplyVSync()
         {
-            QualitySettings.vSyncCount = D.vsync ? 1 : 0;
-            Application.targetFrameRate = 60;
+            float screen = Mathf.Max(30f, (float)Screen.currentResolution.refreshRateRatio.value);
+            // A lower rate than the screen's is every second, third or fourth of its beats, so nothing judders (RSG-T292).
+            QualitySettings.vSyncCount = !D.vsync ? 0 : D.frameRate > 0 ? Mathf.Clamp(Mathf.RoundToInt(screen / D.frameRate), 1, 4) : 1;
+            Application.targetFrameRate = D.frameRate > 0 ? D.frameRate : 60;
         }
     }
 }

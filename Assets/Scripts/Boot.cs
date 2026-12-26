@@ -26,6 +26,7 @@ namespace StarGyre
             var space = new GameObject("Backdrop");
             space.transform.SetParent(root.transform, false);
             space.AddComponent<Backdrop>();
+            root.AddComponent<Quality>();   // how much of it all is drawn (RSG-T292)
             root.AddComponent<Game>();
             root.AddComponent<Hud>();
             root.AddComponent<Menu>();      // start menu, saves, campaigns, options, pause (RSG-T182)

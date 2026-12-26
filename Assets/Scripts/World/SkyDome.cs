@@ -76,7 +76,22 @@ namespace StarGyre
         // The distance veil (RSG-T144). The same painted sky drawn again over the scene, stronger the farther off what
         // lies behind it is: clear up to VeilStart, nothing but sky from VeilEnd on. Scenery must arrive beyond VeilEnd,
         // so nothing is ever seen to appear; it comes out of the haze.
-        public const float VeilStart = 78f, VeilEnd = 136f;     // distance from the camera
+        public static float VeilStart { get; private set; } = 78f;      // distance from the camera
+        public static float VeilEnd { get; private set; } = 136f;
+
+        static readonly System.Collections.Generic.List<(Material m, System.Action<Material> set)> hazed = new System.Collections.Generic.List<(Material, System.Action<Material>)>();
+        /// <summary>A material that goes by the haze's distances: set now, and again whenever they change (RSG-T292).</summary>
+        public static void Hazed(Material m, System.Action<Material> set) { set(m); hazed.Add((m, set)); }
+
+        /// <summary>The View Distance option, 0 to 1: the haze comes closer, never further, so what arrives still arrives unseen.</summary>
+        public static void SetView(float k)
+        {
+            VeilStart = Mathf.Lerp(46f, 78f, k);
+            VeilEnd = Mathf.Lerp(84f, 136f, k);
+            hazed.RemoveAll(h => h.m == null);
+            foreach (var (m, set) in hazed) set(m);
+            if (Juice.I != null && Juice.I.Cam != null) Juice.I.Cam.farClipPlane = k > 0.99f ? 400f : VeilEnd + 60f;
+        }
         const int LandmarkQueue = 2950;
 
         void MakeVeil()
@@ -84,8 +99,7 @@ namespace StarGyre
             Shader s = Resources.Load<Shader>("Shaders/Veil");
             if (s == null || !s.isSupported) { Debug.LogWarning("[StarGyre] no distance veil on this device"); return; }
             var m = new Material(s) { name = "veil" };
-            m.SetFloat("_VeilStart", VeilStart);
-            m.SetFloat("_VeilEnd", VeilEnd);
+            Hazed(m, x => { x.SetFloat("_VeilStart", VeilStart); x.SetFloat("_VeilEnd", VeilEnd); });
             var go = new GameObject("Veil");
             go.transform.SetParent(sky, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;

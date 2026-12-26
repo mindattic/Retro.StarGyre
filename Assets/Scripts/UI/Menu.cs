@@ -14,7 +14,7 @@ namespace StarGyre
     {
         public static Menu I { get; private set; }
 
-        enum Page { Main, NewGame, Load, Campaigns, Levels, Options, Controls, Credits, Confirm, Pause, End }
+        enum Page { Main, NewGame, Load, Campaigns, Levels, Options, Display, Graphics, Controls, Credits, Confirm, Pause, End }
 
         sealed class Item
         {
@@ -64,7 +64,7 @@ namespace StarGyre
         {
             if (back.Count == 0) return;
             backFrame = Time.frameCount;
-            if (page == Page.Options) Tuning.Save();
+            if (page == Page.Options || page == Page.Display || page == Page.Graphics) Tuning.Save();
             var (p, s) = back.Pop();
             Turn(p, s);
             AudioHub.I.Play(Sfx.Back, 0.35f);
@@ -75,7 +75,7 @@ namespace StarGyre
         {
             if (Game.I.State != Game.Mode.Title) return;
             Home(Page.Main);
-            var all = new[] { Page.Main, Page.NewGame, Page.Load, Page.Campaigns, Page.Levels, Page.Options, Page.Controls, Page.Credits };
+            var all = new[] { Page.Main, Page.NewGame, Page.Load, Page.Campaigns, Page.Levels, Page.Options, Page.Controls, Page.Credits, Page.Display, Page.Graphics };
             act = Save.Sectors[Save.Furthest].Act;
             if (n > 0) Open(all[n % all.Length], n % all.Length == 3 ? 2 : 0);
             opened -= 1f;       // no fade: the picture is taken at once
@@ -241,14 +241,42 @@ namespace StarGyre
                     Slider("Radio", () => d.voices, v => d.voices = v);
                     Slider("Screen shake", () => d.shakeScale, v => d.shakeScale = v, 2f);
                     items[items.Count - 1].Gap = 14f;
+                    Add("Display", () => Open(Page.Display)).Gap = 14f;
+                    Add("Graphics", () => Open(Page.Graphics));
+                    Add("Controls", () => Open(Page.Controls));
+                    Add("Restore defaults", () => { Tuning.ResetDefaults(); Quality.Settle(); AudioHub.I.SetVolumes(); });
+                    Add("Back", Back);
+                    break;
+
+                case Page.Display:
+                    TuningData v0 = Tuning.D;
                     if (!Application.isMobilePlatform)
                     {
+                        items.Add(new Item { Label = "Resolution", Value = Screen.width + " x " + Screen.height, Nudge = Quality.NudgeSize });
                         Switch("Full screen", Screen.fullScreen, Tuning.FullScreen);
-                        Switch("VSync", d.vsync, v => { d.vsync = v; Tuning.ApplyVSync(); });
+                        Switch("VSync", v0.vsync, v => { v0.vsync = v; Tuning.ApplyVSync(); });
                     }
-                    Add("Controls", () => Open(Page.Controls)).Gap = 14f;
-                    Add("Restore defaults", () => { Tuning.ResetDefaults(); AudioHub.I.SetVolumes(); });
-                    Add("Back", Back);
+                    items.Add(new Item { Label = "Frame rate", Value = v0.frameRate > 0 ? v0.frameRate.ToString() : "Screen", Nudge = Quality.NudgeRate });
+                    Switch("Hold frame rate", v0.autoQuality, v => v0.autoQuality = v);
+                    Switch("Show FPS", v0.showFps, v => v0.showFps = v);
+                    Add("Back", Back).Gap = 14f;
+                    break;
+
+                case Page.Graphics:
+                    TuningData q = Tuning.D;
+                    items.Add(new Item { Label = "Quality", Value = Quality.ProfileName, Nudge = Quality.NudgeProfile });
+                    // Any one of them moved by hand makes the profile the player's own.
+                    void Part(string label, Func<float> get, Action<float> set) => Slider(label, get, v => { q.profile = Quality.Custom; set(v); });
+                    Part("View distance", () => q.viewDistance, v => q.viewDistance = v);
+                    items[items.Count - 1].Gap = 10f;
+                    Part("Sharpness", () => q.renderScale, v => q.renderScale = Mathf.Max(0.5f, v));
+                    Part("Props", () => q.props, v => q.props = v);
+                    Part("Water", () => q.water, v => q.water = v);
+                    Part("Clouds", () => q.clouds, v => q.clouds = v);
+                    Part("Dust and mist", () => q.air, v => q.air = v);
+                    Part("Light shafts", () => q.rays, v => q.rays = v);
+                    Part("Glow", () => q.bloom, v => q.bloom = v);
+                    Add("Back", Back).Gap = 10f;
                     break;
 
                 case Page.Controls:
@@ -308,10 +336,11 @@ namespace StarGyre
             bool title = g.State == Game.Mode.Title;
 
             // The tunnel goes on behind; dark gathers where the words are.
-            Ui.Fill(new Rect(0, 0, w, h), new Color(0.008f, 0.012f, 0.022f, title ? (page == Page.Main ? 0.12f : 0.55f) : 0.6f));
-            Ui.Shade(new Rect(0, 0, w * 0.72f, h), new Color(0.008f, 0.012f, 0.022f, 0.9f));
+            Rect all = Ui.Whole;
+            Ui.Fill(all, new Color(0.008f, 0.012f, 0.022f, title ? (page == Page.Main ? 0.12f : 0.55f) : 0.6f));
+            Ui.Shade(new Rect(all.x, all.y, w * 0.72f - all.x, all.height), new Color(0.008f, 0.012f, 0.022f, 0.9f));
 
-            float listW = Mathf.Min(page == Page.Options ? 460f : page == Page.Campaigns || page == Page.Levels ? 400f : 340f, w - m * 2f);
+            float listW = Mathf.Min(page == Page.Options || page == Page.Display || page == Page.Graphics ? 460f : page == Page.Campaigns || page == Page.Levels ? 400f : 340f, w - m * 2f);
             float top;
             if (page == Page.Main)
             {
@@ -328,7 +357,9 @@ namespace StarGyre
                 top = page == Page.Controls || page == Page.Credits ? h - 118f : 208f;
             }
 
-            float rowH = items.Count > 9 ? 40f : 42f, y = top;
+            float gaps = 0f;
+            foreach (Item it in items) gaps += it.Gap;
+            float rowH = Mathf.Min(items.Count > 9 ? 40f : 42f, (h - 70f - top - gaps) / Mathf.Max(1, items.Count)), y = top;
             if (rows.Length != items.Count) rows = new Rect[items.Count];
             Event e = Event.current;
             bool moved = e.type == EventType.Repaint && (e.mousePosition - lastMouse).sqrMagnitude > 0.5f;
@@ -377,7 +408,7 @@ namespace StarGyre
                 Ui.Bar(new Rect(r.xMax - Track - 44f, r.center.y - 1f, Track, 3f), it.Fill, v);
                 Ui.Fill(new Rect(r.xMax - Track - 44f + Track * Mathf.Clamp01(it.Fill) - 2f, r.center.y - 7f, 4f, 15f), v);
             }
-            if (it.Value != null) Ui.Text(new Rect(r.xMax - 140f, r.y, 140f, r.height), it.Value, 16, v, TextAnchor.MiddleRight, FontStyle.Normal);
+            if (it.Value != null) Ui.Text(new Rect(r.xMax - 220f, r.y, 220f, r.height), it.Value, 16, v, TextAnchor.MiddleRight, FontStyle.Normal);
             // Cleared: a small lit mark before the number.
             if (it.Done) Ui.Circle(new Vector2(r.xMax - 48f, r.center.y), 3.5f, new Color(Ui.Accent.r, Ui.Accent.g, Ui.Accent.b, t));
         }
@@ -392,10 +423,12 @@ namespace StarGyre
                 case Page.Campaigns: return "CAMPAIGNS";
                 case Page.Levels: return PageOf(act).Title;
                 case Page.Options: return "OPTIONS";
+                case Page.Display: return "DISPLAY";
+                case Page.Graphics: return "GRAPHICS";
                 case Page.Controls: return "CONTROLS";
                 case Page.Credits: return "CREDITS";
                 case Page.Pause: return "PAUSED";
-                case Page.End: return g.State == Game.Mode.Victory ? "THE GYRE IS STILL" : "SHIP LOST";
+                case Page.End: return g.State == Game.Mode.Victory ? "THE THREAD IS TIED" : "SHIP LOST";
                 default: return "";
             }
         }
@@ -504,6 +537,8 @@ namespace StarGyre
                         { "Character portraits", "Made with Midjourney" },
                         { "Warship models", "Ebal Studios" },
                         { "Typeface", "Rajdhani by Indian Type Foundry, SIL Open Font License" },
+                        { "Ocean waves", "FFT-Ocean by Ivan Pensionerov, MIT licence" },
+                        { "Fluid", "StableFluids by Keijiro Takahashi" },
                         { "Engine", "Unity" } };
                     float y = 214f, wide = Mathf.Min(760f, w - m * 2f);
                     for (int i = 0; i < c.GetLength(0); i++)
@@ -544,12 +579,12 @@ namespace StarGyre
             if (GameInput.I.TouchUi)
             {
                 // No Esc on a phone: the way back is on the screen.
-                if (back.Count > 0 && page != Page.Options && page != Page.Controls && page != Page.Credits && page != Page.Confirm && Ui.Button(new Rect(w - m - 120f, h - 74f, 120f, 46f), "Back", 18)) queued = Back;
+                if (back.Count > 0 && page != Page.Options && page != Page.Display && page != Page.Graphics && page != Page.Controls && page != Page.Credits && page != Page.Confirm && Ui.Button(new Rect(w - m - 120f, h - 74f, 120f, 46f), "Back", 18)) queued = Back;
                 return;
             }
             string hint = "Up / Down  choose      Enter  select";
             if (page == Page.Levels) hint += "      Left / Right  campaign";
-            else if (page == Page.Options) hint = "Up / Down  choose      Left / Right  change";
+            else if (page == Page.Options || page == Page.Display || page == Page.Graphics) hint = "Up / Down  choose      Left / Right  change";
             if (back.Count > 0 || page == Page.Pause) hint += "      Esc  back";
             Ui.Text(at, hint, 13, Ui.Faint, TextAnchor.UpperLeft, FontStyle.Normal);
             if (page == Page.Main) Ui.Text(at, "Best " + Hud.Num(Game.I.HiScore), 13, Ui.Faint, TextAnchor.UpperRight, FontStyle.Normal);
