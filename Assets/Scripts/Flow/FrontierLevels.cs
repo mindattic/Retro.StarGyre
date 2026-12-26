@@ -216,7 +216,7 @@ namespace StarGyre
             return l;
         }
 
-        /// <summary>Stage 100: the fall into the black hole, with everything so far in the way; ends at the Stargyre.</summary>
+        /// <summary>Stage 100: the fall into the black hole, with everything so far in the way; ends at The Unraveling (RSG-T296).</summary>
         static LevelDef EventHorizon()
         {
             Color wall = new Color(0.2f, 0.14f, 0.32f), rock = new Color(0.4f, 0.3f, 0.5f);
@@ -254,7 +254,7 @@ namespace StarGyre
                     .Add(3.6f, g => SpinDoor(g, 3, 28f, -1f, HoleViolet)).Add(1.8f, g => Bolt.Create(g.HazardRoot, g.Player.Angle, 0.9f, Brass)).Add(0.7f, g => Bolt.Create(g.HazardRoot, g.Player.Angle, 0.9f, Brass))));
             l.Add(new WaveStep(new WaveSpec { Pattern = "00999900999900999900", Streams = 4, SpinTurns = 2f, TwoRings = true, FormationSpin = 0.4f, DiveEvery = 1.35f, FireEvery = 1.7f, ShotSpeed = 20f, FireWhileEntering = true, TimeLimit = 32f }));
             l.Add(new PowerUpStep(22f, 3f));
-            l.Add(new BannerStep("WARNING", "The machine that turns the Gyre", 2.6f));
+            l.Add(new BannerStep("WARNING", "Something has found the loose thread", 2.6f));
             l.Add(new BossStep(BossCatalog.For(100)));
             return l;
         }

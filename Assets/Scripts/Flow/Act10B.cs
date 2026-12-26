@@ -19,10 +19,10 @@ namespace StarGyre
             switch (number)
             {
                 case 96: return FirstToFall();
-                // 97  THE THROAT, boss THE LONG SHIP
-                // 98  THE LAST RING, boss THE CALIPER
-                // 99  THE RECALL, boss THE MERIDIAN'S SHADOW
-                // 100  EVENT HORIZON, boss THE STARGYRE (hand-made already, in Levels; a case here would replace it)
+                case 97: return TheThroat.Level();
+                case 98: return TheLastRing.Level();
+                case 99: return TheRecall.Level();
+                // 100  EVENT HORIZON, boss THE UNRAVELING (hand-made already, in Levels; a case here would replace it)
                 default: return null;
             }
         }
@@ -32,7 +32,7 @@ namespace StarGyre
         static void RegisterBosses()
         {
             BossCatalog.Add<Progenitor>(96, "swims a three-looped knot through the ring with you inside the loops");
-            BossCatalog.Add<Stargyre>(100, "stands its gimballed rings on edge, and the plane of each cuts the lane in two");
+            BossCatalog.Add<Unraveling>(100, "throws stolen places whole across the lane, and unpicks what its gaze has passed over");
         }
 
         // ---------------------------------------------------------------- 96
