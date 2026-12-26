@@ -44,6 +44,15 @@ namespace StarGyre
             Solid(t => Color.Lerp(new Color(0.1f, 0.42f, 0.46f), t.Fog, 0.25f) * bright, 0.28f), Solid(t => Color.Lerp(Foam, t.Fog, 0.3f) * (0.8f * bright), 0.25f)
         };
 
+        /// <summary>Draws pieces laid in the four tones of Water as one moving skin: ripples, light through the crests, foam (RSG-T303).</summary>
+        static void Wet(System.Collections.Generic.List<(Mesh m, MeshRenderer on, int tone)> of)
+        {
+            Material skin = Weave.Water(Brine.Deep, Brine.Mid * 1.4f, Brine.Foam * 0.8f);
+            var kinds = new[] { new Vector2(0.06f, 0f), new Vector2(0.16f, 0.4f), new Vector2(0.36f, 0.85f), new Vector2(0.66f, 1f) };
+            Weave.Wet(of.ConvertAll(p => p.m).ToArray(), of.ConvertAll(p => kinds[p.tone]).ToArray());
+            foreach ((Mesh _, MeshRenderer on, int _) in of) on.sharedMaterial = skin;
+        }
+
         // ---------------------------------------------------------------- the Pipe
 
         const int Threads = 40, Gap = 5;      // columns of the thread, and how many of them stand open
@@ -60,7 +69,7 @@ namespace StarGyre
         {
             Material[] water = Water(1f);
             Vector2[] Cut(float z, float add) { var p = new Vector2[Threads + 1]; for (int i = 0; i <= Threads; i++) { float a = i * Tunnel.TwoPi / Threads + z * Wind; p[i] = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (Swell(i % Threads, z) + add); } return p; }
-            Sweep("Water", Span, 46, z => Cut(z, 0f), water, (r, e) =>
+            Length[] sea = Sweep("Water", Span, 92, z => Cut(z, 0f), water, (r, e) =>
             {
                 if (e < Gap) return -1;
                 if (e == Gap || e == Threads - 1) return 3;
@@ -68,12 +77,16 @@ namespace StarGyre
                 return c > 0.97f ? 3 : c > 0.62f ? 2 : c > 0.22f ? 1 : 0;
             }, 1f);
             // The lips of the opening, thick, so that the water is seen to have a depth; beyond them the empty system.
-            Sweep("Lip", Span, 46, z =>
+            Length[] lips = Sweep("Lip", Span, 92, z =>
             {
                 float a = z * Wind, b = a + Gap * Tunnel.TwoPi / Threads, r0 = Swell(0, z), r1 = Swell(Gap, z);
                 Vector2 P(float at, float r) => new Vector2(Mathf.Cos(at), Mathf.Sin(at)) * r;
                 return new[] { P(a, r0), P(a - 0.02f, r0 + 5f), P(a - 0.05f, r0 + 11f), P(b + 0.05f, r1 + 11f), P(b + 0.02f, r1 + 5f), P(b, r1) };
             }, new[] { water[2], water[1] }, (r, e) => e == 2 ? -1 : e == 0 || e == 4 ? 0 : 1, -1f);
+            var wet = new System.Collections.Generic.List<(Mesh, MeshRenderer, int)>();
+            for (int k = 0; k < sea.Length; k++) wet.Add((sea[k].Mesh, sea[k].On.GetComponent<MeshRenderer>(), k));
+            for (int k = 0; k < lips.Length; k++) wet.Add((lips[k].Mesh, lips[k].On.GetComponent<MeshRenderer>(), 2 - k));
+            Wet(wet);
 
             // What stood on the coasts, still in it: thrust in through the water toward the middle.
             Material stone = Solid(t => new Color(0.34f, 0.36f, 0.35f), 0.08f, Surface.Rock, 6f), house = Solid(t => new Color(0.3f, 0.32f, 0.31f), 0.06f, Surface.Windows, 5f), iron = Solid(t => new Color(0.34f, 0.22f, 0.15f), 0.07f, Surface.Plate, 5f);
@@ -186,7 +199,8 @@ namespace StarGyre
 
         async void WallOfWater()
         {
-            Transform g = Hole("Wall Of Water", Water(0.95f), (a, u) => 15.2f + 1.6f * Mathf.Sin(a * 4f + u * 5f) * Mathf.Sin(a * 3f + 1f) + 4f * Mathf.Abs(u - 0.4f), a => 90f, -10f, 10f, 3.4f,
+            Material[] water = Water(0.95f);
+            Transform g = Hole("Wall Of Water", water, (a, u) => 15.2f + 1.6f * Mathf.Sin(a * 4f + u * 5f) * Mathf.Sin(a * 3f + 1f) + 4f * Mathf.Abs(u - 0.4f), a => 90f, -10f, 10f, 3.4f,
                 (a, r, face) => face == 0 ? 2 : r < 19.5f ? 3 : r < 27f ? 2 : r < 48f ? 1 : 0);
             // Its edge tears off in tongues.
             Sculpt spray = new Sculpt(), drops = new Sculpt();
@@ -200,6 +214,14 @@ namespace StarGyre
             }
             Material foam = Solid(t => Foam * 0.7f, 0.3f);
             On(g, foam, spray); On(g, foam, drops);
+            var wet = new System.Collections.Generic.List<(Mesh, MeshRenderer, int)>();
+            foreach (MeshFilter f in g.GetComponentsInChildren<MeshFilter>())
+            {
+                MeshRenderer on = f.GetComponent<MeshRenderer>();
+                int tone = on.sharedMaterial == foam ? 3 : System.Array.IndexOf(water, on.sharedMaterial);
+                if (tone >= 0) wet.Add((f.sharedMesh, on, tone));
+            }
+            Wet(wet);
             await Slices.Breath;
             Portal(g);
         }

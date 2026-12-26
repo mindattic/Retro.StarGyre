@@ -196,13 +196,75 @@ namespace StarGyre
         public void Both(Vector3 a, Vector3 b, Vector3 c, Vector3 d) { Quad(a, b, c, d); Quad(a, d, c, b); }
         public void Tri(Vector3 a, Vector3 b, Vector3 c) { v.Add(a); v.Add(b); v.Add(c); }
 
-        public void Done()
+        /// <summary>
+        /// Finishes the pieces of one body of water: smooth across all of them, foam fading into what lies round it. of: for each piece
+        /// how much of it is foam, and how high in the wave it stands (0 trough, 1 crest).
+        /// </summary>
+        public static void Wet(Weave[] pieces, Vector2[] of)
+        {
+            shared.Clear();
+            for (int k = 0; k < pieces.Length; k++)
+            {
+                List<Vector3> p = pieces[k].v;
+                for (int i = 0; i + 2 < p.Count; i += 3)
+                {
+                    Vector3 n = Vector3.Cross(p[i + 1] - p[i], p[i + 2] - p[i]);
+                    for (int j = 0; j < 3; j++)
+                    {
+                        shared.TryGetValue(p[i + j], out (Vector3 n, Vector3 of) at);
+                        shared[p[i + j]] = (at.n + n, at.of + new Vector3(of[k].x, of[k].y, 1f));
+                    }
+                }
+            }
+            foreach (Weave w in pieces)
+            {
+                w.normals.Clear(); w.kind.Clear();
+                foreach (Vector3 p in w.v) { (Vector3 n, Vector3 share) = shared[p]; w.normals.Add(n.sqrMagnitude > 1e-12f ? n.normalized : Vector3.up); w.kind.Add(new Vector2(share.x, share.y) / share.z); }
+                w.Done(true);
+            }
+        }
+        static readonly Dictionary<Vector3, (Vector3 n, Vector3 of)> shared = new Dictionary<Vector3, (Vector3 n, Vector3 of)>();
+        readonly List<Vector3> normals = new List<Vector3>();
+        readonly List<Vector2> kind = new List<Vector2>();
+
+        /// <summary>The same for meshes that are made once: water that streams past or breaks. of is as for Wet.</summary>
+        public static void Wet(Mesh[] pieces, Vector2[] of)
+        {
+            Winding.Smooth(-2f, pieces);
+            var share = new Dictionary<Vector3Int, Vector3>();
+            Vector3Int Place(Vector3 p) => Vector3Int.RoundToInt(p * 40f);
+            var at = new Vector3[pieces.Length][];
+            for (int k = 0; k < pieces.Length; k++)
+                foreach (Vector3 p in at[k] = pieces[k].vertices) { share.TryGetValue(Place(p), out Vector3 was); share[Place(p)] = was + new Vector3(of[k].x, of[k].y, 1f); }
+            for (int k = 0; k < pieces.Length; k++)
+            {
+                var uv = new Vector2[at[k].Length];
+                for (int i = 0; i < uv.Length; i++) { Vector3 w = share[Place(at[k][i])]; uv[i] = new Vector2(w.x, w.y) / w.z; }
+                pieces[k].uv = uv;
+            }
+        }
+
+        static Material skin;
+        /// <summary>What such water is drawn with: its colour deep down, where light comes through, and its foam.</summary>
+        public static Material Water(Color deep, Color thin, Color foam)
+        {
+            if (skin == null) { Shader s = Resources.Load<Shader>("Shaders/WaterSkin"); if (s == null || !s.isSupported) return Look.Lit(thin, 0.3f); skin = new Material(s); }
+            string name = "water skin " + ColorUtility.ToHtmlStringRGB(deep) + ColorUtility.ToHtmlStringRGB(thin);
+            if (skins.TryGetValue(name, out Material m) && m != null) return m;
+            m = new Material(skin) { name = name };
+            m.SetColor("_Deep", deep); m.SetColor("_Thin", thin); m.SetColor("_Foam", foam);
+            return skins[name] = m;
+        }
+        static readonly Dictionary<string, Material> skins = new Dictionary<string, Material>();
+
+        public void Done() => Done(false);
+        void Done(bool wet)
         {
             bool more = t.Count != v.Count;
             if (more) { if (t.Count > v.Count) t.RemoveRange(v.Count, t.Count - v.Count); while (t.Count < v.Count) t.Add(t.Count); mesh.Clear(); }
             mesh.SetVertices(v);
             if (more) mesh.SetTriangles(t, 0);
-            mesh.RecalculateNormals();
+            if (wet) { mesh.SetNormals(normals); mesh.SetUVs(0, kind); } else mesh.RecalculateNormals();
             mesh.bounds = new Bounds(new Vector3(0f, 0f, 60f), new Vector3(300f, 300f, 400f));
         }
     }
@@ -393,156 +455,6 @@ namespace StarGyre
 
     // ================================================================ 21
 
-    /// <summary>
-    /// The ocean of Merrow, wound into one long pipe. The swell runs round it like the thread of a screw; along one turn of the
-    /// thread the water has parted, and the sun of an empty system looks in through the gap. What stood on the coasts is still in it:
-    /// a lighthouse, streets, a harbour crane, a ferry on her side.
-    /// </summary>
-    public sealed class WaterPipe : StageScene
-    {
-        const int Round = 45, Along = 34;
-        const float Pitch = 6.4f, Back = -30f, Twist = 0.021f, Apart = 21f;
-        const int Slot = 4;     // columns of the thread that are open
-        static WaterPipe live;
-        readonly Weave[] water = new Weave[3];
-        Weave foam;
-        readonly Vector3[,] at = new Vector3[Along + 1, Round + 1];
-        readonly List<(Transform t, float s, float a)> sunk = new List<(Transform, float, float)>();
-        readonly List<Transform> shafts = new List<Transform>();
-        Transform sun;
-        float flown;
-
-        public static void Create(Game g) { live = Begin<WaterPipe>(g, "Water Pipe"); live.Raise(); }
-
-        /// <summary>How far out the water stands, this way round, this deep.</summary>
-        public static float Shore(float angle, float z) => live != null ? live.Radius(angle - live.Turn(z), z) : 21f;
-        float Turn(float z) => (z + flown) * Twist;
-        float Radius(float phase, float z)
-        {
-            float s = z + flown, c = 0.5f + 0.5f * Mathf.Cos(3f * phase + 0.5f * Mathf.Sin(s * 0.05f));
-            return 23f - 4.2f * c * c * c - 0.55f * Mathf.Sin(s * 0.33f + phase * 5f + Age * 1.6f) - 0.4f * Mathf.Sin(s * 0.19f - phase * 9f + Age * 2.3f);
-        }
-
-        void Raise()
-        {
-            water[0] = new Weave(transform, "Trough", Look.Lit(Brine.Deep * 1.25f, 0.3f));
-            water[1] = new Weave(transform, "Slope", Look.Lit(Brine.Mid, 0.28f));
-            water[2] = new Weave(transform, "Crest", Look.Lit(Brine.Bright * 0.8f, 0.3f));
-            foam = new Weave(transform, "Foam", Look.Lit(Brine.Foam * 0.8f, 0.25f));
-            for (int i = 0; i < 12; i++)
-            {
-                // Down in the troughs, where the water is slack.
-                float s = 70f + i * Apart, a = (i % 3) * Tunnel.TwoPi / 3f + Mathf.PI / 3f + (i % 3 == 2 ? 0.25f : 0f) + s * Twist;
-                Transform t = Smith.Node(transform, "Sunken");
-                Sunken(t, i % 6, i);
-                sunk.Add((t, s, a));
-            }
-            sun = MeshKit.Child(transform, "Sun", Look.HaloCard, Look.Halo(new Color(1f, 0.86f, 0.6f), 0.5f), Vector3.zero, Vector3.zero, 1f).transform;
-            for (int i = 0; i < 5; i++) shafts.Add(MeshKit.Child(transform, "Shaft", Look.HaloCard, Look.Halo(new Color(0.55f, 0.95f, 0.9f), 0.12f), Vector3.zero, Vector3.zero, 1f).transform);
-            Step(0f);
-        }
-
-        static void Sunken(Transform on, int kind, int n)
-        {
-            // Up is toward the lane; the water is at y 0.
-            float H(int i) => Forms.Hash(i, n);
-            Sculpt rock = new Sculpt(), wall = new Sculpt(), lit = new Sculpt(), steel = new Sculpt();
-            Material stone = Skins.Of(Surface.Rock, new Color(0.2f, 0.24f, 0.25f), 5f), house = Skins.Of(Surface.Windows, new Color(0.24f, 0.27f, 0.27f), 5f, 0.05f, new Color(1f, 0.7f, 0.35f) * 0.45f), iron = Skins.Of(Surface.Plate, new Color(0.3f, 0.19f, 0.13f), 5f);
-            switch (kind)
-            {
-                case 0:     // the lighthouse on its rock, lamp still turning over
-                    for (int i = 0; i < 5; i++) rock.Lump(new Vector3((i - 2) * 1.7f, -0.6f, 1.5f * (H(i) - 0.5f)), new Vector3(2.2f, 1.5f + H(i + 5), 2.4f), Quaternion.Euler(0f, 60f * i, 0f), 0.2f, 7, 5);
-                    wall.Tube(new[] { new Vector3(0f, 0f, 0f), new Vector3(0f, 5.4f, 0f) }, new[] { 1.15f, 0.75f }, 10);
-                    steel.Tube(new[] { new Vector3(0f, 5.4f, 0f), new Vector3(0f, 5.7f, 0f) }, new[] { 1.15f, 1.15f }, 10).Tube(new[] { new Vector3(0f, 6.7f, 0f), new Vector3(0f, 7.5f, 0f) }, new[] { 0.8f, 0f }, 10);
-                    lit.Tube(new[] { new Vector3(0f, 5.7f, 0f), new Vector3(0f, 6.7f, 0f) }, new[] { 0.55f, 0.55f }, 8);
-                    MeshKit.Child(on, "Beam", Look.HaloCard, Look.Halo(new Color(1f, 0.85f, 0.55f), 0.55f), new Vector3(0f, 6.2f, -0.7f), Vector3.zero, 6f);
-                    house = Skins.Of(Surface.Stone, new Color(0.42f, 0.42f, 0.4f), 3f);
-                    break;
-                case 1: case 4:     // a street, roofs and upper floors above the water
-                    for (int i = 0; i < 7; i++)
-                    {
-                        float x = (i % 2 == 0 ? -2.2f : 2.2f) + H(i), z = (i - 3) * 2.7f, h = 2.6f + 3f * H(i + 3);
-                        Quaternion q = Quaternion.Euler(14f * (H(i + 6) - 0.5f), 0f, 22f * (H(i + 8) - 0.5f));
-                        wall.Box(new Vector3(x, h * 0.35f - 0.8f, z), new Vector3(2.4f, h, 2.3f), q);
-                        rock.Box(new Vector3(x, h * 0.35f - 0.8f, z) + q * new Vector3(0f, h * 0.5f, 0f), new Vector3(1.9f, 1.9f, 2.5f), q * Quaternion.Euler(0f, 0f, 45f));
-                    }
-                    break;
-                case 2:     // a harbour crane, knee deep
-                    for (int e = -1; e <= 1; e += 2) steel.Beam(new Vector3(e * 1.8f, -2f, -1.2f), new Vector3(e * 1.2f, 6f, 0f), 0.4f).Beam(new Vector3(e * 1.8f, -2f, 1.2f), new Vector3(e * 1.2f, 6f, 0f), 0.4f).Beam(new Vector3(e * 1.7f, 1f, -1f), new Vector3(-e * 1.4f, 4f, 0f), 0.22f);
-                    steel.Box(new Vector3(0f, 6.2f, 0f), new Vector3(3.4f, 1.1f, 1.8f)).Beam(new Vector3(-4f, 6.4f, 0f), new Vector3(8f, 7.9f, 0f), 0.6f).Beam(new Vector3(0f, 8.4f, 0f), new Vector3(8f, 7.9f, 0f), 0.13f).Beam(new Vector3(0f, 8.4f, 0f), new Vector3(-4f, 6.4f, 0f), 0.13f).Beam(new Vector3(0f, 6.4f, 0f), new Vector3(0f, 8.5f, 0f), 0.35f).Beam(new Vector3(7f, 7.7f, 0f), new Vector3(7f, 3.4f, 0f), 0.1f);
-                    lit.Box(new Vector3(8f, 8.1f, 0f), Vector3.one * 0.35f);
-                    break;
-                case 3:     // a ferry on her side
-                    Vessel.Hull(steel, 13f, 2.1f, 2.4f);
-                    wall.Box(new Vector3(0f, 1.9f, -0.6f), new Vector3(3f, 1.8f, 7.5f));
-                    on.gameObject.name = "Lying";
-                    break;
-                default:    // sea stacks
-                    for (int i = 0; i < 5; i++) { float x = (i - 2) * 2.4f, h = 3f + 5f * H(i); rock.Tube(new[] { new Vector3(x, -2f, H(i + 2) * 3f), new Vector3(x + 0.6f * H(i + 3), h * 0.55f, H(i + 2) * 3f), new Vector3(x + H(i + 4), h, H(i + 2) * 2.4f) }, new[] { 1.7f, 1.25f, 0.5f }, 7); }
-                    break;
-            }
-            Forms.Put(on, "Rock", rock, stone); Forms.Put(on, "Walls", wall, house); Forms.Put(on, "Steel", steel, iron); Forms.Put(on, "Lamps", lit, Look.Glow(Brine.Warm, 1.7f));
-        }
-
-        protected override void Step(float dt)
-        {
-            flown += Rail * dt;
-            float first = Back - Mathf.Repeat(flown, Pitch);
-            for (int j = 0; j <= Along; j++)
-            {
-                float z = first + j * Pitch, turn = Turn(z);
-                Vector3 b = Bend(Mathf.Max(0f, z));
-                for (int i = 0; i <= Round; i++) { float p = i * Tunnel.TwoPi / Round; at[j, i] = b + Brine.At(p + turn, Radius(p, z), z); }
-            }
-            foreach (Weave w in water) w.Clear();
-            foam.Clear();
-            int slot = Round / 6 - Slot / 2;      // the middle of a trough
-            for (int j = 0; j < Along; j++)
-                for (int i = 0; i < Round; i++)
-                {
-                    if (i >= slot && i < slot + Slot) continue;
-                    int k = i % (Round / 3), from = Mathf.Min(k, Round / 3 - 1 - k);     // 0 at the crest
-                    water[from < 2 ? 2 : from < 5 ? 1 : 0].Quad(at[j, i], at[j + 1, i], at[j + 1, i + 1], at[j, i + 1]);
-                }
-            // Foam down the back of each crest, ragged, and along both lips of the gap.
-            for (int j = 0; j < Along; j++)
-            {
-                int n = Mathf.RoundToInt((first + flown) / Pitch) + j;
-                Vector3 In(int row, float col) { int c = (int)col; Vector3 p = Vector3.Lerp(at[row, c], at[row, Mathf.Min(Round, c + 1)], col - c), mid = Bend(Mathf.Max(0f, first + row * Pitch)); return p + (new Vector3(mid.x, mid.y, p.z) - p).normalized * 0.22f; }
-                for (int e = 0; e < 5; e++)
-                {
-                    float c = e < 3 ? e * Round / 3f + 0.75f : e == 3 ? slot - 0.75f : slot + Slot, w0 = 0.12f + 0.62f * Forms.Hash(n, e), w1 = 0.12f + 0.62f * Forms.Hash(n + 1, e);
-                    if (e >= 3) { w0 *= 0.8f; w1 *= 0.8f; }
-                    foam.Quad(In(j, c), In(j + 1, c), In(j + 1, c + w1), In(j, c + w0));
-                }
-            }
-            foreach (Weave w in water) w.Done();
-            foam.Done();
-            for (int i = 0; i < sunk.Count; i++)
-            {
-                (Transform t, float s, float a) = sunk[i];
-                float z = s - flown;
-                if (z < Back) { float on = sunk.Count * Apart; sunk[i] = (t, s + on, a + on * Twist); z += on; a += on * Twist; }
-                t.localPosition = Bend(Mathf.Max(0f, z)) + Brine.At(a, Shore(a, z) + 0.4f, z);
-                t.localRotation = Tunnel.FaceCentre(a) * Quaternion.Euler(4f * Mathf.Sin(Age * 0.7f + i), 0f, 3f * Mathf.Sin(Age * 0.9f + i * 2f) + (t.name == "Lying" ? 58f : 0f));
-            }
-            // Daylight in through the gap.
-            float mid = (slot + Slot * 0.5f) * Tunnel.TwoPi / Round;
-            float zs = 96f, an = mid + Turn(zs);
-            sun.localPosition = Bend(zs) + Brine.At(an, 34f, zs + 12f);
-            sun.localScale = Vector3.one * 52f;
-            for (int i = 0; i < shafts.Count; i++)
-            {
-                float z = 22f + Mathf.Repeat(i * 21f - flown, 105f), a = mid + Turn(z), k = Mathf.Clamp01((z - 22f) / 14f) * Mathf.Clamp01((127f - z) / 26f);
-                shafts[i].localPosition = Bend(z) + Brine.At(a, 15.5f, z);
-                shafts[i].localRotation = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg);
-                shafts[i].localScale = new Vector3(22f, 7f * k, 1f);
-            }
-        }
-
-        protected override void OnDestroy() { if (live == this) live = null; Brine.Release(gameObject); }
-    }
-
     /// <summary>Boats, bow along +z, keel in the water at y 0.</summary>
     static class Vessel
     {
@@ -624,7 +536,7 @@ namespace StarGyre
                 if (b.T.gameObject.activeSelf != on) b.T.gameObject.SetActive(on);
                 if (!on) continue;
                 float roll = 5f * Mathf.Sin(Age * 1.1f + b.Beat * 5f);
-                b.T.localPosition = Bend(Mathf.Max(0f, b.Z)) + Brine.At(b.A, WaterPipe.Shore(b.A, b.Z) - 0.5f, b.Z);
+                b.T.localPosition = Bend(Mathf.Max(0f, b.Z)) + Brine.At(b.A, 20.5f, b.Z);
                 b.T.localRotation = Tunnel.FaceCentre(b.A) * Quaternion.Euler(3f * Mathf.Sin(Age * 0.8f + b.Beat * 3f), 0f, roll);
                 bool send = b.Z < 88f && Message[(int)((Age * 6.5f + b.Beat * 6f) % Message.Length)] == '1';
                 float near = Mathf.Clamp01((118f - b.Z) / 30f);
@@ -689,7 +601,7 @@ namespace StarGyre
             };
         }
 
-        const int Falls = 12;
+        const int Falls = 24;
         static Vector3[] Lip(Row r, float z)
         {
             float i = Inner(r), k = r.Rise;
@@ -698,7 +610,7 @@ namespace StarGyre
             for (int n = 0; n <= Falls; n++)
             {
                 float t = n / (float)Falls, end = Mathf.Clamp01((1f - t) * 4f);
-                p[n + 2] = Brine.At(A(r, Half + 0.02f + t * r.Shut), Mathf.Lerp(i + 1.7f, i + 0.1f + 0.8f * Forms.Hash(r.N, n), n == 0 ? 0.35f : end), z);
+                p[n + 2] = Brine.At(A(r, Half + 0.02f + t * r.Shut), Mathf.Lerp(i + 1.7f, i + 0.5f + 0.24f * Mathf.Sin(n * 0.8f + r.N * 0.5f) + 0.14f * Mathf.Sin(n * 1.9f - r.N * 0.8f), n == 0 ? 0.35f : end), z);
             }
             p[Falls + 3] = Brine.At(A(r, Half + r.Shut + 0.04f), Mathf.Lerp(Wall, 11f, k), z); p[Falls + 4] = Brine.At(A(r, Half + r.Shut + 0.1f), Wall + 1f, z);
             return p;
@@ -714,30 +626,27 @@ namespace StarGyre
             for (int k = 0; k < a.Length; k++) b[k] += (b[k] - a[k]) * 0.14f;
             for (int k = 0; k < c.Length; k++) d[k] += (d[k] - c[k]) * 0.14f;
             // Open at both ends: the next length of it carries straight on from this one.
-            for (int k = 0; k + 1 < a.Length; k++) { Vector3 m = (a[k] + a[k + 1] + b[k] + b[k + 1]) * 0.25f, o = m - Brine.At(A(r, -Half - 0.55f), Mathf.Max(12f, Inner(r) + 2f)); o.z = 0f; body.Face(a[k], b[k], b[k + 1], a[k + 1], k == 5 ? -m + Vector3.forward * m.z : o); }
+            for (int k = 0; k + 1 < a.Length; k++) { Vector3 m = (a[k] + a[k + 1] + b[k] + b[k + 1]) * 0.25f, o = m - Brine.At(A(r, -Half - 0.55f), Mathf.Max(12f, Inner(r) + 2f)); o.z = 0f; (k >= 3 && k <= 5 && r.Rise > 0.3f ? foam : body).Face(a[k], b[k], b[k + 1], a[k + 1], k == 5 ? -m + Vector3.forward * m.z : o); }
             for (int k = 0; k + 1 < c.Length; k++)
-                if (k < 2 || k > Falls + 1) falls.Sheet(c[k], d[k], d[k + 1], c[k + 1]);
-                else { Vector3 m = -(c[k] + c[k + 1]); m.z = 0f; (k % 3 == 0 ? body : falls).Face(c[k], d[k], d[k + 1], c[k + 1], m); }
+                if (k < 2 || k > Falls + 1) (k < 2 || r.Rise <= 0.3f ? falls : foam).Sheet(c[k], d[k], d[k + 1], c[k + 1]);
+                else { Vector3 m = -(c[k] + c[k + 1]); m.z = 0f; (k > Falls - 1 && r.Rise > 0.3f ? foam : falls).Face(c[k], d[k], d[k + 1], c[k + 1], m); }
             // The light comes through where the water is thin: both sides of the hollow.
             Vector3 mid = Brine.At(r.Gap, 9f, Pitch * 0.5f);
             void Glass(Vector3 p, Vector3 q, Vector3 s, Vector3 t) { Vector3 o = (mid - (p + q + s + t) * 0.25f).normalized; lit.Face(p + o * 0.05f, q + o * 0.05f, s + o * 0.05f, t + o * 0.05f, o); }
             for (int k = 6; k < 9; k++) Glass(a[k], b[k], b[k + 1], a[k + 1]);
             for (int k = 0; k < 2; k++) Glass(c[k], d[k], d[k + 1], c[k + 1]);
-            if (r.Rise > 0.3f)
+            // White water lies in the skin itself: torn along the tip of the curl and at the edge that is still running round (RSG-T303).
+            Material wet = Weave.Water(Brine.Deep, Brine.Mid * 1.4f, Brine.Foam * 0.8f);
+            var made = new List<Mesh>(); var kinds = new List<Vector2>();
+            void Put(string name, Sculpt of, float torn, float high)
             {
-                // Foam along the tip of the curl, over the falls, and boiling at the edge that is still running round.
-                float Wide(int k, int n) => 0.13f * Mathf.Max(0f, Forms.Hash(k * 7, n / 2) - 0.25f);
-                foam.Tube(new[] { a[5], b[5] }, new[] { 0.2f + 0.16f * Forms.Hash(1, r.N), 0.2f + 0.16f * Forms.Hash(1, next.N) }, 6);
-                foam.Tube(new[] { a[4], b[4] }, new[] { 0.09f, 0.09f }, 5);
-                // White water drawn out in long veins down the inside of the fall, thick and thin.
-                for (int k = 2; k <= Falls + 1; k++) foam.Tube(new[] { c[k], d[k] }, new[] { Wide(k, r.N), Wide(k, next.N) }, 5);
-                // The edge that is still running round: broken water in a ridge from the wall to the tip.
-                for (int k = Falls + 1; k < Falls + 3; k++) foam.Tube(new[] { c[k], (c[k] + d[k]) * 0.5f + Brine.At(k * 2f + r.N, 0.2f), d[k] }, new[] { 0.3f, 0.3f + 0.25f * Forms.Hash(k, r.N), 0.3f }, 6);
+                Mesh m = of.Done(name);
+                if (m.vertexCount == 0) { UnityEngine.Object.Destroy(m); return; }
+                MeshKit.Child(r.T, name, m, wet, Vector3.zero, Vector3.zero); made.Add(m); kinds.Add(new Vector2(torn, high));
             }
-            Forms.Put(r.T, "Water", body, Look.Lit(Brine.Bright * 0.62f, 0.3f));
-            Forms.Put(r.T, "Falling Water", falls, Look.Lit(Brine.Mid * 1.15f, 0.3f));
+            Put("Water", body, 0.22f, 0.7f); Put("Falling Water", falls, 0.42f, 0.6f); Put("Foam", foam, 0.75f, 1f);
+            Weave.Wet(made.ToArray(), kinds.ToArray());
             Forms.Put(r.T, "Thin Water", lit, Look.Lit(Hollow * 0.75f, 0.35f));
-            Forms.Put(r.T, "Foam", foam, Look.Lit(Brine.Foam * 0.85f, 0.38f));
         }
 
         protected override void Pose(Row r, float z, float t, float dt)

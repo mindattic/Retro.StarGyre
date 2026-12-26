@@ -703,6 +703,8 @@ namespace StarGyre
         readonly List<Vector3> surges = new List<Vector3>();      // when it is at the ring, how high, until when
         readonly Vector3[] grid = new Vector3[Nx * Nz];
         Weave water, foam;
+        Weave[] sheets;
+        internal static readonly Vector2[] Kinds = { new Vector2(0f, 0.45f), new Vector2(0.9f, 1f) };
         float age, flown, last, hurt;
 
         public static StreetWater Create(Game g, (float after, float high, float hold)[] list)
@@ -718,8 +720,10 @@ namespace StarGyre
                 at += Climb + hold + Climb;
             }
             w.last = at;
-            w.water = new Weave(go.transform, "Surge", Look.Lit(new Color(0.085f, 0.32f, 0.42f), 0.25f));
-            w.foam = new Weave(go.transform, "Crest", Look.Lit(new Color(0.34f, 0.52f, 0.58f), 0.3f));
+            Material wet = Weave.Water(new Color(0.03f, 0.1f, 0.15f), new Color(0.085f, 0.32f, 0.42f), new Color(0.5f, 0.68f, 0.74f));
+            w.water = new Weave(go.transform, "Surge", wet);
+            w.foam = new Weave(go.transform, "Crest", wet);
+            w.sheets = new[] { w.water, w.foam };
             AudioHub.I.Play(Sfx.Warning, 0.5f, 0.6f);
             return w;
         }
@@ -776,7 +780,7 @@ namespace StarGyre
                     if ((i + k + row) % 2 == 0) { Of(0).Tri(a, c, b); Of(1).Tri(b, c, d); } else { Of(0).Tri(a, c, d); Of(1).Tri(a, d, b); }
                 }
             }
-            water.Done(); foam.Done();
+            Weave.Wet(sheets, Kinds);
         }
 
         public override bool Threatens(float angle, float within)
@@ -808,6 +812,7 @@ namespace StarGyre
         readonly List<Boat> boats = new List<Boat>();
         readonly Vector3[] grid = new Vector3[Nx * Nz];
         Weave sea, foam;
+        Weave[] sheets;
         float flown;
         // A number, sent and sent again.
         const string Message = "1110111011100010100010101000000000";
@@ -815,8 +820,10 @@ namespace StarGyre
         public static void Create(Game g)
         {
             var f = Begin<HangingFleet>(g, "Hanging Fleet");
-            f.sea = new Weave(f.transform, "Hanging Sea", Look.Lit(new Color(0.07f, 0.26f, 0.35f), 0.3f));
-            f.foam = new Weave(f.transform, "White Water", Look.Lit(new Color(0.3f, 0.43f, 0.5f), 0.3f));
+            Material wet = Weave.Water(new Color(0.03f, 0.1f, 0.14f), new Color(0.07f, 0.26f, 0.35f), new Color(0.45f, 0.6f, 0.66f));
+            f.sea = new Weave(f.transform, "Hanging Sea", wet);
+            f.foam = new Weave(f.transform, "White Water", wet);
+            f.sheets = new[] { f.sea, f.foam };
             for (int i = 0; i < Count; i++)
             {
                 var b = new Boat { T = Smith.Node(f.transform, "Boat"), Z = 172f + i * 15f, X = (i % 3 - 1) * 11f + 3f * (Forms.Hash(i) - 0.5f), Beat = i * 0.41f };
@@ -872,7 +879,7 @@ namespace StarGyre
                     if ((i + k + row) % 2 == 0) { w.Tri(a, b, c); w.Tri(b, d, c); } else { w.Tri(a, d, c); w.Tri(a, b, d); }
                 }
             }
-            sea.Done(); foam.Done();
+            Weave.Wet(sheets, StreetWater.Kinds);
             foreach (Boat b in boats)
             {
                 b.Z -= Rail * 0.86f * dt;

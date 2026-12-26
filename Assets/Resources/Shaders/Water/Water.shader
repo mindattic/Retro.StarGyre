@@ -262,8 +262,10 @@ Shader "StarGyre/Water"
                         float2 g = ground - flow * 0.12;
                         float fine = saturate(eye / 70);
                         float lace = 0.5 * Noise(g * 0.9) + 0.3 * lerp(Noise(g * 2.9 + 5), 0.5, fine) + 0.2 * lerp(Noise(g * 8.1 + 9), 0.5, saturate(eye / 38));
-                        float foam = smoothstep(1 - cover, 1.35 - cover, lace + 0.22);
-                        float3 white = _Foam.rgb * (0.3 + 0.6 * day);
+                        float thick = min(cover, 0.8), foam = smoothstep(1 - thick, 1.35 - thick, lace + 0.22);
+                        // Holes open in it, and it is shaded by its own froth: never a flat white patch.
+                        foam *= 1 - 0.75 * smoothstep(0.5, 0.78, Noise(g * 1.7 + 13)) * (1 - fine);
+                        float3 white = _Foam.rgb * (0.3 + 0.6 * day) * (0.45 + 0.95 * lace);
                         c = lerp(c, white, foam * (0.55 + 0.45 * cover));
                     }
                 }

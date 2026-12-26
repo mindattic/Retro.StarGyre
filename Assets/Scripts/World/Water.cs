@@ -72,6 +72,7 @@ namespace StarGyre
             { "DrownedDistricts/Hung Sea", new Style { Of = Swell, Size = 1.3f, Foam = 0.6f, Over = true } },
             { "FoundryHall/Water", new Style { Of = Calm, Size = 0.35f, Foam = 0f } },
             { "Verdance/Water", new Style { Of = Calm, Size = 0.3f, Foam = 0f } },
+            { "Verdance/River", new Style { Of = Race, Size = 0.38f, Foam = 0.8f } },
             { "WarTrench/Water", new Style { Of = Calm, Size = 0.12f, Foam = 0f } },
             { "YearsOfCalls/Still Water", new Style { Of = Calm, Size = 0.35f, Foam = 0f } },
             { "StoneRiver/River of Lava", new Style { Of = Thick, Is = Stuff.Melt, Size = 0.9f } },
@@ -115,6 +116,9 @@ namespace StarGyre
                 Level = (float)((sy - Curve * sx) / Math.Max(n, 1e-6));
             }
         }
+
+        /// <summary>Whether a place's piece of this name is drawn as moving water.</summary>
+        internal static bool Covers(object owner, string name) => Styles.ContainsKey(owner.GetType().Name + "/" + name);
 
         /// <summary>
         /// Draw a piece of water in place of the mesh a place has laid, if this one is listed. Pieces of one name in one district are

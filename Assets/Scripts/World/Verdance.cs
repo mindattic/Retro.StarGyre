@@ -70,7 +70,7 @@ namespace StarGyre
         async void Gorge()
         {
             Material[] rock = Tones(t => t.Rock, 0.45f, 0.95f, Surface.Rock, 14f, 3), moss = Felts(t => Moss, 0.7f, 1.35f, 6f, 3), leaf = Felts(t => Fern, 0.45f, 1.15f, 5f, 3);
-            Material bark = Felt(t => Bark * 0.85f, 0.08f, 6f), river = Solid(t => Color.Lerp(t.Background, t.Accent, 0.1f), 0.35f), foam = Solid(t => Color.Lerp(t.Fog, Color.white, 0.55f) * 0.8f, 0.4f);
+            Material bark = Felt(t => Bark * 0.85f, 0.08f, 6f), river = Solid(t => Color.Lerp(t.Background, t.Accent, 0.1f), 0.35f);
             const int rows = 40;
             for (int s = -1; s <= 1; s += 2)
             {
@@ -81,7 +81,7 @@ namespace StarGyre
             }
             await Slices.Breath;
             Loft("River", Period, 36, r => { float u = r * Tunnel.TwoPi / 36f; var p = new Vector2[9]; for (int k = 0; k < 9; k++) p[k] = new Vector2(-20f + 5f * k, -20.6f + 0.35f * Mathf.Sin(u * 9f + k * 1.7f) + 0.25f * Mathf.Sin(u * 14f - k)); return p; }, new[] { river }, (r, e) => 0, 1f);
-            // Rocks in the river with the water piled white on them.
+            // Rocks in the river; the water makes its own foam round them (RSG-T303).
             for (int i = 0; i < 14; i++)
             {
                 await Slices.Breath;
@@ -89,7 +89,6 @@ namespace StarGyre
                 float x = 24f * (Hash(i, 2) - 0.5f), big = 1.4f + 1.7f * Hash(i, 3);
                 Put(t, "Rock", rock[1 + i % 2], s => { Boulder(s, new Vector3(x, -20.8f, 0f), new Vector3(big * 1.2f, big, big * 1.3f), i); Boulder(s, new Vector3(x + 3f, -21.2f, 3f), Vector3.one * big * 0.7f, i + 50); });
                 Put(t, "Moss", moss[1], s => s.Lump(new Vector3(x, -20.8f + big * 0.42f, 0f), new Vector3(big * 0.86f, big * 0.7f, big * 0.95f), Quaternion.identity, 0.08f, 10, 6));
-                Put(t, "Foam", foam, s => { for (int k = 0; k < 6; k++) s.Lump(new Vector3(x + (k - 2.5f) * 0.55f * big, -20.4f, -big * 1.35f + 0.12f * (k - 2.5f) * (k - 2.5f)), new Vector3(0.6f, 0.3f, 0.7f) * big * 0.7f, Quaternion.identity, 0.2f, 7, 4); });
                 Set(t, i, 14);
             }
             // The ledges: fern in banks, creeper let down over the lip, and here and there a tree with its roots on the rock.

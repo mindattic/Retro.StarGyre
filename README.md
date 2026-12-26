@@ -164,6 +164,10 @@ animated sprites with a few turning polygons round them (`Play/EnemyArt.cs`); `t
 atlas. Original names, art and music throughout. The lettering is Audiowide and Rajdhani, both under the SIL Open Font
 License (`Assets/Resources/Fonts`).
 
+The ocean's waves are adapted from [FFT-Ocean](https://github.com/gasgiant/FFT-Ocean), copyright 2020 Ivan Pensionerov, under
+the MIT licence (`Assets/Resources/Shaders/Water/LICENSE-FFT-Ocean.txt`). The fluid round the ship is adapted from
+[StableFluids](https://github.com/keijiro/StableFluids) by Keijiro Takahashi, released under the Unlicense.
+
 - `Core/` - tunnel coordinates, tuning, input (including `FlickDetector`), camera and juice.
 - `Play/` - player ship, shots, enemies, hazards (rocks, walls, bars, corridors, lightning) and wave specs.
 - `Bosses/` - the boss framework (`Boss.cs`) and the bosses.

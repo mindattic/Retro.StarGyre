@@ -204,13 +204,14 @@ namespace StarGyre
         }
 
         /// <summary>A long surface with its edges worn round.</summary>
-        protected void Sweep(string name, float period, int rows, Func<float, Vector2[]> outline, Material[] of, Func<int, int, int> tone, float side, float drift = 0f, bool round = true)
+        protected Length[] Sweep(string name, float period, int rows, Func<float, Vector2[]> outline, Material[] of, Func<int, int, int> tone, float side, float drift = 0f, bool round = true)
         {
             Length[] made = Loft(name, period, rows, r => outline(r * period / rows), of, tone, side, drift);
-            if (!round) return;
+            if (!round) return made;
             var m = new Mesh[made.Length];
             for (int i = 0; i < m.Length; i++) m[i] = made[i].Mesh;
             Smooth(m);
+            return made;
         }
 
         /// <summary>The way round once in a period, for whatever has to join up with itself.</summary>
