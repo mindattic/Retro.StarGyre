@@ -18,12 +18,15 @@ namespace StarGyre
 
         sealed class Said
         {
-            public string Cue, Text;
+            public string Cue, Text, English;
             public Campaign.Speaker Who;
             public float From, Until;       // it may start no sooner, and is stale after
             public bool Urgent;
-            public float TypeTime => Text.Length / LettersPerSecond;
-            public float Length => TypeTime + (1.3f + Text.Length * 0.022f) * (Urgent ? 0.6f : 1f);
+            public AudioClip Voice;         // null where nobody has recorded it: then it is typed to blips
+            /// <summary>The words keep up with the voice, and are all there a little before it ends.</summary>
+            public float Pace => Voice != null ? Mathf.Max(18f, Text.Length / Mathf.Max(0.6f, Voice.length * 0.9f)) : LettersPerSecond * Words.Pace;
+            public float TypeTime => Voice != null ? Mathf.Max(Voice.length, Text.Length / Pace) : Text.Length / Pace;
+            public float Length => Voice != null ? TypeTime + (Urgent ? 0.35f : 0.7f) : TypeTime + (1.3f + Text.Length * 0.022f / Words.Pace) * (Urgent ? 0.6f : 1f);
         }
 
         const float LettersPerSecond = 44f, Gap = 0.25f, Fade = 0.15f;
@@ -45,6 +48,14 @@ namespace StarGyre
             voice = gameObject.AddComponent<AudioSource>();
             voice.playOnAwake = false;
             blip = MakeBlip();
+            // What the speakers say goes through the ship's radio: no bottom, no top, a little hard at the edges (RSG-T324).
+            var set = new GameObject("Radio Voice");
+            set.transform.SetParent(transform, false);
+            mouth = set.AddComponent<AudioSource>();
+            mouth.playOnAwake = false;
+            set.AddComponent<AudioHighPassFilter>().cutoffFrequency = 260f;
+            set.AddComponent<AudioLowPassFilter>().cutoffFrequency = 5200f;
+            set.AddComponent<AudioDistortionFilter>().distortionLevel = 0.12f;
         }
 
         /// <summary>Stop talking and forget what was coming: a death, a skip, the title.</summary>
@@ -52,12 +63,14 @@ namespace StarGyre
         {
             queue.Clear();
             now = null;
+            if (mouth != null) mouth.Stop();
         }
 
         void Update()
         {
             Game g = Game.I;
             if (g == null || g.State == Game.Mode.Title || g.State == Game.Mode.GameOver) { Clear(); level = null; return; }
+            if (g.Paused != held) { held = g.Paused; if (held) mouth.Pause(); else mouth.UnPause(); }
             if (g.Paused) return;
             clock += Time.deltaTime;
             Watch(g);
@@ -77,7 +90,8 @@ namespace StarGyre
                 wasAlive = g.Player.Alive;
                 // Where one sector runs into the next, the last one's closing words are still worth hearing.
                 queue.RemoveAll(s => s.Cue != "bossDown");
-                if (stage != null) foreach (Campaign.Line l in stage.lines) Portrait.Of(Campaign.SpeakerOf(l.speaker));   // loaded now, not mid-fight
+                spoken.Clear();
+                if (stage != null) foreach (Campaign.Line l in stage.lines) { Portrait.Of(Campaign.SpeakerOf(l.speaker)); Fetch(l); }   // loaded now, not mid-fight
                 Cue("start", 1.2f, 16f);
             }
             if (stage == null) return;
@@ -136,7 +150,7 @@ namespace StarGyre
                 if (l.cue != cue || string.IsNullOrEmpty(l.text)) continue;
                 Campaign.Speaker who = Campaign.SpeakerOf(l.speaker);
                 if (who == null) continue;
-                var s = new Said { Cue = cue, Text = l.text, Who = who, From = clock + delay, Until = at + life, Urgent = urgent };
+                var s = new Said { Cue = cue, Text = Words.Line(l.text), English = l.text, Who = who, Voice = VoiceOf(l), From = clock + delay, Until = at + life, Urgent = urgent };
                 at += s.Length + Gap;       // the later lines of an exchange wait their turn before they are stale
                 queue.Add(s);
             }
@@ -148,12 +162,16 @@ namespace StarGyre
             {
                 age += dt;
                 int was = typed;
-                typed = Mathf.Min(now.Text.Length, Mathf.FloorToInt(age * LettersPerSecond));
+                typed = Mathf.Min(now.Text.Length, Mathf.FloorToInt(age * now.Pace));
                 // A blip about every third letter, none on spaces.
-                if (typed / 3 != was / 3 && typed > 0 && char.IsLetterOrDigit(now.Text[typed - 1])) Blip(now.Who.id);
+                if (now.Voice == null && typed / 3 != was / 3 && typed > 0 && char.IsLetterOrDigit(now.Text[typed - 1])) Blip(now.Who.id);
+                mouth.volume = Mathf.Clamp01((length - age) / 0.2f) * Tuning.D.voices;       // cut off when the moment moves on, but never with a click
+                AudioHub.I.Under = Mathf.MoveTowards(Mathf.Clamp01(age * 4f), 0f, Mathf.Clamp01(1f - (length - age) * 2f)) * (now.Voice != null ? Mathf.Clamp01(Tuning.D.voices * 2f) : 0f);
                 if (age < length + Gap) return;
                 now = null;
+                mouth.Stop();
             }
+            AudioHub.I.Under = 0f;
             queue.RemoveAll(s => clock > s.Until);
             if (queue.Count == 0 || clock < queue[0].From) return;
             now = queue[0];
@@ -161,15 +179,31 @@ namespace StarGyre
             age = 0f;
             typed = 0;
             length = now.Length;
+            if (now.Voice != null) { mouth.clip = now.Voice; mouth.volume = Tuning.D.voices; mouth.Play(); }
             height = 0f;
             Atmosphere.Swell(now.Cue);      // RSG-T291
-            if (SelfTest.Active) Debug.Log($"[StarGyre] radio {now.Cue}: {now.Who.name}: {now.Text}");
+            if (SelfTest.Active) Debug.Log($"[StarGyre] radio {now.Cue}: {now.Who.name}: {now.English}");
         }
 
         // ---------------------------------------------------------------- voices
 
-        AudioSource voice;
+        AudioSource voice, mouth;
         AudioClip blip;
+        bool held;
+
+        // The recorded lines (RSG-T324): Resources/Voices, each named for who says it and what (tools/voices.py makes them).
+        readonly Dictionary<Campaign.Line, ResourceRequest> spoken = new Dictionary<Campaign.Line, ResourceRequest>();
+        static System.Security.Cryptography.MD5 md5;
+
+        void Fetch(Campaign.Line l)
+        {
+            if (string.IsNullOrEmpty(l.text)) return;
+            md5 ??= System.Security.Cryptography.MD5.Create();
+            byte[] h = md5.ComputeHash(System.Text.Encoding.UTF8.GetBytes(l.speaker + "|" + l.text));
+            spoken[l] = Resources.LoadAsync<AudioClip>("Voices/" + System.BitConverter.ToString(h, 0, 6).Replace("-", "").ToLowerInvariant());
+        }
+
+        AudioClip VoiceOf(Campaign.Line l) => spoken.TryGetValue(l, out ResourceRequest r) ? r.asset as AudioClip : null;
 
         static float PitchOf(string id)
         {
@@ -217,6 +251,8 @@ namespace StarGyre
         const float Top = 84f, Face = 84f, Pad = 10f, Right = 32f;
         const int TextSize = 15;
         float height, heightAt;
+        int size;
+        string laid;                        // the words with their lines turned, as many letters as there were (RSG-T318)
 
         void OnGUI()
         {
@@ -233,7 +269,13 @@ namespace StarGyre
             if (height <= 0f || heightAt != tw)
             {
                 heightAt = tw;
-                height = Ui.TextHeight(now.Text, TextSize, tw);
+                // Six lines or so at most: a longer translation in a narrow panel is set smaller.
+                for (size = TextSize; ; size--)
+                {
+                    laid = Ui.Folded(now.Text, size, tw);
+                    height = Ui.TextHeight(laid, size, tw);
+                    if (height <= 118f || size <= 11) break;
+                }
             }
             float ph = Mathf.Max(Face, 21f + height) + Pad * 2f;
             var panel = new Rect(w - Right - pw, Top, pw, ph);
@@ -259,10 +301,10 @@ namespace StarGyre
             GUI.color = Color.white;
 
             float x = face.xMax + Pad;
-            Ui.Text(new Rect(x, panel.y + Pad - 5f, tw, 24f), now.Who.name, 13, A(tint, 1f), TextAnchor.UpperLeft);
+            Ui.Text(new Rect(x, panel.y + Pad - 5f, tw, 24f), Words.Of(now.Who.name), 13, A(tint, 1f), TextAnchor.UpperLeft);
             // The words still to come are laid out unseen, so none jumps to the next line as it is typed.
-            string text = typed >= now.Text.Length ? now.Text : now.Text.Substring(0, typed) + "<color=#00000000>" + now.Text.Substring(typed) + "</color>";
-            Ui.Text(new Rect(x, panel.y + Pad + 16f, tw, height + 6f), text, TextSize, A(Color.white, 0.95f), TextAnchor.UpperLeft, FontStyle.Normal);
+            string text = typed >= laid.Length ? laid : laid.Substring(0, typed) + "<color=#00000000>" + laid.Substring(typed) + "</color>";
+            Ui.Text(new Rect(x, panel.y + Pad + 16f, tw, height + 6f), text, size, A(Color.white, 0.95f), TextAnchor.UpperLeft, FontStyle.Normal);
         }
 
         // ---------------------------------------------------------------- portraits

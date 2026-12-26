@@ -55,8 +55,8 @@ namespace StarGyre
         {
             if (!music.TryGetValue(track, out AudioClip c))
             {
-                c = BuildSong(track);
-                music[track] = c;
+                Ready(track);
+                c = Take(track);
             }
             if (musicSource.clip == c && musicSource.isPlaying) return;
             musicSource.clip = c;
@@ -65,11 +65,43 @@ namespace StarGyre
 
         public void StopMusic() => musicSource.Stop();
 
+        // Songs worked out on another thread, ahead of time (RSG-T295): a million samples are a long frame.
+        readonly Dictionary<int, System.Threading.Tasks.Task<float[]>> coming = new Dictionary<int, System.Threading.Tasks.Task<float[]>>();
+
+        internal void Ready(int track)
+        {
+            if (!music.ContainsKey(track) && !coming.ContainsKey(track)) coming[track] = System.Threading.Tasks.Task.Run(() => BuildSong(track));
+        }
+
+        internal bool Has(int track)
+        {
+            if (music.ContainsKey(track)) return true;
+            Ready(track);
+            if (!coming[track].IsCompleted) return false;
+            Take(track);
+            return true;
+        }
+
+        AudioClip Take(int track)
+        {
+            AudioClip c = music[track] = Clip("song" + track, coming[track].Result);
+            coming.Remove(track);
+            return c;
+        }
+
+        /// <summary>0 to 1 on top of the options' level: the music sinks between two worlds (RSG-T295).</summary>
+        internal float Fade { get => fade; set { if (fade == value) return; fade = value; SetVolumes(); } }
+        float fade = 1f;
+
         public void DuckMusic(bool duck) { ducked = duck; SetVolumes(); }
         bool ducked;
 
         /// <summary>The music's level from the options (RSG-T182); call it when they change.</summary>
-        public void SetVolumes() => musicSource.volume = (ducked ? 0.18f : 0.52f) * Tuning.D.music;
+        public void SetVolumes() => musicSource.volume = (ducked ? 0.18f : 0.52f) * Tuning.D.music * fade * (1f - 0.45f * under);
+
+        float under;
+        /// <summary>How far the music makes way for someone speaking, 0 to 1 (RSG-T324).</summary>
+        public float Under { set { if (Mathf.Abs(under - value) < 0.004f) return; under = value; SetVolumes(); } }
 
         // ---------------------------------------------------------------- effects
 
@@ -211,7 +243,7 @@ namespace StarGyre
         /// One original loop per track: 8 bars of 16th steps. Each chord is a root MIDI note plus a minor or major
         /// triad; the bass pulses the root in 8ths, the arpeggio climbs the chord in 16ths, drums keep a four-on-the-floor.
         /// </summary>
-        AudioClip BuildSong(int track)
+        static float[] BuildSong(int track)
         {
             int[] roots; bool[] minor; float bpm; int arpOct; float arpVol; bool halfTimeDrums = false;
             switch (track)
@@ -277,7 +309,7 @@ namespace StarGyre
                     b[idx] = Mathf.Clamp(v, -1f, 1f);
                 }
             }
-            return Clip("song" + track, b);
+            return b;
         }
     }
 }
