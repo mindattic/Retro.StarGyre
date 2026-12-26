@@ -4,14 +4,13 @@ using UnityEngine;
 namespace StarGyre
 {
     /// <summary>
-    /// What is on screen in flight (RSG-T27, RSG-T182): score, ships, gun, the dodge bar, the boss's health,
+    /// What is on screen in flight (RSG-T27, RSG-T182): score, the boss's health, the ships left when one is lost,
     /// banners, score pop-ups and the hints on touch screens. Kept to hairlines and small type at the edges, so the
     /// tunnel is what you look at. Every other screen is <see cref="Menu"/>'s.
     /// </summary>
     public sealed class Hud : MonoBehaviour
     {
         const float Edge = 32f;
-        static readonly Color Ready = new Color(0.45f, 0.93f, 1f), Charging = new Color(1f, 0.72f, 0.32f);
 
         public static string Num(long n) => n.ToString("N0", CultureInfo.InvariantCulture);
 
@@ -32,14 +31,7 @@ namespace StarGyre
             if (g.Level != null)
                 Ui.Text(new Rect(Edge, 56, 460, 20), g.InBonus ? "BONUS RUN" : (g.LevelIndex + 1) + "   " + g.Level.Name, 13, Ui.Dim, TextAnchor.UpperLeft);
 
-            // Spare ships as small darts, the gun as three ticks and its name.
-            float rx = w - Edge;
-            int ships = Mathf.Min(g.Lives, 8);
-            for (int i = 0; i < ships; i++) Dart(new Vector2(rx - 6f - i * 19f, 34f), Ui.White);
-            for (int i = 0; i < 3; i++) Ui.Fill(new Rect(rx - 16f - i * 20f, 62f, 16f, 3f), 2 - i < p.Power ? Ui.Accent : Ui.Line);
-            Ui.Text(new Rect(rx - 240f, 54f, 172f, 18f), p.WeaponName, 12, Ui.Dim, TextAnchor.MiddleRight);
-
-            DodgeBar(p, h);
+            Ships(g.Lives, w);
 
             Boss b = g.Boss;
             if (b != null && b.State != Boss.St.Done)
@@ -52,45 +44,52 @@ namespace StarGyre
             }
 
             Camera cam = Juice.I.Cam;
-            float s = Ui.Scale;
             foreach (var pop in g.Popups)
             {
                 Vector3 sp = cam.WorldToScreenPoint(pop.pos);
                 if (sp.z <= 0f) continue;
-                float y = (Screen.height - sp.y) / s - (0.8f - pop.life) * 40f;
-                Ui.Text(new Rect(sp.x / s - 60, y - 14, 120, 28), pop.text, 13, new Color(1f, 0.96f, 0.82f, Mathf.Clamp01(pop.life * 2f) * 0.85f));
+                Vector2 on = Ui.FromScreen(sp);
+                float y = on.y - (0.8f - pop.life) * 40f;
+                Ui.Text(new Rect(on.x - 60, y - 14, 120, 28), pop.text, 13, new Color(1f, 0.96f, 0.82f, Mathf.Clamp01(pop.life * 2f) * 0.85f));
             }
 
             if (GameInput.I.TouchUi) TouchControls(p, w, h);
         }
 
+        const float ShipsTime = 3.2f;
+        int ships = -1;
+        float shipsLeft;
+
+        void Update()
+        {
+            Game g = Game.I;
+            if (g == null || g.State != Game.Mode.Playing) { ships = -1; shipsLeft = 0f; return; }
+            if (ships >= 0 && g.Lives < ships) shipsLeft = ShipsTime;
+            ships = g.Lives;
+            if (!g.Paused) shipsLeft -= Time.unscaledDeltaTime;
+        }
+
+        /// <summary>The ships left, shown only when one has just been lost: they flash, then go (RSG-T306). Past four, one and a count.</summary>
+        void Ships(int left, float w)
+        {
+            if (shipsLeft <= 0f || left <= 0) return;
+            float flash = 0.5f + 0.5f * Mathf.Cos((ShipsTime - shipsLeft) * 11f), a = Mathf.Clamp01(shipsLeft * 2f);
+            Color c = Color.Lerp(Look.Danger, Ui.White, flash);
+            c.a = a * (0.35f + 0.65f * flash);
+            bool many = left > 4;
+            float x = w - Edge - 12f;
+            if (many)
+            {
+                Ui.Text(new Rect(x - 48f, 20f, 60f, 32f), "x" + left, 22, c, TextAnchor.MiddleRight, FontStyle.Normal);
+                x -= 56f;
+            }
+            for (int i = 0; i < (many ? 1 : left); i++) Dart(new Vector2(x - i * 32f, 36f), c);
+        }
+
         static void Dart(Vector2 at, Color c)
         {
-            // A stack of narrowing lines: a swept wing seen from above.
-            for (int i = 0; i < 6; i++) Ui.Fill(new Rect(at.x - (i + 1) * 1.1f, at.y - 6f + i * 2f, (i + 1) * 2.2f, 2f), c);
-        }
-
-        /// <summary>
-        /// The dodge's recharge (RSG-T87), bottom left: empty as the roll fires, filling as it cools, then lit. Asked for too
-        /// soon, it shakes red. Nothing else is counted: any collision is the end of the ship (RSG-T212).
-        /// </summary>
-        void DodgeBar(PlayerShip p, float h)
-        {
-            float y = h - (GameInput.I.TouchUi ? 100f : 42f);
-            float ready = !p.Alive || p.Rolling ? 0f : p.RollReady01, denied = p.RollDenied01;
-            bool full = ready >= 1f;
-            Color d = Color.Lerp(full ? Color.Lerp(Ready, Color.white, p.RollReadyFlash01) : Charging, Look.Danger, denied);
-            Row("DODGE", denied > 0f ? "NOT YET" : "", ready, d, full, y, Shiver(denied));
-        }
-
-        static float Shiver(float k) => k > 0f ? Mathf.Sin(Time.unscaledTime * 70f) * 4f * k : 0f;
-
-        static void Row(string name, string state, float fill, Color c, bool full, float y, float shift)
-        {
-            float x = Edge + shift;
-            Ui.Text(new Rect(x, y - 22f, 130f, 18f), name, 11, full ? Ui.White : Ui.Dim, TextAnchor.LowerLeft);
-            if (state.Length > 0) Ui.Text(new Rect(x + 80f, y - 22f, 100f, 18f), state, 11, c, TextAnchor.LowerRight);
-            Ui.Bar(new Rect(x, y, 180f, 4f), fill, c);
+            // A stack of widening lines: a swept wing seen from above.
+            for (int i = 0; i < 10; i++) Ui.Fill(new Rect(at.x - (i + 1) * 1.1f, at.y - 10f + i * 2f, (i + 1) * 2.2f, 2f), c);
         }
 
         void TouchControls(PlayerShip p, float w, float h)
