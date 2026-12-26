@@ -85,11 +85,7 @@ namespace StarGyre
 
         protected override void Build()
         {
-            bones = new Skeleton(transform);
-            // Ridged like growth lines and pitted, never tiled: hide only as fine grain on what is soft.
-            horn = Skins.Of(Surface.Sand, new Color(0.42f, 0.36f, 0.33f), 0.8f, 0.04f);
-            claw = Skins.Of(Surface.Rock, new Color(0.58f, 0.5f, 0.4f), 3f, 0.05f);
-            flesh = Skins.Of(Surface.Hide, new Color(0.38f, 0.13f, 0.18f), 0.8f, 0.07f);
+            Paint();
 
             float along = 1.1f;
             for (int i = 0; i < Rings; i++)
@@ -107,6 +103,15 @@ namespace StarGyre
             laneMark = MeshKit.Make("Lane", Look.HaloCard, Look.Halo(Look.Danger, 1.5f), transform).transform;
             laneMark.gameObject.SetActive(false);
             SpinSpeed = 0f;
+        }
+
+        void Paint()
+        {
+            bones = new Skeleton(transform);
+            // Ridged like growth lines and pitted, never tiled: hide only as fine grain on what is soft.
+            horn = Skins.Of(Surface.Sand, new Color(0.42f, 0.36f, 0.33f), 0.8f, 0.04f);
+            claw = Skins.Of(Surface.Rock, new Color(0.58f, 0.5f, 0.4f), 3f, 0.05f);
+            flesh = Skins.Of(Surface.Hide, new Color(0.38f, 0.13f, 0.18f), 0.8f, 0.07f);
         }
 
         /// <summary>The armour's two coats, with this much light of their own: the head and its collar have more, to stand out of the dark.</summary>
@@ -145,21 +150,51 @@ namespace StarGyre
             }
         }
 
+        /// <summary>
+        /// The same creature for the dives before the fight (RSG-T255): Head, three rings with their legs (Ring1 to Ring3), and Pod, a ring
+        /// whose back is in two halves, Left and Right, hinged at the flanks over what it hides. Made once and kept out of sight, to be copied.
+        /// </summary>
+        internal static Transform Likeness()
+        {
+            if (likeness != null) return likeness;
+            var go = new GameObject("Worm Likeness");
+            go.SetActive(false);
+            Object.DontDestroyOnLoad(go);
+            var w = go.AddComponent<WormHead>();
+            w.Paint();
+            w.Coat(0.12f);
+            for (int i = 1; i <= 3; i++) w.BuildRing(i, 1f);
+            Transform pod = w.NewNode("Pod");
+            w.BuildPlates(Node(pod, "Body", Vector3.zero), 0);
+            for (int s = -1; s <= 1; s += 2)
+            {
+                Transform half = Node(pod, s < 0 ? "Left" : "Right", P(s * 1.12f, 0.62f, 0f));
+                Bit(half, "Plate", Lap("half back" + s, s < 0 ? -62f : 0f, s < 0 ? 0f : 62f, 1.27f, 1.13f, 1.15f, -1.4f, 0.2f, 0.11f), w.shell, P(-s * 1.12f, -0.62f, 0f));
+                Bit(half, "Rib", Rod("half rib" + s, 6, 0.1f, 0.05f, P(-s * 0.2f, 0.18f, 0.9f), P(-s * 0.62f, 0.5f, 0f), P(-s * 1f, 0.78f, -1.3f)), w.horn);
+                Kitbash.Join(half);
+            }
+            w.Coat(HeadLight);
+            w.BuildHead();
+            w.enabled = false;
+            return likeness = go.transform;
+        }
+        static Transform likeness;
+
         void BuildPlates(Transform b, int kind)
         {
             Bit(b, "Flesh", Foundry.Lathe("endless flesh", 16, L(-1.5f, 0.7f), L(-1.2f, 0.95f), L(-1f, 0.86f), L(-0.75f, 1f), L(-0.2f, 1.03f), L(0.4f, 1.02f), L(0.7f, 0.92f), L(0.9f, 0.99f), L(1.15f, 0.85f), L(1.5f, 0.68f)), flesh).localScale = P(1.12f, 0.96f, 1f);
             Material back = kind == 2 ? dark : shell, flank = kind == 2 ? shell : dark;
-            Bit(b, "Back", Lap("back", -58f, 58f, 1.24f, 1.1f, 1.15f, -1.4f, 0.2f, 0.09f), back);
+            if (kind > 0) Bit(b, "Back", Lap("back", -58f, 58f, 1.24f, 1.1f, 1.15f, -1.4f, 0.2f, 0.09f), back);
             for (int s = -1; s <= 1; s += 2)
             {
                 Bit(b, "Flank", Lap("flank" + s, s * 50f, s * 112f, 1.18f, 1.04f, 1.05f, -1.15f, 0.16f, 0.08f), flank);
                 Bit(b, "Flank rib", Rod("flank rib" + s, 6, 0.1f, 0.05f, P(s * 1.02f, 0.72f, 0.75f), P(s * 1.3f, 0.3f, 0.1f), P(s * 1.42f, -0.15f, -0.7f)), horn);
-                Kitbash.Of("MeteorMantis_Shell").Fill(0.62f, 0.2f, 1.5f).Coat(back).Put(b, P(s * 0.82f, 0.86f, -0.25f), P(-7f, 180f, -s * 42f));
+                if (kind > 0) Kitbash.Of("MeteorMantis_Shell").Fill(0.62f, 0.2f, 1.5f).Coat(back).Put(b, P(s * 0.82f, 0.86f, -0.25f), P(-7f, 180f, -s * 42f));
                 // A breathing hole in the soft place under the flank plate.
                 Bit(b, "Spiracle", Foundry.Lathe("endless spiracle", 9, L(-0.05f, 0.2f), L(0.09f, 0.17f), L(0.1f, 0.11f), L(-0.03f, 0.07f)), horn, P(s * 1.16f, -0.14f, 0.55f), P(0f, s * 90f, 0f));
             }
             Bit(b, "Belly", Lap("belly", 130f, 230f, 1.12f, 1f, 1f, -1.1f, 0.12f, 0.08f), dark);
-            Kitbash.Of("CraizanStar_Armor2").Fill(0.9f, 0.26f, 1.9f).Coat(flank).Put(b, P(0f, 1.13f, -0.1f), P(-8f, 180f, 0f));
+            if (kind > 0) Kitbash.Of("CraizanStar_Armor2").Fill(0.9f, 0.26f, 1.9f).Coat(flank).Put(b, P(0f, 1.13f, -0.1f), P(-8f, 180f, 0f));
             Mesh spine = Rod("spine", 6, 0.15f, 0f, P(0f, -0.1f, 0.25f), P(0f, 0.3f, -0.1f), P(0f, 0.5f, -0.75f)), tall = Rod("tall spine", 7, 0.22f, 0f, P(0f, -0.1f, 0.4f), P(0f, 0.55f, 0f), P(0f, 1f, -0.7f), P(0f, 1.1f, -1.6f));
             if (kind == 1)
             {
@@ -168,7 +203,7 @@ namespace StarGyre
             }
             else if (kind == 2)
                 for (int s = -1; s <= 1; s += 2) Bit(b, "Spine", spine, horn, P(s * 0.55f, 1.13f, -0.55f), P(0f, 0f, -s * 26f));
-            else
+            else if (kind == 3)
             {
                 Bit(b, "Spine", spine, horn, P(0f, 1.24f, -0.6f));
                 for (int s = -1; s <= 1; s += 2) Bit(b, "Spur", tall, horn, P(s * 1.25f, 0.35f, -0.3f), P(0f, 0f, -s * 72f)).localScale = Vector3.one * 0.72f;

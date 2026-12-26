@@ -3,81 +3,95 @@ using UnityEngine;
 namespace StarGyre
 {
     /// <summary>
-    /// The endless worm's look (RSG-T65, RSG-T66): one armoured body segment - an iridescent chitin barrel, two
-    /// carapace plates that can hinge open, a glowing seam - with, hidden inside, a cluster of tentacles and a
-    /// flashing weak spot. SpaceWorm builds its body from it; the
-    /// boss at the end of the sector (WormHead) has plates of its own.
+    /// The endless worm's body as it dives past (RSG-T65, RSG-T66): the very rings and head of the boss at the end of the stage
+    /// (WormHead.Likeness, RSG-T255). Some rings are pods: the plates of the back hinge apart over a nest of tentacles and a
+    /// flashing weak spot.
     /// </summary>
     public static class WormKit
     {
-        public static readonly Color Chitin = new Color(0.32f, 0.22f, 0.42f);
-        public static readonly Color Sheen = new Color(0.25f, 0.65f, 0.6f);
-        public static readonly Color Seam = new Color(1f, 0.35f, 0.85f);
-        public static readonly Color Flesh = new Color(0.85f, 0.35f, 0.45f);
-        public static readonly Color Spot = new Color(1f, 0.95f, 0.35f);
+        public static readonly Color Sheen = new Color(0.62f, 0.55f, 0.5f);
+        public static readonly Color Flesh = new Color(0.62f, 0.2f, 0.26f);
+        public static readonly Color Spot = new Color(0.72f, 1f, 0.32f);
         public const float Radius = 2.1f;      // a segment's body radius
-        public const float Spacing = 3.6f;     // distance between segment centres along the body
+        public const float Spacing = 3.4f;     // distance between segment centres along the body
+        const float Size = 1.6f;
 
         public sealed class Segment
         {
-            public Transform T;
-            public Transform PlateA, PlateB;
-            public Transform Tentacles;
-            public Transform[] Arms;
-            public Transform WeakSpot;
+            public Transform T, Left, Right, Nest, WeakSpot;
+            public readonly Transform[] Arms = new Transform[6], Legs = new Transform[2];
             public MeshRenderer SpotR;
-            public Transform Seam;
+            public bool Pod;
         }
 
-        /// <summary>Build one segment under parent, local +Z along the body.</summary>
-        public static Segment Build(Transform parent, string name, int variant)
+        static Transform Copy(string part, Transform on, float size)
+        {
+            Transform t = Object.Instantiate(WormHead.Likeness().Find(part), on);
+            t.name = part;
+            t.localPosition = Vector3.zero;
+            t.localRotation = Quaternion.identity;
+            t.localScale = Vector3.one * size;
+            return t;
+        }
+
+        public static Transform Head(Transform parent) => Copy("Head", parent, 1.55f);
+
+        /// <summary>Build one segment under parent, local +Z the way it swims. A pod's back opens.</summary>
+        public static Segment Build(Transform parent, string name, int variant, bool pod)
         {
             var root = new GameObject(name).transform;
             root.SetParent(parent, false);
-            var s = new Segment { T = root };
-            float r = Radius;
-            Color shell = (variant & 1) == 0 ? Chitin : Color.Lerp(Chitin, Sheen, 0.35f);
-            GameObject body = MeshKit.Child(root, "Body", MeshKit.Ico(r, 1, 0.12f, variant % 6), Look.Lit(shell, 0.12f), Vector3.zero, Vector3.zero);
-            body.transform.localScale = new Vector3(1f, 1f, 1.05f);
-            s.Seam = MeshKit.Child(root, "Seam", MeshKit.Prism(10, r * 1.02f, 0.25f), Look.Glow(Seam, 1.6f), new Vector3(0f, 0f, -r * 0.85f), Vector3.zero).transform;
-
-            // Two carapace plates over the top; they hinge apart when the segment opens.
-            Material plate = Look.Lit(Color.Lerp(shell, Sheen, 0.5f), 0.2f);
-            s.PlateA = new GameObject("PlateA").transform; s.PlateA.SetParent(root, false); s.PlateA.localPosition = new Vector3(-r * 0.05f, r * 0.75f, 0f);
-            s.PlateB = new GameObject("PlateB").transform; s.PlateB.SetParent(root, false); s.PlateB.localPosition = new Vector3(r * 0.05f, r * 0.75f, 0f);
-            MeshKit.Child(s.PlateA, "Shell", MeshKit.Box(new Vector3(r * 1.1f, r * 0.35f, r * 1.8f)), plate, new Vector3(-r * 0.55f, 0f, 0f), new Vector3(0f, 0f, 18f));
-            MeshKit.Child(s.PlateB, "Shell", MeshKit.Box(new Vector3(r * 1.1f, r * 0.35f, r * 1.8f)), plate, new Vector3(r * 0.55f, 0f, 0f), new Vector3(0f, 0f, -18f));
-
-            // Inside: tentacles and the flashing weak spot, shown only when the plates part.
-            s.Tentacles = new GameObject("Tentacles").transform;
-            s.Tentacles.SetParent(root, false);
-            s.Tentacles.localPosition = new Vector3(0f, r * 0.7f, 0f);
-            s.Arms = new Transform[4];
-            Material flesh = Look.Lit(Flesh, 0.35f);
+            var s = new Segment { T = root, Pod = pod };
+            Transform ring = Copy(pod ? "Pod" : "Ring" + (1 + (variant * 5 + variant / 4) % 3), root, Size * (1f + 0.06f * Mathf.Sin(variant * 2.3f)));
+            if (!pod)
+            {
+                int n = 0;
+                foreach (Transform c in ring) if (c.name == "Leg" && n < 2) s.Legs[n++] = c;
+                return s;
+            }
+            s.Left = ring.Find("Left");
+            s.Right = ring.Find("Right");
+            s.Nest = new GameObject("Nest").transform;
+            s.Nest.SetParent(ring, false);
+            s.Nest.localPosition = new Vector3(0f, 0.72f, 0f);
+            Material flesh = Skins.Of(Surface.Hide, Flesh * 0.7f, 0.6f, 0.08f), claw = Skins.Of(Surface.Rock, new Color(0.58f, 0.5f, 0.4f), 3f, 0.05f);
+            Mesh arm = Foundry.Rod("pod arm", 6, 0.13f, 0.045f, new Vector3(0f, -0.1f, 0f), new Vector3(0.05f, 0.4f, 0.06f), new Vector3(0.2f, 0.8f, 0f), new Vector3(0.16f, 1.2f, -0.14f));
+            Mesh hook = Foundry.Rod("pod hook", 5, 0.05f, 0f, new Vector3(0.16f, 1.18f, -0.13f), new Vector3(0.1f, 1.4f, -0.2f), new Vector3(-0.08f, 1.5f, -0.16f));
             for (int i = 0; i < s.Arms.Length; i++)
             {
-                var arm = new GameObject("Arm" + i).transform;
-                arm.SetParent(s.Tentacles, false);
-                arm.localRotation = Quaternion.Euler((i - 1.5f) * 22f, 0f, (i % 2 == 0 ? 1f : -1f) * 15f);
-                MeshKit.Child(arm, "Upper", MeshKit.Pyramid(5, 0.35f, 2.4f), flesh, Vector3.zero, Vector3.zero);
-                MeshKit.Child(arm, "Tip", MeshKit.Octa(0.18f, 0.18f, 0.18f), Look.Glow(Seam, 2.2f), new Vector3(0f, 2.4f, 0f), Vector3.zero);
-                s.Arms[i] = arm;
+                Transform t = s.Arms[i] = new GameObject("Arm").transform;
+                t.SetParent(s.Nest, false);
+                float a = i * 60f + 30f;
+                t.localRotation = Quaternion.Euler(0f, a, 0f) * Quaternion.Euler(0f, 0f, -34f);
+                t.localPosition = Quaternion.Euler(0f, a, 0f) * new Vector3(0.36f, 0f, 0f);
+                MeshKit.Child(t, "Flesh", arm, flesh, Vector3.zero, Vector3.zero);
+                MeshKit.Child(t, "Hook", hook, claw, Vector3.zero, Vector3.zero);
             }
-            s.WeakSpot = MeshKit.Child(root, "WeakSpot", MeshKit.Ico(r * 0.42f, 1, 0.1f, 2), Look.Glow(Spot, 3f), new Vector3(0f, r * 0.85f, 0f), Vector3.zero).transform;
+            // The weak spot: a gland held in a ring of horn.
+            MeshKit.Child(s.Nest, "Socket", Foundry.Lathe("pod socket", 12, new Vector2(-0.3f, 0.42f), new Vector2(0.1f, 0.5f), new Vector2(0.22f, 0.42f), new Vector2(0.05f, 0.32f)), claw, Vector3.zero, new Vector3(-90f, 0f, 0f));
+            s.WeakSpot = MeshKit.Child(s.Nest, "Gland", Foundry.Lathe("pod gland", 12, new Vector2(-0.2f, 0.3f), new Vector2(0.08f, 0.38f), new Vector2(0.3f, 0.3f), new Vector2(0.45f, 0.12f), new Vector2(0.48f, 0.001f)), Look.Glow(Spot, 3f), Vector3.zero, new Vector3(-90f, 0f, 0f)).transform;
             s.SpotR = s.WeakSpot.GetComponent<MeshRenderer>();
             SetOpen(s, 0f);
             return s;
         }
 
-        /// <summary>0 shut .. 1 fully open: plates hinge apart, tentacles rise, the weak spot shows.</summary>
+        /// <summary>0 shut .. 1 fully open: the back parts, tentacles rise, the gland shows.</summary>
         public static void SetOpen(Segment s, float open)
         {
-            s.PlateA.localRotation = Quaternion.Euler(0f, 0f, open * 70f);
-            s.PlateB.localRotation = Quaternion.Euler(0f, 0f, -open * 70f);
+            if (!s.Pod) return;
+            float e = Tunnel.EaseInOut(open);
+            s.Left.localRotation = Quaternion.Euler(0f, 0f, e * 82f);
+            s.Right.localRotation = Quaternion.Euler(0f, 0f, -e * 82f);
             bool show = open > 0.05f;
-            if (s.Tentacles.gameObject.activeSelf != show) s.Tentacles.gameObject.SetActive(show);
-            if (s.WeakSpot.gameObject.activeSelf != show) s.WeakSpot.gameObject.SetActive(show);
-            s.Tentacles.localScale = Vector3.one * Mathf.Max(0.01f, open);
+            if (s.Nest.gameObject.activeSelf != show) s.Nest.gameObject.SetActive(show);
+            s.Nest.localScale = Vector3.one * Mathf.Max(0.01f, e);
+        }
+
+        /// <summary>The legs row, each pair a little after the one before it.</summary>
+        public static void Row(Segment s, float clock, long id)
+        {
+            for (int i = 0; i < 2; i++)
+                if (s.Legs[i] != null) s.Legs[i].localRotation = Quaternion.Euler(0f, 0f, 0f) * Quaternion.AngleAxis(24f * Mathf.Sin(clock * 5f + id * 0.55f + i * 0.5f), i == 0 ? new Vector3(0f, -1f, -0.5f) : new Vector3(0f, 1f, 0.5f));
         }
     }
 
@@ -136,7 +150,7 @@ namespace StarGyre
     /// </summary>
     public sealed class SpaceWorm : Hazard
     {
-        const int Slots = 80;
+        const int Slots = 84;         // three and four both go into it: a pod's slot is always a pod's
         const float CullZ = 138f;      // beyond this the fog has it: not drawn
         const float DeepZ = 150f;
 
@@ -167,6 +181,9 @@ namespace StarGyre
         Phase phase;
         Vector3 start, end, mid;
         float rumbleIn;
+        Transform head;
+        long lead;                    // the first ring behind the head
+        Vector3 headUp = Vector3.up;
 
         /// <summary>
         /// A worm that dives for about <paramref name="seconds"/> (it finishes the dive it's in). difficulty 0..2
@@ -187,7 +204,7 @@ namespace StarGyre
             w.markOff = Look.Glow(Look.Danger, 0.5f);
             for (int i = 0; i < Slots; i++)
             {
-                var s = new Slot { Seg = WormKit.Build(go.transform, "Segment" + i, i) };
+                var s = new Slot { Seg = WormKit.Build(go.transform, "Segment" + i, i, i % w.Every == 0) };
                 s.Seg.T.gameObject.SetActive(false);
                 w.slots[i] = s;
             }
@@ -197,9 +214,13 @@ namespace StarGyre
                 w.markerR[i] = w.markers[i].GetComponent<MeshRenderer>();
                 w.markers[i].gameObject.SetActive(false);
             }
+            w.head = WormKit.Head(go.transform);
+            w.head.gameObject.SetActive(false);
             w.BeginDive();
             return w;
         }
+
+        int Every => difficulty >= 2 ? 3 : 4;
 
         void BeginDive()
         {
@@ -213,10 +234,14 @@ namespace StarGyre
             drift = (difficulty > 0 && Random.value < 0.35f + difficulty * 0.2f) ? (Random.value < 0.5f ? -1f : 1f) * Random.Range(0.2f, 0.32f) : 0f;
             holdTime = Random.Range(2.8f, 3.6f) + difficulty * 0.6f;
             // A new stretch of body for every dive: ids carry on, so slots re-dress for the fresh segments.
-            flow += 400f;
+            flow = Mathf.Ceil((flow + 400f) / WormKit.Spacing) * WormKit.Spacing;
+            ShapePath(0f);
+            lead = (long)Mathf.Round((flow - path.Length * HeadFrom) / WormKit.Spacing);
             AudioHub.I.Play(Sfx.Warning, 0.5f, 0.55f);
             Juice.I.Shake(0.15f);
         }
+
+        const float HeadFrom = 0.3f, EnterTime = 1.7f;
 
         /// <summary>Where the body comes from, where it crosses, where it leaves, for this moment of the dive.</summary>
         void ShapePath(float reach)
@@ -242,8 +267,8 @@ namespace StarGyre
             switch (phase)
             {
                 case Phase.Enter:
-                    reach = Mathf.Clamp01(phaseT / 1.7f);
-                    if (phaseT >= 1.7f) { phase = Phase.Hold; phaseT = 0f; Juice.I.Shake(0.35f); AudioHub.I.Play(Sfx.BigBoom, 0.5f, 0.45f); }
+                    reach = Mathf.Clamp01(phaseT / EnterTime);
+                    if (phaseT >= EnterTime) { phase = Phase.Hold; phaseT = 0f; Juice.I.Shake(0.35f); AudioHub.I.Play(Sfx.BigBoom, 0.5f, 0.45f); }
                     break;
                 case Phase.Hold:
                     reach = 1f;
@@ -267,7 +292,8 @@ namespace StarGyre
             }
 
             ShapePath(reach);
-            flow += speed * dt;
+            // It strikes head first: the head is through the ring and past the edge of the view by the time the body has settled.
+            flow += phase == Phase.Enter ? Mathf.Max(speed, path.Length * (1.02f - HeadFrom) / EnterTime) * dt : speed * dt;
             bool showBody = phase != Phase.Pause;
             LayOutBody(dt, game, showBody);
             ShowWarning(phase == Phase.Enter);
@@ -284,7 +310,9 @@ namespace StarGyre
                 long kMin = (long)Mathf.Ceil((flow - L) / WormKit.Spacing);
                 long kMax = (long)Mathf.Floor(flow / WormKit.Spacing);
                 if (kMax - kMin >= Slots) kMin = kMax - Slots + 1;   // never two segments in one slot
+                kMin = System.Math.Max(kMin, lead + 1);
                 PlayerShip ship = game.Player;
+                LayHead(ship, game);
                 for (long k = kMin; k <= kMax; k++)
                 {
                     Slot s = slots[(int)(((k % Slots) + Slots) % Slots)];
@@ -304,17 +332,34 @@ namespace StarGyre
                     t.localRotation = Quaternion.LookRotation(dir.normalized, new Vector3(-pos.x, -pos.y, 0f).sqrMagnitude > 0.01f ? -new Vector3(pos.x, pos.y, 0f) : Vector3.up);
 
                     if (s.Pod) TickPod(s, dt, game);
+                    else if (pos.z < 80f) WormKit.Row(s.Seg, elapsed, k);
 
                     // Crossing the ring: deadly to a ship it touches.
                     if (ship.Alive && Vector3.Distance(pos, ship.Position) < WormKit.Radius * 0.85f + 0.45f)
                         game.PlayerCrash();
                 }
             }
+            else if (head.gameObject.activeSelf) head.gameObject.SetActive(false);
             for (int i = 0; i < Slots; i++)
             {
                 Slot s = slots[i];
                 if (!s.Live && !s.Falling && s.Seg.T.gameObject.activeSelf) s.Seg.T.gameObject.SetActive(false);
             }
+        }
+
+        /// <summary>The head runs before the first ring, until it is off the end of the path.</summary>
+        void LayHead(PlayerShip ship, Game game)
+        {
+            float along = flow - lead * WormKit.Spacing + 1.2f;
+            Vector3 pos = path.At(along, out Vector3 dir);
+            bool on = along < path.Length && pos.z < CullZ;
+            if (head.gameObject.activeSelf != on) head.gameObject.SetActive(on);
+            if (!on) return;
+            var flat = new Vector3(pos.x, pos.y, 0f);
+            if (flat.sqrMagnitude > 0.01f) headUp = flat;
+            head.localPosition = pos;
+            head.localRotation = Quaternion.LookRotation(dir.normalized, headUp);
+            if (ship.Alive && Vector3.Distance(pos, ship.Position) < WormKit.Radius + 0.45f) game.PlayerCrash();
         }
 
         void Dress(Slot s, long id)
@@ -323,8 +368,7 @@ namespace StarGyre
             s.Dropped = false;
             s.Open = 0f;
             // Every fourth or so segment is one that opens; more of them as it gets harder.
-            int every = difficulty >= 2 ? 3 : 4;
-            s.Pod = id % every == 0 && Random.value < 0.75f;
+            s.Pod = s.Seg.Pod && Random.value < 0.75f;
             s.FireIn = Random.Range(0.4f, 1.2f);
             s.Flash = 0f;
             WormKit.SetOpen(s.Seg, 0f);
@@ -344,7 +388,7 @@ namespace StarGyre
             s.Seg.SpotR.sharedMaterial = on ? spotBright : spotDim;
             // Tentacles reach and twitch, and fire.
             for (int i = 0; i < s.Seg.Arms.Length; i++)
-                s.Seg.Arms[i].localScale = new Vector3(1f, 1f + Mathf.Sin(elapsed * 6f + i * 1.7f + s.Id) * 0.25f, 1f);
+                s.Seg.Arms[i].localRotation = Quaternion.Euler(0f, i * 60f + 30f, 0f) * Quaternion.Euler(9f * Mathf.Sin(elapsed * 2.6f + i * 2.1f), 0f, -34f + 16f * Mathf.Sin(elapsed * 3.1f + i * 1.7f + s.Id));
             s.FireIn -= dt;
             if (s.FireIn <= 0f && z > 10f && z < 55f && game.Player.Alive)
             {
@@ -354,10 +398,10 @@ namespace StarGyre
         }
 
         // Half the band it fills where it crosses, open plates and the ship's wing included: what the warning marks (RSG-T212).
-        const float Band = (WormKit.Radius * 1.35f + 1.2f) / Tunnel.RingRadius;
+        const float Band = (WormKit.Radius * 1.6f + 1.2f) / Tunnel.RingRadius;
 
         public override bool Threatens(float angle, float within) =>
-            (phase == Phase.Hold || (phase == Phase.Enter && 1.7f - phaseT < within + 0.6f) || (phase == Phase.Exit && phaseT < 0.7f)) && Mathf.Abs(Tunnel.Delta(crossAngle, angle)) < Band;
+            (phase == Phase.Hold || (phase == Phase.Enter && EnterTime - phaseT < within + 0.6f) || (phase == Phase.Exit && phaseT < 0.7f)) && Mathf.Abs(Tunnel.Delta(crossAngle, angle)) < Band;
 
         void ShowWarning(bool on)
         {
