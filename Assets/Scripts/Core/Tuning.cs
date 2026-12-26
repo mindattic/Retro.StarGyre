@@ -32,12 +32,16 @@ namespace StarGyre
         public bool hitStop = true;
         // Options (RSG-T182)
         public float music = 0.8f, effects = 0.9f, voices = 0.9f;      // 0 to 1
+        public int language = Words.Auto;        // or English, Spanish, French, Korean (RSG-T318)
         public bool vsync = true;                // frames wait for the screen, so nothing tears (RSG-T176)
         // Graphics (RSG-T292), 0 to 1 where nothing else is said
         public int frameRate = 0;                // frames a second to hold; 0 is the screen's own
         public bool autoQuality = true;          // draw less while frames come late
         public bool showFps = false;             // frames a second, in the corner
         public int profile = -1;                 // -1 found by itself, 0 to 3 low to ultra, 4 the player's own
+        public float shadows = 0.75f, depth = 0.8f, lights = 1f, motionBlur = 0f, textures = 0.8f, smoothEdges = 0.5f;
+        /// <summary>Things show their age: rust, cracks, moss (RSG-T299).</summary>
+        public bool weathering = true;
         public float props = 0.7f, air = 1f, rays = 1f, clouds = 1f, water = 1f, bloom = 1f, renderScale = 1f, viewDistance = 1f;
         public bool orbitRing = false;           // the full line of the orbit; off, the afterburn suggests it (RSG-T93)
     }
@@ -75,7 +79,7 @@ namespace StarGyre
 
         public static void ResetDefaults()
         {
-            data = new TuningData();
+            data = new TuningData { language = D.language };     // not everybody could read their way back
             Save();
             ApplyVSync();
         }

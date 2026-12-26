@@ -79,6 +79,7 @@ namespace StarGyre
             light.type = LightType.Directional;
             light.intensity = 1.5f;
             light.color = new Color(0.95f, 0.92f, 1f);
+            Lighting.Key = light;           // turned and coloured to each place from here on (RSG-T323)
             lightGo.transform.rotation = Quaternion.Euler(35f, 20f, 0f);
             var fillGo = new GameObject("Fill Light");
             fillGo.transform.SetParent(transform, false);
@@ -86,6 +87,7 @@ namespace StarGyre
             fill.type = LightType.Directional;
             fill.intensity = 0.45f;
             fill.color = new Color(0.45f, 0.55f, 1f);
+            Lighting.Fill = fill;
             fillGo.transform.rotation = Quaternion.Euler(-30f, -150f, 0f);
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.36f, 0.36f, 0.44f);

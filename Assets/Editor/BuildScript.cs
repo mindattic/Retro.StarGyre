@@ -53,13 +53,16 @@ namespace StarGyre.EditorTools
         static void Build(BuildTarget target, string outPath)
         {
             Setup();
+            // STARGYRE_DEV=1: a build that can name what each frame spends its time on (Dev/FrameProfile.cs), in Build/Dev.
+            bool timed = System.Environment.GetEnvironmentVariable("STARGYRE_DEV") == "1";
+            if (timed) outPath = outPath.Replace("Build/Windows/", "Build/Dev/");
             Directory.CreateDirectory(Path.GetDirectoryName(outPath));
             var options = new BuildPlayerOptions
             {
                 scenes = new[] { ScenePath },
                 locationPathName = outPath,
                 target = target,
-                options = BuildOptions.None
+                options = timed ? BuildOptions.Development : BuildOptions.None
             };
             BuildReport report = BuildPipeline.BuildPlayer(options);
             Debug.Log("[StarGyre] build " + report.summary.result + " -> " + outPath + " (" + report.summary.totalSize + " bytes)");
@@ -80,6 +83,14 @@ namespace StarGyre.EditorTools
             asset.supportsHDR = true;
             asset.msaaSampleCount = 1;
             asset.supportsCameraDepthTexture = true;   // the distance veil reads it (RSG-T144)
+            // Soft shadows (RSG-T323): only the asset can say that plain lit materials keep the variant for them.
+            var saved = new SerializedObject(asset);
+            foreach (string name in new[] { "m_MainLightShadowsSupported", "m_SoftShadowsSupported" })
+            {
+                SerializedProperty on = saved.FindProperty(name);
+                if (on != null) on.boolValue = true; else Debug.LogError("[StarGyre] the pipeline has no " + name + ": shadows may be hard or missing");
+            }
+            saved.ApplyModifiedPropertiesWithoutUndo();
             EnsurePostProcessData(asset);
             EditorUtility.SetDirty(asset);
             GraphicsSettings.defaultRenderPipeline = asset;
@@ -156,9 +167,13 @@ namespace StarGyre.EditorTools
                 m.SetOverrideTag("RenderType", "Transparent");
                 m.renderQueue = (int)RenderQueue.Transparent;
             });
-            // The thrusters' flames (RSG-T95): additive, so overlapping particles burn brighter.
+            // The thrusters' flames (RSG-T95): additive, so overlapping particles burn brighter. Its camera fade is run backwards,
+            // full close by and nothing in the distance, so that lights go into the haze just where solid things do (RSG-T287).
             MakeMaterial("particle-add-00", "Universal Render Pipeline/Particles/Unlit", m =>
             {
+                m.SetFloat("_CameraFadingEnabled", 1f);
+                m.SetVector("_CameraFadeParams", new Vector4(136f, -1f / 58f, 0f, 0f));      // SkyDome.VeilEnd and VeilStart
+                m.EnableKeyword("_FADING_ON");
                 m.SetFloat("_Surface", 1f);
                 m.SetFloat("_Blend", 2f);
                 m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
@@ -229,6 +244,7 @@ namespace StarGyre.EditorTools
             PlayerSettings.defaultScreenHeight = 720;
             PlayerSettings.resizableWindow = true;
             PlayerSettings.runInBackground = true;
+            PlayerSettings.enableFrameTimingStats = true;      // the governor asks what the graphics card takes (Core/Quality.cs)
 
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToPortrait = false;

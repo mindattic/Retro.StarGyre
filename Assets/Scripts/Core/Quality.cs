@@ -26,11 +26,19 @@ namespace StarGyre
         static Quality()
         {
             TuningData D() => Tuning.D;
+            Add(1f, 1f, 1f, () => D().props, v => Props.Amount = v);
+            Add(1f, 1f, 1f, () => D().weathering ? 1f : 0f, v => Smatter.On = v > 0.5f);
             Add(0.2f, 0.45f, 0.35f, () => D().air, v => Atmosphere.Density = v);
             Add(0.3f, 0.5f, 0f, () => D().rays, v => Atmosphere.Rays = v);
             Add(0.4f, 0.65f, 0f, () => D().clouds, v => Churn.Quality = v * 2f);
-            Add(0.65f, 1f, 0.6f, () => D().renderScale, v => { if (UniversalRenderPipeline.asset != null) UniversalRenderPipeline.asset.renderScale = Mathf.Clamp(v, 0.4f, 1f); });
+            Add(0.85f, 1f, 0.85f, () => D().renderScale, v => { if (UniversalRenderPipeline.asset != null) UniversalRenderPipeline.asset.renderScale = Mathf.Clamp(v, 0.4f, 1f); });
             Add(0.5f, 0.7f, 0.5f, () => D().water, v => Water.Quality = v < 0.25f ? 0 : v < 0.75f ? 1 : 2);
+            Add(0.2f, 0.25f, 0f, () => D().motionBlur, v => Lighting.MotionBlur = v);
+            Add(0.45f, 0.6f, 0f, () => D().depth, v => Lighting.Occlusion = v);
+            Add(0.55f, 0.75f, 0f, () => D().shadows, v => Lighting.Shadows = v);
+            Add(0.6f, 0.8f, 0.3f, () => D().lights, v => Lighting.Lights = v);
+            Add(1f, 1f, 1f, () => D().textures, v => Lighting.Sharpness = v);
+            Add(1f, 1f, 1f, () => D().smoothEdges, v => Lighting.Smoothing = Mathf.RoundToInt(v * 2f));
             Add(1f, 1f, 1f, () => D().bloom, v => Juice.BloomStrength = v * 1.0f);
             Add(1f, 1f, 1f, () => D().viewDistance, SkyDome.SetView);
         }
@@ -66,6 +74,8 @@ namespace StarGyre
                 p.Told = v;
                 p.Tell(v);
             }
+            Props.Shed = Mathf.Clamp01(Shed / 0.3f);        // what only dresses a place goes first
+            FrameTimingManager.CaptureFrameTimings();
             Govern(Time.unscaledDeltaTime);
             Count(Time.unscaledDeltaTime);
         }
@@ -95,6 +105,17 @@ namespace StarGyre
             Ui.Text(new Rect(Ui.Width - 232f, Ui.Height - 40f, 200f, 20f), fps, 13, Ui.Dim, TextAnchor.LowerRight, FontStyle.Normal);
         }
 
+        static readonly FrameTiming[] timings = new FrameTiming[4];
+
+        /// <summary>Whether the graphics card takes most of the time a frame may take. Where it can't be told, yes.</summary>
+        static bool CardLate(float due)
+        {
+            uint n = FrameTimingManager.GetLatestTimings((uint)timings.Length, timings);
+            double sum = 0;
+            for (int i = 0; i < n; i++) sum += timings[i].gpuFrameTime;
+            return sum <= 0 || sum / n > due * 800.0;
+        }
+
         void Govern(float dt)
         {
             Game g = Game.I;
@@ -112,7 +133,9 @@ namespace StarGyre
                 if (late < Patience) return;
                 late = 0f;
                 if (Time.unscaledTime - gaveBack < 6f) wait = Mathf.Min(60f, wait * 2f);      // what was just given back was too much: ask less often
-                Shed = Mathf.Min(1f, Shed + Mathf.Clamp((mean / due - 1f) * 0.35f, 0.04f, 0.2f));
+                // A graphics card with time to spare is not what is late: then only what costs the processor goes, and the picture
+                // stays as sharp as it was.
+                Shed = Mathf.Max(Shed, Mathf.Min(CardLate(due) ? 1f : 0.5f, Shed + Mathf.Clamp((mean / due - 1f) * 0.35f, 0.04f, 0.2f)));
                 return;
             }
             late = 0f;
@@ -129,13 +152,13 @@ namespace StarGyre
         public const int Auto = -1, Custom = 4;
         static readonly string[] names = { "Low", "Medium", "High", "Ultra", "Custom" };
 
-        /// <summary>props, air, rays, clouds, water, bloom, sharpness, view distance.</summary>
+        /// <summary>props, air, rays, clouds, water, bloom, sharpness, view distance, shadows, depth, moving lights, motion blur, textures, smooth edges. No profile blurs motion: the owner wants the picture sharp.</summary>
         static readonly float[][] profiles =
         {
-            new[] { 0.15f, 0.35f, 0f, 0f, 0f, 1f, 0.7f, 0.6f },
-            new[] { 0.45f, 0.7f, 0.5f, 0.5f, 0.5f, 1f, 0.85f, 0.85f },
-            new[] { 0.7f, 1f, 1f, 1f, 1f, 1f, 1f, 1f },
-            new[] { 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f },
+            new[] { 0.15f, 0.35f, 0f, 0f, 0f, 1f, 0.7f, 0.6f, 0f, 0f, 0f, 0f, 0.4f, 0.5f },
+            new[] { 0.45f, 0.7f, 0.5f, 0.5f, 0.5f, 1f, 0.85f, 0.85f, 0.4f, 0.45f, 0.6f, 0f, 0.6f, 0.5f },
+            new[] { 0.7f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 0.75f, 0.8f, 1f, 0f, 0.8f, 0.5f },
+            new[] { 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 0f, 1f, 1f },
         };
 
         public static string ProfileName => Tuning.D.profile == Auto ? "Auto Detect (" + names[found] + ")" : names[Mathf.Clamp(Tuning.D.profile, 0, Custom)];
@@ -164,6 +187,7 @@ namespace StarGyre
             float[] p = profiles[profile];
             TuningData d = Tuning.D;
             d.props = p[0]; d.air = p[1]; d.rays = p[2]; d.clouds = p[3]; d.water = p[4]; d.bloom = p[5]; d.renderScale = p[6]; d.viewDistance = p[7];
+            d.shadows = p[8]; d.depth = p[9]; d.lights = p[10]; d.motionBlur = p[11]; d.textures = p[12]; d.smoothEdges = p[13];
         }
 
         /// <summary>The profile that is chosen, put into force: at the start, and when it changes.</summary>
@@ -182,6 +206,8 @@ namespace StarGyre
 
         void Awake()
         {
+            // Drawn smaller, the picture is scaled up with its edges kept: left to itself the engine doubles pixels at some sizes.
+            if (UniversalRenderPipeline.asset != null) UniversalRenderPipeline.asset.upscalingFilter = UpscalingFilterSelection.FSR;
             Settle();
             Debug.Log($"[StarGyre] graphics {ProfileName}: {SystemInfo.graphicsDeviceName}, {SystemInfo.graphicsMemorySize} MB, {SystemInfo.processorCount} cores");
         }

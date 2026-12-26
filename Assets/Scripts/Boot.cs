@@ -22,6 +22,7 @@ namespace StarGyre
             root.AddComponent<AudioHub>();
             root.AddComponent<Juice>();
             root.AddComponent<SkyDome>();   // the painted gradient sky behind everything (RSG-T77)
+            root.AddComponent<Lighting>();  // shadows, dark corners, light from things, the grade (RSG-T323)
             root.AddComponent<Effects>();
             var space = new GameObject("Backdrop");
             space.transform.SetParent(root.transform, false);
@@ -33,6 +34,7 @@ namespace StarGyre
             root.AddComponent<Radio>();     // the campaign's voices, in flight (RSG-T105)
             root.AddComponent<TunerOverlay>();
             SelfTest.Install(root);
+            FrameProfile.Install(root);
         }
     }
 }
